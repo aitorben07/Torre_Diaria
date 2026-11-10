@@ -3,6 +3,7 @@
 // los modos y créditos de Ajustes. Lo que es solo DOM o maquetación va en
 // escritorio (R17); la pausa y el inicio se prueban también en el móvil.
 import { expect, test, type Page } from "@playwright/test";
+import { REGLAS } from "../src/logica/simulacion.ts";
 import { abrirAjustes, conTactil, DIA, empezarHoy, esperarInicio, irAlInicio, juego, jugarHastaElFin, jugarLibre, pausar, preparar, sembrarProgreso } from "./ayudas.ts";
 
 /** Piezas soltadas en la partida en pantalla (contador de `data-efectos`). */
@@ -228,7 +229,7 @@ test("desde el fin, «Inicio» lleva al inicio y Espacio sigue siendo «Otra vez
   await expect(juego(page)).toHaveAttribute("data-partidas", "3");
 });
 
-test("Créditos y licencias nombra la letra, planck, la música original y la privacidad; la versión dice reglas 3 (C2)", async ({ page }, testInfo) => {
+test("Créditos y licencias nombra la letra, planck, la música original y la privacidad, y acaba con «Versión N» (C2, C4)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
   await preparar(page);
   await page.goto("/");
@@ -236,13 +237,18 @@ test("Créditos y licencias nombra la letra, planck, la música original y la pr
   const creditos = page.getByRole("button", { name: "Créditos y licencias" });
   await expect(creditos).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("#creditos")).toBeHidden();
+  // Al abrir Ajustes no se ve la versión de las reglas (C4).
+  await expect(page.locator("#ajustes")).not.toContainText(/reglas|Torre Diaria ·/);
+  await expect(page.locator("#ajustes-version")).toBeHidden();
   await creditos.click();
   await expect(creditos).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#creditos")).toContainText("Bricolage Grotesque (OFL-1.1)");
   await expect(page.locator("#creditos")).toContainText("planck (MIT)");
   await expect(page.locator("#creditos")).toContainText("Música original compuesta en código para Torre Diaria");
   await expect(page.locator("#creditos")).toContainText("Todo se guarda solo en este navegador. No hay cuentas, ni cookies de terceros, ni anuncios.");
-  await expect(page.locator("#ajustes-version")).toHaveText("Torre Diaria · reglas 3");
+  await expect(page.locator("#ajustes-version")).toBeVisible();
+  await expect(page.locator("#ajustes-version")).toHaveText(`Versión ${REGLAS}`);
+  await expect(page.locator("#creditos > :last-child")).toHaveId("ajustes-version");
   // Sin efectos reducidos propios ni «Cómo se juega» (R-1, R-9); Música, Sonidos y Vibración, en ese orden (D).
   await expect(page.locator("#ajustes")).not.toContainText(/efectos reducidos|cómo se juega/i);
   expect(await page.locator("#ajustes .interruptor").evaluateAll((botones) => botones.map((b) => b.id))).toEqual(["ajuste-musica", "ajuste-sonidos", "ajuste-vibracion"]);
@@ -273,3 +279,59 @@ test("el logo es el <h1> «Torre Diaria» y su caja cabe en la columna menos 2 r
     expect(caja.x + caja.width, caso).toBeLessThanOrEqual(columna.x + columna.width - rem + 0.5);
   }
 });
+
+/** Fila de arriba del cable de la pieza del inicio, del lienzo (C6). La caja de la pieza va en `data-inicio-pieza`. */
+async function piezaInicio(page: Page): Promise<{ cable: number }> {
+  return { cable: Number(await page.locator("#lienzo").getAttribute("data-inicio-cable")) };
+}
+
+for (const conAviso of [false, true]) {
+  test(`la pieza del inicio cuelga entre el logo y «Jugar»${conAviso ? " con el aviso del objetivo" : ""}, en los cinco tamaños y en tres momentos del vaivén (C6)`, async ({ page }, testInfo) => {
+    test.skip(conTactil(testInfo), "Los cinco tamaños los fija la prueba: basta con escritorio (I15)");
+    test.setTimeout(180_000);
+    await preparar(page);
+    for (const [ancho, alto] of [
+      [320, 568],
+      [360, 640],
+      [390, 844],
+      [1280, 800],
+      [1280, 600],
+    ] as const) {
+      await page.setViewportSize({ width: ancho, height: alto });
+      await page.goto("/");
+      await esperarInicio(page);
+      if (conAviso) {
+        await abrirAjustes(page);
+        await page.keyboard.press("Escape");
+        await esperarInicio(page);
+        await expect(page.locator("#inicio-siguiente")).toBeVisible();
+      }
+      await page.evaluate(() => document.fonts.ready);
+      const logo = (await page.locator("#inicio .logo").boundingBox())!;
+      const debajo = (await page.locator(conAviso ? "#inicio-siguiente" : "#inicio-jugar").boundingBox())!;
+      // Los dos extremos y el centro del vaivén: la pieza a la izquierda, a la derecha y en medio de la
+      // columna. Se mira fotograma a fotograma dentro de la página y se toma la caja de ese momento.
+      for (const nombre of ["izquierda", "derecha", "centro"] as const) {
+        await page.waitForFunction(
+          ([donde, anchoVentana, altoVentana]) => {
+            const c = (document.getElementById("lienzo")!.dataset.inicioPieza ?? "").split(",").map(Number);
+            const medio = (c[0]! + c[2]!) / 2 - anchoVentana / 2;
+            // La columna de juego (9:16 en escritorio) ve 9,2 m; el vaivén llega a ±2,6 m, el 28 % de la columna.
+            const tramo = 0.2 * Math.min(anchoVentana, (altoVentana * 9) / 16);
+            const cumple = donde === "izquierda" ? medio < -tramo : donde === "derecha" ? medio > tramo : Math.abs(medio) < 15;
+            if (cumple) (window as unknown as { cajaInicio: string }).cajaInicio = document.getElementById("lienzo")!.dataset.inicioPieza!;
+            return cumple;
+          },
+          [nombre, ancho, alto] as const,
+          { polling: "raf", timeout: 20_000 },
+        );
+        const caja = (await page.evaluate(() => (window as unknown as { cajaInicio: string }).cajaInicio)).split(",").map(Number);
+        const { cable } = await piezaInicio(page);
+        const donde = `${ancho}×${alto} ${nombre}`;
+        expect(caja[1]!, `${donde}: arriba de la pieza`).toBeGreaterThanOrEqual(logo.y + logo.height + 8);
+        expect(caja[3]!, `${donde}: abajo de la pieza`).toBeLessThanOrEqual(debajo.y - 8);
+        expect(cable, `${donde}: cable`).toBeGreaterThanOrEqual(logo.y + logo.height - 1);
+      }
+    }
+  });
+}

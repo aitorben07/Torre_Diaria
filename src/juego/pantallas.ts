@@ -3,6 +3,7 @@
 // con `textContent`, nunca como HTML.
 import type { Medalla } from "../logica/economia.ts";
 import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos } from "../logica/tarjeta.ts";
+import { RUTA_CORAZON } from "./iconos.ts";
 import type { Reto } from "../logica/reto.ts";
 import type { Pantalla } from "./flujo.ts";
 import { puedeCompartirArchivos } from "./compartir.ts";
@@ -32,6 +33,7 @@ export const ui = {
   inicioMonedasNumero: () => elemento("inicio-monedas-numero"),
   inicioAjustes: () => elemento<HTMLButtonElement>("inicio-ajustes"),
   inicioSiguiente: () => elemento("inicio-siguiente"),
+  logo: () => document.querySelector<HTMLElement>("#inicio .logo")!,
   botonJugar: () => elemento<HTMLButtonElement>("inicio-jugar"),
   tarjetaReto: () => elemento<HTMLButtonElement>("tarjeta-reto"),
   tarjetaRacha: () => elemento("tarjeta-racha"),
@@ -181,6 +183,25 @@ export type DatosHud = {
   meta?: string | null;
 };
 
+const SVG = "http://www.w3.org/2000/svg";
+
+/** Una vida: un corazón en SVG con su sombra desplazada (C5), como los de `index.astro`. */
+function iconoVida(): HTMLSpanElement {
+  const icono = document.createElement("span");
+  icono.className = "vida";
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  for (const clase of ["sombra", ""]) {
+    const ruta = document.createElementNS(SVG, "path");
+    ruta.setAttribute("d", RUTA_CORAZON);
+    if (clase) ruta.classList.add(clase);
+    svg.append(ruta);
+  }
+  icono.append(svg);
+  return icono;
+}
+
 /** HUD de la partida: puntos, vidas como iconos (no caracteres, G11), combo si es 2 o más y récord. */
 export function pintarHud({ puntos, vidas, vidasMax, combo, record, meta = null }: DatosHud): void {
   ui.contador().textContent = formatearPuntos(puntos);
@@ -198,8 +219,8 @@ export function pintarHud({ puntos, vidas, vidasMax, combo, record, meta = null 
     icono.classList.toggle("perdida", perdida);
   }
   for (let i = lista.length; i < vidasMax; i++) {
-    const icono = document.createElement("span");
-    icono.className = i >= vidas ? "vida perdida" : "vida";
+    const icono = iconoVida();
+    icono.classList.toggle("perdida", i >= vidas);
     iconos.append(icono);
   }
   const comboAntes = ui.combo().hidden ? 0 : Number(ui.combo().dataset.combo ?? 0);

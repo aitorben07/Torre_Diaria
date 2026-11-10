@@ -1,6 +1,7 @@
 ---
 import "../estilos.css";
 import { ALTO_LOGO, ALTO_MAYUSCULA, ANCHO_LOGO, faviconSvg, LOGO, MUELLE, type LetraLogo, type PiezaLogo } from "../juego/logo.ts";
+import { RUTA_CORAZON } from "../juego/iconos.ts";
 import { COLORES } from "../juego/temas.ts";
 
 const titulo = "Torre Diaria";
@@ -36,8 +37,11 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
 
         {/* HUD (A5): sobre el escenario, en la columna de juego. */}
         <header id="hud" class="hud columna">
+          {/* Cada vida, un corazón (C5): el mismo trazado que el objeto corazón de la Tienda. */}
           <div id="vidas" class="vidas" role="img" aria-label="3 vidas">
-            <span class="vida"></span><span class="vida"></span><span class="vida"></span>
+            {[0, 1, 2].map(() => (
+              <span class="vida"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="sombra" d={RUTA_CORAZON} /><path d={RUTA_CORAZON} /></svg></span>
+            ))}
           </div>
           <p id="hud-puntos" class="hud-puntos" aria-hidden="true">0</p>
           <p id="contador" class="solo-lectores" aria-live="polite"></p>
@@ -379,7 +383,8 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             <button id="pestana-monedas" type="button" role="tab" aria-selected="false" aria-controls="articulos" hidden>Monedas</button>
           </div>
           <ul id="articulos" class="articulos" role="tabpanel"></ul>
-          <p id="tienda-mensaje" role="status"></p>
+          {/* Solo para lectores de pantalla, salvo en la pestaña Monedas (C2): la tarjeta ya dice «Tienes N» y late. */}
+          <p id="tienda-mensaje" role="status" class="solo-lectores"></p>
         </section>
 
         {/* Ajustes (C2, Anexo C con impacto §5): interruptores, créditos con la privacidad y la versión. */}
@@ -407,8 +412,9 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             <p>Física: planck (MIT).</p>
             <p>Música original compuesta en código para Torre Diaria. Sonidos sintetizados en código.</p>
             <p><strong>Privacidad.</strong> Todo se guarda solo en este navegador. No hay cuentas, ni cookies de terceros, ni anuncios.</p>
+            {/* La versión de las reglas, para dar soporte (C4): ya no se ve en la vista principal de Ajustes. */}
+            <p id="ajustes-version" class="suave"></p>
           </div>
-          <p id="ajustes-version" class="suave"></p>
         </section>
 
         <div id="grano" class="grano" aria-hidden="true"></div>

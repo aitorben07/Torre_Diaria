@@ -3,7 +3,7 @@
 // (R12). Solo DOM: basta con escritorio (R17). El saldo de 999.999 en 320 px
 // lo comprueba ya `marcador.spec.ts` con la cabecera de la Tienda.
 import { expect, test } from "@playwright/test";
-import { abrirTienda, conTactil, leerProgreso, preparar, sembrarProgreso } from "./ayudas.ts";
+import { abrirRetos, abrirTienda, conTactil, leerProgreso, preparar, sembrarProgreso } from "./ayudas.ts";
 
 const conObjetos = (monedas: number, reloj: number) => ({
   version: 3,
@@ -100,4 +100,91 @@ test("en 320 px el texto de cada pestaña cabe en su botón, también «Escenari
   expect(medidas.map((m) => m.texto)).toEqual(["Objetos", "Piezas", "Escenarios"]);
   for (const m of medidas) expect(m.scroll, m.texto!).toBeLessThanOrEqual(m.cliente);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("tras comprar un cemento teniendo 2, ninguna pestaña muestra «tienes» fuera de las tarjetas; el estado para lectores lo dice y se vacía al cambiar de pestaña (C2)", async ({ page }) => {
+  await preparar(page);
+  await sembrarProgreso(page, {
+    version: 3,
+    monedas: 1000,
+    estadisticas: { piezas: 0, perfectos: 0, comboMax: 0, alturaMax: 0, partidas: 5 },
+    objetos: { reloj: 0, cemento: 2, corazon: 0, desbloqueados: ["reloj", "cemento"] },
+  });
+  for (const [ancho, alto] of [
+    [390, 844],
+    [1280, 800],
+  ] as const) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto("/");
+    await abrirTienda(page);
+    await page.locator("#objeto-comprar-cemento").click();
+    const cemento = page.locator('[data-articulo="cemento"]');
+    await expect(cemento).toHaveAttribute("data-tienes", ancho === 390 ? "3" : "4");
+    await expect(cemento.locator(".estado")).toHaveText(ancho === 390 ? "Tienes 3" : "Tienes 4");
+    // El estado para lectores lleva la compra, en una caja de 1×1 px como mucho.
+    const estado = page.locator("#tienda-mensaje");
+    await expect(estado).toHaveAttribute("role", "status");
+    await expect(estado).toHaveText(`Cemento: tienes ${ancho === 390 ? 3 : 4}`);
+    const caja = (await estado.boundingBox())!;
+    expect(caja.width).toBeLessThanOrEqual(1);
+    expect(caja.height).toBeLessThanOrEqual(1);
+    for (const pestana of ["Objetos", "Piezas", "Escenarios"]) {
+      await page.getByRole("tab", { name: pestana }).click();
+      // Ningún texto visible con «tienes» fuera de #articulos.
+      const visibles = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("#tienda *")]
+          .filter((el) => !el.closest("#articulos") && el.childElementCount === 0 && /tienes/i.test(el.textContent ?? ""))
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 1 && r.height > 1 && el.checkVisibility();
+          }).length,
+      );
+      expect(visibles, pestana).toBe(0);
+      await expect(estado).toHaveText("");
+    }
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("la tarjeta comprada late, y sin animación con movimiento reducido (C2)", async ({ page }) => {
+  await preparar(page);
+  await sembrarProgreso(page, conObjetos(500, 0));
+  await page.goto("/");
+  await abrirTienda(page);
+  await page.locator("#objeto-comprar-reloj").click();
+  await expect(page.locator('[data-articulo="reloj"]')).toHaveClass(/late/);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator("#objeto-comprar-reloj").click();
+  const animacion = await page.locator('[data-articulo="reloj"]').evaluate((el) => getComputedStyle(el).animationName);
+  expect(animacion).toBe("none");
+});
+
+test("el dibujo del congelador mide lo mismo que el del reloj y se ve el hielo; las casillas de Retos no cambian (C3)", async ({ page }) => {
+  await preparar(page);
+  for (const [ancho, alto] of [
+    [390, 844],
+    [1280, 800],
+  ] as const) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto("/");
+    await abrirTienda(page);
+    const congelador = page.locator('[data-articulo="congelador"] svg.objeto-dibujo');
+    const reloj = page.locator('[data-articulo="reloj"] svg.objeto-dibujo');
+    const [c, r] = [(await congelador.boundingBox())!, (await reloj.boundingBox())!];
+    // En main el congelador medía 24 px de alto (150×24 frente a 150×112 en 390×844, impacto 2.6).
+    expect(Math.abs(c.width - r.width), `${ancho}: ancho`).toBeLessThanOrEqual(1);
+    expect(Math.abs(c.height - r.height), `${ancho}: alto`).toBeLessThanOrEqual(1);
+    expect(await congelador.evaluate((el) => getComputedStyle(el).borderStyle)).not.toBe("dashed");
+    // El dibujo se encaja por el alto (la caja es más ancha que alta): se mide contra el alto.
+    const hielo = (await congelador.locator("path.hielo").boundingBox())!;
+    expect(hielo.height).toBeGreaterThanOrEqual(0.5 * c.height);
+    await page.keyboard.press("Escape");
+  }
+  // Las casillas de congeladores de Retos siguen de 24×24 px, con rayas si están vacías.
+  await abrirRetos(page);
+  const casilla = page.locator("#congeladores .congelador").first();
+  const caja = (await casilla.boundingBox())!;
+  expect(Math.round(caja.width)).toBe(24);
+  expect(Math.round(caja.height)).toBe(24);
+  expect(await casilla.evaluate((el) => getComputedStyle(el).borderStyle)).toBe("dashed");
 });

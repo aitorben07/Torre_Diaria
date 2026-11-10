@@ -176,3 +176,20 @@ test("en la libre, al perder la última vida «¿Seguir?» ofrece «Ver vídeo»
   await verVideoEntero(page);
   await expect(juego(page)).toHaveAttribute("data-estado", "jugando");
 });
+
+test("el mensaje del vídeo cancelado se ve en Monedas y desaparece al pasar a Objetos (C2)", async ({ page }) => {
+  await preparar(page);
+  await sembrarProgreso(page, conObjetos(0));
+  await page.goto("/");
+  await abrirTienda(page);
+  await pestana(page, "Monedas").click();
+  await page.locator("#video-monedas").click();
+  await page.getByRole("dialog", { name: "Vídeo de prueba" }).getByRole("button", { name: "Cerrar" }).click();
+  const mensaje = page.locator("#tienda-mensaje");
+  await expect(mensaje).toHaveText("Sin vídeo completo no hay premio");
+  await expect(mensaje).not.toHaveClass(/solo-lectores/);
+  expect((await mensaje.boundingBox())!.height).toBeGreaterThan(1);
+  await pestana(page, "Objetos").click();
+  await expect(mensaje).toHaveText("");
+  await expect(mensaje).toBeHidden();
+});

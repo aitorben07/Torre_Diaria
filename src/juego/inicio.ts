@@ -8,20 +8,26 @@ import { posicionVaiven, type EstadoPartida } from "../logica/simulacion.ts";
 /** Semilla de la pieza del inicio: siempre la misma, un cuadrado con ojos. */
 export const SEMILLA_INICIO = "inicio";
 /**
- * Altura del centro de la pieza, como fracción de los metros que se ven sobre
- * la plataforma: en el hueco entre el logo y «Jugar».
+ * Lo que sube el gancho por encima de la pieza, en metros: 0,22 hasta su base
+ * y 0,16 más de gancho (`dibujarColgada` en dibujo.ts).
  */
-export const ALTURA_PIEZA = 0.5;
+export const GANCHO_SOBRE_PIEZA = 0.38;
 
 const pieza: Pieza = generarSecuencia(SEMILLA_INICIO, 1)[0]!;
+
+/** Hueco libre del inicio en metros sobre la plataforma: del borde inferior del logo (`arriba`) a lo más alto de «Jugar» o del aviso (`abajo`). */
+export type HuecoInicio = { abajo: number; arriba: number };
 
 /**
  * Estado que dibuja el lienzo en el inicio: sin torre y con la pieza colgando a
  * `segundos` de vaivén (a `VEL_INICIAL`, como la primera pieza de la partida).
+ * La pieza, con su gancho, se centra en el hueco entre el logo y «Jugar» (C6),
+ * y nunca baja de `pieza.alto`.
  */
-export function estadoDeInicio(segundos: number, metrosVisibles: number): EstadoPartida {
+export function estadoDeInicio(segundos: number, hueco: HuecoInicio): EstadoPartida {
   const x = posicionVaiven(Math.max(0, segundos) * VEL_INICIAL, false);
-  const y = Math.max(pieza.alto, metrosVisibles * ALTURA_PIEZA);
+  // La caja va de y − alto/2 a y + alto/2 + GANCHO_SOBRE_PIEZA: su centro, en el del hueco.
+  const y = Math.max(pieza.alto, (hueco.abajo + hueco.arriba) / 2 - GANCHO_SOBRE_PIEZA / 2);
   return {
     fase: "apuntando",
     pasos: 0,

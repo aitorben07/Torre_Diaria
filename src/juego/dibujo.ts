@@ -439,6 +439,25 @@ export class Lienzo {
     return this.canvas.height / (this.escala * this.zoom) - (this.suelo - this.camaraY);
   }
 
+  /**
+   * Altura en metros sobre la plataforma de la fila `yCss` de la ventana, en
+   * píxeles CSS, con la cámara de ahora (C6: el hueco del inicio).
+   */
+  metrosDeFila(yCss: number): number {
+    const ratio = ratioDePantalla();
+    const k = this.escala * this.zoom;
+    const sueloY = this.canvas.height - (this.suelo - this.camaraY) * k;
+    return (sueloY - (yCss - this.canvas.getBoundingClientRect().top) * ratio) / k;
+  }
+
+  /**
+   * En el inicio, el cable de la pieza sale de esta altura (el borde inferior
+   * del logo, C6) y no de lo alto de la vista; `null` en la partida.
+   */
+  ponerCableDesde(metros: number | null): void {
+    this.cableDesde = metros;
+  }
+
   usarEfectos(efectos: CapaEfectos): void {
     this.efectos = efectos;
   }
@@ -501,6 +520,11 @@ export class Lienzo {
   }
 
   /** Píxeles CSS que tapa arriba la tarjeta de fin (0 si no hay tarjeta). */
+  /** Altura de arranque del cable en el inicio (C6); `null` en la partida. */
+  private cableDesde: number | null = null;
+  /** Centro y suelo del fotograma, en píxeles reales, y escala: para pasar metros a píxeles CSS. */
+  private proyeccion = { cx: 0, sueloY: 0, k: 1 };
+
   reservarArriba(pixelesCss: number): void {
     this.reserva = Math.max(0, pixelesCss) * ratioDePantalla();
     this.enFin = this.reserva > 0;
@@ -548,6 +572,7 @@ export class Lienzo {
 
     const cx = canvas.width / 2 + sacudida.x;
     const sueloY = canvas.height - (this.suelo - this.camaraY) * k + sacudida.y;
+    this.proyeccion = { cx, sueloY, k };
     ctx.setTransform(k, 0, 0, -k, cx, sueloY);
     this.dibujarAdornos(ctx, ahora, abajo, arribaVista, izquierda, anchoVista);
     if (this.alturaRecord !== null && this.alturaRecord > abajo && this.alturaRecord < arribaVista) {
@@ -1562,12 +1587,15 @@ export class Lienzo {
     ctx.stroke();
     ctx.restore();
 
+    // En el inicio el cable sale bajo el logo, para no cruzar las letras (C6).
+    const desde = this.cableDesde ?? arriba;
     ctx.strokeStyle = COLORES.tinta;
     ctx.lineWidth = 0.035;
     ctx.beginPath();
-    ctx.moveTo(x, arriba);
+    ctx.moveTo(x, desde);
     ctx.lineTo(x, ganchoY + 0.12);
     ctx.stroke();
+    if (this.cableDesde !== null) this.anotarInicio(x, y, pieza, ganchoY + 0.16);
     const cuerpo: CuerpoVisible = colgada.especial ? { pieza, x, y, angulo: 0, especial: colgada.especial } : { pieza, x, y, angulo: 0 };
     const pivote = ganchoY - y;
     this.dibujarPieza(cuerpo, ahora, true, this.inclinacion, pivote);
@@ -1584,6 +1612,21 @@ export class Lienzo {
     ctx.moveTo(x, ganchoY + 0.02);
     ctx.lineTo(x, ganchoY - 0.2);
     ctx.stroke();
+  }
+
+  /**
+   * Solo para las pruebas (C6): la caja de la pieza del inicio con su gancho y
+   * la fila de arriba del cable, en píxeles CSS de la ventana.
+   */
+  private anotarInicio(x: number, y: number, pieza: Pieza, cimaGancho: number): void {
+    const ratio = ratioDePantalla();
+    const { cx, sueloY, k } = this.proyeccion;
+    const caja = this.canvas.getBoundingClientRect();
+    const fila = (m: number) => Math.round((caja.top + (sueloY - m * k) / ratio) * 10) / 10;
+    const columna = (m: number) => Math.round((caja.left + (cx + m * k) / ratio) * 10) / 10;
+    const mitad = pieza.ancho / 2;
+    this.canvas.dataset.inicioPieza = [columna(x - mitad), fila(cimaGancho), columna(x + mitad), fila(y - pieza.alto / 2)].join(",");
+    this.canvas.dataset.inicioCable = String(fila(this.cableDesde!));
   }
 
   /** Mar delante de todo: lo que cae se hunde. Ondas de espuma que se mueven despacio. */

@@ -15,6 +15,7 @@ import { esperaVideoMonedas, HORAS_VIDEO, MONEDAS_VIDEO, objetoVideoDisponible, 
 import { centimosPorMoneda, productoDisponible, textoEuros, UNIDADES_PACK } from "../logica/tienda.ts";
 import type { ProductoPago } from "./pagos.ts";
 import { formatearNumero } from "../logica/tarjeta.ts";
+import { RUTA_CORAZON } from "./iconos.ts";
 import { pintarMuestra } from "./muestras.ts";
 import { escenarioPorId, temaPorId } from "./temas.ts";
 
@@ -70,7 +71,7 @@ const DIBUJOS: Record<Objeto | "congelador", ReadonlyArray<[string, string]>> = 
     ["saco", "M5 7.5 7 4h10l2 3.5-1 12.5H6z"],
     ["cinta", "M6.2 9h11.6M6.6 16h10.8"],
   ],
-  corazon: [["corazon", "M12 20.5S3.5 15 3.5 9.2A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8.5 2.2C20.5 15 12 20.5 12 20.5z"]],
+  corazon: [["corazon", RUTA_CORAZON]],
   congelador: [
     ["hielo", "M5 5h14v14H5z"],
     ["copo", "M12 7.5v9M8.1 9.75l7.8 4.5M8.1 14.25l7.8-4.5"],
@@ -82,7 +83,8 @@ export function iconoObjeto(id: Objeto | "congelador"): SVGSVGElement {
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
-  svg.classList.add("muestra", "objeto-dibujo", id);
+  // `objeto-<id>` y no `<id>`: `.congelador` es la casilla de Retos, con su alto y su borde (C3).
+  svg.classList.add("muestra", "objeto-dibujo", `objeto-${id}`);
   for (const [clase, d] of DIBUJOS[id]) {
     const ruta = document.createElementNS(SVG, "path");
     ruta.setAttribute("d", d);
@@ -148,6 +150,13 @@ function botonPrecio(nombre: string, precio: number, puede: boolean): HTMLButton
   return boton;
 }
 
+/** Al cambiar de pestaña y al abrir o cerrar, el mensaje de la tienda se borra: no sigue en otra pestaña (C2). */
+export function vaciarMensaje(): void {
+  const mensaje = document.getElementById("tienda-mensaje")!;
+  mensaje.textContent = "";
+  mensaje.classList.add("solo-lectores");
+}
+
 export class PanelTienda {
   private pestana: Pestana = "objeto";
 
@@ -182,11 +191,33 @@ export class PanelTienda {
   /** Al abrir, la pestaña Objetos (impacto, J1: nunca Monedas). */
   abrir(p: Progreso): void {
     this.pestana = "objeto";
+    vaciarMensaje();
     this.pintar(p);
+  }
+
+  /**
+   * ¿Se ve la pestaña Monedas? Solo sus mensajes (vídeo cancelado, pago
+   * pendiente) se ven; los de comprar y equipar son solo para lectores de
+   * pantalla, porque la tarjeta ya dice «Tienes N» y late (C2).
+   */
+  get enMonedas(): boolean {
+    return this.pestana === "moneda";
+  }
+
+  /** La tarjeta del artículo `id` late una vez, como respuesta a la compra (C2). */
+  latir(id: string): void {
+    const item = document.querySelector<HTMLElement>(`#articulos [data-articulo="${id}"]`);
+    if (!item) return;
+    item.classList.remove("late");
+    // Releer la caja reinicia la animación si ya latía.
+    void item.offsetWidth;
+    item.classList.add("late");
+    item.addEventListener("animationend", () => item.classList.remove("late"), { once: true });
   }
 
   private elegir(pestana: Pestana): void {
     this.pestana = pestana;
+    vaciarMensaje();
     this.pintar(this.ultimo());
   }
 

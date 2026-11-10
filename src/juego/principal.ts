@@ -3,7 +3,7 @@
 // `flujo.ts`; aquí solo se conectan con el DOM (B5). El progreso (monedas,
 // récord, retos diarios, niveles, colección, C, D y E) se cambia solo con
 // funciones puras de `src/logica/` aplicadas por `Guardado.cambiar`.
-import { comprar, equipado, equipar, nuevosEscenarios, siguienteObjetivo } from "../logica/catalogo.ts";
+import { comprar, CONGELADOR, equipado, equipar, nuevosEscenarios, siguienteObjetivo } from "../logica/catalogo.ts";
 import { actualizarRacha, medallaDe, medallaDePuntos, rachaDeHoy, registrarOficial, UMBRAL_BRONCE, UMBRAL_ORO, UMBRAL_PLATA, type Oficial } from "../logica/diarios.ts";
 import { cobrarLibre, sumarEstadisticas, type LibreCobrada, type Medalla, type PartidaAcabada } from "../logica/economia.ts";
 import { AVISO_ESPECIAL, especialDe, REGLAS_CON_ESPECIALES, type Especial } from "../logica/especiales.ts";
@@ -18,11 +18,12 @@ import { VIDAS_INICIALES, VIDAS_MAX } from "../logica/puntuacion.ts";
 import { codigoDeSemilla, codigoLibre, fechaDeDia, fechaUTC, numeroDia, semillaLibre } from "../logica/semilla.ts";
 import type { Pieza } from "../logica/piezas.ts";
 import type { Calidad } from "../logica/puntuacion.ts";
+import { t } from "../logica/idioma.ts";
 import { Partida, REGLAS, type Ayuda, type EstadoPartida, type Evento, type OpcionesPartida } from "../logica/simulacion.ts";
 import { formatearAltura, formatearNumero, formatearPuntos, generarTarjeta, type DatosTarjeta } from "../logica/tarjeta.ts";
 import { acreditarCompra, productoDisponible, productoPorId } from "../logica/tienda.ts";
 import { Bucle, PASO_MS } from "./bucle.ts";
-import { PanelTienda } from "./tienda.ts";
+import { PanelTienda, vaciarMensaje } from "./tienda.ts";
 import { PanelNiveles } from "./mapa.ts";
 import { Lienzo, NIVEL_AGUA, ratioDePantalla } from "./dibujo.ts";
 import { Caidas, Efectos } from "./efectos.ts";
@@ -768,6 +769,7 @@ function mostrarPanel(panel: Panel): void {
 /** Cierra el panel o la pausa y vuelve a la pantalla de debajo; la partida en pausa sigue sin saltos. */
 function volver(pantalla: Exclude<Pantalla, Panel>): void {
   cambiarEstado(pantalla);
+  vaciarMensaje();
   const anterior = abridor;
   abridor = null;
   if (pantalla === "jugando") {
@@ -787,13 +789,21 @@ function volver(pantalla: Exclude<Pantalla, Panel>): void {
   }
 }
 
-/** Tras comprar o equipar: se guarda, se aplica al lienzo y se repintan barra y panel. */
-function cambiarTienda(cambio: (p: typeof guardado.actual) => typeof guardado.actual, mensaje: string): void {
+/**
+ * Tras comprar o equipar: se guarda, se aplica al lienzo y se repintan barra y
+ * panel. El mensaje solo se ve en la pestaña Monedas; en las demás es solo
+ * para lectores de pantalla y la tarjeta `latir` late (C2).
+ */
+function cambiarTienda(cambio: (p: typeof guardado.actual) => typeof guardado.actual, mensaje: string, latir?: string): void {
   guardado.cambiar(cambio);
   aplicarEquipado();
   pintarInicioActual();
   ui.mensajeTienda().textContent = mensaje;
-  if (flujo.pantalla === "tienda") panelTienda.pintar(guardado.actual);
+  ui.mensajeTienda().classList.toggle("solo-lectores", !(flujo.pantalla === "tienda" && panelTienda.enMonedas));
+  if (flujo.pantalla === "tienda") {
+    panelTienda.pintar(guardado.actual);
+    if (latir) panelTienda.latir(latir);
+  }
   if (flujo.pantalla === "retos") panelRetos.pintar();
 }
 
@@ -804,15 +814,20 @@ const panelTienda = new PanelTienda(
     // Comprar un tema lo pone al momento: se ve lo que se ha ganado.
     comprar: (id) => {
       const puede = comprar(guardado.releer(), id) !== guardado.actual;
-      cambiarTienda((p) => {
-        const comprado = comprar(p, id);
-        return comprado === p ? p : equipar(comprado, id);
-      }, puede ? `Tema ${temaPorId(id).nombre} comprado y puesto` : "");
+      const mensaje = id === CONGELADOR.id ? `${CONGELADOR.nombre}: tienes ${guardado.actual.racha.congeladores + 1}` : `Tema ${temaPorId(id).nombre} comprado y puesto`;
+      cambiarTienda(
+        (p) => {
+          const comprado = comprar(p, id);
+          return comprado === p ? p : equipar(comprado, id);
+        },
+        puede ? mensaje : "",
+        puede ? id : undefined,
+      );
     },
     equipar: (id) => cambiarTienda((p) => equipar(p, id), ""),
     comprarObjeto: (id) => {
       const puede = comprarObjeto(guardado.releer(), id) !== guardado.actual;
-      cambiarTienda((p) => comprarObjeto(p, id), puede ? `${objetoPorId(id).nombre}: tienes ${guardado.actual.objetos[id] + 1}` : "");
+      cambiarTienda((p) => comprarObjeto(p, id), puede ? `${objetoPorId(id).nombre}: tienes ${guardado.actual.objetos[id] + 1}` : "", puede ? id : undefined);
     },
     // Vídeos (K2): el premio solo con «visto»; con «cancelado» o «error», nada y el botón sigue.
     // El mensaje, solo si de verdad se cobra (otra pestaña puede haberlo cobrado mientras tanto).
@@ -827,7 +842,7 @@ const panelTienda = new PanelTienda(
       void anuncios.recompensado("objeto").then((resultado) => {
         if (resultado !== "visto") return cambiarTienda((p) => p, "Sin vídeo completo no hay premio");
         const da = cobrarObjetoVideo(guardado.releer(), Date.now(), id) !== guardado.actual;
-        cambiarTienda((p) => cobrarObjetoVideo(p, Date.now(), id), da ? `${objetoPorId(id).nombre}: tienes ${guardado.actual.objetos[id] + 1}` : "");
+        cambiarTienda((p) => cobrarObjetoVideo(p, Date.now(), id), da ? `${objetoPorId(id).nombre}: tienes ${guardado.actual.objetos[id] + 1}` : "", da ? id : undefined);
       });
     },
     // Pagos (K1): solo con «pagado» se acredita, una vez por transacción.
@@ -1124,17 +1139,32 @@ function pedirSoltar(): void {
 }
 
 
-/** En el inicio (y con un panel abierto encima), la pieza que se mece; si no, nada. */
+/**
+ * En el inicio (y con un panel abierto encima), la pieza que se mece; si no,
+ * nada. La pieza va en el hueco entre el borde inferior del logo y lo más alto
+ * del aviso del objetivo o de «Jugar», y su cable sale bajo el logo (C6).
+ */
 function escenaInicio(ahora: number): EstadoPartida | null {
-  if (flujo.pantalla !== "inicio" && flujo.debajo !== "inicio") return null;
-  return estadoDeInicio((ahora - inicioDesde) / 1000, lienzo.metrosVisibles);
+  if (flujo.pantalla !== "inicio" && flujo.debajo !== "inicio") {
+    lienzo.ponerCableDesde(null);
+    return null;
+  }
+  const logo = ui.logo().getBoundingClientRect().bottom;
+  const siguiente = ui.inicioSiguiente();
+  const debajo = (siguiente.hidden ? ui.botonJugar() : siguiente).getBoundingClientRect().top;
+  const hueco = { arriba: lienzo.metrosDeFila(logo), abajo: lienzo.metrosDeFila(debajo) };
+  lienzo.ponerCableDesde(hueco.arriba);
+  return estadoDeInicio((ahora - inicioDesde) / 1000, hueco);
 }
 
 const bucle = new Bucle(avanzar, () => {
   const ahora = performance.now();
   const sueltas = caidas.avanzar(ahora, ahora - ultimoFotograma);
   ultimoFotograma = ahora;
-  lienzo.dibujar(escena?.estado() ?? escenaInicio(ahora), ahora, sueltas);
+  const deEscena = escena?.estado() ?? null;
+  // Con partida, el cable vuelve a salir de lo alto de la vista (C6).
+  if (deEscena) lienzo.ponerCableDesde(null);
+  lienzo.dibujar(deEscena ?? escenaInicio(ahora), ahora, sueltas);
   pintarEfectos();
   sonarMusica();
 });
@@ -1156,7 +1186,7 @@ function pintarAjustes(): void {
   pintarInterruptor(ui.ajusteVibracion(), haptica.activa);
   ui.ajusteVibracion().hidden = !puedeVibrar();
 }
-ui.ajustesVersion().textContent = `Torre Diaria · reglas ${REGLAS}`;
+ui.ajustesVersion().textContent = t("es", "version", { n: REGLAS });
 ui.ajusteMusica().addEventListener("click", () => {
   const activa = !musica.activa;
   // Antes que `Sonido`: al apagarla, la música aún tiene salida para cortarse sin chasquido.
