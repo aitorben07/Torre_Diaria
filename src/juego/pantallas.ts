@@ -1,9 +1,11 @@
 // HUD, pantalla de inicio, aviso del reto de un amigo, pantalla de fin y copiar
 // (compartir y descargar la imagen, en `compartir.ts`). Todo texto que viene del enlace o del almacenamiento se escribe
 // con `textContent`, nunca como HTML.
+import { textoDesbloqueo, type Desbloqueo } from "../logica/catalogo.ts";
 import type { Medalla } from "../logica/economia.ts";
+import { t } from "../logica/idioma.ts";
 import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos } from "../logica/tarjeta.ts";
-import { RUTA_CORAZON } from "./iconos.ts";
+import { RUTA_CANDADO, RUTA_CORAZON, RUTA_LLAVE } from "./iconos.ts";
 import type { Reto } from "../logica/reto.ts";
 import type { Pantalla } from "./flujo.ts";
 import { puedeCompartirArchivos } from "./compartir.ts";
@@ -38,10 +40,8 @@ export const ui = {
   tarjetaReto: () => elemento<HTMLButtonElement>("tarjeta-reto"),
   tarjetaRacha: () => elemento("tarjeta-racha"),
   tarjetaRetoMarca: () => elemento("tarjeta-reto-marca"),
-  tarjetaRetoTexto: () => elemento("tarjeta-reto-texto"),
   tarjetaNiveles: () => elemento<HTMLButtonElement>("tarjeta-niveles"),
   tarjetaEstrellas: () => elemento("tarjeta-estrellas"),
-  tarjetaNivel: () => elemento("tarjeta-nivel"),
   tarjetaTienda: () => elemento<HTMLButtonElement>("tarjeta-tienda"),
   pausa: () => elemento("pausa"),
   pausaTexto: () => elemento("pausa-texto"),
@@ -241,8 +241,8 @@ export type DatosInicio = {
   /** Siguiente nivel disponible y estrellas totales. */
   nivel: number;
   estrellas: number;
-  /** Objetivo cercano («Te faltan 120 monedas para Madera»), o `null` (Anexo B). */
-  siguiente: string | null;
+  /** Próximo desbloqueo («Madera: te faltan 120 monedas»), o `null` (Anexo B, C9). */
+  siguiente: Desbloqueo | null;
 };
 
 /**
@@ -254,26 +254,50 @@ export function pintarInicio({ monedas, racha, hoy, jugadoHoy, nivel, estrellas,
   const textoMonedas = formatearNumero(monedas);
   ui.inicioMonedasNumero().textContent = textoMonedas;
   ui.inicioMonedas().setAttribute("aria-label", `Tienda: ${textoMonedas} ${monedas === 1 ? "moneda" : "monedas"}`);
+  // Tarjetas sencillas (C8): la racha como insignia si es mayor que 0, y el punto rosa si hoy está sin jugar.
   ui.tarjetaRacha().textContent = String(racha);
-  const marca = ui.tarjetaRetoMarca();
-  if (jugadoHoy) {
-    pintarMedalla(marca, jugadoHoy.medalla);
-    ui.tarjetaRetoTexto().textContent = formatearNumero(jugadoHoy.puntos);
-  } else {
-    marca.className = "punto";
-    ui.tarjetaRetoTexto().textContent = "Sin jugar";
-  }
+  ui.tarjetaRacha().hidden = racha <= 0;
+  ui.tarjetaRetoMarca().hidden = jugadoHoy !== null;
   const estadoReto = jugadoHoy
     ? `${jugadoHoy.medalla ? NOMBRE_MEDALLA[jugadoHoy.medalla] : "sin medalla"}, ${formatearPuntos(jugadoHoy.puntos)}`
     : "sin jugar";
   const textoRacha = racha > 0 ? `. Racha de ${racha} ${racha === 1 ? "día" : "días"}` : "";
   ui.tarjetaReto().setAttribute("aria-label", `Reto de hoy #${hoy}: ${estadoReto}${textoRacha}`);
   ui.tarjetaEstrellas().textContent = String(estrellas);
-  ui.tarjetaNivel().textContent = `Nivel ${nivel}`;
   ui.tarjetaNiveles().setAttribute("aria-label", `Niveles: nivel ${nivel}, ${estrellas} ${estrellas === 1 ? "estrella" : "estrellas"}`);
-  mostrarTexto(ui.inicioSiguiente(), siguiente);
+  pintarDesbloqueo(ui.inicioSiguiente(), siguiente);
   ui.juego().dataset.monedas = String(monedas);
   ui.juego().dataset.racha = String(racha);
+}
+
+/**
+ * Próximo desbloqueo (C9), siempre igual: candado (o llave, si ya se puede),
+ * la etiqueta «Próximo desbloqueo» (o «Ya puedes comprar») y debajo
+ * «Nombre: condición», con borde de rayas para que se lea como algo
+ * pendiente. Con `null`, oculto.
+ */
+export function pintarDesbloqueo(nodo: HTMLElement, desbloqueo: Desbloqueo | null): void {
+  nodo.hidden = desbloqueo === null;
+  if (!desbloqueo) {
+    nodo.replaceChildren();
+    return;
+  }
+  nodo.classList.add("proximo-desbloqueo");
+  nodo.classList.toggle("listo", desbloqueo.listo);
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add(desbloqueo.listo ? "llave" : "candado");
+  const ruta = document.createElementNS(SVG, "path");
+  ruta.setAttribute("d", desbloqueo.listo ? RUTA_LLAVE : RUTA_CANDADO);
+  svg.append(ruta);
+  const etiqueta = document.createElement("span");
+  etiqueta.className = "etiqueta";
+  etiqueta.textContent = t("es", desbloqueo.listo ? "desbloqueoListo" : "desbloqueoProximo");
+  const texto = document.createElement("span");
+  texto.className = "texto";
+  texto.textContent = textoDesbloqueo(desbloqueo);
+  nodo.replaceChildren(svg, etiqueta, texto);
 }
 
 /** Pausa (E3): en el reto diario no hay «Inicio» (R-3) y se recuerda que cuenta al acabar. */
@@ -290,7 +314,8 @@ export type ObjetoEnBarra = { desbloqueado: boolean; cuantos: number; activo: bo
  * desbloqueados. Con unidades, el número y activo solo si usarlo hace algo;
  * con 0, «+» (abre la Tienda encima de la partida).
  */
-export function pintarBarraObjetos(visible: boolean, objetos: { reloj: ObjetoEnBarra; cemento: ObjetoEnBarra }): void {
+export function pintarBarraObjetos(visible: boolean, objetos: { reloj: ObjetoEnBarra; cemento: ObjetoEnBarra }, reloj: { quedan: number; total: number } = { quedan: 0, total: 1 }): void {
+  pintarAnillo(reloj);
   ui.barraObjetos().hidden = !visible || (!objetos.reloj.desbloqueado && !objetos.cemento.desbloqueado);
   for (const [boton, { desbloqueado, cuantos, activo }, nombre] of [
     [ui.objetoReloj(), objetos.reloj, "Reloj de arena"],
@@ -302,6 +327,18 @@ export function pintarBarraObjetos(visible: boolean, objetos: { reloj: ObjetoEnB
     boton.setAttribute("aria-label", cuantos > 0 ? `${nombre}: ${cuantos === 1 ? "queda 1" : `quedan ${cuantos}`}` : `${nombre}: conseguir más`);
     boton.disabled = cuantos > 0 && !activo;
   }
+}
+
+/**
+ * Anillo del reloj de arena (C11): con el reloj activo, `data-anillo` dice
+ * cuántas de sus piezas ya han pasado (0 a `total`); el CSS dibuja el arco y
+ * lo hace avanzar con una transición. Sin reloj, el anillo no se ve.
+ */
+export function pintarAnillo({ quedan, total }: { quedan: number; total: number }): void {
+  const boton = ui.objetoReloj();
+  ui.juego().dataset.reloj = String(quedan);
+  if (quedan > 0) boton.dataset.anillo = String(Math.round(((total - quedan) / total) * 100));
+  else delete boton.dataset.anillo;
 }
 
 /** «¿Seguir?» (I3): un botón por cada forma de pagar que haya; «No, ver resultado» siempre. */

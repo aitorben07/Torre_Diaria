@@ -5,6 +5,13 @@ import type { Clave, Texto } from "./es.ts";
 export const EN: Record<Clave, Texto> = {
   puntos: { uno: "{n} point", otros: "{n} points" },
   piezas: { uno: "{n} piece", otros: "{n} pieces" },
+  // Próximos desbloqueos (C9)
+  desbloqueoProximo: "Next unlock",
+  desbloqueoListo: "You can buy",
+  condicionMonedas: "{n} more coins",
+  condicionAltura: "reach {n} m",
+  condicionRacha: "{n}-day streak",
+  condicionTemaListo: "piece theme",
   // Ajustes (C4)
   version: "Version {n}",
   // Retos (C21)

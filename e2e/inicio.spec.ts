@@ -62,7 +62,7 @@ test("sin el foco en un botón, Espacio en el inicio equivale a «Jugar» (E2)",
   await expect(juego(page)).toHaveAttribute("data-partidas", "1");
 });
 
-test("la tarjeta del reto dice «Sin jugar» y la racha, y abre Retos; jugado, su medalla y sus puntos (E2)", async ({ page }, testInfo) => {
+test("la tarjeta del reto lleva la racha y el punto de hoy sin jugar, y abre Retos; jugada, sin punto (E2, C8)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
   await sembrarProgreso(page, { racha: { actual: 3, mejor: 3, ultimoDia: DIA - 1, congeladores: 0 } });
   await preparar(page);
@@ -70,9 +70,9 @@ test("la tarjeta del reto dice «Sin jugar» y la racha, y abre Retos; jugado, s
   await esperarInicio(page);
   const tarjeta = page.getByRole("button", { name: /^Reto de hoy/ });
   await expect(tarjeta).toHaveAccessibleName(`Reto de hoy #${DIA}: sin jugar. Racha de 3 días`);
-  await expect(page.locator("#tarjeta-reto-texto")).toHaveText("Sin jugar");
-  await expect(page.locator("#tarjeta-reto-marca")).toHaveClass("punto");
+  await expect(page.locator("#tarjeta-reto .punto")).toBeVisible();
   await expect(page.locator("#tarjeta-racha")).toHaveText("3");
+  await expect(page.locator("#tarjeta-racha")).toBeVisible();
   await tarjeta.click();
   await expect(juego(page)).toHaveAttribute("data-estado", "retos");
   await page.keyboard.press("Escape");
@@ -80,7 +80,7 @@ test("la tarjeta del reto dice «Sin jugar» y la racha, y abre Retos; jugado, s
   // El foco vuelve a la tarjeta que abrió el panel.
   await expect(tarjeta).toBeFocused();
 
-  // Con el día de hoy jugado (2.650 puntos con las reglas 3: plata, umbral 2.600).
+  // Con el día de hoy jugado (2.650 puntos con las reglas 3: plata, umbral 2.600 de sus reglas).
   await page.evaluate((dia) => {
     const p = JSON.parse(localStorage.getItem("torre-diaria:progreso")!);
     p.diarios = { [dia]: { puntos: 2650, piezas: 49, altura: 23.5, perfectos: 42, colocadas: "0-48", enSuDia: true, reglas: 3 } };
@@ -90,8 +90,8 @@ test("la tarjeta del reto dice «Sin jugar» y la racha, y abre Retos; jugado, s
   await page.reload();
   await esperarInicio(page);
   await expect(tarjeta).toHaveAccessibleName(`Reto de hoy #${DIA}: Plata, 2.650 puntos. Racha de 4 días`);
-  await expect(page.locator("#tarjeta-reto-texto")).toHaveText("2.650");
-  await expect(page.locator("#tarjeta-reto-marca")).toHaveClass("medalla plata");
+  await expect(page.locator("#tarjeta-reto .punto")).toBeHidden();
+  await expect(page.locator("#tarjeta-racha")).toHaveText("4");
 });
 
 test("el inicio cabe sin desplazarse en 360×640 y 320×568, con 999.999 monedas en su ficha (E2)", async ({ page }, testInfo) => {
@@ -335,3 +335,66 @@ for (const conAviso of [false, true]) {
     }
   });
 }
+
+test("las tarjetas del inicio son sencillas: sin línea de estado, del mismo tamaño y con el nombre centrado (C8)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo DOM y maquetación: basta con escritorio (I15)");
+  await preparar(page);
+  await page.goto("/");
+  await esperarInicio(page);
+  await expect(page.locator(".tarjeta-estado")).toHaveCount(0);
+  for (const texto of ["Sin jugar", "Nivel 1", "Objetos y piezas"]) await expect(page.locator("#inicio").getByText(texto, { exact: true })).toHaveCount(0);
+  // Con racha 0 no hay insignia de racha; sin jugar hoy, el punto.
+  await expect(page.locator("#tarjeta-racha")).toBeHidden();
+  await expect(page.locator("#tarjeta-reto .punto")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Niveles/ })).toHaveAccessibleName("Niveles: nivel 1, 0 estrellas");
+  for (const [ancho, alto] of [
+    [320, 568],
+    [360, 640],
+    [390, 844],
+    [1280, 800],
+  ] as const) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    const cajas = await page.evaluate(() =>
+      ["tarjeta-reto", "tarjeta-niveles", "tarjeta-tienda"].map((id) => {
+        const boton = document.getElementById(id)!;
+        const nombre = boton.querySelector(".tarjeta-nombre")!;
+        const b = boton.getBoundingClientRect();
+        const n = nombre.getBoundingClientRect();
+        return { ancho: b.width, alto: b.height, centro: b.left + b.width / 2, centroNombre: n.left + n.width / 2, corta: nombre.scrollWidth > nombre.clientWidth };
+      }),
+    );
+    for (const c of cajas) {
+      expect(Math.abs(c.ancho - cajas[0]!.ancho), `${ancho}: ancho`).toBeLessThanOrEqual(1);
+      expect(Math.abs(c.alto - cajas[0]!.alto), `${ancho}: alto`).toBeLessThanOrEqual(1);
+      expect(Math.abs(c.centro - c.centroNombre), `${ancho}: nombre centrado`).toBeLessThanOrEqual(1);
+      expect(c.corta, `${ancho}: el nombre no se corta`).toBe(false);
+    }
+  }
+  // En 360×640 el inicio entero cabe sin desplazamiento vertical.
+  await page.setViewportSize({ width: 360, height: 640 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight && document.getElementById("inicio")!.getBoundingClientRect().bottom <= window.innerHeight)).toBe(true);
+});
+
+test("el próximo desbloqueo del inicio se reconoce: etiqueta, icono y texto, en dos líneas como mucho en 320×568 (C9)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo DOM y maquetación: basta con escritorio (I15)");
+  await sembrarProgreso(page, { monedas: 180 });
+  await preparar(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await abrirAjustes(page);
+  await page.keyboard.press("Escape");
+  await esperarInicio(page);
+  const aviso = page.locator("#inicio-siguiente");
+  await expect(aviso).toBeVisible();
+  await expect(aviso).toHaveClass(/proximo-desbloqueo/);
+  await expect(aviso.locator("svg")).toHaveCount(1);
+  await expect(aviso.locator(".etiqueta")).toHaveText("Próximo desbloqueo");
+  await expect(aviso.locator(".texto")).toHaveText("Madera: te faltan 270 monedas");
+  const m = await aviso.evaluate((el) => {
+    const texto = el.querySelector(".texto")!;
+    const alto = parseFloat(getComputedStyle(texto).lineHeight);
+    return { lineas: Math.round(texto.getBoundingClientRect().height / alto), desborda: el.scrollWidth > el.clientWidth };
+  });
+  expect(m.lineas).toBeLessThanOrEqual(2);
+  expect(m.desborda).toBe(false);
+});

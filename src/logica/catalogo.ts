@@ -7,7 +7,7 @@
 // puede.
 import { MAX_CONGELADORES } from "./diarios.ts";
 import type { Progreso } from "./progreso.ts";
-import { formatearNumero } from "./tarjeta.ts";
+import { t } from "./idioma.ts";
 
 export type Tema = { tipo: "tema"; id: string; nombre: string; precio: number };
 export type EscenarioArticulo = {
@@ -109,17 +109,38 @@ export function siguienteDesbloqueoRacha(p: Progreso): EscenarioArticulo | null 
 }
 
 /**
- * El siguiente objetivo más cercano, para la pantalla de fin (Anexo 1, 2.6):
- * un tema que ya se puede comprar, o el que esté más cerca entre el tema más
- * barato que falta y el siguiente escenario por altura. `null` si no queda nada.
+ * Un próximo desbloqueo (C9): qué es (tema o escenario), su nombre, la
+ * condición que falta y si ya se puede (un tema que ya se puede comprar). La
+ * pantalla lo pinta siempre igual: «Próximo desbloqueo» (o «Ya puedes
+ * comprar») y debajo «Nombre: condición».
  */
-export function siguienteObjetivo(p: Progreso): string | null {
-  const tema = TEMAS.find((t) => t.precio > 0 && !loTiene(p, t.id));
+export type Desbloqueo = { tipo: "tema" | "escenario"; nombre: string; condicion: string; listo: boolean };
+
+/**
+ * El siguiente objetivo más cercano (Anexo 1, 2.6): un tema que ya se puede
+ * comprar, o el que esté más cerca entre el tema más barato que falta y el
+ * siguiente escenario por altura. `null` si no queda nada.
+ */
+export function siguienteObjetivo(p: Progreso): Desbloqueo | null {
+  const tema = TEMAS.find((a) => a.precio > 0 && !loTiene(p, a.id));
   const escenario = ESCENARIOS.find((e) => !desbloqueado(p, e));
-  if (tema && p.monedas >= tema.precio) return `Ya puedes comprar el tema ${tema.nombre}`;
+  if (tema && p.monedas >= tema.precio) return { tipo: "tema", nombre: tema.nombre, condicion: t("es", "condicionTemaListo"), listo: true };
   const faltaTema = tema ? (tema.precio - p.monedas) / tema.precio : Infinity;
   const faltaEscenario = escenario ? (escenario.altura - p.libre.alturaRecord) / escenario.altura : Infinity;
-  if (tema && faltaTema <= faltaEscenario) return `Te faltan ${formatearNumero(tema.precio - p.monedas)} monedas para ${tema.nombre}`;
-  if (escenario) return `Llega a ${escenario.altura} m para ${escenario.conArticulo}`;
+  if (tema && faltaTema <= faltaEscenario) {
+    return { tipo: "tema", nombre: tema.nombre, condicion: t("es", "condicionMonedas", { n: tema.precio - p.monedas }), listo: false };
+  }
+  if (escenario) return { tipo: "escenario", nombre: escenario.nombre, condicion: t("es", "condicionAltura", { n: escenario.altura }), listo: false };
   return null;
+}
+
+/** El siguiente escenario por racha como próximo desbloqueo («Ciudad: racha de 3», C9), o `null`. */
+export function desbloqueoPorRacha(p: Progreso): Desbloqueo | null {
+  const escenario = siguienteDesbloqueoRacha(p);
+  return escenario ? { tipo: "escenario", nombre: escenario.nombre, condicion: t("es", "condicionRacha", { n: escenario.racha }), listo: false } : null;
+}
+
+/** «Ciudad: llega a 25 m»: el texto de un próximo desbloqueo, sin su etiqueta. */
+export function textoDesbloqueo(d: Desbloqueo): string {
+  return `${d.nombre}: ${d.condicion}`;
 }

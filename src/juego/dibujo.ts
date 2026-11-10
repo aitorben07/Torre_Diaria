@@ -1595,7 +1595,7 @@ export class Lienzo {
     ctx.moveTo(x, desde);
     ctx.lineTo(x, ganchoY + 0.12);
     ctx.stroke();
-    if (this.cableDesde !== null) this.anotarInicio(x, y, pieza, ganchoY + 0.16);
+    this.anotarColgada(x, y, pieza, ganchoY + 0.16);
     const cuerpo: CuerpoVisible = colgada.especial ? { pieza, x, y, angulo: 0, especial: colgada.especial } : { pieza, x, y, angulo: 0 };
     const pivote = ganchoY - y;
     this.dibujarPieza(cuerpo, ahora, true, this.inclinacion, pivote);
@@ -1615,18 +1615,25 @@ export class Lienzo {
   }
 
   /**
-   * Solo para las pruebas (C6): la caja de la pieza del inicio con su gancho y
-   * la fila de arriba del cable, en píxeles CSS de la ventana.
+   * Solo para las pruebas: la caja de la pieza que cuelga con su gancho
+   * (`data-colgada-caja`, C10) y, en el inicio, la misma caja y la fila de
+   * arriba del cable (`data-inicio-pieza` y `data-inicio-cable`, C6), en
+   * píxeles CSS de la ventana: izquierda, arriba, derecha y abajo.
    */
-  private anotarInicio(x: number, y: number, pieza: Pieza, cimaGancho: number): void {
+  private anotarColgada(x: number, y: number, pieza: Pieza, cimaGancho: number): void {
     const ratio = ratioDePantalla();
     const { cx, sueloY, k } = this.proyeccion;
     const caja = this.canvas.getBoundingClientRect();
     const fila = (m: number) => Math.round((caja.top + (sueloY - m * k) / ratio) * 10) / 10;
     const columna = (m: number) => Math.round((caja.left + (cx + m * k) / ratio) * 10) / 10;
     const mitad = pieza.ancho / 2;
-    this.canvas.dataset.inicioPieza = [columna(x - mitad), fila(cimaGancho), columna(x + mitad), fila(y - pieza.alto / 2)].join(",");
-    this.canvas.dataset.inicioCable = String(fila(this.cableDesde!));
+    const texto = [columna(x - mitad), fila(cimaGancho), columna(x + mitad), fila(y - pieza.alto / 2)].join(",");
+    if (this.cableDesde === null) {
+      this.canvas.dataset.colgadaCaja = texto;
+      return;
+    }
+    this.canvas.dataset.inicioPieza = texto;
+    this.canvas.dataset.inicioCable = String(fila(this.cableDesde));
   }
 
   /** Mar delante de todo: lo que cae se hunde. Ondas de espuma que se mueven despacio. */

@@ -1,6 +1,6 @@
 // T8: pantalla de juego, entrada de un toque y nitidez del lienzo.
-import { expect, test } from "@playwright/test";
-import { conTactil, datosFin, juego, jugarHastaElFin, jugarLibre, preparar, tocar } from "./ayudas.ts";
+import { expect, test, type Page } from "@playwright/test";
+import { abrirAjustes, abrirRetos, abrirTienda, conTactil, datosFin, juego, jugarHastaElFin, jugarLibre, pausar, preparar, sembrarProgreso, tocar } from "./ayudas.ts";
 
 test("un toque o un clic sobre el lienzo suelta la pieza", async ({ page }, testInfo) => {
   await preparar(page);
@@ -93,4 +93,89 @@ test("en 390×844 la tarjeta de fin va arriba y deja libre la parte baja para la
   // Desde A5 el HUD va sobre el escenario: la tarjeta queda justo debajo de él.
   expect(fin.top - hud.bottom).toBeLessThan(24);
   expect(fin.bottom - zona.top).toBeLessThan(zona.height * 0.6);
+});
+
+const CINCO = [
+  [320, 568],
+  [360, 640],
+  [390, 844],
+  [1280, 800],
+  [1280, 600],
+] as const;
+
+/** Margen de arriba (desde `desde`) y de abajo de un panel respecto a la zona de juego. */
+async function margenes(page: Page, panel: string, desde: "zona" | "hud") {
+  return page.evaluate(
+    ([id, referencia]) => {
+      const caja = document.getElementById(id)!.getBoundingClientRect();
+      const zona = document.getElementById("zona")!.getBoundingClientRect();
+      const hud = document.getElementById("hud")!.getBoundingClientRect();
+      const arriba = referencia === "hud" ? hud.bottom : zona.top;
+      return { arriba: caja.top - arriba, abajo: zona.bottom - caja.bottom, cruzaHud: caja.top < hud.bottom };
+    },
+    [panel, desde] as const,
+  );
+}
+
+test("desde el inicio, Retos, Tienda y Ajustes quedan centrados en la zona en los cinco tamaños (C7)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Los cinco tamaños los fija la prueba: basta con escritorio (I15)");
+  test.setTimeout(120_000);
+  await preparar(page);
+  for (const [ancho, alto] of CINCO) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto("/");
+    for (const [panel, abrirlo] of [
+      ["retos", abrirRetos],
+      ["tienda", abrirTienda],
+      ["ajustes", abrirAjustes],
+    ] as const) {
+      await abrirlo(page);
+      const { arriba, abajo } = await margenes(page, panel, "zona");
+      expect(Math.abs(arriba - abajo), `${panel} en ${ancho}×${alto}: ${arriba} y ${abajo}`).toBeLessThanOrEqual(8);
+      await page.keyboard.press("Escape");
+      await expect(juego(page)).toHaveAttribute("data-estado", "inicio");
+    }
+  }
+});
+
+test("sobre una partida en pausa, la Tienda y los Ajustes quedan centrados bajo el HUD (C7)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (I15)");
+  test.setTimeout(120_000);
+  await preparar(page);
+  await sembrarProgreso(page, { estadisticas: { piezas: 0, perfectos: 0, comboMax: 0, alturaMax: 0, partidas: 3 }, objetos: { reloj: 0, cemento: 0, corazon: 0, desbloqueados: ["reloj"] } });
+  for (const [ancho, alto] of CINCO) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto("/");
+    await jugarLibre(page);
+    await pausar(page);
+    await page.getByRole("button", { name: "Ajustes" }).click();
+    await expect(juego(page)).toHaveAttribute("data-estado", "ajustes");
+    let m = await margenes(page, "ajustes", "hud");
+    expect(m.cruzaHud, `ajustes en ${ancho}×${alto}`).toBe(false);
+    expect(Math.abs(m.arriba - m.abajo), `ajustes en ${ancho}×${alto}: ${m.arriba} y ${m.abajo}`).toBeLessThanOrEqual(8);
+    await page.keyboard.press("Escape");
+    await expect(juego(page)).toHaveAttribute("data-estado", "pausa");
+    await page.getByRole("button", { name: "Seguir" }).click();
+    // La Tienda desde el «+» de la barra, con la partida en marcha.
+    await page.locator("#objeto-reloj").click();
+    await expect(juego(page)).toHaveAttribute("data-estado", "tienda");
+    m = await margenes(page, "tienda", "hud");
+    expect(m.cruzaHud, `tienda en ${ancho}×${alto}`).toBe(false);
+    expect(Math.abs(m.arriba - m.abajo), `tienda en ${ancho}×${alto}: ${m.arriba} y ${m.abajo}`).toBeLessThanOrEqual(8);
+  }
+});
+
+test("en 320×568, Retos se desplaza por dentro y se llega a su primer y a su último botón (C7)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (I15)");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await preparar(page);
+  await page.goto("/");
+  await abrirRetos(page);
+  const botones = page.locator("#retos button:visible");
+  for (const boton of [botones.first(), botones.last()]) {
+    await boton.scrollIntoViewIfNeeded();
+    await expect(boton).toBeInViewport();
+  }
+  const panel = await page.locator("#retos").evaluate((el) => ({ desplaza: el.scrollHeight > el.clientHeight, estilo: getComputedStyle(el).overflowY }));
+  expect(panel.estilo).toBe("auto");
 });

@@ -3,7 +3,7 @@
 // hay física ni partida, así que no cuenta pasos ni cambia nada guardado.
 import { generarSecuencia, type Pieza } from "../logica/piezas.ts";
 import { VEL_INICIAL } from "../logica/ritmo.ts";
-import { posicionVaiven, type EstadoPartida } from "../logica/simulacion.ts";
+import { posicionVaiven, RELOJ_PIEZAS, type EstadoPartida } from "../logica/simulacion.ts";
 
 /** Semilla de la pieza del inicio: siempre la misma, un cuadrado con ojos. */
 export const SEMILLA_INICIO = "inicio";
@@ -38,5 +38,6 @@ export function estadoDeInicio(segundos: number, hueco: HuecoInicio): EstadoPart
     objetivo: 0,
     colgada: { pieza, x, y, angulo: 0, velocidad: VEL_INICIAL },
     cuerpos: [],
+    reloj: { quedan: 0, total: RELOJ_PIEZAS },
   };
 }

@@ -38,6 +38,7 @@ const ESTADO: EstadoPartida = {
   objetivo: 0,
   colgada: null,
   cuerpos: TORRE,
+  reloj: { quedan: 0, total: 1 },
 };
 
 const lienzos = new WeakMap<HTMLCanvasElement, Lienzo>();

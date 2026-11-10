@@ -5,7 +5,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { RELOJ_MULT } from "../src/logica/ritmo.ts";
 import { jugar } from "../src/logica/simulacion.ts";
-import { conTactil, datosFin, DIA, empezarHoy, esperarFinListo, esperarLibre, juego, jugarHastaElFin, jugarLibre, leerProgreso, preparar, pulsarEnSeguir, sembrarProgreso, soltarEnExtremo } from "./ayudas.ts";
+import { conTactil, datosFin, DIA, empezarHoy, esperarFinListo, esperarLibre, juego, jugarHastaElFin, jugarLibre, leerProgreso, preparar, pulsarEnSeguir, sembrarProgreso, soltarEnExtremo, soltarSobreObjetivo } from "./ayudas.ts";
 
 const TODOS = ["reloj", "cemento", "corazon"];
 
@@ -251,7 +251,7 @@ test("al desbloquear un objeto, el fin lo avisa con su regalo y la siguiente par
   await expect(page.locator("#objeto-cemento")).toBeHidden();
 });
 
-test("en 320×568 la barra de objetos no tapa el muelle: su cara y su frente quedan por encima (I3)", async ({ page }, testInfo) => {
+test("en 320×568 la barra de objetos, ahora al lado, no tapa el muelle: queda por encima de su cara (I3, C10)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Basta con escritorio (R17)");
   await page.setViewportSize({ width: 320, height: 568 });
   await preparar(page);
@@ -260,10 +260,145 @@ test("en 320×568 la barra de objetos no tapa el muelle: su cara y su frente que
   await jugarLibre(page);
   const barra = page.locator("#barra-objetos");
   await expect(barra).toBeVisible();
-  const arribaBarra = (await barra.boundingBox())!.y;
-  // Frente del muelle: 0,44 m, unos 15 px con 34,8 px por metro (320 px / 9,2 m).
-  const frente = 0.44 * (320 / 9.2);
-  // `data-muelle`: fila CSS de la cara del muelle; la cámara sube poco a poco. Sin el atributo, NaN: no pasa.
+  const caja = (await barra.boundingBox())!;
+  // `data-muelle`: fila CSS de la cara del muelle. Sin el atributo, NaN: no pasa.
   const muelle = async () => Number((await page.locator("#lienzo").getAttribute("data-muelle")) ?? Number.NaN);
-  await expect.poll(async () => (await muelle()) + frente).toBeLessThanOrEqual(arribaBarra);
+  await expect.poll(muelle).toBeGreaterThanOrEqual(caja.y + caja.height);
+});
+
+type Caja = { left: number; right: number; top: number; bottom: number };
+const cruzan = (a: Caja, b: Caja) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const cajaDe = (texto: string): Caja => {
+  const [left, top, right, bottom] = texto.split(",").map(Number) as [number, number, number, number];
+  return { left, top, right, bottom };
+};
+const soltadasHastaAhora = async (page: Page) => Number((JSON.parse((await juego(page).getAttribute("data-efectos")) ?? "{}") as { soltada?: number }).soltada ?? 0);
+
+test("la barra va en el lateral derecho, el reloj encima del cemento, pegada al borde de la columna (C10)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Los tamaños los fija la prueba: basta con escritorio (I15)");
+  await preparar(page);
+  await sembrarProgreso(page, conObjetos({ reloj: 2, cemento: 2 }));
+  for (const [ancho, alto] of [
+    [360, 640],
+    [390, 844],
+    [1280, 800],
+  ] as const) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto("/");
+    await jugarLibre(page);
+    const reloj = (await page.locator("#objeto-reloj").boundingBox())!;
+    const cemento = (await page.locator("#objeto-cemento").boundingBox())!;
+    const barra = (await page.locator("#barra-objetos").boundingBox())!;
+    const hud = (await page.locator("#hud").boundingBox())!;
+    expect(Math.abs(reloj.x + reloj.width / 2 - (cemento.x + cemento.width / 2)), `${ancho}: mismo centro`).toBeLessThanOrEqual(1);
+    expect(reloj.y + reloj.height, `${ancho}: reloj encima`).toBeLessThanOrEqual(cemento.y);
+    // Borde derecho de la columna: el del HUD (toda la pantalla en el móvil, la 9:16 en escritorio).
+    const hueco = hud.x + hud.width - (barra.x + barra.width);
+    expect(hueco, `${ancho}: a ≤ 16 px del borde`).toBeLessThanOrEqual(16);
+    expect(hueco).toBeGreaterThanOrEqual(0);
+    // R15: botones de 44 px o más.
+    for (const boton of [reloj, cemento]) {
+      expect(boton.width).toBeGreaterThanOrEqual(44);
+      expect(boton.height).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
+
+test("la barra no se cruza con la pieza que cuelga (piezas 1 y 15, extremos y centro) ni con el combo, la meta o el aviso (C10)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Los tamaños los fija la prueba: basta con escritorio (I15)");
+  test.setTimeout(300_000);
+  await preparar(page);
+  await sembrarProgreso(page, conObjetos({ reloj: 2, cemento: 2 }));
+  for (const [ancho, alto] of [
+    [360, 640],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto("/");
+    await jugarLibre(page);
+    const barra = await page.locator("#barra-objetos").evaluate((el) => el.getBoundingClientRect().toJSON() as Caja);
+    for (const pieza of [1, 15]) {
+      while ((await soltadasHastaAhora(page)) < pieza - 1) await soltarSobreObjetivo(page);
+      for (const momento of ["izquierda", "derecha", "centro"] as const) {
+        const caja = await page.evaluate(
+          (donde) =>
+            new Promise<string>((listo) => {
+              const mirar = () => {
+                const el = document.getElementById("juego")!;
+                const lienzo = document.getElementById("lienzo")!;
+                const x = Number(el.dataset.x);
+                const cumple = el.dataset.fase === "apuntando" && (donde === "izquierda" ? x < -2.4 : donde === "derecha" ? x > 2.4 : Math.abs(x) < 0.1);
+                if (cumple && lienzo.dataset.colgadaCaja) return listo(lienzo.dataset.colgadaCaja);
+                requestAnimationFrame(mirar);
+              };
+              mirar();
+            }),
+          momento,
+        );
+        expect(cruzan(barra, cajaDe(caja)), `${ancho}×${alto}, pieza ${pieza}, ${momento}: ${caja}`).toBe(false);
+      }
+    }
+    // Combo, meta y aviso de especial, con texto y a la vista.
+    const otros = await page.evaluate(() => {
+      const textos: Record<string, string> = { combo: "Combo ×12", "hud-meta": "Meta: 10 m en 18", "aviso-especial": "Pieza de cemento: convierte en piedra lo de debajo" };
+      return Object.entries(textos).map(([id, texto]) => {
+        const el = document.getElementById(id)!;
+        el.textContent = texto;
+        el.hidden = false;
+        return [id, el.getBoundingClientRect().toJSON() as Caja] as const;
+      });
+    });
+    for (const [id, caja] of otros) expect(cruzan(barra, caja), `${ancho}×${alto}: ${id}`).toBe(false);
+  }
+});
+
+test("el anillo del reloj se llena pieza a pieza, con su sombra de tinta, y desaparece al acabar (C11)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
+  test.setTimeout(120_000);
+  await preparar(page);
+  await sembrarProgreso(page, conObjetos({ reloj: 1 }));
+  await page.goto("/");
+  await jugarLibre(page);
+  const reloj = page.locator("#objeto-reloj");
+  const anillo = reloj.locator(".anillo");
+  await expect(anillo).toBeHidden();
+  await apuntando(page);
+  await reloj.click();
+  await expect(juego(page)).toHaveAttribute("data-reloj", "5");
+  await expect(anillo).toBeVisible();
+  const arco = () => reloj.locator(".anillo-arco").evaluate((el) => 100 - parseFloat(getComputedStyle(el).strokeDashoffset));
+  await expect.poll(arco).toBeLessThanOrEqual(1);
+  // La sombra: el mismo trazo en tinta, desplazado 2 o 3 px.
+  const sombra = await reloj.locator(".anillo-sombra").evaluate((el) => {
+    const prueba = document.createElement("span");
+    prueba.style.color = "var(--tinta)";
+    document.body.append(prueba);
+    const tinta = getComputedStyle(prueba).color;
+    prueba.remove();
+    const estilo = getComputedStyle(el);
+    return { stroke: estilo.stroke, tinta, transform: estilo.transform };
+  });
+  expect(sombra.stroke).toBe(sombra.tinta);
+  const numeros = sombra.transform.match(/-?[0-9.]+/g)!.map(Number);
+  for (const d of numeros.slice(4, 6)) {
+    expect(d).toBeGreaterThanOrEqual(2);
+    expect(d).toBeLessThanOrEqual(3);
+  }
+  await soltarSobreObjetivo(page);
+  await soltarSobreObjetivo(page);
+  await expect(juego(page)).toHaveAttribute("data-reloj", "3");
+  await expect.poll(arco).toBeGreaterThanOrEqual(38);
+  expect(await arco()).toBeLessThanOrEqual(42);
+  for (let i = 0; i < 3; i++) await soltarSobreObjetivo(page);
+  await apuntando(page);
+  await expect(juego(page)).toHaveAttribute("data-reloj", "0");
+  await expect(anillo).toBeHidden();
+});
+
+test("con movimiento reducido, el arco del anillo no tiene transición (C11)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await preparar(page);
+  await page.goto("/");
+  expect(await page.locator("#objeto-reloj .anillo-arco").evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
 });

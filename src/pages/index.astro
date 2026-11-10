@@ -59,6 +59,12 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
         {/* Barra de objetos (I3): reloj y cemento con su número, en la libre y en los niveles; con 0, «+» abre la Tienda. */}
         <div id="barra-objetos" class="barra-objetos" hidden>
           <button id="objeto-reloj" type="button" class="objeto" data-objeto="reloj" aria-label="Reloj de arena">
+            {/* Anillo del reloj (C11): se llena pieza a pieza hasta dar la vuelta; el arco va por `data-anillo`, sin `style="`. */}
+            <svg class="anillo" viewBox="0 0 48 48" aria-hidden="true">
+              <circle class="anillo-sombra" cx="24" cy="24" r="21" pathLength="100" />
+              <circle class="anillo-pista" cx="24" cy="24" r="21" pathLength="100" />
+              <circle class="anillo-arco" cx="24" cy="24" r="21" pathLength="100" />
+            </svg>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path class="marco" d="M6 3h12M6 21h12" /><path class="vidrio" d="M7.5 3.5c0 4.5 4.5 6 4.5 8.5s-4.5 4-4.5 8.5h9c0-4.5-4.5-6-4.5-8.5s4.5-4 4.5-8.5z" /><path class="arena" d="M9.5 19.5c.5-2 2.5-3 2.5-4.5 0 1.5 2 2.5 2.5 4.5z" /></svg>
             <span class="cuenta" aria-hidden="true"></span>
           </button>
@@ -136,28 +142,27 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             <p id="inicio-siguiente" class="siguiente" hidden></p>
             <button id="inicio-jugar" type="button" class="principal jugar">Jugar</button>
             <div class="tarjetas">
+              {/* Tarjetas sencillas (C8): un icono grande, el nombre y como mucho una insignia; el detalle va en `aria-label`. */}
               <button id="tarjeta-reto" type="button" class="tarjeta" aria-label="Reto de hoy">
-                <span class="tarjeta-cabeza" aria-hidden="true">
+                <span class="tarjeta-icono" aria-hidden="true">
                   <svg class="llama" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" /></svg>
-                  <span id="tarjeta-racha" class="tarjeta-cifra">0</span>
+                  <span id="tarjeta-racha" class="insignia" hidden>0</span>
+                  <span id="tarjeta-reto-marca" class="punto"></span>
                 </span>
                 <span class="tarjeta-nombre" aria-hidden="true">Reto de hoy</span>
-                <span class="tarjeta-estado" aria-hidden="true"><span id="tarjeta-reto-marca" class="punto"></span><span id="tarjeta-reto-texto">Sin jugar</span></span>
               </button>
               <button id="tarjeta-niveles" type="button" class="tarjeta" aria-label="Niveles">
-                <span class="tarjeta-cabeza" aria-hidden="true">
+                <span class="tarjeta-icono" aria-hidden="true">
                   <svg class="estrella llena" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 5.9 6.5.8-4.8 4.5 1.2 6.4L12 17l-5.7 3.2 1.2-6.4-4.8-4.5 6.5-.8z" /></svg>
-                  <span id="tarjeta-estrellas" class="tarjeta-cifra">0</span>
+                  <span id="tarjeta-estrellas" class="insignia">0</span>
                 </span>
                 <span class="tarjeta-nombre" aria-hidden="true">Niveles</span>
-                <span id="tarjeta-nivel" class="tarjeta-estado" aria-hidden="true">Nivel 1</span>
               </button>
               <button id="tarjeta-tienda" type="button" class="tarjeta" aria-label="Tienda: objetos, piezas y escenarios">
-                <span class="tarjeta-cabeza" aria-hidden="true">
+                <span class="tarjeta-icono" aria-hidden="true">
                   <svg class="bolsa" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2" /></svg>
                 </span>
                 <span class="tarjeta-nombre" aria-hidden="true">Tienda</span>
-                <span class="tarjeta-estado" aria-hidden="true">Objetos y piezas</span>
               </button>
             </div>
           </div>

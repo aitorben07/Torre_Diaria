@@ -9,6 +9,8 @@ import {
   nuevosEscenarios,
   PRECIO_CONGELADOR,
   siguienteDesbloqueoRacha,
+  desbloqueoPorRacha,
+  textoDesbloqueo,
   siguienteObjetivo,
   TEMAS,
 } from "./catalogo.ts";
@@ -46,7 +48,7 @@ describe("catálogo (C3 con el recorte I1)", () => {
     expect(equipado(p).tema).toBe("oro");
     expect(equipar(p, "madera").catalogo.equipado.tema).toBe("madera");
     expect(comprar(p, "oro")).toBe(p);
-    expect(siguienteObjetivo(p)).toBe("Te faltan 1.420 monedas para Caramelo");
+    expect(textoDesbloqueo(siguienteObjetivo(p)!)).toBe("Caramelo: te faltan 1.420 monedas");
   });
 
   it("comprar sin monedas suficientes no cambia el progreso", () => {
@@ -116,10 +118,12 @@ describe("catálogo (C3 con el recorte I1)", () => {
     expect(siguienteDesbloqueoRacha(conRacha(7))).toBeNull();
   });
 
-  it("el siguiente objetivo es lo más cercano", () => {
-    expect(siguienteObjetivo(conMonedas(180))).toBe("Te faltan 270 monedas para Madera");
-    expect(siguienteObjetivo(conMonedas(450))).toBe("Ya puedes comprar el tema Madera");
-    expect(siguienteObjetivo({ ...conAltura(22), monedas: 10 })).toBe("Llega a 25 m para la Ciudad");
+  it("el siguiente objetivo es lo más cercano, con su tipo, nombre y condición (C9)", () => {
+    expect(siguienteObjetivo(conMonedas(180))).toEqual({ tipo: "tema", nombre: "Madera", condicion: "te faltan 270 monedas", listo: false });
+    expect(siguienteObjetivo(conMonedas(450))).toEqual({ tipo: "tema", nombre: "Madera", condicion: "tema de piezas", listo: true });
+    expect(siguienteObjetivo({ ...conAltura(22), monedas: 10 })).toEqual({ tipo: "escenario", nombre: "Ciudad", condicion: "llega a 25 m", listo: false });
+    expect(textoDesbloqueo(siguienteObjetivo({ ...conAltura(22), monedas: 10 })!)).toBe("Ciudad: llega a 25 m");
+    expect(textoDesbloqueo(desbloqueoPorRacha(progresoVacio())!)).toBe("Ciudad: racha de 3");
     const todo = { ...conAltura(60), catalogo: { comprados: TEMAS.map((t) => t.id), equipado: { tema: "riso", escenario: "puerto" } } };
     expect(siguienteObjetivo(todo)).toBeNull();
   });

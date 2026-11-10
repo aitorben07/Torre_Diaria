@@ -541,6 +541,29 @@ describe("objetos de ayuda en la simulación (I1)", () => {
     expect(con.slice(RELOJ_PIEZAS)).toEqual(sin.slice(RELOJ_PIEZAS));
   });
 
+  it("estado().reloj dice cuántas piezas le quedan al reloj: 5 al usarlo, una menos por pieza soltada, hasta 0 (C11)", () => {
+    const partida = new Partida(SEMILLA);
+    expect(partida.estado().reloj).toEqual({ quedan: 0, total: RELOJ_PIEZAS });
+    expect(partida.usar("reloj")).toBe(true);
+    const quedan: number[] = [partida.estado().reloj.quedan];
+    jugarConPartida(partida, (p) => {
+      if (!sobreObjetivo(p)) return false;
+      return true;
+    }, 6, []);
+    // Tras cada suelta: se mira al colgar la siguiente.
+    const otra = new Partida(SEMILLA);
+    otra.usar("reloj");
+    const vistas: number[] = [];
+    jugarConPartida(otra, (p) => {
+      if (!sobreObjetivo(p)) return false;
+      vistas.push(p.estado().reloj.quedan);
+      return true;
+    }, 7);
+    expect(quedan).toEqual([5]);
+    expect(vistas).toEqual([5, 4, 3, 2, 1, 0, 0]);
+    expect(partida.estado().reloj).toEqual({ quedan: 0, total: 5 });
+  });
+
   it("el reloj no se acumula: usarlo con uno activo no hace nada", () => {
     const partida = new Partida(SEMILLA);
     expect(partida.puedeUsar("reloj")).toBe(true);

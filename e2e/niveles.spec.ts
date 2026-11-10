@@ -89,10 +89,9 @@ test("al abrir el mapa con el nivel 8 disponible, su ficha queda visible sin des
   await expect(page.locator("#nivel-8")).toBeEnabled();
   await expect(page.locator("#nivel-9")).toBeDisabled();
   await expect(page.locator("#niveles-estrellas")).toHaveText("15");
-  // La tarjeta del inicio dice el siguiente nivel y las estrellas (E2).
+  // La tarjeta del inicio dice las estrellas, y el siguiente nivel en su aria-label (E2, C8).
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /^Niveles/ })).toHaveAttribute("aria-label", "Niveles: nivel 8, 15 estrellas");
-  await expect(page.locator("#tarjeta-nivel")).toHaveText("Nivel 8");
   await expect(page.locator("#tarjeta-estrellas")).toHaveText("15");
 });
 

@@ -441,3 +441,39 @@ export async function soltarEnExtremo(page: Page): Promise<void> {
       }),
   );
 }
+
+/**
+ * Suelta la pieza dentro de la página en el fotograma en que pasa sobre el
+ * objetivo (perfecto) y espera a que el contador de soltadas suba. Como la de
+ * `especiales.spec.ts`, para las pruebas de la barra (C10, C11).
+ */
+export async function soltarSobreObjetivo(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const el = document.getElementById("juego")!;
+    return el.dataset.estado !== "jugando" || el.dataset.fase === "apuntando";
+  });
+  const soltadas = () => page.evaluate(() => (JSON.parse(document.getElementById("juego")!.dataset.efectos ?? "{}") as { soltada?: number }).soltada ?? 0);
+  const antes = await soltadas();
+  await page.evaluate(
+    () =>
+      new Promise<void>((listo) => {
+        const mirar = () => {
+          const el = document.getElementById("juego")!;
+          if (el.dataset.estado !== "jugando") return listo();
+          if (el.dataset.fase === "apuntando" && Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.objetivo || "0")) <= 0.08) {
+            document.getElementById("zona")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
+            return listo();
+          }
+          requestAnimationFrame(mirar);
+        };
+        mirar();
+      }),
+  );
+  await page.waitForFunction(
+    (n) =>
+      document.getElementById("juego")!.dataset.estado !== "jugando" ||
+      ((JSON.parse(document.getElementById("juego")!.dataset.efectos ?? "{}") as { soltada?: number }).soltada ?? 0) > n,
+    antes,
+    { polling: "raf" },
+  );
+}

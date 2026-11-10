@@ -6,7 +6,7 @@
 // jugar no se pueden elegir y los jugados solo se ven y se comparten. La ficha
 // de hoy lleva la cuenta atrás hasta el reto siguiente, al minuto.
 // Todo el DOM se crea con `createElement` y `textContent`.
-import { CONGELADOR, siguienteDesbloqueoRacha } from "../logica/catalogo.ts";
+import { CONGELADOR, desbloqueoPorRacha } from "../logica/catalogo.ts";
 import { cuadriculaMes, estadoDia, MAX_CONGELADORES, medallaDe, mesVisible, rachaDeHoy, textoCuentaAtras } from "../logica/diarios.ts";
 import { t } from "../logica/idioma.ts";
 import type { Progreso } from "../logica/progreso.ts";
@@ -14,7 +14,7 @@ import { fechaDeDia } from "../logica/semilla.ts";
 import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos } from "../logica/tarjeta.ts";
 import { iconoMoneda } from "./tienda.ts";
 import { puedeCompartirArchivos } from "./compartir.ts";
-import { mostrarTexto, NOMBRE_MEDALLA, pintarMedalla } from "./pantallas.ts";
+import { NOMBRE_MEDALLA, pintarDesbloqueo, pintarMedalla } from "./pantallas.ts";
 
 export const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
@@ -167,8 +167,7 @@ export class PanelRetos {
     comprar.replaceChildren(document.createTextNode("Congelador "), iconoMoneda(), document.createTextNode(formatearNumero(CONGELADOR.precio)));
     comprar.setAttribute("aria-label", `Comprar congelador de racha por ${CONGELADOR.precio} monedas`);
     comprar.disabled = congeladores >= MAX_CONGELADORES || p.monedas < CONGELADOR.precio;
-    const siguiente = siguienteDesbloqueoRacha(p);
-    mostrarTexto(porId("racha-siguiente"), siguiente ? `Racha de ${siguiente.racha}: ${siguiente.nombre}` : null);
+    pintarDesbloqueo(porId("racha-siguiente"), desbloqueoPorRacha(p));
   }
 
   private pintarFicha(p: Progreso, hoy: number): void {

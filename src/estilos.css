@@ -362,24 +362,90 @@ body {
   background: var(--plata);
 }
 
-/* Barra de objetos (I3): dos botones redondos abajo, en la columna, con su
-   número en una pegatina. Solo durante la partida; con ella, el aviso de la
-   especial sube para no taparla. */
+/*
+ * Barra de objetos (I3, C10): en el lateral derecho de la columna de juego,
+ * uno encima de otro (el reloj arriba), a la altura de la torre y por debajo
+ * de la pieza que cuelga, que la cámara deja siempre arriba. Solo durante la
+ * partida.
+ */
 .barra-objetos {
   position: absolute;
-  left: 50%;
-  bottom: max(1rem, calc(env(safe-area-inset-bottom) + 0.6rem));
+  right: calc(50% - var(--columna) / 2 + 0.75rem);
+  top: 58%;
   display: flex;
-  gap: 1.1rem;
-  transform: translateX(-50%);
+  flex-direction: column;
+  gap: 0.9rem;
+  transform: translateY(-50%);
 }
 
 #juego:not([data-estado="jugando"]) .barra-objetos {
   display: none;
 }
 
-.barra-objetos:not([hidden]) ~ .aviso-especial {
-  bottom: max(5.6rem, calc(env(safe-area-inset-bottom) + 5.2rem));
+/* Anillo del reloj (C11): pista tenue, arco rosa que se llena pieza a pieza y su sombra de tinta desplazada (Riso). */
+button.objeto .anillo {
+  position: absolute;
+  inset: -0.45rem;
+  display: none;
+  width: calc(100% + 0.9rem);
+  height: calc(100% + 0.9rem);
+  overflow: visible;
+  pointer-events: none;
+  transform: rotate(-90deg);
+}
+
+button.objeto[data-anillo] .anillo {
+  display: block;
+}
+
+button.objeto .anillo circle {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 300ms ease-out;
+}
+
+button.objeto .anillo .anillo-pista {
+  stroke: var(--papel);
+  stroke-dashoffset: 0;
+  transition: none;
+}
+
+button.objeto .anillo .anillo-arco {
+  stroke: var(--rosa);
+}
+
+button.objeto .anillo .anillo-sombra {
+  stroke: var(--tinta);
+  transform: translate(2.5px, 2.5px);
+}
+
+button.objeto[data-anillo="20"] .anillo :is(.anillo-arco, .anillo-sombra) {
+  stroke-dashoffset: 80;
+}
+
+button.objeto[data-anillo="40"] .anillo :is(.anillo-arco, .anillo-sombra) {
+  stroke-dashoffset: 60;
+}
+
+button.objeto[data-anillo="60"] .anillo :is(.anillo-arco, .anillo-sombra) {
+  stroke-dashoffset: 40;
+}
+
+button.objeto[data-anillo="80"] .anillo :is(.anillo-arco, .anillo-sombra) {
+  stroke-dashoffset: 20;
+}
+
+button.objeto[data-anillo="100"] .anillo :is(.anillo-arco, .anillo-sombra) {
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.objeto .anillo circle {
+    transition: none;
+  }
 }
 
 button.objeto {
@@ -402,7 +468,7 @@ button.objeto:disabled {
   box-shadow: 0 2px 0 var(--tinta);
 }
 
-button.objeto svg {
+button.objeto > svg:not(.anillo) {
   width: 2rem;
   height: 2rem;
   fill: var(--papel);
@@ -858,6 +924,32 @@ button.con-icono {
   width: calc(var(--columna) - 1rem);
   padding: 0.8rem 0.7rem 1rem;
   gap: 0.55rem;
+}
+
+/*
+ * Retos, Tienda y Ajustes, centrados en vertical (C7, I11): su alto sale del
+ * contenido, con el mismo margen arriba y abajo; si no caben, ocupan la zona y
+ * se desplazan por dentro. Desde el inicio, en toda la zona (el HUD está
+ * oculto); sobre una partida en pausa, en lo que queda bajo el HUD. El fin y
+ * la pausa no cambian.
+ */
+#retos,
+#tienda,
+#ajustes {
+  --margen-arriba: max(0.8rem, env(safe-area-inset-top));
+  --margen-abajo: max(0.8rem, env(safe-area-inset-bottom));
+  top: var(--margen-arriba);
+  bottom: var(--margen-abajo);
+  height: fit-content;
+  max-height: calc(100% - var(--margen-arriba) - var(--margen-abajo));
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+#juego:not([data-debajo="inicio"]) #retos,
+#juego:not([data-debajo="inicio"]) #tienda,
+#juego:not([data-debajo="inicio"]) #ajustes {
+  --margen-arriba: calc(var(--alto-hud) + 0.8rem);
 }
 
 .cabecera {
@@ -2228,11 +2320,59 @@ button.jugar-nivel {
 .inicio .siguiente {
   align-self: center;
   max-width: 100%;
-  padding: 0.25rem 0.75rem;
-  border: 2px solid var(--tinta);
-  border-radius: 999px;
+}
+
+/*
+ * Próximo desbloqueo (C9): candado (o llave), la etiqueta y «Nombre:
+ * condición», con borde de rayas: algo pendiente, no información del momento.
+ */
+.proximo-desbloqueo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.45rem;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border: 2px dashed var(--tinta);
+  border-radius: 10px;
   background: var(--papel);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.proximo-desbloqueo::before {
+  content: none;
+}
+
+.proximo-desbloqueo svg {
+  grid-row: span 2;
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.proximo-desbloqueo svg.candado path {
+  fill: var(--amarillo);
+}
+
+.proximo-desbloqueo .etiqueta {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.proximo-desbloqueo .texto {
+  overflow-wrap: anywhere;
+}
+
+.proximo-desbloqueo.listo {
+  border-style: solid;
 }
 
 /* «Jugar»: el botón dominante, rosa y grande. */
@@ -2255,43 +2395,55 @@ button.jugar:active {
   gap: 0.5rem;
 }
 
+/* Tarjetas del inicio (C8): icono grande centrado, el nombre debajo y como mucho una insignia en la esquina. */
 button.tarjeta {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.15rem;
-  padding: 0.45rem 0.55rem 0.5rem;
-  text-align: left;
-}
-
-.tarjeta-cabeza {
-  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.3rem;
-  font-size: 1.3rem;
-  font-weight: 800;
-  line-height: 1.1;
+  padding: 0.55rem 0.4rem 0.5rem;
+  text-align: center;
 }
 
-.tarjeta-cabeza svg {
-  width: 1.45rem;
-  height: 1.45rem;
+.tarjeta-icono {
+  position: relative;
+  display: block;
+}
+
+.tarjeta-icono svg {
+  display: block;
+  width: 2.3rem;
+  height: 2.3rem;
 }
 
 .tarjeta-nombre {
-  font-size: 0.95rem;
+  max-width: 100%;
+  font-size: 0.9rem;
   font-weight: 800;
   line-height: 1.1;
 }
 
-.tarjeta-estado {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  line-height: 1.15;
+/* La cifra de la tarjeta (racha o estrellas), en una pegatina sobre la esquina del icono. */
+.insignia {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.9rem;
+  min-width: 1.4rem;
+  padding: 0.05rem 0.3rem;
+  border: 2px solid var(--tinta);
+  border-radius: 999px;
+  background: var(--papel);
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.tarjeta-icono .punto {
+  position: absolute;
+  left: -0.45rem;
+  top: -0.2rem;
 }
 
 /* Reto de hoy sin jugar: un punto rosa. */
@@ -2302,15 +2454,6 @@ button.tarjeta {
   border: 2px solid var(--tinta);
   border-radius: 50%;
   background: var(--rosa);
-}
-
-.tarjeta-estado .medalla {
-  width: 0.85rem;
-  height: 0.85rem;
-}
-
-.tarjeta-estado .medalla::before {
-  display: none;
 }
 
 svg.bolsa path {

@@ -104,6 +104,11 @@ export type EstadoPartida = {
   colgada: (CuerpoVisible & { velocidad: number }) | null;
   /** Piezas que siguen en el mundo; las caídas se retiran al cerrar cada episodio. */
   cuerpos: CuerpoVisible[];
+  /**
+   * Reloj de arena (C11): piezas que aún frena, contando la que cuelga, de
+   * `total` (= `RELOJ_PIEZAS`). Sin reloj activo, `quedan` es 0.
+   */
+  reloj: { quedan: number; total: number };
 };
 
 export type FormaColocada = { forma: Forma; color: number; ancho: number; alto: number; especial?: Especial };
@@ -465,6 +470,7 @@ export class Partida {
         const p = cuerpo.getPosition();
         return conEspecial({ pieza, x: p.x, y: p.y, angulo: cuerpo.getAngle(), cementada }, especial);
       }),
+      reloj: { quedan: this.relojPiezas, total: RELOJ_PIEZAS },
     };
   }
 

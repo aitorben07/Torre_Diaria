@@ -2,7 +2,8 @@
 // 999.999 en todas las pantallas, con combo, récord y meta a la vista y el
 // hueco del botón de pausa (E3) ya reservado. Solo maquetación: va en escritorio (R17).
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTienda, conTactil, esperarFinListo, irAlInicio, jugarHastaElFin, jugarLibre, preparar } from "./ayudas.ts";
+import { RUTA_CORAZON } from "../src/juego/iconos.ts";
+import { abrirTienda, conTactil, esperarFinListo, irAlInicio, jugarHastaElFin, jugarLibre, preparar, soltarEnExtremo } from "./ayudas.ts";
 
 const PANTALLAS = [
   { width: 320, height: 568 },
@@ -127,4 +128,23 @@ test("en 320×568 «999.999 puntos» cabe en el fin y el saldo de monedas, en su
   });
   expect(saldo.scroll).toBeLessThanOrEqual(saldo.cliente);
   expect(saldo.cabecera).toBe(true);
+});
+
+test("cada vida es un corazón con la ruta del objeto corazón; con 2 de 3, una vacía y «2 vidas» (C5)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (R17)");
+  await preparar(page);
+  await page.goto("/");
+  await jugarLibre(page);
+  const vidas = page.locator("#vidas .vida");
+  await expect(vidas).toHaveCount(3);
+  for (const vida of await vidas.all()) {
+    expect(await vida.locator("svg path").last().getAttribute("d")).toBe(RUTA_CORAZON);
+    expect(await vida.evaluate((el) => [getComputedStyle(el, "::before").content, getComputedStyle(el, "::after").content])).toEqual(["none", "none"]);
+  }
+  await soltarEnExtremo(page);
+  await expect(page.locator("#vidas")).toHaveAttribute("aria-label", "2 vidas");
+  await expect(page.locator("#vidas .vida.perdida")).toHaveCount(1);
+  const rellenos = await vidas.evaluateAll((lista) => lista.map((el) => getComputedStyle(el.querySelector("svg path:last-child")!).fill));
+  expect(rellenos[0]).toBe(rellenos[1]);
+  expect(rellenos[2]).not.toBe(rellenos[0]);
 });

@@ -3,7 +3,7 @@
 // `flujo.ts`; aquí solo se conectan con el DOM (B5). El progreso (monedas,
 // récord, retos diarios, niveles, colección, C, D y E) se cambia solo con
 // funciones puras de `src/logica/` aplicadas por `Guardado.cambiar`.
-import { comprar, CONGELADOR, equipado, equipar, nuevosEscenarios, siguienteObjetivo } from "../logica/catalogo.ts";
+import { comprar, CONGELADOR, equipado, equipar, nuevosEscenarios, siguienteObjetivo, textoDesbloqueo } from "../logica/catalogo.ts";
 import { actualizarRacha, medallaDe, medallaDePuntos, rachaDeHoy, registrarOficial, UMBRAL_BRONCE, UMBRAL_ORO, UMBRAL_PLATA, type Oficial } from "../logica/diarios.ts";
 import { cobrarLibre, sumarEstadisticas, type LibreCobrada, type Medalla, type PartidaAcabada } from "../logica/economia.ts";
 import { AVISO_ESPECIAL, especialDe, REGLAS_CON_ESPECIALES, type Especial } from "../logica/especiales.ts";
@@ -183,6 +183,12 @@ function pintarInicioActual(): void {
     estrellas: totalEstrellas(p),
     siguiente: inicioVisto ? siguienteObjetivo(p) : null,
   });
+}
+
+/** Texto del próximo desbloqueo para el fin (hasta C12, que lo quita del fin). */
+function textoSiguiente(): string | null {
+  const siguiente = siguienteObjetivo(guardado.actual);
+  return siguiente ? textoDesbloqueo(siguiente) : null;
 }
 
 /** Al abrir y al cambiar de día: gasta congeladores o corta la racha (D1). Solo guarda si cambia algo. */
@@ -522,7 +528,7 @@ function mostrarFin(datos: DatosFin, modoPartida: Modo, premios: Premios = {}, o
     record: libre ? guardado.actual.libre.record : null,
     puntosAmigo: puntosAmigo(modoPartida, datos.dia),
     principal: textoPrincipal(modoPartida),
-    siguiente: libre ? siguienteObjetivo(guardado.actual) : null,
+    siguiente: libre ? textoSiguiente() : null,
     ...premios,
   });
   // Objeto desbloqueado con esta partida, con su regalo (I3).
@@ -747,11 +753,12 @@ function actualizarBarra(actual: Partida): void {
   const visible = flujo.modo === "libre" || flujo.modo === "nivel";
   const reloj = actual.puedeUsar("reloj");
   const cemento = actual.puedeUsar("cemento");
-  const clave = `${visible}|${reloj}|${cemento}|${p.objetos.reloj}|${p.objetos.cemento}|${p.objetos.desbloqueados.join()}`;
+  const anillo = actual.estado().reloj;
+  const clave = `${visible}|${reloj}|${cemento}|${p.objetos.reloj}|${p.objetos.cemento}|${p.objetos.desbloqueados.join()}|${anillo.quedan}`;
   if (clave === barraPintada) return;
   barraPintada = clave;
   const de = (objeto: "reloj" | "cemento") => ({ desbloqueado: p.objetos.desbloqueados.includes(objeto), cuantos: p.objetos[objeto], activo: objeto === "reloj" ? reloj : cemento });
-  pintarBarraObjetos(visible, { reloj: de("reloj"), cemento: de("cemento") });
+  pintarBarraObjetos(visible, { reloj: de("reloj"), cemento: de("cemento") }, anillo);
 }
 
 /** Abre Retos, Niveles, Tienda o Ajustes encima de la pantalla que hubiera (si era una partida, queda en pausa). */
@@ -784,7 +791,7 @@ function volver(pantalla: Exclude<Pantalla, Panel>): void {
   if (pantalla === "inicio") {
     pintarInicioActual();
   } else if (pantalla === "fin") {
-    if (modoFin === "libre") mostrarTexto(ui.finSiguiente(), siguienteObjetivo(guardado.actual));
+    if (modoFin === "libre") mostrarTexto(ui.finSiguiente(), textoSiguiente());
     reservarTarjeta();
   }
 }
@@ -1366,10 +1373,8 @@ function ajustarLienzo(): void {
  * no la cuenta (`Lienzo`) y `reiniciarCamara` la olvida.
  */
 function reservarBarra(): void {
-  const barra = ui.barraObjetos();
-  const caja = barra.getBoundingClientRect();
-  if (barra.hidden) lienzo.reservarAbajo(0);
-  else if (caja.height > 0) lienzo.reservarAbajo(ui.lienzo().getBoundingClientRect().bottom - caja.top);
+  // Desde C10 la barra va al lateral derecho, a media altura: ya no tapa el muelle y no se reserva nada abajo.
+  lienzo.reservarAbajo(0);
 }
 const observador = new ResizeObserver(() => {
   ajustarLienzo();
