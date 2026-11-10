@@ -23,6 +23,10 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL: `http://localhost:${PUERTO}`,
+    // Español en todos los proyectos (R17, I1): sin esto, Chromium toma el
+    // idioma del sistema, y en el CI (Ubuntu en inglés) el juego saldría en
+    // inglés. `e2e/idioma.spec.ts` lo cambia a `en-US` con `test.use`.
+    locale: "es-ES",
   },
   // Las dos compilaciones van una tras otra, cada una en su carpeta: Playwright
   // arranca cada `webServer` cuando el anterior ya responde, así que no se

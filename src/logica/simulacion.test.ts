@@ -780,8 +780,8 @@ describe("aislamiento de la física", () => {
     expect(deJuego.filter((ruta) => readFileSync(new URL(ruta, raiz), "utf8").includes("planck"))).toEqual([]);
   });
 
-  it("simulacion.ts, puntuacion.ts, ritmo.ts y especiales.ts no usan reloj, azar ni trigonometría propia", () => {
-    for (const archivo of ["logica/simulacion.ts", "logica/puntuacion.ts", "logica/ritmo.ts", "logica/especiales.ts"]) {
+  it("simulacion.ts, puntuacion.ts, ritmo.ts, especiales.ts e idioma.ts no usan reloj, azar ni trigonometría propia", () => {
+    for (const archivo of ["logica/simulacion.ts", "logica/puntuacion.ts", "logica/ritmo.ts", "logica/especiales.ts", "logica/idioma.ts"]) {
       const codigo = readFileSync(new URL(archivo, raiz), "utf8");
       for (const prohibido of ["Math.random", "Date.now", "performance.now", "Math.sin", "Math.cos"]) {
         expect(codigo).not.toContain(prohibido);

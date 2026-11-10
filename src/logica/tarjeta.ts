@@ -1,12 +1,12 @@
 // Texto de la tarjeta para copiar o compartir, sin emojis (F2, S18): lo
 // vistoso es la imagen (F1). El origen llega de fuera (`location.origin` en la
 // página), sin dirección fija en el código (D10).
+import { formatearAltura as formatearAlturaEn, formatearNumero as formatearNumeroEn, type Idioma } from "./idioma.ts";
 import { crearLibre, crearReto } from "./reto.ts";
 
-/** Altura en metros con una cifra decimal y coma: 3,4 m. */
-export function formatearAltura(altura: number): string {
-  const valor = Number.isFinite(altura) && altura > 0 ? altura : 0;
-  return `${valor.toFixed(1).replace(".", ",")} m`;
+/** Altura en metros con una cifra decimal y coma: 3,4 m (en inglés, 3.4 m). */
+export function formatearAltura(altura: number, idioma: Idioma = "es"): string {
+  return formatearAlturaEn(altura, idioma);
 }
 
 export function formatearPiezas(piezas: number): string {
@@ -15,12 +15,11 @@ export function formatearPiezas(piezas: number): string {
 
 /**
  * Entero con punto de miles desde 4 cifras: 999, 1.240, 123.456 (A1). Sin
- * `Intl`, que en español no separa los números de 4 cifras («1240»).
+ * `Intl`, que en español no separa los números de 4 cifras («1240»). En
+ * inglés, con coma: 1,240 (C1).
  */
-export function formatearNumero(numero: number): string {
-  const valor = Number.isFinite(numero) ? Math.trunc(numero) : 0;
-  const cifras = String(Math.abs(valor)).replace(/\B(?=(\d{3})+$)/g, ".");
-  return valor < 0 ? `-${cifras}` : cifras;
+export function formatearNumero(numero: number, idioma: Idioma = "es"): string {
+  return formatearNumeroEn(numero, idioma);
 }
 
 /** Puntos de la v2 (B2): «1 punto», «260 puntos», «1.240 puntos». */

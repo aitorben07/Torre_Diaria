@@ -42,6 +42,18 @@ describe("textos de src/", () => {
   });
 });
 
+describe("idioma (C1)", () => {
+  it("idioma.ts y los diccionarios no usan navigator, window, Date ni azar: el idioma llega de fuera", () => {
+    for (const archivo of ["logica/idioma.ts", "logica/textos/es.ts", "logica/textos/en.ts"]) {
+      const codigo = readFileSync(new URL(archivo, new URL("./", import.meta.url)), "utf8")
+        .split("\n")
+        .filter((linea) => !/^\s*(\/\/|\/\*\*|\*)/.test(linea))
+        .join("\n");
+      for (const prohibido of ["navigator", "window", "Date", "Math.random"]) expect(codigo, archivo).not.toContain(prohibido);
+    }
+  });
+});
+
 describe("medidas sin objetos (I4)", () => {
   it("scripts/niveles.ts y scripts/duracion.ts no usan ayudas: los umbrales se miden sin objetos", () => {
     for (const script of ["niveles.ts", "duracion.ts"]) {
