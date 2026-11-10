@@ -896,3 +896,17 @@ Como la suite completa pasa de 10 minutos, se ejecuta una sola vez, en C31, tras
 - **Tras la revisión final (decide el usuario):**
   - Desplegar en Cloudflare Pages. Las reglas 4 y quitar los días atrasados cambian el juego a quien ya juega (V16 y V17).
   - Si quiere que una persona nativa revise el inglés antes de publicarlo.
+
+## Cambios del análisis de impacto (incorporados)
+
+Se aceptan enteros los cambios I1-I22 de `impacto.md`. Donde contradicen una tarea o decisión de arriba, **prevalece `impacto.md`**. En resumen:
+
+- Orden de bloques (I8): 0 → E → A → B → C → D → F → G → H.
+- I1: `locale: "es-ES"` en el `use` general de `playwright.config.ts` desde C1; `idioma.spec.ts` usa `en-US`.
+- I2: siembra e2e por defecto solo si no hay progreso guardado, sin especiales ni `tutorialVisto`, mezclada en `sembrarProgreso`.
+- I3: corrige V20 (la v3 conserva `vistos`; solo se añade `ajustes.idioma`).
+- I4 (C17): cementar al bajar de 0,15 m/s tras el contacto, o en la colocada si llega antes; mediana ≤ 5 pasos y p90 ≤ 15; `findNewContacts` con conversión de tipo y prueba que avise si desaparece.
+- I5 (C18): caché por semilla en `especialDe`; tramos irregulares ≥ 35 %; rehacer búsqueda de semilla de `especiales.spec.ts:68`; anotar pieza de la primera especial.
+- I6, I7, I9-I13, I16-I19: ver `impacto.md` (zonas extra en C20-C21, sin días atrasados en economía, prueba de altura en C3, medir huecos C6, paneles por contenido C7, HTML en español con reescritura a inglés C28, `aplicarIdioma()` C29, objetos ya desbloqueados vistos C23, nota de Retos C25, compartir sin `navigator.share` C12, `UMBRALES[4]` con `REGLAS = 4` en el mismo commit).
+- I14-I15: base JS 93.339 B; medir en C1, al cerrar G y en C31; pruebas de cinco tamaños solo en escritorio; e2e ≤ 35 min local y ≤ 10 min por trozo en CI.
+- I20: el despliegue (solo tras aprobación) conviene poco después de las 00:00 UTC.
