@@ -5,4 +5,9 @@ import type { Clave, Texto } from "./es.ts";
 export const EN: Record<Clave, Texto> = {
   puntos: { uno: "{n} point", otros: "{n} points" },
   piezas: { uno: "{n} piece", otros: "{n} pieces" },
+  // Retos (C21)
+  cuentaAtrasHoras: "{horas} h {minutos} min",
+  cuentaAtrasMinutos: "{minutos} min",
+  nuevoRetoEn: "New challenge in {tiempo}",
+  diaNoJugado: "not played",
 };

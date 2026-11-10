@@ -2,7 +2,8 @@
 // impacto): 6 temas de piezas que se compran con monedas, 3 escenarios que se
 // desbloquean por altura en la partida libre o por racha, y el congelador de
 // racha. Precios de los temas ×1,5 sobre los de la v2 (revisión final de la
-// v3). `comprar` y `equipar` son puras: devuelven el mismo progreso si no se
+// v3), y el Oro de 6.300 a 7.000 con las reglas 4 (C22: el experto simulado
+// completaba el catálogo el día 6). `comprar` y `equipar` son puras: devuelven el mismo progreso si no se
 // puede.
 import { MAX_CONGELADORES } from "./diarios.ts";
 import type { Progreso } from "./progreso.ts";
@@ -31,7 +32,7 @@ export const TEMAS: readonly Tema[] = [
   { tipo: "tema", id: "caramelo", nombre: "Caramelo", precio: 1470 },
   { tipo: "tema", id: "neon", nombre: "Neón", precio: 2520 },
   { tipo: "tema", id: "marmol", nombre: "Mármol", precio: 3780 },
-  { tipo: "tema", id: "oro", nombre: "Oro", precio: 6300 },
+  { tipo: "tema", id: "oro", nombre: "Oro", precio: 7000 },
 ];
 
 export const ESCENARIOS: readonly EscenarioArticulo[] = [

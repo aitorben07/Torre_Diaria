@@ -9,8 +9,12 @@ export const VEL_INICIAL = 1.3;
 /** Lo que sube la velocidad por cada punto de ritmo (cada pieza soltada). */
 export const VEL_INCREMENTO = 0.025;
 export const VEL_TOPE = 3.4;
-/** Puntos de ritmo que se quitan tras una caída: la siguiente va más despacio. */
-export const RESPIRO_CAIDA = 4;
+/**
+ * Puntos de ritmo que se quitan tras una caída: la siguiente va más despacio.
+ * 5 desde las reglas 4 (C22): con 4, el novato simulado bajaba a 59,8 s de
+ * mediana (mínimo, 60).
+ */
+export const RESPIRO_CAIDA = 5;
 /** Puntos de ritmo que se quitan al seguir tras perder la última vida (I1). */
 export const RESPIRO_SEGUIR = 8;
 /** Con este combo o más, la partida va «en racha» y la velocidad se multiplica por `RACHA_MULT`. */

@@ -1,6 +1,7 @@
-// H3 de la tercera versión: las piezas especiales en pantalla. La partida
-// libre `libre-6f4` tiene dorada en la pieza 8, pegajosa en la 16 y cemento en
-// la 24 (buscada con `especialDe`). Se espera siempre a contadores o atributos
+// H3 de la tercera versión: las piezas especiales en pantalla. Con las reglas
+// 4 (C18), la partida libre `libre-1r7` tiene sus primeras especiales en la 8
+// (dorada), la 16 (pegajosa) y la 24 (cemento), y ninguna más hasta ahí
+// (buscada con `especialDe`; en la v3 era `libre-6f4`). Se espera siempre a contadores o atributos
 // (`data-efectos`, `data-especial`, `data-pasos`), nunca a un tiempo fijo.
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -9,7 +10,7 @@ import { especialDe, type Especial } from "../src/logica/especiales.ts";
 import { jugar } from "../src/logica/simulacion.ts";
 import { datosFin, juego, leerProgreso, preparar, soltarEnExtremo } from "./ayudas.ts";
 
-const CODIGO = "6f4";
+const CODIGO = "1r7";
 const CAPTURAS = new URL("../docs/proceso/tercera-version/capturas/", import.meta.url);
 
 /** Abre el enlace de la partida libre `libre-6f4` y la empieza. */
@@ -63,10 +64,10 @@ async function llegarA(page: Page, indice: number): Promise<void> {
   await page.waitForFunction(() => document.getElementById("juego")!.dataset.fase === "apuntando");
 }
 
-test("la semilla de la prueba tiene dorada en la 8, pegajosa en la 16 y cemento en la 24", () => {
+test("la semilla de la prueba tiene dorada en la 8, pegajosa en la 16 y cemento en la 24, y ninguna más hasta la 24", () => {
   const semilla = `libre-${CODIGO}`;
-  expect([8, 16, 24].map((i) => especialDe(semilla, i))).toEqual(["dorada", "pegajosa", "cemento"]);
-  expect(Array.from({ length: 8 }, (_, i) => especialDe(semilla, i)).every((e) => e === null)).toBe(true);
+  const lista = Array.from({ length: 25 }, (_, i) => especialDe(semilla, i));
+  expect(lista.flatMap((e, i) => (e ? [`${i}:${e}`] : []))).toEqual(["8:dorada", "16:pegajosa", "24:cemento"]);
 });
 
 test("la primera dorada avisa sin parar la partida; al volver a llegar ya no avisa", async ({ page }, testInfo) => {
@@ -129,9 +130,9 @@ test("las tres especiales se ven en el gancho, actúan y la partida equivale a j
     await expect(juego(page)).toHaveAttribute("data-especial", especial);
     await expect(page.locator("#aviso-especial")).toHaveText(textos[especial]);
     await soltarCentrada(page);
-    // La de cemento actúa al soltar la siguiente.
-    if (especial === "cemento") await soltarCentrada(page);
+    // Todas actúan sin soltar otra: también la de cemento, al apoyarse (C17).
     await expect.poll(() => contador(page, `especial-${especial}`)).toBe(1);
+    expect(await contador(page, "soltada")).toBe(indice + 1);
   }
   // La siguiente a una especial ya es normal.
   await page.waitForFunction(() => document.getElementById("juego")!.dataset.fase === "apuntando");
@@ -172,7 +173,6 @@ for (const [nombre, ancho, alto] of [
       await page.waitForFunction(() => Math.abs(Number(document.getElementById("juego")!.dataset.x || "9")) < 0.6);
       await guardar(`especial-${especial}-gancho`);
       await soltarCentrada(page);
-      if (especial === "cemento") await soltarCentrada(page);
       // En el fotograma en que salta el efecto (expect.poll mira cada 100 a 1.000 ms) y 120 ms después.
       await page.waitForFunction(
         (tipo) => ((JSON.parse(document.getElementById("juego")!.dataset.efectos ?? "{}") as Record<string, number>)[tipo] ?? 0) >= 1,

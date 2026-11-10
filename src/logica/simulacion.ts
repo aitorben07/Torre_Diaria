@@ -21,7 +21,7 @@ import { siguienteRitmo, velocidadDe, VEL_INICIAL } from "./ritmo.ts";
  * recorrido y caída más cortos). Los días guardados con otra versión conservan
  * sus puntos y su medalla (`diarios.ts`, R16).
  */
-export const REGLAS = 3;
+export const REGLAS = 4;
 
 /** Paso fijo de la simulación, en segundos. */
 export const PASO = 1 / 60;
@@ -53,6 +53,13 @@ export const HUECO_COLGADA = 1.8;
 export const ESPERA_MIN = 20;
 export const ESPERA_MAX = 120;
 export const UMBRAL_QUIETA = 0.05;
+/**
+ * Reglas 4 (C17, I4): la pieza de cemento pasa a piedra en el primer paso,
+ * tras tocar la torre, en que va más despacio que esto (m/s y rad/s), o al
+ * contar como colocada si llega antes. Igual a `UMBRAL_QUIETA`, esperaría a
+ * la colocada (de mediana 10 pasos, y hasta 84).
+ */
+export const UMBRAL_CEMENTO = 0.15;
 
 /** Fuera de estos límites la pieza se da por caída. */
 export const LIMITE_X = 12;
@@ -112,7 +119,7 @@ export type Evento =
   /**
    * Una especial actúa (H2). `efecto`: en la dorada, las monedas de más; en la
    * pegajosa, las piezas a las que se une; en la de cemento, las que pasan a
-   * piedra en ese `soltar()`.
+   * piedra en el paso en que se apoya (C17), ella incluida.
    */
   | { tipo: "especial"; paso: number; especial: Especial; indice: number; efecto: number }
   | { tipo: "fin"; paso: number; puntos: number; victoria: boolean };
@@ -254,11 +261,11 @@ function conEspecial<T extends object>(valor: T, especial: Especial | null): T &
 
 type Soltada = { pieza: Pieza; cuerpo: Body; fixture: Fixture; cementada: boolean; especial: Especial | null; indice: number };
 
-/** Pieza soltada que aún no cuenta como colocada. */
-type EnEspera = { indice: number; calidad: Calidad; soltada: Soltada };
+/** Pieza soltada que aún no cuenta como colocada. `tocado`: ya ha tocado la torre (o la plataforma), para el cemento (C17). */
+type EnEspera = { indice: number; calidad: Calidad; soltada: Soltada; tocado: boolean };
 
-/** Cemento colocado (H2) con piezas por pasar a piedra en los `soltar()` siguientes. */
-type CementoPendiente = { indice: number; piezas: Soltada[]; aplicado: boolean; avisado: boolean };
+/** Piezas por debajo de un cemento que aún se movían al cementarlo (C17): pasan a piedra en cuanto están quietas. */
+type CementoPendiente = { indice: number; piezas: Soltada[] };
 
 export class Partida {
   private readonly mundo = new World(OPCIONES_MUNDO);
@@ -293,8 +300,10 @@ export class Partida {
   private velocidadColgada = 0;
   private readonly semilla: string;
   private readonly conEspeciales: boolean;
-  /** Cementos colocados con piezas por cementar en el siguiente `soltar()` (H2). */
+  /** Cementos ya de piedra con piezas de debajo por cementar en cuanto estén quietas (C17). */
   private cementos: CementoPendiente[] = [];
+  /** Cementos colocados por tiempo (`ESPERA_MAX`) que aún iban deprisa: pasan a piedra al frenar (C19). */
+  private sinFraguar: Soltada[] = [];
   private readonly modo: ModoPartida;
   /** Piezas que aún frena el reloj de arena, contando la que cuelga (I1). */
   private relojPiezas = 0;
@@ -334,7 +343,6 @@ export class Partida {
    */
   soltar(): boolean {
     if (this.faseActual !== "apuntando") return false;
-    this.aplicarCementos();
     this.cementar(MAX_DINAMICAS - 1);
     const pieza = this.piezaActual();
     const objetivo = this.objetivo();
@@ -352,7 +360,7 @@ export class Partida {
     this.soltadas.push(soltada);
     this.ritmo = siguienteRitmo(this.ritmo, "soltada");
     if (this.relojPiezas > 0) this.relojPiezas--;
-    this.enEspera = { indice: this.indice, calidad, soltada };
+    this.enEspera = { indice: this.indice, calidad, soltada, tocado: false };
     this.eventos.push({ tipo: "soltada", paso: this.pasosHechos, indice: this.indice, calidad, x });
     this.faseActual = "esperando";
     this.pasoSoltada = this.pasosHechos;
@@ -418,9 +426,13 @@ export class Partida {
       this.pasoCaida = this.pasosHechos;
       return;
     }
+    // Un cemento que ya era de piedra antes de este paso cuenta como colocado (I4).
+    const yaDePiedra = this.enEspera?.soltada.cementada === true;
+    this.revisarCementos();
+    this.cementarPendientes();
     if (this.faseActual === "esperando") {
       const espera = this.pasosHechos - this.pasoSoltada;
-      if ((espera >= ESPERA_MIN && this.quieta(this.soltadas.at(-1)!)) || espera >= ESPERA_MAX) {
+      if ((espera >= ESPERA_MIN && this.quieta(this.soltadas.at(-1)!)) || espera >= ESPERA_MAX || yaDePiedra) {
         this.colocarEnEspera();
         this.indice++;
         if (!this.revisarObjetivo()) this.colgarPieza();
@@ -492,7 +504,7 @@ export class Partida {
   /** Especial de la pieza que cuelga (H1). */
   private especialActual(): Especial | null {
     if (this.cementoUsado.has(this.indice)) return "cemento";
-    return especialDe(this.semilla, this.indice, { especiales: this.conEspeciales });
+    return especialDe(this.semilla, this.indice, { especiales: this.conEspeciales, reglas: REGLAS });
   }
 
   /** Distancia recorrida por la pieza que cuelga hasta este paso. */
@@ -525,8 +537,8 @@ export class Partida {
   /**
    * La pieza en espera cuenta como colocada: puntos, combo, vida extra e hitos,
    * y el efecto de su especial (H2): la dorada dobla sus puntos de colocada y da
-   * monedas; la pegajosa se une a las piezas que toca; el cemento espera al
-   * siguiente `soltar()`.
+   * monedas; la pegajosa se une a las piezas que toca; el cemento, si aún no
+   * es de piedra, pasa a piedra ahora (C17).
    */
   private colocarEnEspera(): void {
     const enEspera = this.enEspera;
@@ -541,7 +553,11 @@ export class Partida {
     this.eventos.push({ tipo: "colocada", paso, indice: enEspera.indice, calidad: enEspera.calidad, combo, puntos });
     if (especial === "dorada") this.eventos.push({ tipo: "especial", paso, especial, indice: enEspera.indice, efecto: MONEDAS_DORADA });
     else if (especial === "pegajosa") this.pegar(enEspera.soltada);
-    else if (especial === "cemento") this.cementos.push({ indice: enEspera.indice, piezas: [], aplicado: false, avisado: false });
+    else if (especial === "cemento" && !enEspera.soltada.cementada) {
+      // Colocada por tiempo aún deslizando (C19): espera a ir despacio, como en la espera.
+      if (this.lenta(enEspera.soltada)) this.cementarDesde(enEspera.soltada);
+      else this.sinFraguar.push(enEspera.soltada);
+    }
     if (vidaExtra) this.eventos.push({ tipo: "vidaExtra", paso, vidas: this.marcador.vidas });
     for (const metros of this.marcador.medirAltura(this.alturaTorre(this.sobrePlataforma()))) {
       this.eventos.push({ tipo: "hito", paso, metros });
@@ -569,38 +585,88 @@ export class Partida {
   }
 
   /**
-   * Cementos colocados (H2): al soltar la pieza siguiente, el cemento y todas
-   * las piezas en pie con la cima por debajo de la suya pasan a piedra. Se hace
-   * aquí, como `cementar` y por el mismo motivo, y no al colocarse. Las que aún
-   * se mueven esperan a un `soltar()` en que estén quietas. Si el cemento ya no
-   * está en pie (cayó en un episodio), no hace nada.
+   * Cemento en espera (C17, I4): en cuanto ha tocado la torre y va más
+   * despacio que `UMBRAL_CEMENTO`, pasa a piedra con lo de debajo, sin
+   * esperar a contar como colocado. También los colocados por tiempo que aún
+   * deslizaban (`sinFraguar`). Se llama tras `mundo.step` y nunca en
+   * «asentando».
    */
-  private aplicarCementos(): void {
-    for (const cemento of this.cementos) {
-      if (!cemento.aplicado) {
-        const propia = this.soltadas.find((s) => s.indice === cemento.indice);
-        if (propia && this.sigueEnPie(propia)) {
-          const cima = propia.fixture.getAABB(0).upperBound.y;
-          cemento.piezas = this.enPie().filter((s) => !s.cementada && s.fixture.getAABB(0).upperBound.y <= cima + 1e-9);
+  private revisarCementos(): void {
+    if (this.sinFraguar.length > 0) {
+      this.sinFraguar = this.sinFraguar.filter((s) => !s.cementada && this.soltadas.includes(s) && this.sigueEnPie(s));
+      for (const cemento of this.sinFraguar.filter((s) => this.lenta(s))) this.cementarDesde(cemento);
+      this.sinFraguar = this.sinFraguar.filter((s) => !s.cementada);
+    }
+    const enEspera = this.enEspera;
+    if (!enEspera || enEspera.soltada.especial !== "cemento" || enEspera.soltada.cementada) return;
+    const { cuerpo } = enEspera.soltada;
+    if (!enEspera.tocado) {
+      for (let borde = cuerpo.getContactList(); borde; borde = borde.next ?? null) {
+        if (borde.contact.isTouching()) {
+          enEspera.tocado = true;
+          break;
         }
       }
+    }
+    if (enEspera.tocado && this.lenta(enEspera.soltada)) this.cementarDesde(enEspera.soltada);
+  }
+
+  /** ¿Va más despacio que `UMBRAL_CEMENTO`, en línea y en giro? (C17) */
+  private lenta({ cuerpo }: Soltada): boolean {
+    return Vec2.lengthOf(cuerpo.getLinearVelocity()) < UMBRAL_CEMENTO && Math.abs(cuerpo.getAngularVelocity()) < UMBRAL_CEMENTO;
+  }
+
+  /**
+   * El cemento y todas las piezas en pie con la cima por debajo de la suya
+   * pasan a piedra (H2, C17). Las de debajo que aún se mueven quedan
+   * pendientes hasta que estén quietas (`cementarPendientes`).
+   */
+  private cementarDesde(cemento: Soltada): void {
+    const cima = cemento.fixture.getAABB(0).upperBound.y;
+    const debajo = this.enPie().filter((s) => s !== cemento && !s.cementada && s.fixture.getAABB(0).upperBound.y <= cima + 1e-9);
+    const quietas = debajo.filter((s) => !s.cuerpo.isAwake() || this.lenta(s));
+    this.pasarAPiedra([cemento, ...quietas]);
+    const piezas = 1 + quietas.length;
+    const pendientes = debajo.filter((s) => !quietas.includes(s));
+    if (pendientes.length > 0) this.cementos.push({ indice: cemento.indice, piezas: pendientes });
+    this.eventos.push({ tipo: "cementada", paso: this.pasosHechos, piezas });
+    this.eventos.push({ tipo: "especial", paso: this.pasosHechos, especial: "cemento", indice: cemento.indice, efecto: piezas });
+  }
+
+  /**
+   * Piezas de debajo de un cemento que aún se movían (C17): pasan a piedra en
+   * el primer paso en que están quietas. Si mientras tanto caen o se
+   * retiran, se olvidan.
+   */
+  private cementarPendientes(): void {
+    if (this.cementos.length === 0) return;
+    let piezas = 0;
+    for (const cemento of this.cementos) {
       cemento.piezas = cemento.piezas.filter((s) => !s.cementada && this.soltadas.includes(s) && this.sigueEnPie(s));
-      let piezas = 0;
-      for (const s of cemento.piezas) {
-        if (s.cuerpo.isAwake() && !this.quieta(s)) continue;
-        s.cuerpo.setType("static");
-        s.cementada = true;
-        piezas++;
-      }
+      const quietas = cemento.piezas.filter((s) => !s.cuerpo.isAwake() || this.lenta(s));
+      this.pasarAPiedra(quietas);
+      piezas += quietas.length;
       cemento.piezas = cemento.piezas.filter((s) => !s.cementada);
-      if (piezas > 0) this.eventos.push({ tipo: "cementada", paso: this.pasosHechos, piezas });
-      if (!cemento.avisado && piezas > 0) {
-        cemento.avisado = true;
-        this.eventos.push({ tipo: "especial", paso: this.pasosHechos, especial: "cemento", indice: cemento.indice, efecto: piezas });
-      }
-      cemento.aplicado = true;
     }
     this.cementos = this.cementos.filter((c) => c.piezas.length > 0);
+    if (piezas > 0) this.eventos.push({ tipo: "cementada", paso: this.pasosHechos, piezas });
+  }
+
+  /**
+   * Pasa piezas a estáticas fuera de `mundo.step` (C17). `setType` borra sus
+   * contactos y planck solo los vuelve a buscar al empezar el paso si se acaba
+   * de crear un fixture: sin buscarlos aquí, lo que se apoya en ellas caería
+   * un paso sin apoyo. `findNewContacts` existe en planck 1.5.1 pero no está
+   * en sus tipos (`planck.d.ts`), de ahí la conversión; una prueba avisa si
+   * desaparece al actualizar planck.
+   */
+  private pasarAPiedra(piezas: readonly Soltada[]): void {
+    if (piezas.length === 0) return;
+    for (const s of piezas) {
+      s.cuerpo.setType("static");
+      s.cementada = true;
+    }
+    (this.mundo as unknown as { findNewContacts(): void }).findNewContacts();
   }
 
   /**

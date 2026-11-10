@@ -51,10 +51,12 @@ describe("flujo de pantallas (B5)", () => {
 });
 
 describe("retos diarios (D1, D2 y D3)", () => {
-  it("un día sin jugar se juega como oficial, de hoy o atrasado; jugado, se ve su resultado", () => {
+  it("solo se juega el de hoy sin jugar (C20); un día pasado sin jugar no hace nada; jugado, se ve su resultado", () => {
     const libre = empezar("libre", HOY);
     expect(transicion(libre, { tipo: "jugarDia", dia: HOY }, contexto(0)).orden).toEqual({ tipo: "jugar", modo: "oficial", dia: HOY });
-    expect(transicion(libre, { tipo: "jugarDia", dia: 3 }, contexto(0)).orden).toEqual({ tipo: "jugar", modo: "oficial", dia: 3 });
+    expect(transicion(libre, { tipo: "jugarDia", dia: HOY - 1 }, contexto(0)).orden).toEqual({ tipo: "nada" });
+    expect(transicion(libre, { tipo: "jugarDia", dia: 3 }, contexto(0)).orden).toEqual({ tipo: "nada" });
+    expect(transicion(libre, { tipo: "jugarDia", dia: HOY - 1 }, contexto(0, [HOY - 1])).orden).toEqual({ tipo: "resultado", dia: HOY - 1 });
     expect(transicion(libre, { tipo: "jugarDia", dia: HOY }, contexto(0, [HOY]))).toEqual({
       flujo: verResultado(HOY),
       orden: { tipo: "resultado", dia: HOY },
@@ -67,15 +69,18 @@ describe("retos diarios (D1, D2 y D3)", () => {
     expect(transicion(libre, { tipo: "jugarDia", dia: 0 }, contexto(0)).orden).toEqual({ tipo: "nada" });
   });
 
-  it("solo se repite (sin contar) un día ya jugado", () => {
-    const fin = verResultado(3);
-    expect(transicion(fin, { tipo: "repetirDia", dia: 3 }, contexto(0, [3])).orden).toEqual({ tipo: "jugar", modo: "repeticion", dia: 3 });
-    expect(transicion(fin, { tipo: "repetirDia", dia: 4 }, contexto(0, [3])).orden).toEqual({ tipo: "nada" });
+  it("solo se repite (sin contar) el día de hoy ya jugado (C20)", () => {
+    const fin = verResultado(HOY);
+    expect(transicion(fin, { tipo: "repetirDia", dia: HOY }, contexto(0, [HOY])).orden).toEqual({ tipo: "jugar", modo: "repeticion", dia: HOY });
+    expect(transicion(fin, { tipo: "repetirDia", dia: HOY }, contexto(0)).orden).toEqual({ tipo: "nada" });
+    expect(transicion(verResultado(HOY - 1), { tipo: "repetirDia", dia: HOY - 1 }, contexto(0, [HOY - 1])).orden).toEqual({ tipo: "nada" });
+    expect(transicion(verResultado(3), { tipo: "repetirDia", dia: 3 }, contexto(0, [3])).orden).toEqual({ tipo: "nada" });
   });
 
-  it("el reto del amigo sin jugar es el intento oficial de ese día; jugado, su resultado", () => {
+  it("el reto de hoy del amigo es el intento oficial; jugado, su resultado; si su día ya pasó, empieza el de hoy (C20, C21)", () => {
     const { flujo } = abrir({ dia: 3, puntos: 50 }, HOY);
-    expect(transicion(flujo, { tipo: "jugarReto", reto: { dia: 3, puntos: 50 } }, contexto(0)).orden).toEqual({ tipo: "jugar", modo: "oficial", dia: 3 });
+    expect(transicion(flujo, { tipo: "jugarReto", reto: { dia: 3, puntos: 50 } }, contexto(0)).orden).toEqual({ tipo: "jugar", modo: "oficial", dia: HOY });
+    expect(transicion(flujo, { tipo: "jugarReto", reto: { dia: 3, puntos: 50 } }, contexto(0, [3])).orden).toEqual({ tipo: "jugar", modo: "oficial", dia: HOY });
     const deHoy = { dia: HOY, puntos: 50 };
     expect(transicion(flujo, { tipo: "jugarReto", reto: deHoy }, contexto(0)).orden).toEqual({ tipo: "jugar", modo: "oficial", dia: HOY });
     expect(transicion(flujo, { tipo: "jugarReto", reto: deHoy }, contexto(0, [HOY])).orden).toEqual({ tipo: "resultado", dia: HOY });

@@ -9,6 +9,7 @@ import {
   rachaDeHoy,
   registrarOficial,
   sePuedeJugar,
+  textoCuentaAtras,
   UMBRAL_BRONCE,
   UMBRAL_ORO,
   UMBRAL_PLATA,
@@ -69,15 +70,28 @@ describe("racha (D1)", () => {
     expect(jugar(p, 10, 10).racha.actual).toBe(1);
   });
 
-  it("un atrasado (día 3 jugado el día 7) da medalla y monedas, enSuDia false, y no cambia la racha", () => {
+  it("un día pasado sin jugar (día 3 el día 7) ya no se guarda como atrasado (C20)", () => {
     const antes = conRacha5a7();
-    const { progreso, monedas, medalla } = registrarOficial(antes, 3, 7, partida(UMBRAL_PLATA));
-    expect(medalla).toBe("plata");
-    // 20 piezas + 5 perfectos + 2 hitos (10,2 m) = 35; plata 60 sin extra de racha.
-    expect(monedas).toBe(35 + 60);
-    expect(progreso.monedas).toBe(antes.monedas + 95);
-    expect(progreso.diarios[3]?.enSuDia).toBe(false);
-    expect(progreso.racha).toEqual(antes.racha);
+    const { progreso, monedas, medalla, nuevo } = registrarOficial(antes, 3, 7, partida(UMBRAL_PLATA));
+    expect({ nuevo, monedas, medalla }).toEqual({ nuevo: false, monedas: 0, medalla: null });
+    expect(progreso).toBe(antes);
+  });
+
+  it("sePuedeJugar solo da true con el día de hoy (C20)", () => {
+    expect(sePuedeJugar(7, 7)).toBe(true);
+    expect(sePuedeJugar(6, 7)).toBe(false);
+    expect(sePuedeJugar(1, 7)).toBe(false);
+    expect(sePuedeJugar(8, 7)).toBe(false);
+    expect(sePuedeJugar(0, 0)).toBe(false);
+    expect(sePuedeJugar(7.5, 7.5)).toBe(false);
+  });
+
+  it("un atrasado guardado con la v3 conserva su medalla y su estado (C20)", () => {
+    const atrasado = { puntos: 2700, piezas: 50, altura: 25, perfectos: 40, colocadas: "0-49", enSuDia: false, reglas: 3 };
+    const p: Progreso = { ...progresoVacio(), diarios: { 3: atrasado } };
+    expect(medallaDe(atrasado)).toBe("plata");
+    expect(estadoDia(p, 3, 7)).toBe("atrasado");
+    expect(registrarOficial(p, 3, 7, partida(UMBRAL_ORO)).progreso.diarios[3]).toEqual(atrasado);
   });
 
   it("dos doradas colocadas en el oficial suman 20 monedas (H2)", () => {
@@ -137,7 +151,7 @@ describe("medallas y estados (D1)", () => {
   });
 
   it("R16: un día de las reglas 2 conserva sus puntos y la medalla con los umbrales de la v2 (550, 2.400 y 4.000)", () => {
-    expect(REGLAS).toBe(3);
+    expect(REGLAS).toBe(4);
     expect(UMBRALES[2]).toEqual({ bronce: 550, plata: 2400, oro: 4000 });
     const v2 = { puntos: 2400, piezas: 49, altura: 23.5, perfectos: 42, colocadas: "0-48", enSuDia: true, reglas: 2 };
     expect(medallaDe(v2)).toBe("plata");
@@ -167,7 +181,8 @@ describe("medallas y estados (D1)", () => {
 
   it("cada día del calendario tiene su estado", () => {
     let p = jugar(progresoVacio(), 5, 5);
-    p = jugar(p, 3, 6);
+    // Un atrasado de la v3, ya guardado (C20: ahora no se pueden jugar).
+    p = { ...p, diarios: { ...p.diarios, 3: { ...p.diarios[5]!, enSuDia: false } } };
     expect(estadoDia(p, 0, 6)).toBe("antes");
     expect(estadoDia(p, 7, 6)).toBe("futuro");
     expect(estadoDia(p, 4, 6)).toBe("sinJugar");
@@ -199,5 +214,31 @@ describe("calendario (D2)", () => {
     expect(mesVisible(40, -5)).toEqual({ anio: 2026, mes: 11, primero: true, ultimo: false });
     expect(mesVisible(60, 0)).toEqual({ anio: 2027, mes: 1, primero: false, ultimo: true });
     expect(mesVisible(60, -2)).toMatchObject({ anio: 2026, mes: 11, primero: true });
+  });
+});
+
+describe("cuenta atrás hasta el reto siguiente (C21)", () => {
+  it("cuenta hasta la medianoche UTC en minutos redondeados hacia arriba", () => {
+    expect(textoCuentaAtras(Date.parse("2026-11-20T00:00:00Z"))).toBe("24 h 0 min");
+    expect(textoCuentaAtras(Date.parse("2026-11-20T12:00:00Z"))).toBe("12 h 0 min");
+    expect(textoCuentaAtras(Date.parse("2026-11-20T23:59:30Z"))).toBe("1 min");
+    expect(textoCuentaAtras(Date.parse("2026-11-20T18:47:00Z"))).toBe("5 h 13 min");
+    expect(textoCuentaAtras(Date.parse("2026-11-20T18:46:01Z"))).toBe("5 h 14 min");
+    expect(textoCuentaAtras(Date.parse("2026-11-20T23:00:00Z"))).toBe("1 h 0 min");
+    expect(textoCuentaAtras(Date.parse("2026-11-20T23:00:01Z"))).toBe("1 h 0 min");
+    expect(textoCuentaAtras(Date.parse("2026-11-20T23:01:00Z"))).toBe("59 min");
+  });
+});
+
+describe("umbrales de las reglas 4 (C22, I19)", () => {
+  it("UMBRALES[REGLAS] existe, con bronce < plata < oro, y las 4 tienen los medidos (500, 2.700 y 6.800)", () => {
+    const actuales = UMBRALES[REGLAS];
+    expect(actuales).toBeDefined();
+    expect(actuales!.bronce).toBeLessThan(actuales!.plata);
+    expect(actuales!.plata).toBeLessThan(actuales!.oro);
+    expect(UMBRALES[4]).toEqual({ bronce: 500, plata: 2700, oro: 6800 });
+    // Los días de las reglas 2 y 3 conservan los suyos.
+    expect(medallaDePuntos(2650, 3)).toBe("plata");
+    expect(medallaDePuntos(2650, 4)).toBe("bronce");
   });
 });

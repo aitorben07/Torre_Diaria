@@ -105,7 +105,7 @@ test("comprar Madera resta su precio, la pone en el lienzo y sigue tras recargar
     );
     for (const colores of pintadas) expect(colores).toBeGreaterThan(5);
   }
-  await expect(page.getByRole("button", { name: "Comprar Oro por 6.300 monedas" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Comprar Oro por 7.000 monedas" })).toBeDisabled();
   await page.getByRole("button", { name: "Comprar Madera por 450 monedas" }).click();
   await expect(page.locator("#tienda-monedas")).toHaveText("550");
   await expect(page.locator('[data-articulo="madera"]')).toHaveAttribute("data-estado-articulo", "equipado");

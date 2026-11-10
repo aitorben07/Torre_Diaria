@@ -235,7 +235,7 @@ function datosDeDia(dia: number, jugado: DiaJugado): DatosFin {
   const formas = indices
     .filter((i) => secuencia[i])
     .map((i) => {
-      const especial = conEspeciales ? especialDe(semilla, i) : null;
+      const especial = conEspeciales ? especialDe(semilla, i, { reglas: jugado.reglas }) : null;
       return especial ? { ...secuencia[i]!, especial } : secuencia[i]!;
     });
   // Desde la v2 hay perfectos; la v1 no los guardaba (R16: se mira la versión, no las reglas actuales).
@@ -278,7 +278,7 @@ function mostrarReto(): void {
   escena = null;
   if (reto) {
     const jugado = resultadoDe(reto.dia);
-    pintarReto({ hoy, reto, jugado: jugado !== null, puntosDia: jugado && jugado.reglas >= 2 ? jugado.puntos : null });
+    pintarReto({ hoy, reto, jugado: jugado !== null, jugadoHoy: resultadoDe(hoy) !== null, puntosDia: jugado && jugado.reglas >= 2 ? jugado.puntos : null });
   } else if (libreAmigo) {
     pintarLibreAmigo(libreAmigo.puntos);
   }
@@ -889,6 +889,12 @@ const panelRetos = new PanelRetos(
     preparar: prepararDia,
     descargar: descargarDia,
     comprarCongelador: () => cambiarTienda((p) => comprar(p, "congelador"), ""),
+    revisarDia: () => {
+      guardado.releer();
+      if (!actualizarHoy()) return false;
+      revisarRachaAlCambiarDeDia();
+      return true;
+    },
   },
   () => ({ progreso: guardado.actual, hoy }),
 );

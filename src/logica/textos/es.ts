@@ -7,6 +7,11 @@ export type Texto = string | { readonly uno: string; readonly otros: string };
 export const ES = {
   puntos: { uno: "{n} punto", otros: "{n} puntos" },
   piezas: { uno: "{n} pieza", otros: "{n} piezas" },
+  // Retos (C21)
+  cuentaAtrasHoras: "{horas} h {minutos} min",
+  cuentaAtrasMinutos: "{minutos} min",
+  nuevoRetoEn: "Nuevo reto en {tiempo}",
+  diaNoJugado: "no jugado",
 } as const satisfies Record<string, Texto>;
 
 export type Clave = keyof typeof ES;

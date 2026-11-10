@@ -32,9 +32,9 @@ describe("catálogo (C3 con el recorte I1)", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("precios ×1,5 sobre los de la v2: 14.520 monedas comprables en temas", () => {
-    expect(TEMAS.map((t) => t.precio)).toEqual([0, 450, 1470, 2520, 3780, 6300]);
-    expect(TEMAS.reduce((suma, t) => suma + t.precio, 0)).toBe(14520);
+  it("precios ×1,5 sobre los de la v2, con el Oro a 7.000 (C22): 15.220 monedas comprables en temas", () => {
+    expect(TEMAS.map((t) => t.precio)).toEqual([0, 450, 1470, 2520, 3780, 7000]);
+    expect(TEMAS.reduce((suma, t) => suma + t.precio, 0)).toBe(15220);
   });
 
   it("quien compró temas a los precios de antes los conserva: el guardado lleva la posesión, no el precio", () => {

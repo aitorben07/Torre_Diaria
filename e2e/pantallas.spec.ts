@@ -112,7 +112,8 @@ test("Copiar deja en el portapapeles el texto exacto de la vista previa", async 
   expect(copiado.replaceAll("\r\n", "\n")).toBe(await page.locator("#tarjeta").textContent());
 });
 
-test("/?reto=1.5 muestra el aviso con 5 puntos y el día #1, sin empezar la partida libre; jugarlo es su oficial atrasado", async ({ page }) => {
+// C21: los días pasados ya no se juegan; el botón del aviso lleva al reto de hoy (antes: «Jugar el reto del día #1»).
+test("/?reto=1.5 muestra el aviso con 5 puntos y el día #1, sin empezar la partida libre; el botón juega el reto de hoy", async ({ page }) => {
   await preparar(page);
   await page.goto("/?reto=1.5");
   const aviso = page.locator("#aviso-reto");
@@ -121,10 +122,10 @@ test("/?reto=1.5 muestra el aviso con 5 puntos y el día #1, sin empezar la part
   await expect(aviso).toContainText("#1");
   await expect(juego(page)).toHaveAttribute("data-estado", "reto");
   await expect(juego(page)).not.toHaveAttribute("data-semilla", /./);
-  await expect(page.getByRole("button", { name: "Jugar el reto del día #1" })).toBeVisible();
-  await page.getByRole("button", { name: "Jugar el reto del día #1" }).click();
+  await expect(page.getByRole("button", { name: /día #1/ })).toHaveCount(0);
+  await page.getByRole("button", { name: `Jugar el reto de hoy #${DIA}` }).click();
   await expect(juego(page)).toHaveAttribute("data-modo", "oficial");
-  await expect(juego(page)).toHaveAttribute("data-semilla", "2026-11-05");
+  await expect(juego(page)).toHaveAttribute("data-semilla", SEMILLA);
 });
 
 test("un reto con HTML se trata como enlace inválido y no se interpreta", async ({ page }) => {
@@ -211,7 +212,7 @@ test("con racha de ayer, el reto de hoy que cruza la medianoche con cambio de pe
   await expect(page.locator("#fin-medalla-texto")).toContainText("racha de 3 días");
 });
 
-test("al volver a la pestaña pasada la medianoche UTC, el aviso del reto pasa a ser de otro día", async ({ page }) => {
+test("al volver a la pestaña pasada la medianoche UTC, el aviso del reto ofrece el reto del día nuevo (C21)", async ({ page }) => {
   await preparar(page, "2026-11-20T23:59:50Z");
   await page.goto(`/?reto=${DIA}.5`);
   await expect(page.getByRole("button", { name: `Jugar el reto de hoy #${DIA}` })).toBeVisible();
@@ -221,7 +222,8 @@ test("al volver a la pestaña pasada la medianoche UTC, el aviso del reto pasa a
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await expect(page.getByRole("button", { name: `Jugar el reto del día #${DIA}` })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Jugar el reto de hoy #${DIA + 1}` })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Jugar el reto de hoy #${DIA}` })).toHaveCount(0);
 });
 
 test("con dos pestañas, la oficial que acaba después no pisa la guardada", async ({ page }, testInfo) => {

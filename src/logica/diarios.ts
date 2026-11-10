@@ -1,10 +1,11 @@
 // Retos diarios, medallas y rachas (D1). Lógica pura sobre el progreso de C1:
-// todos los días desde el 1 hasta hoy se pueden jugar; el primer intento de
-// cada día es el oficial y se guarda; si se juega en su día UTC cuenta para la
-// racha y si no, es «atrasado» (medalla y monedas, sin racha). Las
-// repeticiones no se guardan ni dan monedas.
+// desde la cuarta versión (C20) solo se juega el reto de hoy; los días pasados
+// solo se ven. El primer intento de cada día es el oficial y se guarda, y suma
+// racha. Los «atrasados» que ya se guardaron con la v3 conservan medalla,
+// monedas y estado. Las repeticiones no se guardan ni dan monedas.
 import { hitosDeAltura, monedasDePartida, premioDiario, sumarEstadisticas, type Medalla, type PartidaAcabada } from "./economia.ts";
 import { aTramos, type DiaJugado, type Progreso } from "./progreso.ts";
+import { t, type Idioma } from "./idioma.ts";
 import { DIA_1, fechaDeDia, numeroDia } from "./semilla.ts";
 import { REGLAS } from "./simulacion.ts";
 
@@ -25,10 +26,16 @@ export type Umbrales = { bronce: number; plata: number; oro: number };
  *   (2.640) y percentil 25 del experto (6.785, el 8.º de 30), redondeados a 50
  *   hacia abajo. Novato con bronce o más el 60 % de los días, medio con plata
  *   o más el 57 % y experto con oro el 77 %.
+ * - Reglas 4 (C22), con la misma regla, el cemento al apoyarse, el reparto
+ *   por pieza de las especiales y `RESPIRO_CAIDA` 5 (días 1 a 30, medidas el
+ *   2026-11-10): mediana del novato (520), mediana del medio (2.717,5) y
+ *   percentil 25 del experto (6.805). Novato con bronce o más el 53 % de los
+ *   días, medio con plata o más el 50 % y experto con oro el 80 %.
  */
 export const UMBRALES: Readonly<Record<number, Umbrales>> = {
   2: { bronce: 550, plata: 2400, oro: 4000 },
   3: { bronce: 450, plata: 2600, oro: 6750 },
+  4: { bronce: 500, plata: 2700, oro: 6800 },
 };
 
 /** Umbrales de las reglas actuales (`REGLAS`), los de las partidas nuevas. */
@@ -52,9 +59,29 @@ export function medallaDe(jugado: DiaJugado): Medalla | null {
   return jugado.reglas >= 2 ? medallaDePuntos(jugado.puntos, jugado.reglas) : null;
 }
 
-/** ¿Se puede jugar el día `dia` siendo hoy `hoy`? Del 1 a hoy, sí; los futuros, no. */
+/**
+ * ¿Se puede jugar el día `dia` siendo hoy `hoy`? Solo el de hoy (C20): los
+ * pasados ya no se juegan como atrasados y los futuros, nunca. Un oficial
+ * empezado antes de medianoche se guarda con `hoy` igual al día en que empezó.
+ */
 export function sePuedeJugar(dia: number, hoy: number): boolean {
-  return Number.isInteger(dia) && dia >= 1 && dia <= hoy;
+  return Number.isInteger(dia) && dia >= 1 && dia === hoy;
+}
+
+const MS_DIA = 86_400_000;
+const MS_MINUTO = 60_000;
+
+/**
+ * Lo que falta para el reto siguiente, que cambia a medianoche UTC (C21,
+ * V18), en minutos redondeados hacia arriba: «5 h 13 min», o «1 min» en el
+ * último. Recibe la hora (ms desde 1970): no lee el reloj.
+ */
+export function textoCuentaAtras(ahoraMs: number, idioma: Idioma = "es"): string {
+  const pasado = ((ahoraMs % MS_DIA) + MS_DIA) % MS_DIA;
+  const minutos = Math.ceil((MS_DIA - pasado) / MS_MINUTO);
+  const horas = Math.floor(minutos / 60);
+  if (horas === 0) return t(idioma, "cuentaAtrasMinutos", { minutos });
+  return t(idioma, "cuentaAtrasHoras", { horas, minutos: minutos % 60 });
 }
 
 export type EstadoDia = "antes" | "futuro" | "sinJugar" | "enSuDia" | "atrasado";
@@ -102,10 +129,9 @@ export type Oficial = {
 export type PartidaDiaria = PartidaAcabada & { altura: number; indices: readonly number[] };
 
 /**
- * Guarda el intento oficial del día `dia` jugado hoy (`hoy`). Si es de hoy,
- * suma racha; si es atrasado, no. Las monedas son las de la partida más el
- * premio del día (con la racha nueva si es de hoy). Si el día ya estaba
- * jugado, no cambia nada.
+ * Guarda el intento oficial del día `dia` jugado hoy (`hoy`), que suma racha.
+ * Las monedas son las de la partida más el premio del día con la racha nueva.
+ * Si el día ya estaba jugado o no es el de hoy (C20), no cambia nada.
  */
 export function registrarOficial(p: Progreso, dia: number, hoy: number, partida: PartidaDiaria): Oficial {
   if (p.diarios[dia] || !sePuedeJugar(dia, hoy)) return { progreso: p, monedas: 0, medalla: null, nuevo: false };

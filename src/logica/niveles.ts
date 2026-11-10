@@ -1,7 +1,8 @@
 // Niveles tipo saga (E1, Anexo 1, 6, con el recorte I1 de impacto): 10
 // niveles en un mundo, el Puerto, con semilla fija, objetivo corto y tres
 // estrellas. Los umbrales de estrellas `p2` y `p3` salen de `npm run
-// medir:niveles` (E2; con las reglas 3, L2, el 2026-11-10), no a ojo (S26). Todo es puro: la página aplica
+// medir:niveles` (E2; con las reglas 3, L2, el 2026-11-10, y con las 4, C22,
+// el 2026-11-10: cambian los niveles 4, 7, 8 y 9), no a ojo (S26). Todo es puro: la página aplica
 // `registrarNivel` al progreso con `Guardado.cambiar`.
 import { premioNivel } from "./economia.ts";
 import type { Progreso } from "./progreso.ts";
@@ -51,12 +52,12 @@ const FILAS: Fila[] = [
   { vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "piezas", piezas: 5 }, p2: 150, p3: 200 },
   { vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "altura", metros: 3 }, p2: 50, p3: 100 },
   { vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "perfectos", perfectos: 4 }, p2: 50, p3: 100 },
-  { vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "piezas", piezas: 14 }, p2: 800, p3: 900 },
+  { vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "piezas", piezas: 14 }, p2: 750, p3: 800 },
   { vidas: 3, velocidad: 1.0, formas: "todas", objetivo: { tipo: "combo", combo: 4 }, p2: 50, p3: 100 },
   { vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "altura", metros: 8 }, p2: 800, p3: 850 },
-  { vidas: 1, velocidad: 1.8, formas: "todas", objetivo: { tipo: "piezas", piezas: 16 }, p2: 750, p3: 1000 },
-  { vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 750 }, p2: 750, p3: 800 },
-  { vidas: 3, velocidad: 1.7, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 10, piezas: 18 }, p2: 850, p3: 900 },
+  { vidas: 1, velocidad: 1.8, formas: "todas", objetivo: { tipo: "piezas", piezas: 16 }, p2: 800, p3: 1050 },
+  { vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 750 }, p2: 750, p3: 900 },
+  { vidas: 3, velocidad: 1.7, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 10, piezas: 18 }, p2: 850, p3: 950 },
   { vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "altura", metros: 14 }, p2: 1200, p3: 1250 },
 ];
 

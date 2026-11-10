@@ -209,12 +209,14 @@ describe("jugar", () => {
     // Seis piezas sobre el objetivo (seis perfectos con imán), un toque en
     // espera (1378) que se ignora y tres piezas en el extremo, que caen y
     // gastan las tres vidas. Si se actualiza planck o se cambian la física o
-    // las reglas, esta prueba falla a propósito. Nueva con REGLAS = 3
+    // las reglas, esta prueba falla a propósito. Con REGLAS = 4 (C17, C18 y
+    // RESPIRO_CAIDA 5) da lo mismo: no llega a ninguna especial y las caídas
+    // son las últimas piezas. Nueva con REGLAS = 3
     // (tercera-version, B1): velocidad por ritmo desde 1,3 m/s, AMPLITUD 2,6 y
     // HUECO_COLGADA 1,8. Sustituye a la de las reglas 2 (toques 204 a 1560;
     // 260 puntos, 1631 pasos, altura 3,91307), que a su vez sustituyó a la
     // de la v1 (6 puntos, 1273 pasos). Mismos puntos: seis perfectos.
-    expect(REGLAS).toBe(3);
+    expect(REGLAS).toBe(4);
     const resultado = jugar(SEMILLA, [120, 273, 426, 579, 732, 878, 888, 925, 995, 1062]);
     const r6 = (valor: number) => Math.round(valor * 1e6) / 1e6;
     expect({
@@ -306,9 +308,9 @@ describe("precisión, imán y combo (B2)", () => {
     expect(hitos.map((e) => e.metros)).toEqual([5]);
     const { piezas, perfectos, monedas, alturaMax, doradas } = partida.resultado();
     expect(alturaMax).toBeGreaterThanOrEqual(5);
-    // La pieza 11 del día 1 es dorada (H2): +10 monedas.
-    expect(doradas).toBe(1);
-    expect(monedas).toBe(piezas + perfectos + 5 + MONEDAS_DORADA);
+    // Con las reglas 4 (C18), el día 1 no tiene especiales en sus 12 primeras piezas.
+    expect(doradas).toBe(0);
+    expect(monedas).toBe(piezas + perfectos + 5);
   });
 });
 
@@ -326,28 +328,30 @@ function reproducir(semilla: string, toques: number[], despues: number, opciones
 }
 
 describe("piezas especiales en la simulación (H2)", () => {
-  // Día 1: la pieza 11 es dorada. Perfectos hasta la 9, un bueno en la 10
-  // (combo a 0) y la dorada con un perfecto de combo 1 (toques buscados con
-  // `jugarCon` y fijados).
-  const TOQUES_DORADA = [120, 273, 426, 579, 732, 878, 1024, 1170, 1313, 1461, 1603, 1806];
+  // Reglas 4 (C18): día 2 (2026-11-06), la pieza 14 es dorada, y no hay otra
+  // especial antes. Perfectos hasta la 12, un bueno en la 13 (combo a 0) y la
+  // dorada con un perfecto de combo 1 (toques buscados con `jugarCon` y
+  // fijados). En las reglas 3 era el día 1 con la dorada en la 11.
+  const SEMILLA_DORADA = "2026-11-06";
+  const TOQUES_DORADA = [120, 273, 428, 581, 734, 881, 1023, 1167, 1302, 1442, 1583, 1715, 1853, 1983, 2162];
 
   it("dorada colocada con un perfecto de combo 1: el doble de puntos de colocada y 10 monedas más", () => {
-    expect(especialDe(SEMILLA, 11)).toBe("dorada");
-    const { eventos } = reproducir(SEMILLA, TOQUES_DORADA, 300);
-    expect(eventos.find((e) => e.tipo === "colocada" && e.indice === 11)).toMatchObject({ calidad: "perfecto", combo: 1, puntos: 2 * puntosDeColocada("perfecto", 1) });
-    expect(eventos.filter((e) => e.tipo === "especial")).toEqual([{ tipo: "especial", paso: 1926, especial: "dorada", indice: 11, efecto: MONEDAS_DORADA }]);
-    const con = jugar(SEMILLA, TOQUES_DORADA);
-    const sin = jugar(SEMILLA, TOQUES_DORADA, { especiales: false });
-    expect(con.piezas).toBe(12);
+    expect(especialDe(SEMILLA_DORADA, 14)).toBe("dorada");
+    const { eventos } = reproducir(SEMILLA_DORADA, TOQUES_DORADA, 300);
+    expect(eventos.find((e) => e.tipo === "colocada" && e.indice === 14)).toMatchObject({ calidad: "perfecto", combo: 1, puntos: 2 * puntosDeColocada("perfecto", 1) });
+    expect(eventos.filter((e) => e.tipo === "especial")).toEqual([{ tipo: "especial", paso: 2269, especial: "dorada", indice: 14, efecto: MONEDAS_DORADA }]);
+    const con = jugar(SEMILLA_DORADA, TOQUES_DORADA);
+    const sin = jugar(SEMILLA_DORADA, TOQUES_DORADA, { especiales: false });
+    expect(con.piezas).toBe(15);
     expect(con.puntos - sin.puntos).toBe(puntosDeColocada("perfecto", 1));
     expect(con.monedas - sin.monedas).toBe(MONEDAS_DORADA);
     expect({ con: con.doradas, sin: sin.doradas }).toEqual({ con: 1, sin: 0 });
-    expect(con.formas[11]).toMatchObject({ especial: "dorada" });
+    expect(con.formas[14]).toMatchObject({ especial: "dorada" });
     expect(sin.formas.every((f) => f.especial === undefined)).toBe(true);
   });
 
   it("la pieza que cuelga lleva su especial en el estado antes de soltarla", () => {
-    const partida = new Partida(SEMILLA);
+    const partida = new Partida(SEMILLA_DORADA);
     const vistas: Array<string | undefined> = [];
     const toques = new Set(TOQUES_DORADA);
     while (partida.pasos <= TOQUES_DORADA.at(-1)!) {
@@ -357,77 +361,79 @@ describe("piezas especiales en la simulación (H2)", () => {
       }
       partida.paso();
     }
-    expect(vistas.map((e, i) => (e ? `${i}:${e}` : null)).filter(Boolean)).toEqual(["11:dorada"]);
-    expect(partida.estado().cuerpos[11]).toMatchObject({ especial: "dorada" });
-    expect(partida.estado().cuerpos[10]).not.toHaveProperty("especial");
+    expect(vistas.map((e, i) => (e ? `${i}:${e}` : null)).filter(Boolean)).toEqual(["14:dorada"]);
+    expect(partida.estado().cuerpos[14]).toMatchObject({ especial: "dorada" });
+    expect(partida.estado().cuerpos[13]).not.toHaveProperty("especial");
   });
 
   it("una especial que cae no tiene efecto, y el episodio cuesta una sola vida", () => {
-    // Las 11 primeras sobre el objetivo y la dorada (11) en el extremo.
-    const { partida, eventos } = jugarCon((p, n) => (n < 11 ? sobreObjetivo(p) : enElExtremo(p)), 12);
+    // Las 14 primeras sobre el objetivo y la dorada (14) en el extremo.
+    const { partida, eventos } = jugarCon((p, n) => (n < 14 ? sobreObjetivo(p) : enElExtremo(p)), 15, {}, SEMILLA_DORADA);
     seguir(partida, 600, eventos);
     expect(eventos.filter((e) => e.tipo === "caida")).toEqual([expect.objectContaining({ vidas: 2 })]);
     expect(eventos.filter((e) => e.tipo === "especial")).toEqual([]);
-    expect(partida.resultado()).toMatchObject({ doradas: 0, piezas: 11, vidas: 2 });
+    expect(partida.resultado()).toMatchObject({ doradas: 0, piezas: 14, vidas: 2 });
   });
 
-  // Día 8 (2026-11-12): dorada en la 11, pegajosa en la 22 y cemento en la 27.
-  // Todas sobre el objetivo (perfectos), 29 piezas.
-  const SEMILLA_TRES = "2026-11-12";
+  // Reglas 4: día 9 (2026-11-13), dorada en la 12, pegajosas en la 17 y la
+  // 20 y cemento en la 24. Todas sobre el objetivo (perfectos), 26 piezas. En
+  // las reglas 3 era el día 8, con la dorada en la 11, la pegajosa en la 22 y
+  // el cemento en la 27.
+  const SEMILLA_TRES = "2026-11-13";
   const TOQUES_TRES = [
-    120, 273, 428, 581, 734, 873, 1015, 1162, 1297, 1437, 1584, 1716, 1854, 1993, 2130, 2265, 2400, 2525, 2648, 2770, 2900, 3036, 3173,
-    3298, 3434, 3548, 3682, 3801, 3935,
+    120, 273, 426, 578, 731, 875, 1017, 1161, 1296, 1444, 1577, 1725, 1873, 2003, 2131, 2266, 2409, 2533, 2655, 2776, 2895, 3031, 3159,
+    3294, 3428, 3543,
   ];
 
-  it("cemento: tras el soltar() siguiente a colocarse, todo lo quieto por debajo de su cima está cementado", () => {
-    expect(especialDe(SEMILLA_TRES, 27)).toBe("cemento");
+  it("cemento (C17): en el paso en que se apoya, sin soltar otra, él y lo quieto de debajo pasan a piedra", () => {
+    expect(especialDe(SEMILLA_TRES, 24)).toBe("cemento");
     const partida = new Partida(SEMILLA_TRES);
-    const toques = new Set(TOQUES_TRES);
+    const toques = new Set(TOQUES_TRES.slice(0, 25));
     const eventos: Evento[] = [];
-    let antesDeSoltar: ReturnType<Partida["estado"]> | null = null;
-    while (partida.pasos <= TOQUES_TRES.at(-1)!) {
-      if (toques.has(partida.pasos)) {
-        if (partida.pasos === TOQUES_TRES.at(-1)) antesDeSoltar = partida.estado();
-        partida.soltar();
-      }
+    let alColocarse: ReturnType<Partida["estado"]> | null = null;
+    while (partida.pasos <= TOQUES_TRES[24]! + 200) {
+      if (toques.has(partida.pasos)) partida.soltar();
       partida.paso();
-      eventos.push(...partida.tomarEventos());
+      const nuevos = partida.tomarEventos();
+      eventos.push(...nuevos);
+      if (nuevos.some((e) => e.tipo === "colocada" && e.indice === 24)) alColocarse = partida.estado();
     }
-    // Antes de ese soltar() quedaban 12 piezas dinámicas, la de cemento incluida.
-    expect(antesDeSoltar!.cuerpos.filter((c) => !c.cementada)).toHaveLength(12);
-    expect(eventos.filter((e) => e.tipo === "especial" && e.especial === "cemento")).toEqual([
-      { tipo: "especial", paso: 3935, especial: "cemento", indice: 27, efecto: 12 },
-    ]);
-    const cuerpos = partida.estado().cuerpos;
-    expect(cuerpos[27]).toMatchObject({ especial: "cemento", cementada: true });
-    // Solo queda dinámica la pieza recién soltada (la 28), por encima del cemento.
-    expect(cuerpos.slice(0, 28).every((c) => c.cementada)).toBe(true);
-    expect(cuerpos[28]!.cementada).toBe(false);
+    const colocada = eventos.find((e) => e.tipo === "colocada" && e.indice === 24)!;
+    const especial = eventos.find((e) => e.tipo === "especial" && e.especial === "cemento")!;
+    // Pasa a piedra en su colocada o antes, y en ese paso salen «cementada» y «especial».
+    expect(especial).toMatchObject({ indice: 24 });
+    expect(especial.paso).toBeLessThanOrEqual(colocada.paso);
+    expect(eventos.some((e) => e.tipo === "cementada" && e.paso === especial.paso)).toBe(true);
+    expect(alColocarse!.cuerpos[24]).toMatchObject({ especial: "cemento", cementada: true });
+    // Las de debajo que aún se movían pasan a piedra en cuanto se quedan quietas, sin soltar otra.
+    expect(partida.estado().cuerpos.slice(0, 25).every((c) => c.cementada)).toBe(true);
+    expect(partida.fase).toBe("apuntando");
   });
 
   it("pegajosa sobre la torre: se une a la pieza que toca, y a nada más", () => {
-    expect(especialDe(SEMILLA_TRES, 22)).toBe("pegajosa");
-    const { partida, eventos } = reproducir(SEMILLA_TRES, TOQUES_TRES.slice(0, 23), 200);
+    expect(especialDe(SEMILLA_TRES, 17)).toBe("pegajosa");
+    const { partida, eventos } = reproducir(SEMILLA_TRES, TOQUES_TRES.slice(0, 18), 200);
     expect(eventos.filter((e) => e.tipo === "especial" && e.especial === "pegajosa")).toEqual([
-      { tipo: "especial", paso: 3223, especial: "pegajosa", indice: 22, efecto: 1 },
+      { tipo: "especial", paso: 2572, especial: "pegajosa", indice: 17, efecto: 1 },
     ]);
     expect(partida.uniones).toBe(1);
   });
 
-  // Día 12 (2026-11-16): la pieza 16 es pegajosa. Perfectos hasta la 15, la
-  // pegajosa a 0,45 m del objetivo y la 17 a 0,2 m más allá (buscados y
-  // fijados). Sin la unión, la 17 arrastra a la pegajosa al mar.
+  // Reglas 4: día 12 (2026-11-16), la pieza 18 es pegajosa. Perfectos hasta la
+  // 17, la pegajosa a 0,35 m del objetivo y la 19 a 0,4 m más allá (buscados y
+  // fijados). Sin la unión, la 19 arrastra a la pegajosa al mar. En las reglas
+  // 3 era la pieza 16 del mismo día.
   const SEMILLA_PEGAJOSA = "2026-11-16";
-  const TOQUES_PEGAJOSA = [120, 273, 426, 579, 732, 880, 1026, 1170, 1318, 1460, 1593, 1741, 1872, 2000, 2128, 2255, 2395, 2571];
+  const TOQUES_PEGAJOSA = [120, 273, 426, 579, 732, 880, 1026, 1170, 1318, 1460, 1593, 1741, 1872, 2000, 2128, 2255, 2381, 2503, 2647, 2798];
 
   it("pegajosa: donde sin la unión resbala y cae, con ella se queda en su sitio", () => {
-    expect(especialDe(SEMILLA_PEGAJOSA, 16)).toBe("pegajosa");
+    expect(especialDe(SEMILLA_PEGAJOSA, 18)).toBe("pegajosa");
     const sin = reproducir(SEMILLA_PEGAJOSA, TOQUES_PEGAJOSA, 300, { especiales: false });
-    expect(sin.eventos.filter((e) => e.tipo === "colocada").map((e) => e.indice)).toContain(16);
+    expect(sin.eventos.filter((e) => e.tipo === "colocada").map((e) => e.indice)).toContain(18);
     expect(sin.eventos.filter((e) => e.tipo === "caida")).toEqual([expect.objectContaining({ vidas: 2, perdidas: 2 })]);
-    expect(sin.partida.estado().cuerpos).toHaveLength(16);
+    expect(sin.partida.estado().cuerpos).toHaveLength(18);
 
-    // Con la unión, solo cae la 17; la distancia entre la pegajosa y su apoyo (la 15) apenas cambia.
+    // Con la unión, solo cae la 19; la distancia entre la pegajosa y su apoyo (la 17) apenas cambia.
     const partida = new Partida(SEMILLA_PEGAJOSA);
     const toques = new Set(TOQUES_PEGAJOSA);
     const eventos: Evento[] = [];
@@ -438,35 +444,38 @@ describe("piezas especiales en la simulación (H2)", () => {
       eventos.push(...partida.tomarEventos());
       const pegada = eventos.find((e) => e.tipo === "especial" && e.especial === "pegajosa");
       if (pegada && partida.pasos - pegada.paso <= 120) {
-        const [apoyo, pegajosa] = partida.estado().cuerpos.slice(15, 17);
+        const [apoyo, pegajosa] = partida.estado().cuerpos.slice(17, 19);
         distancias.push(Math.hypot(pegajosa!.x - apoyo!.x, pegajosa!.y - apoyo!.y));
       }
     }
-    expect(eventos.filter((e) => e.tipo === "especial" && e.especial === "pegajosa")).toEqual([expect.objectContaining({ indice: 16, efecto: 1 })]);
+    expect(eventos.filter((e) => e.tipo === "especial" && e.especial === "pegajosa")).toEqual([expect.objectContaining({ indice: 18, efecto: 1 })]);
     expect(eventos.filter((e) => e.tipo === "caida")).toEqual([expect.objectContaining({ vidas: 2, perdidas: 1 })]);
-    expect(partida.estado().cuerpos[16]).toMatchObject({ especial: "pegajosa" });
+    expect(partida.estado().cuerpos[18]).toMatchObject({ especial: "pegajosa" });
     expect(distancias).toHaveLength(121);
     expect(Math.max(...distancias) - Math.min(...distancias)).toBeLessThan(0.01);
   });
 
   it("retirar en un episodio una pieza unida no lanza excepciones y retira también la unión", () => {
-    // El mismo día con la pegajosa a −0,45 m y la 17 a −0,2 m más allá (buscados y
-    // fijados): la 17 tira la pegajosa, su apoyo y otras dos en el mismo episodio.
-    const toques = [120, 273, 426, 579, 732, 880, 1026, 1170, 1318, 1460, 1593, 1741, 1872, 2000, 2128, 2255, 2366, 2532];
-    const antes = reproducir(SEMILLA_PEGAJOSA, toques.slice(0, 17), 120);
-    expect(antes.eventos.filter((e) => e.tipo === "especial" && e.especial === "pegajosa")).toEqual([expect.objectContaining({ indice: 16, efecto: 1 })]);
+    // El mismo día con la pegajosa a 0,35 m y la 19 a 0,1 m más allá (buscados y
+    // fijados): la 19 tira la pegajosa y otras dos en el mismo episodio.
+    const toques = [...TOQUES_PEGAJOSA.slice(0, 19), 2809];
+    const antes = reproducir(SEMILLA_PEGAJOSA, toques.slice(0, 19), 120);
+    expect(antes.eventos.filter((e) => e.tipo === "especial" && e.especial === "pegajosa")).toEqual([expect.objectContaining({ indice: 18, efecto: 1 })]);
     expect(antes.partida.uniones).toBe(1);
     let despues: ReturnType<typeof reproducir> | null = null;
     expect(() => (despues = reproducir(SEMILLA_PEGAJOSA, toques, 400))).not.toThrow();
     const { partida, eventos } = despues!;
-    expect(eventos.filter((e) => e.tipo === "caida")).toEqual([expect.objectContaining({ vidas: 2, perdidas: 5 })]);
+    expect(eventos.filter((e) => e.tipo === "caida")).toEqual([expect.objectContaining({ vidas: 2, perdidas: 3 })]);
     expect(partida.estado().cuerpos.some((c) => c.especial === "pegajosa")).toBe(false);
     expect(partida.uniones).toBe(0);
     expect(partida.fase).toBe("apuntando");
   });
 
   it("prueba dorada de una partida con las tres especiales", () => {
-    // Nueva en H2 (tercera-version): día 8 con dorada, pegajosa y cemento colocadas.
+    // Nueva en H2 (tercera-version) con el día 8. Cambia con las reglas 4
+    // (C17 y C18): las especiales salen en otras piezas, así que pasa al día 9
+    // (dorada, dos pegajosas y cemento), y el cemento es de piedra al apoyarse.
+    // Antes: 1.900 puntos, 29 piezas, 88 monedas, 4.536 pasos y 22,492809 m.
     const resultado = jugar(SEMILLA_TRES, TOQUES_TRES);
     const r6 = (valor: number) => Math.round(valor * 1e6) / 1e6;
     expect({
@@ -482,21 +491,21 @@ describe("piezas especiales en la simulación (H2)", () => {
       especiales: resultado.formas.map((f, i) => (f.especial ? `${i}:${f.especial}` : null)).filter(Boolean),
       ultimas: resultado.posiciones.slice(-4).map((p) => ({ x: r6(p.x), y: r6(p.y), angulo: r6(p.angulo) })),
     }).toEqual({
-      puntos: 1900,
-      piezas: 29,
-      perfectos: 29,
+      puntos: 1670,
+      piezas: 26,
+      perfectos: 26,
       vidas: 3,
-      monedas: 88,
+      monedas: 77,
       doradas: 1,
-      pasos: 4536,
+      pasos: 4144,
       terminada: false,
-      altura: 22.492809,
-      especiales: ["11:dorada", "22:pegajosa", "27:cemento"],
+      altura: 19.108295,
+      especiales: ["12:dorada", "17:pegajosa", "20:pegajosa", "24:cemento"],
       ultimas: [
-        { x: 0.145859, y: 20.010278, angulo: -0.012488 },
-        { x: 0.15776, y: 20.687857, angulo: -0.012331 },
-        { x: 0.151884, y: 21.407129, angulo: -0.012289 },
-        { x: 0.151908, y: 22.132183, angulo: -0.012289 },
+        { x: 0.00962, y: 16.032356, angulo: -0.001812 },
+        { x: 0.01062, y: 17.026622, angulo: -0.000116 },
+        { x: 0.010747, y: 17.962433, angulo: -0.001875 },
+        { x: 0.010765, y: 18.797436, angulo: -0.001869 },
       ],
     });
   }, 20_000);
@@ -563,7 +572,7 @@ describe("objetos de ayuda en la simulación (I1)", () => {
     expect(partida.puedeUsar("cemento")).toBe(true);
     expect(partida.usar("cemento")).toBe(true);
     expect(partida.estado().colgada).toMatchObject({ especial: "cemento" });
-    // Sobre una pieza que ya es especial (de cemento o, más abajo, la dorada 11), devuelve false.
+    // Sobre una pieza que ya es especial (de cemento o, más abajo, la dorada 14 del día 2), devuelve false.
     expect(partida.puedeUsar("cemento")).toBe(false);
     expect(partida.usar("cemento")).toBe(false);
     const eventos: Evento[] = [];
@@ -571,8 +580,8 @@ describe("objetos de ayuda en la simulación (I1)", () => {
     expect(eventos.filter((e) => e.tipo === "especial")).toEqual([expect.objectContaining({ especial: "cemento", indice: 0, efecto: 1 })]);
     expect(partida.estado().cuerpos[0]).toMatchObject({ especial: "cemento", cementada: true });
 
-    const conDorada = new Partida(SEMILLA);
-    jugarConPartida(conDorada, sobreObjetivo, 11);
+    const conDorada = new Partida("2026-11-06");
+    jugarConPartida(conDorada, sobreObjetivo, 14);
     while (conDorada.fase !== "apuntando") seguir(conDorada, 1);
     expect(conDorada.estado().colgada).toMatchObject({ especial: "dorada" });
     const antes = conDorada.estado();

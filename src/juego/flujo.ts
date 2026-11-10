@@ -14,8 +14,8 @@ import type { Libre, Reto } from "../logica/reto.ts";
 export const ESPERA_FIN_MS = 700;
 
 /**
- * `oficial`: el primer intento de un día, que se guarda (de hoy o atrasado);
- * `repeticion`: las piezas de un día ya jugado, que no cuenta (D1);
+ * `oficial`: el primer intento del día de hoy, que se guarda (C20: ya no hay atrasados);
+ * `repeticion`: las piezas de hoy ya jugado, que no cuenta (D1);
  * `nivel`: un nivel del mapa (E3).
  */
 export type Modo = "libre" | "oficial" | "repeticion" | "nivel";
@@ -62,11 +62,11 @@ export type Accion =
   | { tipo: "seguirTrasPerder" }
   /** «Otra vez» o «Partida libre»; con `codigo`, la partida libre del enlace de un amigo (F2). */
   | { tipo: "libre"; codigo?: string }
-  /** «Jugar» en la ficha de un día: el oficial si no se ha jugado, o su resultado si ya se jugó. */
+  /** «Jugar» en la ficha de un día: el oficial de hoy si no se ha jugado, o el resultado de uno ya jugado (C20). */
   | { tipo: "jugarDia"; dia: number }
-  /** «Jugar otra vez (no cuenta)»: las piezas de un día ya jugado. */
+  /** «Jugar otra vez (no cuenta)»: las piezas de hoy, ya jugado (C20: solo el de hoy). */
   | { tipo: "repetirDia"; dia: number }
-  /** «Jugar el reto» desde el aviso del enlace del amigo. */
+  /** «Jugar el reto» desde el aviso del enlace del amigo; si su día ya pasó, «Jugar el reto de hoy» (C21). */
   | { tipo: "jugarReto"; reto: Reto }
   /** «Jugar» en la ficha de un nivel, o «Repetir» en su fin (E3). */
   | { tipo: "jugarNivel"; nivel: number }
@@ -140,9 +140,10 @@ export function transicion(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, n
   if (!aceptaEntrada(flujo, ahora)) return { flujo, orden: NADA };
   const jugarDia = (dia: number): { flujo: Flujo; orden: Orden } => {
     if (dia < 1 || dia > hoy) return { flujo, orden: NADA };
-    return jugado(dia)
-      ? { flujo: verResultado(dia), orden: { tipo: "resultado", dia } }
-      : { flujo: empezar("oficial", dia), orden: { tipo: "jugar", modo: "oficial", dia } };
+    if (jugado(dia)) return { flujo: verResultado(dia), orden: { tipo: "resultado", dia } };
+    // Un día pasado sin jugar ya no se juega (C20).
+    if (dia !== hoy) return { flujo, orden: NADA };
+    return { flujo: empezar("oficial", dia), orden: { tipo: "jugar", modo: "oficial", dia } };
   };
   const jugarNivel = (nivel: number): { flujo: Flujo; orden: Orden } => {
     if (!nivelDisponible(nivel)) return { flujo, orden: NADA };
@@ -161,15 +162,16 @@ export function transicion(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, n
     case "jugarDia":
       return jugarDia(accion.dia);
     case "jugarReto":
-      // Sin jugar, el día del amigo es el intento oficial (de hoy o atrasado); jugado, su resultado.
-      return jugarDia(accion.reto.dia);
+      // El reto de hoy del amigo: el intento oficial, o su resultado si ya se jugó. Si su día ya
+      // pasó, el botón es «Jugar el reto de hoy» (C21): el de hoy, nunca el del enlace.
+      return jugarDia(accion.reto.dia === hoy ? accion.reto.dia : hoy);
     case "jugarNivel":
       return jugarNivel(accion.nivel);
     case "siguienteNivel":
       if (flujo.pantalla !== "fin" || flujo.modo !== "nivel") return { flujo, orden: NADA };
       return jugarNivel(flujo.nivel + 1);
     case "repetirDia":
-      if (!jugado(accion.dia) || accion.dia > hoy) return { flujo, orden: NADA };
+      if (!jugado(accion.dia) || accion.dia !== hoy) return { flujo, orden: NADA };
       return { flujo: empezar("repeticion", accion.dia), orden: { tipo: "jugar", modo: "repeticion", dia: accion.dia } };
     case "abrir": {
       // Desde «¿Seguir?» no se abre nada: se sigue o se ve el resultado (I3).

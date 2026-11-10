@@ -15,9 +15,9 @@ import {
 import { AMPLITUD, Partida } from "./simulacion.ts";
 
 describe("velocidad por ritmo (B1, tercera versión)", () => {
-  it("valores medidos en impacto 2.1: 1,3 m/s, +0,025, tope 3,4, respiro 4 y racha ×1,08 con combo 5", () => {
+  it("valores medidos en impacto 2.1: 1,3 m/s, +0,025, tope 3,4, respiro 5 (4 hasta las reglas 3; C22) y racha ×1,08 con combo 5", () => {
     expect([VEL_INICIAL, VEL_INCREMENTO, VEL_TOPE, RESPIRO_CAIDA, RESPIRO_SEGUIR, RACHA_COMBO, RACHA_MULT, RELOJ_MULT]).toEqual([
-      1.3, 0.025, 3.4, 4, 8, 5, 1.08, 0.6,
+      1.3, 0.025, 3.4, 5, 8, 5, 1.08, 0.6,
     ]);
   });
 

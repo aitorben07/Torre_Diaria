@@ -303,27 +303,25 @@ export type DatosReto = {
   reto: Reto;
   /** ¿Ya hay oficial del día del reto? */
   jugado: boolean;
+  /** ¿Ya hay oficial de hoy? Solo cuenta si el reto es de un día pasado (C21). */
+  jugadoHoy: boolean;
   /** Sus puntos (`null` si no se ha jugado o es de la v1, que no tiene puntos comparables). */
   puntosDia: number | null;
 };
 
 /**
- * Aviso del enlace de un amigo (D3): su marca y el botón para jugar ese día
- * (el oficial de hoy o el atrasado). Si ya se jugó: los dos resultados, «Ver
- * mi resultado» y «Jugar otra vez (no cuenta)».
+ * Aviso del enlace de un amigo (D3): su marca y el botón para jugar el reto.
+ * Si es de hoy y ya se jugó: los dos resultados, «Ver mi resultado de hoy» y
+ * «Jugar otra vez (no cuenta)». Si su día ya pasó (C21), solo se compara si
+ * se jugó, y el botón lleva al reto de hoy: el del enlace ya no se juega.
  */
-export function pintarReto({ hoy, reto, jugado, puntosDia }: DatosReto): void {
+export function pintarReto({ hoy, reto, jugado, jugadoHoy, puntosDia }: DatosReto): void {
   ui.avisoReto().textContent = `Tu amigo hizo ${formatearPuntos(reto.puntos)} en el día #${reto.dia}. ¿Le superas?`;
   mostrarTexto(ui.comparacion(), jugado && puntosDia !== null ? `Tú: ${formatearNumero(puntosDia)} · Tu amigo: ${formatearNumero(reto.puntos)}` : null);
   const deHoy = reto.dia === hoy;
-  ui.botonReto().textContent = jugado
-    ? deHoy
-      ? "Ver mi resultado de hoy"
-      : `Ver mi resultado del día #${reto.dia}`
-    : deHoy
-      ? `Jugar el reto de hoy #${hoy}`
-      : `Jugar el reto del día #${reto.dia}`;
-  ui.botonRepetirReto().hidden = !jugado;
+  const hoyJugado = deHoy ? jugado : jugadoHoy;
+  ui.botonReto().textContent = hoyJugado ? "Ver mi resultado de hoy" : `Jugar el reto de hoy #${hoy}`;
+  ui.botonRepetirReto().hidden = !(deHoy && jugado);
 }
 
 /** Aviso del enlace de una partida libre de un amigo (F2): su marca y «Jugar esta partida». */
