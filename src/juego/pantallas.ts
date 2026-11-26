@@ -91,22 +91,17 @@ export const ui = {
   finMonedasNumero: () => elemento("fin-monedas-numero"),
   finMonedasTexto: () => elemento("fin-monedas-texto"),
   finDesbloqueo: () => elemento("fin-desbloqueo"),
-  finDesbloqueoMuestra: () => elemento<HTMLCanvasElement>("fin-desbloqueo-muestra"),
   finDesbloqueoTexto: () => elemento("fin-desbloqueo-texto"),
   botonEquiparNuevo: () => elemento<HTMLButtonElement>("boton-equipar-nuevo"),
-  finSiguiente: () => elemento("fin-siguiente"),
+  finLogro: () => elemento("fin-logro"),
   finNivel: () => elemento("fin-nivel"),
   finObjetivo: () => elemento("fin-objetivo"),
   finEstrellas: () => elemento("fin-estrellas"),
-  botonRepetirNivel: () => elemento<HTMLButtonElement>("boton-repetir-nivel"),
   botonMapa: () => elemento<HTMLButtonElement>("boton-mapa"),
-  botonLibreNivel: () => elemento<HTMLButtonElement>("boton-libre-nivel"),
   tarjeta: () => elemento("tarjeta"),
-  botonCopiar: () => elemento<HTMLButtonElement>("boton-copiar"),
   botonCompartir: () => elemento<HTMLButtonElement>("boton-compartir"),
   botonDescargar: () => elemento<HTMLButtonElement>("boton-descargar"),
   fichaDescargar: () => elemento<HTMLButtonElement>("ficha-descargar"),
-  finImagen: () => elemento<HTMLCanvasElement>("fin-imagen"),
   mensaje: () => elemento("mensaje"),
   botonOtraVez: () => elemento<HTMLButtonElement>("boton-otra-vez"),
   botonInicio: () => elemento<HTMLButtonElement>("boton-inicio"),
@@ -418,8 +413,8 @@ export type DatosFin = {
   monedas?: number | null;
   /** Escenario recién desbloqueado (C3). */
   desbloqueo?: { id: string; texto: string } | null;
-  /** Siguiente objetivo («Te faltan 120 monedas para Madera», Anexo 1, 2.6). */
-  siguiente?: string | null;
+  /** Logro de la partida, solo si lo hay («Puerto completado con 3 estrellas en todo»). */
+  logro?: string | null;
   /** Fin de un nivel (E3): objetivo, estrellas de esta partida y botones de nivel. */
   nivel?: { objetivo: string; estrellas: number; victoria: boolean; haySiguiente: boolean } | null;
 };
@@ -438,7 +433,8 @@ export function pintarFin(datos: DatosFin): void {
   ponerEscalon(ui.finNumero(), formatearNumero(datos.puntos));
   contar(ui.finNumero(), datos.puntos);
   ui.finAltura().textContent = formatearAltura(datos.altura);
-  mostrarTexto(ui.finRecord(), datos.record === null ? null : `Récord ${formatearNumero(datos.record)}`);
+  // Con récord nuevo, el sello va en lugar de la línea del récord (C12).
+  mostrarTexto(ui.finRecord(), datos.record === null || datos.nuevoRecord ? null : `Récord ${formatearNumero(datos.record)}`);
   mostrarTexto(ui.finReto(), datos.puntosAmigo === null ? null : textoComparacion(datos.puntos, datos.puntosAmigo));
   ui.finNuevoRecord().hidden = !datos.nuevoRecord;
   ui.finMedalla().hidden = !datos.diario;
@@ -460,12 +456,12 @@ export function pintarFin(datos: DatosFin): void {
     // «Usar» se oculta al pulsarlo: con otro escenario nuevo en la misma sesión vuelve a salir.
     ui.botonEquiparNuevo().hidden = false;
   }
-  mostrarTexto(ui.finSiguiente(), datos.siguiente ?? null);
+  mostrarTexto(ui.finLogro(), datos.logro ?? null);
   const nivel = datos.nivel ?? null;
   ui.finNivel().hidden = !nivel;
-  ui.botonRepetirNivel().hidden = !nivel || !nivel.victoria || !nivel.haySiguiente;
+  // Para volver: en los niveles, el mapa; en lo demás, el inicio (C12, C13).
   ui.botonMapa().hidden = !nivel;
-  ui.botonLibreNivel().hidden = !nivel;
+  ui.botonInicio().hidden = !!nivel;
   if (nivel) {
     ui.finObjetivo().textContent = `${nivel.victoria ? "Superado" : "Sin superar"}: ${nivel.objetivo}`;
     pintarEstrellas(ui.finEstrellas(), nivel.estrellas);
@@ -476,8 +472,8 @@ export function pintarFin(datos: DatosFin): void {
   }
   ui.tarjeta().textContent = datos.tarjeta;
   ui.mensaje().textContent = "";
-  // F3: con archivos en `share`, «Compartir» lleva la imagen; si no, se ofrece «Descargar imagen».
-  ui.botonCompartir().hidden = typeof navigator.share !== "function";
+  // F3, C12: «Compartir» siempre (sin `share`, copia el texto); con archivos en `share` lleva la
+  // imagen, y si no, se ofrece «Descargar imagen».
   ui.botonDescargar().hidden = puedeCompartirArchivos();
   ui.botonOtraVez().textContent = datos.principal;
 }

@@ -1,6 +1,6 @@
 // T8: pantalla de juego, entrada de un toque y nitidez del lienzo.
 import { expect, test, type Page } from "@playwright/test";
-import { abrirAjustes, abrirRetos, abrirTienda, conTactil, datosFin, juego, jugarHastaElFin, jugarLibre, pausar, preparar, sembrarProgreso, tocar } from "./ayudas.ts";
+import { abrirAjustes, abrirNiveles, abrirRetos, abrirTienda, conTactil, datosFin, empezarHoy, esperarFinListo, juego, jugarHastaElFin, jugarLibre, pausar, preparar, sembrarProgreso, tocar } from "./ayudas.ts";
 
 test("un toque o un clic sobre el lienzo suelta la pieza", async ({ page }, testInfo) => {
   await preparar(page);
@@ -178,4 +178,86 @@ test("en 320×568, Retos se desplaza por dentro y se llega a su primer y a su ú
   }
   const panel = await page.locator("#retos").evaluate((el) => ({ desplaza: el.scrollHeight > el.clientHeight, estilo: getComputedStyle(el).overflowY }));
   expect(panel.estilo).toBe("auto");
+});
+
+/** Botones visibles del fin, sin «Descargar imagen» (solo sin compartir archivos) ni «Usar». */
+async function botonesDelFin(page: Page): Promise<string[]> {
+  return page.locator("#fin .acciones:not(.compartir-botones) button:visible").allTextContents();
+}
+
+/** El fin cabe sin desplazarse y deja libre la parte baja de la zona para la cima (C12). */
+async function comprobarFinCabe(page: Page, caso: string): Promise<void> {
+  for (const [ancho, alto] of [
+    [360, 640],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    const medida = await page.evaluate(() => {
+      const fin = document.getElementById("fin")!;
+      const zona = document.getElementById("zona")!.getBoundingClientRect();
+      const caja = fin.getBoundingClientRect();
+      // Píxeles por metro sin alejar: la columna ve 9,2 m de ancho y 13 de alto (`ANCHO_VISTA`, `ALTO_VISTA`).
+      const k = Math.min(zona.width / 9.2, zona.height / 13);
+      return { desborda: fin.scrollHeight - fin.clientHeight, libre: (zona.bottom - caja.bottom) / k, fuera: caja.bottom - zona.bottom };
+    });
+    expect(medida.desborda, `${caso} en ${ancho}×${alto}: se desplaza`).toBeLessThanOrEqual(1);
+    expect(medida.fuera, `${caso} en ${ancho}×${alto}: se sale de la zona`).toBeLessThanOrEqual(0);
+    // Bajo el panel queda sitio para la cima: con menos de `LIBRE_MINIMO` (2 m) el lienzo ignora la
+    // tarjeta y la cima queda tapada (`objetivoCamara`). Medido sin alejar, así que es una cota baja.
+    expect(medida.libre, `${caso} en ${ancho}×${alto}: no deja sitio a la cima`).toBeGreaterThanOrEqual(2);
+  }
+}
+
+test("el fin lleva como mucho 3 botones y cabe en 360×640 y 390×844: libre con récord, reto con medalla y nivel con estrellas (C12)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Los tamaños los fija la prueba: basta con escritorio (I15)");
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await preparar(page);
+  await page.goto("/");
+
+  // Libre: récord nuevo y monedas.
+  await jugarLibre(page);
+  await jugarHastaElFin(page, false, { centradas: 3 });
+  await expect(page.locator("#fin-nuevo-record")).toBeVisible();
+  await expect(page.locator("#fin-monedas")).toBeVisible();
+  // Con el sello, la línea del récord no se repite.
+  await expect(page.locator("#fin-record")).toBeHidden();
+  expect(await botonesDelFin(page)).toEqual(["Otra vez", "Inicio", "Compartir"]);
+  await comprobarFinCabe(page, "libre");
+
+  // Reto oficial: con medalla.
+  await page.setViewportSize({ width: 360, height: 640 });
+  await esperarFinListo(page);
+  await page.locator("#boton-inicio").click();
+  await empezarHoy(page);
+  await jugarHastaElFin(page, false, { centradas: 3 });
+  await expect(page.locator("#fin-medalla")).toBeVisible();
+  expect(await botonesDelFin(page)).toEqual(["Partida libre", "Inicio", "Compartir"]);
+  await comprobarFinCabe(page, "reto");
+
+  // Nivel 1 ganado, con estrellas: Siguiente nivel, Mapa y Compartir.
+  await page.setViewportSize({ width: 360, height: 640 });
+  await esperarFinListo(page);
+  await page.locator("#boton-inicio").click();
+  await abrirNiveles(page);
+  await page.locator("#nivel-1").click();
+  await page.locator("#ficha-nivel-jugar").click();
+  await jugarHastaElFin(page, false, { centradas: 10 });
+  await expect(juego(page)).toHaveAttribute("data-victoria", "true");
+  await expect(page.locator("#fin-estrellas")).toBeVisible();
+  expect(await botonesDelFin(page)).toEqual(["Siguiente nivel", "Mapa", "Compartir"]);
+  await comprobarFinCabe(page, "nivel");
+});
+
+test("perder un nivel deja 3 botones en el fin: Repetir, Mapa y Compartir (C12)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (I15)");
+  await sembrarProgreso(page, { niveles: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 } });
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  await page.locator("#nivel-7").click();
+  await page.locator("#ficha-nivel-jugar").click();
+  await jugarHastaElFin(page, false);
+  await expect(juego(page)).toHaveAttribute("data-victoria", "false");
+  expect(await botonesDelFin(page)).toEqual(["Repetir", "Mapa", "Compartir"]);
 });

@@ -220,30 +220,28 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               <span id="fin-monedas-texto" class="solo-lectores"></span>
             </p>
           </div>
+          {/* Novedades, solo si las hay (C12): el escenario nuevo con «Usar», sin muestra, y el objeto nuevo. */}
           <div id="fin-desbloqueo" class="desbloqueo" hidden>
-            <canvas id="fin-desbloqueo-muestra" class="muestra" aria-hidden="true"></canvas>
             <p id="fin-desbloqueo-texto"></p>
             <button id="boton-equipar-nuevo" type="button">Usar</button>
           </div>
           <p id="fin-objeto" class="destacado" hidden></p>
           <p id="fin-reto" class="destacado" hidden></p>
-          <p id="fin-siguiente" class="siguiente" hidden></p>
+          <p id="fin-logro" class="destacado" hidden></p>
+          {/*
+            Botones (C12): el principal, uno para volver (Inicio; en los niveles, Mapa) y «Compartir», que sin
+            compartir del sistema copia el texto. «Descargar imagen» solo si no se puede compartir la imagen.
+            El texto de la tarjeta ya no se ve (va en lo que se comparte); se queda en el DOM, oculto.
+          */}
           <div class="acciones">
             <button id="boton-otra-vez" type="button" class="principal">Otra vez</button>
-            <button id="boton-repetir-nivel" type="button" hidden>Repetir</button>
             <button id="boton-mapa" type="button" hidden>Mapa</button>
-            <button id="boton-libre-nivel" type="button" hidden>Partida libre</button>
             <button id="boton-inicio" type="button">Inicio</button>
+            <button id="boton-compartir" type="button">Compartir</button>
           </div>
-          {/* Compartir (F1, F3): vista previa de la imagen en un canvas (no <img>, S17), el texto y sus botones. */}
-          <div class="compartir">
-            <canvas id="fin-imagen" class="vista-imagen" role="img" aria-label="Vista previa de la imagen para compartir"></canvas>
-            <pre id="tarjeta" aria-label="Vista previa de la tarjeta"></pre>
-            <div class="acciones compartir-botones">
-              <button id="boton-compartir" type="button" hidden>Compartir</button>
-              <button id="boton-descargar" type="button">Descargar imagen</button>
-              <button id="boton-copiar" type="button">Copiar texto</button>
-            </div>
+          <pre id="tarjeta" hidden></pre>
+          <div class="acciones compartir-botones">
+            <button id="boton-descargar" type="button">Descargar imagen</button>
           </div>
           <p id="mensaje" role="status"></p>
         </section>

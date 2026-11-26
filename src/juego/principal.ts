@@ -3,8 +3,8 @@
 // `flujo.ts`; aquí solo se conectan con el DOM (B5). El progreso (monedas,
 // récord, retos diarios, niveles, colección, C, D y E) se cambia solo con
 // funciones puras de `src/logica/` aplicadas por `Guardado.cambiar`.
-import { comprar, CONGELADOR, equipado, equipar, nuevosEscenarios, siguienteObjetivo, textoDesbloqueo } from "../logica/catalogo.ts";
-import { actualizarRacha, medallaDe, medallaDePuntos, rachaDeHoy, registrarOficial, UMBRAL_BRONCE, UMBRAL_ORO, UMBRAL_PLATA, type Oficial } from "../logica/diarios.ts";
+import { comprar, CONGELADOR, equipado, equipar, nuevosEscenarios, siguienteObjetivo } from "../logica/catalogo.ts";
+import { actualizarRacha, medallaDe, medallaDePuntos, rachaDeHoy, registrarOficial, type Oficial } from "../logica/diarios.ts";
 import { cobrarLibre, sumarEstadisticas, type LibreCobrada, type Medalla, type PartidaAcabada } from "../logica/economia.ts";
 import { AVISO_ESPECIAL, especialDe, REGLAS_CON_ESPECIALES, type Especial } from "../logica/especiales.ts";
 import { estrellasDe, nivelDisponible, nivelPorNumero, opcionesDeNivel, registrarNivel, textoMeta, textoObjetivo, totalEstrellas, ultimoDisponible, type NivelRegistrado } from "../logica/niveles.ts";
@@ -28,7 +28,6 @@ import { PanelNiveles } from "./mapa.ts";
 import { Lienzo, NIVEL_AGUA, ratioDePantalla } from "./dibujo.ts";
 import { Caidas, Efectos } from "./efectos.ts";
 import { Haptica, puedeVibrar } from "./haptica.ts";
-import { pintarMuestra } from "./muestras.ts";
 import { Musica } from "./musica.ts";
 import { Sonido } from "./sonido.ts";
 import { abrir, aceptaEntrada, sinSalida, transicion, type Accion, type Flujo, type Modo, type Orden, type Panel, type Pantalla } from "./flujo.ts";
@@ -138,7 +137,7 @@ let seguirOfrecido = false;
 let barraPintada = "";
 let textoTarjeta = "";
 let hudPintado = "";
-/** Modo de lo que muestra la pantalla de fin, para refrescar el siguiente objetivo al volver a ella. */
+/** Modo de lo que muestra la pantalla de fin, para el nombre de la imagen. */
 let modoFin: Modo = "libre";
 /** Fin de un nivel: si se ganó y si ya se puede jugar el siguiente (para el botón principal). */
 let finNivel: { victoria: boolean; haySiguiente: boolean } | null = null;
@@ -183,12 +182,6 @@ function pintarInicioActual(): void {
     estrellas: totalEstrellas(p),
     siguiente: inicioVisto ? siguienteObjetivo(p) : null,
   });
-}
-
-/** Texto del próximo desbloqueo para el fin (hasta C12, que lo quita del fin). */
-function textoSiguiente(): string | null {
-  const siguiente = siguienteObjetivo(guardado.actual);
-  return siguiente ? textoDesbloqueo(siguiente) : null;
 }
 
 /** Al abrir y al cambiar de día: gasta congeladores o corta la racha (D1). Solo guarda si cambia algo. */
@@ -336,17 +329,6 @@ function textoDiario(medalla: Medalla | null, cola: string): string {
   return `${medalla ? NOMBRE_MEDALLA[medalla] : "Sin medalla"} · ${cola}`;
 }
 
-/** La siguiente medalla por conseguir en el reto diario, para empujar a superarse. */
-function siguienteMedalla(puntos: number): string | null {
-  const metas: Array<[Medalla, number]> = [
-    ["bronce", UMBRAL_BRONCE],
-    ["plata", UMBRAL_PLATA],
-    ["oro", UMBRAL_ORO],
-  ];
-  const meta = metas.find(([, umbral]) => puntos < umbral);
-  return meta ? `${NOMBRE_MEDALLA[meta[0]]} desde ${formatearNumero(meta[1])} puntos` : null;
-}
-
 function verGuardado(dia: number): void {
   const jugado = resultadoDe(dia);
   if (!jugado) return;
@@ -473,7 +455,7 @@ function datosTarjeta(datos: DatosFin, modoPartida: Modo, premios: Premios): Dat
   return { modo: "diario", dia: datos.dia, puntos: enPiezas ? datos.piezas : datos.puntos, altura: datos.altura, enPiezas, repeticion, racha, origen };
 }
 
-type Premios = Pick<DatosPantallaFin, "nuevoRecord" | "diario" | "monedas" | "desbloqueo" | "siguiente" | "nivel">;
+type Premios = Pick<DatosPantallaFin, "nuevoRecord" | "diario" | "monedas" | "desbloqueo" | "logro" | "nivel">;
 
 /** Título del fin según el modo. */
 function tituloFin(modoPartida: Modo, dia: number): string {
@@ -528,7 +510,6 @@ function mostrarFin(datos: DatosFin, modoPartida: Modo, premios: Premios = {}, o
     record: libre ? guardado.actual.libre.record : null,
     puntosAmigo: puntosAmigo(modoPartida, datos.dia),
     principal: textoPrincipal(modoPartida),
-    siguiente: libre ? textoSiguiente() : null,
     ...premios,
   });
   // Objeto desbloqueado con esta partida, con su regalo (I3).
@@ -540,8 +521,8 @@ function mostrarFin(datos: DatosFin, modoPartida: Modo, premios: Premios = {}, o
   pintarInicioActual();
   if (premios.nivel) celebrarEstrellas(premios.nivel.estrellas);
   // La imagen se genera ya, con el panel visible, para que «Compartir» no tenga que esperar (impacto, F3).
-  imagenFin.preparar(datosImagen(datos, modoPartida, premios), nombreImagen(modoPartida), ui.finImagen());
-  if (premios.desbloqueo) pintarMuestra(ui.finDesbloqueoMuestra(), temaPorId(equipado(guardado.actual).tema), escenarioPorId(premios.desbloqueo.id));
+  // Ya sin miniatura en el fin (C12): la hoja de compartir del sistema la enseña.
+  imagenFin.preparar(datosImagen(datos, modoPartida, premios), nombreImagen(modoPartida));
   lienzo.ponerRecord(null);
   reservarTarjeta();
 }
@@ -599,10 +580,8 @@ function cobrar(actual: Partida, modo: Modo, dia: number): Premios {
       premios.monedas = null;
       premios.diario = { medalla: null, texto: "Este día ya estaba jugado: no cuenta" };
     }
-    premios.siguiente = siguienteMedalla(r.puntos);
   } else {
     premios.monedas = null;
-    premios.siguiente = siguienteMedalla(r.puntos);
   }
   const nuevo = nuevosEscenarios(antes, guardado.actual)[0];
   premios.desbloqueo = nuevo ? { id: nuevo.id, texto: `Nuevo escenario: ${nuevo.nombre}` } : null;
@@ -638,7 +617,7 @@ function cobrarNivel(actual: Partida, numero: number): Premios {
   return {
     monedas: monedas > 0 ? monedas : null,
     nivel: { objetivo: textoObjetivo(nivel), estrellas, victoria: r.victoria, haySiguiente: nivelDisponible(guardado.actual, numero + 1) },
-    siguiente: hecho?.mundoCompletado ? "Puerto completado con 3 estrellas en todo" : null,
+    logro: hecho?.mundoCompletado ? "Puerto completado con 3 estrellas en todo" : null,
   };
 }
 
@@ -791,7 +770,6 @@ function volver(pantalla: Exclude<Pantalla, Panel>): void {
   if (pantalla === "inicio") {
     pintarInicioActual();
   } else if (pantalla === "fin") {
-    if (modoFin === "libre") mostrarTexto(ui.finSiguiente(), textoSiguiente());
     reservarTarjeta();
   }
 }
@@ -1266,9 +1244,7 @@ document.addEventListener("keydown", (evento) => {
 });
 
 ui.botonOtraVez().addEventListener("click", () => actuar(accionPrincipal()));
-ui.botonRepetirNivel().addEventListener("click", () => actuar({ tipo: "jugarNivel", nivel: flujo.nivel }));
 ui.botonMapa().addEventListener("click", () => actuar({ tipo: "abrir", panel: "niveles" }));
-ui.botonLibreNivel().addEventListener("click", () => actuar({ tipo: "libre" }));
 ui.botonLibreReto().addEventListener("click", () => actuar({ tipo: "libre" }));
 ui.botonInicio().addEventListener("click", () => actuar({ tipo: "inicio" }));
 // Inicio (E2): «Jugar», las tarjetas, la ficha de monedas y la rueda de Ajustes.
@@ -1317,12 +1293,13 @@ ui.botonEquiparNuevo().addEventListener("click", () => {
   ui.finDesbloqueoTexto().textContent = `${escenarioPorId(id).nombre}: en uso`;
   ui.botonEquiparNuevo().hidden = true;
 });
-ui.botonCopiar().addEventListener("click", async () => {
-  if (!finListo()) return;
-  ui.mensaje().textContent = (await copiar(textoTarjeta)) ? "Copiado" : "No se ha podido copiar: selecciona el texto.";
-});
 ui.botonCompartir().addEventListener("click", async () => {
   if (!finListo()) return;
+  // Sin compartir del sistema, «Compartir» copia el texto con el enlace (C12: ya no hay «Copiar texto»).
+  if (typeof navigator.share !== "function") {
+    ui.mensaje().textContent = (await copiar(textoTarjeta)) ? "Copiado" : "No se ha podido copiar.";
+    return;
+  }
   // Sin esperas: la imagen ya está hecha desde que se mostró el fin (si aún no, se comparte cuando esté).
   let archivo = imagenFin.archivo;
   if (!archivo && puedeCompartirArchivos()) {

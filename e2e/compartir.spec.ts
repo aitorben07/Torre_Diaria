@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { COLORES, TEMA_RISO } from "../src/juego/temas.ts";
 import { deTramos } from "../src/logica/progreso.ts";
-import { abrirTienda, abrirNiveles, abrirRetos, conTactil, datosFin, DIA, esperarFinListo, esperarLibre, juego, jugarHastaElFin, jugarLibre, preparar, sembrarProgreso } from "./ayudas.ts";
+import { abrirTienda, abrirNiveles, abrirRetos, conTactil, datosFin, DIA, esperarFinListo, esperarLibre, juego, jugarNivel, jugarHastaElFin, jugarLibre, preparar, sembrarProgreso } from "./ayudas.ts";
 
 test("abrir /?libre=<código>.300 avisa con 300 y hace jugar esa semilla, que cuenta como libre (F2)", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
@@ -96,7 +96,7 @@ test("la imagen de un nivel es un PNG de 1080×1350 de 600 KB como mucho (F1)", 
   const vigilancia = await preparar(page);
   await page.goto("/");
   await abrirNiveles(page);
-  await page.getByRole("button", { name: "Jugar nivel 1", exact: true }).click();
+  await jugarNivel(page, 1);
   await jugarHastaElFin(page, conTactil(testInfo), { centradas: 10 });
   await esperarFinListo(page);
   const { png, nombre } = await descargarCon(page, "#boton-descargar");
@@ -241,7 +241,7 @@ test("sin archivos pero con share, se comparte solo el texto y se ofrece «Desca
   await expect.poll(() => page.evaluate(() => (window as unknown as { __compartido: unknown[] }).__compartido)).toEqual([["text"]]);
 });
 
-test("sin navigator.share, «Descargar imagen» descarga un .png y «Copiar texto» copia el texto (F3)", async ({ page, context }, testInfo) => {
+test("sin navigator.share, «Descargar imagen» descarga un .png y «Compartir» copia el texto con el enlace (F3, C12)", async ({ page, context }, testInfo) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.addInitScript(sinShare);
   await preparar(page);
@@ -249,14 +249,20 @@ test("sin navigator.share, «Descargar imagen» descarga un .png y «Copiar text
   await jugarLibre(page);
   await jugarHastaElFin(page, conTactil(testInfo));
   await esperarFinListo(page);
-  await expect(page.locator("#boton-compartir")).toBeHidden();
+  // C12: «Compartir» se ve siempre, y ya no hay «Copiar texto», ni la miniatura ni el texto de la tarjeta.
+  await expect(page.locator("#boton-compartir")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copiar texto" })).toHaveCount(0);
+  await expect(page.locator("#tarjeta")).toBeHidden();
+  await expect(page.locator("#fin canvas")).toHaveCount(0);
   const { png, nombre } = await descargarCon(page, "#boton-descargar");
   expect(nombre).toMatch(/\.png$/);
   comprobarPNG(png);
-  await page.getByRole("button", { name: "Copiar texto" }).click();
+  await page.getByRole("button", { name: "Compartir" }).click();
   await expect(page.locator("#mensaje")).toHaveText("Copiado");
-  const copiado = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copiado.replaceAll("\r\n", "\n")).toBe(await page.locator("#tarjeta").textContent());
+  // El portapapeles de Windows guarda los saltos de línea como \r\n.
+  const copiado = (await page.evaluate(() => navigator.clipboard.readText())).replaceAll("\r\n", "\n");
+  expect(copiado).toBe(await page.locator("#tarjeta").textContent());
+  expect(copiado).toMatch(/^Torre Diaria: .+ en partida libre\.\n¿Me superas\? http.+\/\?libre=[0-9a-z]{1,7}\.\d+$/);
 });
 
 test("tras «Descargar imagen» el foco vuelve al botón principal y Espacio empieza otra partida, sin otra descarga (F3, B5)", async ({ page }, testInfo) => {

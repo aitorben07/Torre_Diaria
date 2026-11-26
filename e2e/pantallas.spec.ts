@@ -6,7 +6,7 @@ import { abrirRetos, CLAVE_PROGRESO, conTactil, DIA, empezarHoy, esperarFinListo
 async function jugarOficialRapida(page: Page, tactil: boolean): Promise<void> {
   await empezarHoy(page);
   await jugarHastaElFin(page, tactil);
-  // Copiar, Compartir y Descargar también ignoran los primeros 700 ms del fin.
+  // Compartir y Descargar también ignoran los primeros 700 ms del fin.
   await esperarFinListo(page);
 }
 
@@ -70,7 +70,8 @@ test("Compartir llama una vez a navigator.share solo con text", async ({ page },
   expect(errores).toEqual([]);
 });
 
-test("sin navigator.share el botón Compartir no se ve", async ({ page }, testInfo) => {
+// C12: ya no hay «Copiar texto»; sin compartir del sistema, «Compartir» copia el texto con el enlace.
+test("sin navigator.share, Compartir se ve y no hay botón Copiar texto (C12)", async ({ page }, testInfo) => {
   await page.addInitScript(() => {
     delete (Navigator.prototype as { share?: unknown }).share;
     delete (navigator as { share?: unknown }).share;
@@ -78,8 +79,9 @@ test("sin navigator.share el botón Compartir no se ve", async ({ page }, testIn
   await preparar(page);
   await page.goto("/");
   await jugarOficialRapida(page, conTactil(testInfo));
-  await expect(page.getByRole("button", { name: "Copiar" })).toBeVisible();
-  await expect(page.locator("#boton-compartir")).toBeHidden();
+  await expect(page.locator("#boton-compartir")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copiar texto" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Descargar imagen" })).toBeVisible();
 });
 
 test("cancelar el menú de compartir (AbortError) no muestra error", async ({ page }, testInfo) => {
@@ -100,16 +102,17 @@ test("cancelar el menú de compartir (AbortError) no muestra error", async ({ pa
   expect(errores).toEqual([]);
 });
 
-test("Copiar deja en el portapapeles el texto exacto de la vista previa", async ({ page, context }, testInfo) => {
+test("sin navigator.share, Compartir deja en el portapapeles el texto exacto de la tarjeta (C12)", async ({ page, context }, testInfo) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await preparar(page);
   await page.goto("/");
   await jugarOficialRapida(page, conTactil(testInfo));
-  await page.getByRole("button", { name: "Copiar" }).click();
+  await page.getByRole("button", { name: "Compartir" }).click();
   await expect(page.locator("#mensaje")).toHaveText("Copiado");
   const copiado = await page.evaluate(() => navigator.clipboard.readText());
   // El portapapeles de Windows guarda los saltos de línea como \r\n.
   expect(copiado.replaceAll("\r\n", "\n")).toBe(await page.locator("#tarjeta").textContent());
+  expect(copiado).toContain(`/?reto=${DIA}.`);
 });
 
 // C21: los días pasados ya no se juegan; el botón del aviso lleva al reto de hoy (antes: «Jugar el reto del día #1»).

@@ -578,17 +578,6 @@ button.objeto[data-cuantos="0"] .cuenta {
   font-weight: 600;
 }
 
-#tarjeta {
-  margin: 0;
-  padding: 0.65rem 0.75rem;
-  border-radius: 8px;
-  background: var(--papel-oscuro);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-family: inherit;
-  font-size: 0.9rem;
-}
-
 .acciones {
   display: flex;
   flex-wrap: wrap;
@@ -607,6 +596,23 @@ button.objeto[data-cuantos="0"] .cuenta {
    y deja libre la parte baja para ver la cima. */
 #fin .acciones .principal {
   flex: 3 1 9rem;
+}
+
+/* En pantallas bajas (360×640) el fin se aprieta: bajo él tienen que caber la
+   cima y su margen (C12; con menos de 2 m libres el lienzo ignora la tarjeta). */
+@media (max-height: 45rem) {
+  #fin {
+    gap: 0.45rem;
+    padding-block: 0.85rem 0.95rem;
+  }
+
+  #fin .marcador .numero {
+    font-size: 2.8rem;
+  }
+
+  #fin .acciones button {
+    padding-block: 0.45rem;
+  }
 }
 
 /* Botones gruesos de tinta que bajan al pulsarlos. */
@@ -886,19 +892,14 @@ button.con-icono {
 
 .desbloqueo {
   display: grid;
-  grid-template-columns: 4.5rem 1fr auto;
+  grid-template-columns: 1fr auto;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.45rem;
+  padding: 0.45rem 0.45rem 0.45rem 0.75rem;
   border: 2px solid var(--tinta);
   border-radius: 10px;
   background: var(--estrella);
   font-weight: 800;
-}
-
-.desbloqueo .muestra {
-  width: 4.5rem;
-  aspect-ratio: 4 / 3;
 }
 
 /* Siguiente objetivo: flecha dibujada con bordes (G11). */
@@ -2043,62 +2044,17 @@ button.jugar-nivel {
   }
 }
 
-/* Compartir (F1, F3): miniatura de la imagen (canvas 4:5), el texto y los botones debajo. */
-.compartir {
-  display: grid;
-  grid-template-columns: 4.2rem 1fr;
-  align-items: center;
-  gap: 0.5rem 0.7rem;
-}
-
-.vista-imagen {
-  display: block;
-  width: 4.2rem;
-  aspect-ratio: 4 / 5;
-  border: 2px solid var(--tinta);
-  border-radius: 6px;
-  background: var(--papel-oscuro);
-  box-shadow: 3px 3px 0 var(--tinta);
-}
-
-.compartir #tarjeta {
-  font-size: 0.8rem;
-  line-height: 1.3;
-}
-
-.compartir-botones {
-  grid-column: 1 / -1;
+/* Compartir (F3, C12): sin miniatura ni texto; «Descargar imagen», solo sin
+   compartir archivos, va debajo de los botones, más discreto. Sin él, su fila
+   no deja hueco. */
+.compartir-botones:not(:has(> :not([hidden]))) {
+  display: none;
 }
 
 .compartir-botones button {
-  padding: 0.5rem 0.6rem;
+  padding: 0.45rem 0.6rem;
   font-size: 0.95rem;
   white-space: nowrap;
-}
-
-/* En pantallas bajas (un móvil de 844 px, un portátil de 800) la tarjeta de
-   fin no puede crecer: deja libre la parte baja para ver la cima. El texto se
-   ve en la imagen y se copia con «Copiar texto»; queda para lectores. */
-@media (max-height: 57.5rem) {
-  .compartir #tarjeta {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .compartir-botones {
-    grid-column: 2;
-    flex-direction: column;
-  }
-
-  .compartir-botones button {
-    flex: none;
-  }
 }
 
 /* Pantalla de inicio (E2, Anexo B): monedas y ajustes arriba, el logo y, sobre

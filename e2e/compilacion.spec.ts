@@ -67,6 +67,11 @@ test("el JavaScript de dist/ ocupa menos de 150 KB con gzip", () => {
   expect(bytes).toBeLessThan(150 * 1024);
 });
 
+test("dist/ ya no lleva «Copiar texto»: «Compartir» copia el texto sin compartir del sistema (C12)", () => {
+  const textos = archivos().filter((ruta) => /\.(html|js)$/.test(ruta));
+  for (const ruta of textos) expect(readFileSync(new URL(ruta, DIST), "utf8"), ruta).not.toContain("Copiar texto");
+});
+
 test("dist/ no lleva direcciones de SDK de anuncios (G1)", () => {
   const textos = archivos().filter((ruta) => /\.(html|js|css|txt)$|_headers$/.test(ruta));
   expect(textos.length).toBeGreaterThan(0);

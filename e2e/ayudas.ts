@@ -256,6 +256,15 @@ export async function abrirNiveles(page: Page): Promise<void> {
   await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
 }
 
+/** Con el mapa abierto, empieza el nivel `n` desde su círculo y «Jugar» en su ventana (C13: no hay «Jugar nivel N»). */
+export async function jugarNivel(page: Page, n: number): Promise<void> {
+  await page.locator(`#nivel-${n}`).click();
+  await expect(page.locator("#ventana-nivel")).toBeVisible();
+  await page.locator("#ficha-nivel-jugar").click();
+  await expect(juego(page)).toHaveAttribute("data-modo", "nivel");
+  await expect(juego(page)).toHaveAttribute("data-nivel", String(n));
+}
+
 /** Abre Tienda desde su tarjeta del inicio (E4). */
 export async function abrirTienda(page: Page): Promise<void> {
   await esperarInicio(page);

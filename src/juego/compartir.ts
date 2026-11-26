@@ -1,6 +1,7 @@
 // Compartir un resultado (F3): con la imagen como archivo si el navegador lo
 // admite (`navigator.canShare({ files })`), si no solo el texto, y si no hay
-// `navigator.share`, «Descargar imagen» y «Copiar texto». La imagen se genera al
+// `navigator.share`, «Compartir» copia el texto y se ofrece «Descargar imagen»
+// (C12). La imagen se genera al
 // mostrar el fin (o la ficha del día) y queda en memoria: «Compartir» llama a
 // `share` sin esperas, porque Safari exige que siga reciente el toque (impacto,
 // 2.3). Solo se comparte lo mínimo: el archivo y un `text` que ya lleva el enlace.
@@ -62,8 +63,8 @@ export function descargar(blob: Blob, nombre: string): void {
 }
 
 /**
- * La imagen de un resultado, preparada de antemano. `preparar` la dibuja (y
- * pinta la vista previa); `archivo` la da al momento si ya está, y `blob`
+ * La imagen de un resultado, preparada de antemano. `preparar` la dibuja;
+ * `archivo` la da al momento si ya está, y `blob`
  * espera a que esté. Una preparación nueva deja sin efecto la anterior.
  */
 export class ImagenCompartida {
@@ -71,14 +72,13 @@ export class ImagenCompartida {
   private hecho: { blob: Blob; archivo: File; nombre: string } | null = null;
   private pendiente: Promise<Blob | null> = Promise.resolve(null);
 
-  preparar(datos: DatosImagen, nombre: string, vistaPrevia: HTMLCanvasElement | null = null): void {
+  preparar(datos: DatosImagen, nombre: string): void {
     const vez = ++this.vez;
     this.hecho = null;
     this.pendiente = (async () => {
       try {
         const lienzo = await lienzoDeImagen(datos);
         if (vez !== this.vez) return null;
-        if (vistaPrevia) pintarVistaPrevia(vistaPrevia, lienzo);
         const blob = await aPNG(lienzo);
         if (vez !== this.vez) return null;
         this.hecho = { blob, archivo: new File([blob], nombre, { type: "image/png" }), nombre };
@@ -102,16 +102,4 @@ export class ImagenCompartida {
   blob(): Promise<Blob | null> {
     return this.hecho ? Promise.resolve(this.hecho.blob) : this.pendiente;
   }
-}
-
-/** Copia la imagen reducida en el `<canvas>` de la vista previa, a su tamaño en pantalla (no es un `<img>`, S17). */
-export function pintarVistaPrevia(destino: HTMLCanvasElement, origen: HTMLCanvasElement): void {
-  const caja = destino.getBoundingClientRect();
-  const ratio = Math.min(window.devicePixelRatio || 1, 2);
-  destino.width = Math.max(1, Math.round((caja.width || 80) * ratio));
-  destino.height = Math.max(1, Math.round((caja.height || 100) * ratio));
-  const ctx = destino.getContext("2d");
-  if (!ctx) return;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(origen, 0, 0, destino.width, destino.height);
 }

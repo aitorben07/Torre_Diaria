@@ -80,7 +80,7 @@ test("tras el fin, un toque a los 300 ms no reinicia; a los 800 ms, «Otra vez»
   expect(await juego(page).getAttribute("data-semilla")).not.toBe(segunda);
 });
 
-test("tras el fin, Copiar, Compartir, Descargar y Usar también ignoran un toque a los 300 ms", async ({ page }, testInfo) => {
+test("tras el fin, Compartir, Descargar y Usar también ignoran un toque a los 300 ms", async ({ page }, testInfo) => {
   await page.addInitScript(() => {
     const llamadas: unknown[] = [];
     (window as unknown as { __compartido: unknown[] }).__compartido = llamadas;
@@ -93,7 +93,7 @@ test("tras el fin, Copiar, Compartir, Descargar y Usar también ignoran un toque
   await jugarLibre(page);
   let descargas = 0;
   page.on("download", () => descargas++);
-  const botones = ["boton-copiar", "boton-compartir", "boton-descargar", "boton-equipar-nuevo"];
+  const botones = ["boton-compartir","boton-descargar", "boton-equipar-nuevo"];
   const fin = page.evaluate(
     (ids) =>
       new Promise<number>((listo) => {
@@ -130,8 +130,6 @@ test("tras el fin, Copiar, Compartir, Descargar y Usar también ignoran un toque
   const descarga = page.waitForEvent("download");
   await page.locator("#boton-descargar").click();
   await descarga;
-  await page.getByRole("button", { name: "Copiar texto" }).click();
-  await expect(page.locator("#mensaje")).not.toHaveText("");
 });
 
 test("en escritorio, Espacio en el fin empieza otra partida", async ({ page }, testInfo) => {
