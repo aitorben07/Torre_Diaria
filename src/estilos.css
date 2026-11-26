@@ -2607,7 +2607,8 @@ button.interruptor[aria-checked="true"] .pildora::after {
   transform: translateX(1.4rem);
 }
 
-/* Idioma (C29): el selector de Ajustes, como las pestañas de la Tienda; el elegido, en turquesa. */
+/* Idioma (C29): el selector de Ajustes, con el aspecto de las pestañas de la Tienda (sin su clase, que
+   buscan las pruebas de la Tienda); el elegido, en turquesa. */
 .idiomas {
   display: flex;
   flex-direction: column;
@@ -2617,6 +2618,17 @@ button.interruptor[aria-checked="true"] .pildora::after {
 .idiomas p {
   margin: 0;
   font-size: 1.05rem;
+}
+
+.idiomas-botones {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.idiomas-botones button {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 0.35rem;
 }
 
 .idiomas button[aria-pressed="true"] {

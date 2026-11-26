@@ -61,3 +61,13 @@ El novato completa el día 29 (con vídeos, el 20). `scripts/` no simula días a
 - `npm run e2e` tras C27: 27 min 14 s (18:32 a 18:59), 290 pasan, 113 se saltan (solo escritorio o solo táctil, I15) y 6 fallan: `csp.spec` y `partida.spec` pulsaban «Copiar» (ya no existe, C12) y `limites.spec` no contaba con el tutorial (con el almacenamiento bloqueado no se puede sembrar). Arreglados y repetidos solos: pasan. Los 2 de rendimiento no corrieron (dependen de los anteriores) y se repitieron aparte.
 - Fotogramas (`--project=rendimiento-escritorio --project=rendimiento-movil --no-deps --workers=1`): escritorio, mediana 16,0 ms y p95 19,0 ms (≤ 17,5 y ≤ 25); móvil con CPU ×4, mediana 17,0 ms y p95 31,0 ms (≤ 33; v3: 31 ms). Con la barra lateral y el anillo del reloj.
 - Capturas (C31), 2026-11-26: `CAPTURAS=1 npx playwright test e2e/capturas.spec.ts --project=escritorio -g "cuarta versión"` (1,7 min) deja 28 PNG en `docs/proceso/cuarta-version/capturas/`, en 390×844 y 1280×800: inicio, Tienda (Objetos), Ajustes con el idioma, Retos, partida con corazones y el anillo del reloj, fin de libre, de reto y de nivel, mapa, ventana del nivel 4, pausa del nivel y, en inglés, inicio, tutorial y Retos.
+
+## Suite completa tras el bloque G (C31), 2026-11-26
+
+- `npm run e2e`: 23 min 6 s (20:06 a 20:29), 308 pasan, 121 se saltan (solo escritorio, solo táctil o solo un proyecto, I15) y 2 fallan; los 2 de rendimiento no corrieron (dependen de los anteriores). Por debajo del objetivo de 35 min de I15.
+  - `tienda.spec.ts:92` («en 320 px el texto de cada pestaña cabe»): buscaba `.pestanas button` y encontraba también los tres botones del idioma de Ajustes, que usaban esa clase. Arreglado en el código: el selector de idioma tiene su clase (`idiomas-botones`) con el mismo aspecto.
+  - `compartir.spec.ts:93` (imagen de un nivel): `download.path: canceled` con el equipo cargado; repetida sola, pasa. No se ha tocado.
+  - Repetidas tras el arreglo, en escritorio: `compartir.spec.ts:93`, `tienda.spec.ts`, `idioma.spec.ts` y `arte.spec.ts`: 26 pasan.
+- Fotogramas (`--project=rendimiento-escritorio --project=rendimiento-movil --no-deps --workers=1`, 1,4 min): escritorio, mediana 16,0 ms y p95 17,0 ms (≤ 17,5 y ≤ 25); móvil con CPU ×4, mediana 17,0 ms y p95 27,0 ms (≤ 33). Pasan.
+- Duraciones: `npm test` 28 s (529 pruebas en 39 archivos), `npm run check` 27 s (0 errores), `npm run build` 8,7 s.
+- JavaScript de `dist/` con `gzip -9`: 102.168 B (sin cambios tras el arreglo de la clase).
