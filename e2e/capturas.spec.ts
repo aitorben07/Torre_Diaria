@@ -5,7 +5,7 @@
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { abrirAjustes, abrirTienda, abrirNiveles, abrirRetos, esperarInicio, juego, jugarHastaElFin, jugarLibre, pausar, preparar } from "./ayudas.ts";
+import { abrirAjustes, abrirTienda, abrirNiveles, abrirRetos, esperarInicio, juego, jugarHastaElFin, jugarLibre, pausar, preparar, soltarEnExtremo as soltarLejos } from "./ayudas.ts";
 import { faviconSvg } from "../src/juego/logo.ts";
 
 const CARPETA = new URL("../docs/proceso/segunda-version/capturas/", import.meta.url);
@@ -449,6 +449,18 @@ for (const [nombre, ancho, alto] of [
     await page.waitForFunction(() => document.getElementById("juego")!.dataset.fase === "apuntando");
     await page.waitForTimeout(300);
     await guardar(page, "partida-anillo");
+    // El HUD con 1 vida (C5): dos piezas al mar, cada una espera a la anterior (la de ayudas.ts suelta a 2,2 m:
+    // con el reloj, la pieza no llega a los 3,2 m de soltarEnExtremo).
+    const apuntandoOFin = () => page.waitForFunction(() => document.getElementById("juego")!.dataset.fase === "apuntando" || document.getElementById("juego")!.dataset.estado !== "jugando");
+    for (let i = 0; i < 6; i++) {
+      await apuntandoOFin();
+      if ((await juego(page).getAttribute("data-vidas")) === "1") break;
+      await soltarLejos(page);
+    }
+    await expect(juego(page)).toHaveAttribute("data-vidas", "1");
+    await expect(juego(page)).toHaveAttribute("data-fase", "apuntando");
+    await page.waitForTimeout(600);
+    await guardar(page, "partida-1-vida");
     await jugarHastaElFin(page, false);
     await page.waitForTimeout(1200);
     await guardar(page, "fin-libre");
