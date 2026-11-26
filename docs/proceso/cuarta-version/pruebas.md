@@ -1,0 +1,66 @@
+# Pruebas de cuarta-version (probador, 2026-11-26)
+
+Commit probado: 902df0d (rama `cuarta-version`, sin cambios durante la prueba). C32 (documentación) no evaluado.
+
+## Veredicto: FALLA (solo por una intermitencia; ningún requisito falla de forma estable)
+
+Hay un fallo intermitente en la suite completa (`compartir.spec.ts:147`, C12). Ningún fallo bloqueante. Todos los requisitos C1-C31 comprobados salvo lo de «Sin comprobar».
+
+## Cifras
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | 39 archivos, 529 pruebas, todas pasan (29,6 s) |
+| `npm run check` | 0 errores, 0 avisos, 3 hints |
+| `npm run build` | correcto (1,6 s) |
+| `npm run e2e` (433 tests, 2 hilos) | 309 pasan, 1 falla, 121 omitidos (por proyecto), 2 no corridos (rendimiento, por depender del fallo) — 22,0 min |
+| `compartir.spec.ts` escritorio+móvil, `--repeat-each=5 --workers=1` | 115 pasan, 0 fallan (el test del fallo pasó 5/5 en escritorio) |
+| Rendimiento, `--no-deps --workers=1` | escritorio mediana 16,0 / p95 17,0 ms (límite 17,5/25); móvil mediana 17,0 / p95 27,0 ms (límite 33): pasan |
+| JS de `dist/` con gzip -9 | 102.113 B concatenado (≤ 150 KB, R8) |
+| `dist/` | sin «Copiar texto», sin `style="` en index.html, sin PNG/JPG/MP3 |
+| R2 | solo `simulacion.ts` (y sus pruebas) importa planck; `idioma.ts` sin navigator/window/Date |
+
+## Requisitos
+
+| Requisito | Cómo se comprobó | Resultado |
+|---|---|---|
+| C1-C4, C6-C9 (textos, tienda, congelador, versión, portada, paneles, tarjetas, próximo desbloqueo) | Vitest y e2e de la suite completa (tienda, inicio, pantalla, marcador) | Cumplen |
+| C5 corazones | e2e marcador/pantallas en la suite | Cumple. La captura «HUD con 1 vida» no existe como archivo aparte (ver observaciones) |
+| C10-C11 barra lateral y anillo del reloj | e2e objetos/csp/partida; capturas `*-partida-anillo.png` revisadas | Cumplen |
+| C12 fin con lo esencial | Suite + prueba propia temporal en escritorio y móvil: libre, reto oficial y nivel muestran Otra vez/Partida libre/Siguiente nivel, Inicio/Mapa y Compartir (3) más «Descargar imagen» sin `navigator.share`; `#tarjeta` no visible; `dist/` sin «Copiar texto» | Cumple con la lectura del desarrollador (Descargar no cuenta). Ver observación 2. Intermitencia en `compartir.spec.ts:147`, ver Fallos |
+| C13-C16 niveles desde el círculo, sin monedas, pausa con objetivo, mapa completo en escritorio | Suite (niveles.spec) + prueba propia: en el mapa no hay «Jugar nivel» y el nivel 1 se juega con círculo y «Jugar» | Cumplen |
+| C17-C19 cemento, reparto, casos de especiales | Vitest (especiales-casos, simulacion, especiales) y especiales.spec | Cumplen |
+| C20-C21 reto solo de hoy, cuenta atrás | Vitest y retos.spec/progreso.spec | Cumplen |
+| C22 reglas 4 y mediciones | Vitest de umbrales; no reejecuté `medir:*` (ver Sin comprobar) | Sin comprobar las cifras de medición; Vitest pasa |
+| C23-C26 avisos, tutorial, Ajustes | introduccion.spec en la suite + prueba propia: primer «Jugar» sin progreso va a `tutorial`, Escape empieza la partida y guarda «tutorial» en `vistos` | Cumplen |
+| C25 reto oficial solo con avisos de especiales | especiales.spec (suite, pasa) | Cumple |
+| C27-C30 idioma | Vitest + idioma.spec (suite) + pruebas propias: `fr-FR` sale en inglés (`<html lang="en">`, «Play»), el selector pone Español, persiste tras recargar y se guarda `ajustes.idioma = "es"`; `ca-ES` sale en español | Cumplen |
+| C31 suite, JS, fotogramas, capturas | Ver cifras; 28 capturas existen en `capturas/` | Cumple (suite con 1 intermitencia) |
+| R6, R11, R14 | csp.spec y búsquedas en `dist/` | Cumplen |
+
+## Fallos
+
+1. **Intermitente, menor.** `e2e/compartir.spec.ts:147` (C12, imagen PNG de un resultado fijado, escritorio). Falló una vez en la suite completa: `Error: download.path: canceled` en `descargarCon` (`compartir.spec.ts:48`). Pasos: `npm run e2e` con 2 hilos. Esperado: la descarga termina y el PNG tiene 1080×1350. Obtenido: la descarga se cancela. Repetido solo (`--repeat-each=5 --workers=1`, escritorio y móvil): 5/5 pasan. Causa probable: la misma que el `compartir.spec.ts:93` que ya conocía el desarrollador, descarga cancelada de Playwright con el equipo cargado (con otra prueba a la vez). Es la segunda prueba de descargas que cae de forma distinta entre tandas: conviene fijar la espera de la descarga o ejecutar este archivo con un hilo. No muestra un fallo de producto en las 5 repeticiones.
+
+No hay otros fallos. Como la intermitencia dejó sin ejecutar los dos proyectos de rendimiento en `npm run e2e` (dependen del resto), los corrí aparte como pedía el encargo.
+
+## Hallazgo conocido: «Récord» tapado por el reloj en móvil
+
+En `movil-partida-anillo.png` la rótulo de la línea de récord (dibujada en el lienzo, a la derecha) queda tapado por el botón del reloj cuando el récord coincide con esa altura. **No incumple ningún requisito**: C10 pide que la barra no se cruce con la pieza que cuelga, el combo, la meta del nivel ni el aviso de especial, y no nombra la línea de récord; C28 solo exige que «Récord» sea texto traducible. Es una observación estética menor (solo ocurre cuando la línea de récord pasa a la altura de la barra) y se anota para la revisión final.
+
+## Observaciones (no obligan a otra vuelta)
+
+1. El rótulo «Récord» tapado, arriba.
+2. El nivel ganado enseña 4 botones visibles en un navegador sin `navigator.share` (Siguiente nivel, Mapa, Compartir, Descargar imagen). C12 dice «nivel ganado: ≤ 3» sin exceptuar «Descargar imagen», pero lo dice expresamente solo para libre. El desarrollador lo documentó (estado.md) como decisión. Si se lee de forma estricta, sería un incumplimiento menor.
+3. C5 pedía capturas del HUD con 3 y con 1 vida; solo hay una captura con 3 corazones (`*-partida-anillo.png`), no una con 1 vida.
+4. `npm run e2e` tarda 22 min, dentro del límite de 35.
+
+## Sin comprobar
+
+- Cifras de `npm run medir:duracion`, `medir:niveles`, `medir:economia` y `medir` (C22): no las reejecuté; me basé en `mediciones.md` y en las pruebas Vitest, que pasan.
+- Lectura del inglés por una persona, el tutorial entendido por jugadores y fotogramas en móvil real: no automatizable (el propio plan lo reserva a la revisión final).
+- Firefox y WebKit (`e2e:motores`), no pedidos.
+
+## Limpieza
+
+Los servidores y navegadores los arrancó y cerró Playwright. Al acabar no hay procesos de pruebas míos y los puertos 4329 y 4330 no tienen escuchas (solo conexiones en TIME_WAIT). El archivo temporal `e2e/zz-prueba-temporal.spec.ts` se borró. No toqué código de la aplicación.
