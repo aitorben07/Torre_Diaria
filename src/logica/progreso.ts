@@ -8,6 +8,7 @@
 // (impacto, 2.4). La v3 solo añade campos: ninguno de la v2 cambia de nombre
 // ni de tipo, así que el código de la v2 aún lee un guardado v3 (Decisión
 // T31), aunque al guardar borra lo nuevo.
+import { avisosHeredados } from "./avisos.ts";
 import { leerRegistroLibre, leerResultadoV1, type Almacen } from "./registro.ts";
 
 export const CLAVE_PROGRESO = "torre-diaria:progreso";
@@ -19,7 +20,7 @@ export type Objeto = (typeof OBJETOS)[number];
 export const MAX_OBJETO = 9;
 /** Compras acreditadas que se recuerdan (las más recientes). */
 export const MAX_TRANSACCIONES = 50;
-/** Avisos de piezas especiales ya vistos: hay 3 tipos; el tope es contra datos raros. */
+/** Avisos ya vistos: hay 10 (`AVISOS`, C23); el tope es contra datos raros. */
 const MAX_VISTOS = 16;
 /** 2100-01-01 en ms: una fecha mayor no es real (vídeos y compras). */
 const FECHA_MAXIMA = 4_102_444_800_000;
@@ -66,7 +67,7 @@ export type Progreso = {
   recompensas: { ultimoVideoMonedas: number; diaObjetoVideo: number; objetosVideo: number };
   /** Compras con dinero acreditadas (v3), como mucho `MAX_TRANSACCIONES`, la más reciente al final. */
   compras: { transacciones: Transaccion[] };
-  /** Piezas especiales cuyo aviso ya se ha visto en este navegador (v3). */
+  /** Avisos ya vistos en este navegador: las especiales (v3), el tutorial y las novedades (C23, `avisos.ts`). */
   vistos: string[];
 };
 
@@ -277,7 +278,9 @@ export function normalizar(valor: unknown): Progreso | null {
     // Las más recientes van al final: si sobran, se quitan las primeras.
     p.compras.transacciones = transacciones.slice(-MAX_TRANSACCIONES);
   }
-  if (Array.isArray(valor.vistos)) p.vistos = [...new Set(valor.vistos.filter(esId))].slice(0, MAX_VISTOS);
+  if (Array.isArray(valor.vistos)) p.vistos = [...new Set(valor.vistos.filter(esId))];
+  // Los avisos que ya conoce quien jugó en la v3 (C23) van delante, para que el tope no los quite.
+  p.vistos = [...new Set([...avisosHeredados(p), ...p.vistos])].slice(0, MAX_VISTOS);
   return p;
 }
 
@@ -317,6 +320,8 @@ export function migrar(almacen: Almacen | null): Progreso {
   const libre = leerRegistroLibre(almacen);
   p.libre.record = libre.record;
   p.ajustes.tutorialVisto = libre.tutorialVisto;
+  // Quien ya vio el aviso de la v1 no ve el tutorial (C23).
+  p.vistos = avisosHeredados(p);
   return p;
 }
 

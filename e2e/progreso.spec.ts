@@ -26,7 +26,7 @@ test("solo se escribe torre-diaria:progreso, y un día de la v1 se ve en piezas,
   await jugarLibre(page);
   // El récord libre y el aviso visto vienen de la clave vieja.
   await expect(page.locator("#record")).toHaveText("Récord 540");
-  await expect(page.getByText("Toca para soltar")).toBeHidden();
+  await expect(page.getByText("Toca para soltar", { exact: true })).toBeHidden();
   await jugarHastaElFin(page, conTactil(testInfo));
   await esperarFinListo(page);
 

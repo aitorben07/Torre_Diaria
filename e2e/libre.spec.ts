@@ -149,7 +149,7 @@ test("el aviso «Toca para soltar» solo sale hasta el primer toque de la primer
   await preparar(page);
   await page.goto("/");
   await jugarLibre(page);
-  const aviso = page.getByText("Toca para soltar");
+  const aviso = page.getByText("Toca para soltar", { exact: true });
   await expect(aviso).toBeVisible();
   await tocar(page, conTactil(testInfo));
   await expect(aviso).toBeHidden();

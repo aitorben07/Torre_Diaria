@@ -953,6 +953,129 @@ button.con-icono {
   --margen-arriba: calc(var(--alto-hud) + 0.8rem);
 }
 
+/* Tutorial (C24): centrado en toda la zona, sin marcador; el dibujo encima del texto. */
+#tutorial {
+  --margen-arriba: max(0.8rem, env(safe-area-inset-top));
+  --margen-abajo: max(0.8rem, env(safe-area-inset-bottom));
+  top: var(--margen-arriba);
+  bottom: var(--margen-abajo);
+  height: fit-content;
+  max-height: calc(100% - var(--margen-arriba) - var(--margen-abajo));
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+#juego[data-estado="tutorial"] .hud {
+  visibility: hidden;
+}
+
+.tutorial-paso {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  text-align: center;
+}
+
+.tutorial-paso p {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.tutorial-dibujo {
+  width: min(100%, 15rem);
+  height: auto;
+  max-height: 28dvh;
+  overflow: visible;
+}
+
+.tutorial-dibujo .pieza {
+  stroke: var(--tinta);
+  stroke-width: 2;
+}
+
+.tutorial-dibujo .turquesa {
+  fill: var(--turquesa);
+}
+
+.tutorial-dibujo .naranja {
+  fill: var(--naranja);
+}
+
+.tutorial-dibujo .rosa,
+.tutorial-dibujo .corazon {
+  fill: var(--rosa);
+  stroke: var(--tinta);
+  stroke-width: 1.5;
+}
+
+.tutorial-dibujo .caida {
+  transform: rotate(24deg);
+  transform-origin: 92px 51px;
+}
+
+.tutorial-dibujo .cable,
+.tutorial-dibujo .flecha,
+.tutorial-dibujo .brillo {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tutorial-dibujo .brillo {
+  stroke: var(--amarillo);
+  stroke-width: 3;
+}
+
+.tutorial-dibujo .dedo {
+  fill: var(--papel);
+  stroke: var(--tinta);
+  stroke-width: 2;
+}
+
+.tutorial-dibujo .agua {
+  fill: color-mix(in srgb, var(--azul) 45%, var(--papel));
+}
+
+#tutorial-cuenta {
+  margin: 0;
+  text-align: center;
+}
+
+/* Nota de una sección la primera vez (C25): papel amarillo con «Entendido». */
+.nota-novedad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  padding: 0.5rem 0.6rem 0.5rem 0.75rem;
+  border: 2px solid var(--tinta);
+  border-radius: 8px;
+  background: var(--amarillo);
+  box-shadow: 3px 3px 0 var(--tinta);
+  font-weight: 600;
+}
+
+.nota-novedad p {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
+.nota-novedad button {
+  flex: none;
+  padding: 0.4rem 0.8rem;
+}
+
+/* En el mapa, la nota va bajo la franja de arriba, sobre el camino. */
+.niveles > .nota-novedad {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  margin: 0.5rem 0.75rem 0;
+}
+
 .cabecera {
   display: flex;
   align-items: center;

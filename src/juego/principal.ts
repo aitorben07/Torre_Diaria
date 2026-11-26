@@ -6,6 +6,7 @@
 import { comprar, CONGELADOR, equipado, equipar, nuevosEscenarios, siguienteObjetivo } from "../logica/catalogo.ts";
 import { actualizarRacha, medallaDe, medallaDePuntos, rachaDeHoy, registrarOficial, type Oficial } from "../logica/diarios.ts";
 import { cobrarLibre, sumarEstadisticas, type LibreCobrada, type Medalla, type PartidaAcabada } from "../logica/economia.ts";
+import { marcar, olvidarNovedades, visto, type Aviso } from "../logica/avisos.ts";
 import { AVISO_ESPECIAL, especialDe, REGLAS_CON_ESPECIALES, type Especial } from "../logica/especiales.ts";
 import { estrellasDe, nivelDisponible, nivelPorNumero, opcionesDeNivel, registrarNivel, textoMeta, textoObjetivo, totalEstrellas, ultimoDisponible, type NivelRegistrado } from "../logica/niveles.ts";
 import { comprarObjeto, gastarObjeto, objetoPorId, objetosNuevos, pagarSeguir, pagosSeguir, REGALO_DESBLOQUEO, type PagoSeguir } from "../logica/objetos.ts";
@@ -24,6 +25,7 @@ import { formatearAltura, formatearNumero, formatearPuntos, generarTarjeta, type
 import { acreditarCompra, productoDisponible, productoPorId } from "../logica/tienda.ts";
 import { Bucle, PASO_MS } from "./bucle.ts";
 import { PanelTienda, vaciarMensaje } from "./tienda.ts";
+import { mostrarNota, NOTAS, Tutorial } from "./introduccion.ts";
 import { PanelNiveles } from "./mapa.ts";
 import { Lienzo, NIVEL_AGUA, ratioDePantalla } from "./dibujo.ts";
 import { Caidas, Efectos } from "./efectos.ts";
@@ -51,6 +53,8 @@ const OPCIONES_RETO: OpcionesPartida = { vidas: VIDAS_INICIALES, modo: "reto" };
 const ESTRELLA_MS = 380;
 /** Lo que dura el aviso de la primera pieza especial de cada tipo (H3). */
 const AVISO_ESPECIAL_MS = 2500;
+/** Aviso de un objeto nuevo en la barra (C25): algo más largo que el de las especiales. */
+const AVISO_NOVEDAD_MS = 3000;
 
 /** Día de hoy en UTC. Se recalcula en cada acción y al volver a la pestaña. */
 let hoy = numeroDia(fechaUTC(new Date()));
@@ -254,6 +258,8 @@ function actuar(accion: Accion): void {
     hoy,
     jugado: (dia) => resultadoDe(dia) !== null,
     nivelDisponible: (nivel) => nivelDisponible(guardado.actual, nivel),
+    // Sin el tutorial visto, la primera partida que se pida espera tras él (C24).
+    tutorial: !visto(guardado.actual, "tutorial"),
   });
   const antes = flujo;
   flujo = siguiente.flujo;
@@ -270,6 +276,15 @@ function ejecutar(orden: Orden): void {
   else if (orden.tipo === "seguir") mostrarSeguir();
   else if (orden.tipo === "panel") mostrarPanel(orden.panel, orden.nivel);
   else if (orden.tipo === "volver") volver(orden.pantalla);
+  else if (orden.tipo === "tutorial") mostrarTutorial();
+}
+
+/** Tutorial (C24): la partida pedida espera a que acabe; desde Ajustes (C26), Ajustes queda debajo. */
+function mostrarTutorial(): void {
+  ui.avisoToque().hidden = true;
+  ocultarAvisoEspecial();
+  cambiarEstado("tutorial");
+  tutorial.abrir();
 }
 
 function mostrarReto(): void {
@@ -680,6 +695,9 @@ function mostrarSeguir(): void {
   const p = guardado.actual;
   const pagos = pagosSeguir(p, { modo: flujo.modo, puntos: actual.estado().puntos, video: anuncios.disponible("recompensado") });
   pintarSeguir({ puntos: actual.estado().puntos, corazones: p.objetos.corazon, precio: objetoPorId("corazon").precio, pagos });
+  // La primera vez, una línea explica el corazón (C25).
+  ui.seguirNovedad().hidden = visto(p, "objeto-corazon");
+  if (!visto(p, "objeto-corazon")) guardado.cambiar((q) => marcar(q, "objeto-corazon"));
   actualizarHud();
   ui.avisoToque().hidden = true;
   cambiarEstado("seguir");
@@ -740,6 +758,7 @@ function actualizarBarra(actual: Partida): void {
   const reloj = actual.puedeUsar("reloj");
   const cemento = actual.puedeUsar("cemento");
   const anillo = actual.estado().reloj;
+  if (visible) avisarObjetos(p);
   const clave = `${visible}|${reloj}|${cemento}|${p.objetos.reloj}|${p.objetos.cemento}|${p.objetos.desbloqueados.join()}|${anillo.quedan}`;
   if (clave === barraPintada) return;
   barraPintada = clave;
@@ -760,6 +779,8 @@ function mostrarPanel(panel: Panel, nivel?: number): void {
   }
   cambiarEstado(panel, flujo.debajo);
   ui.avisoToque().hidden = true;
+  // La primera vez que se abre cada sección, su nota con «Entendido» (C25).
+  for (const nota of NOTAS) if (nota.panel === panel) mostrarNota(panel, !visto(guardado.actual, nota.aviso));
   if (panel === "retos") panelRetos.abrir();
   else if (panel === "niveles") panelNiveles.abrir(nivel);
   else if (panel === "tienda") panelTienda.abrir(guardado.actual);
@@ -984,9 +1005,36 @@ function avisarEspecial(especial: Especial): void {
   const aviso = ui.avisoEspecial();
   aviso.textContent = AVISO_ESPECIAL[especial];
   aviso.dataset.especial = especial;
+  aviso.dataset.aviso = especial;
   aviso.hidden = false;
   clearTimeout(temporizadorAviso);
   temporizadorAviso = window.setTimeout(ocultarAvisoEspecial, AVISO_ESPECIAL_MS);
+}
+
+/**
+ * La primera vez que el reloj o el cemento salen en la barra durante una
+ * partida, un aviso de 3 s que no la para (C25). Usa el mismo componente que el
+ * de las especiales.
+ */
+function avisarObjetos(p: typeof guardado.actual): void {
+  for (const objeto of ["reloj", "cemento"] as const) {
+    const aviso: Aviso = `objeto-${objeto}`;
+    if (!p.objetos.desbloqueados.includes(objeto) || visto(p, aviso)) continue;
+    guardado.cambiar((q) => marcar(q, aviso));
+    mostrarAviso(t("es", objeto === "reloj" ? "avisoObjetoReloj" : "avisoObjetoCemento"), aviso, AVISO_NOVEDAD_MS);
+    return;
+  }
+}
+
+/** Aviso de novedad en partida (`#aviso-especial`): `aviso` va a `data-aviso`, sin recoger toques. */
+function mostrarAviso(texto: string, aviso: string, duracion: number): void {
+  const nodo = ui.avisoEspecial();
+  nodo.textContent = texto;
+  delete nodo.dataset.especial;
+  nodo.dataset.aviso = aviso;
+  nodo.hidden = false;
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = window.setTimeout(ocultarAvisoEspecial, duracion);
 }
 
 function ocultarAvisoEspecial(): void {
@@ -1187,6 +1235,7 @@ function pintarAjustes(): void {
   pintarInterruptor(ui.ajusteSonidos(), sonido.activo);
   pintarInterruptor(ui.ajusteVibracion(), haptica.activa);
   ui.ajusteVibracion().hidden = !puedeVibrar();
+  ui.ajustesAvisosMensaje().textContent = "";
 }
 ui.ajustesVersion().textContent = t("es", "version", { n: REGLAS });
 ui.ajusteMusica().addEventListener("click", () => {
@@ -1209,6 +1258,24 @@ ui.ajusteVibracion().addEventListener("click", () => {
   guardado.cambiar((p) => ({ ...p, ajustes: { ...p.ajustes, vibracion: activa } }));
   pintarAjustes();
 });
+// Introducción (C24-C26): el tutorial, las notas de las secciones y, en Ajustes, volver a verlos.
+const tutorial = new Tutorial({
+  acabar: () => {
+    guardado.cambiar((p) => marcar(p, "tutorial"));
+    actuar({ tipo: "acabarTutorial" });
+  },
+});
+for (const nota of NOTAS) {
+  document.getElementById(`nota-${nota.panel}-entendido`)?.addEventListener("click", () => {
+    guardado.cambiar((p) => marcar(p, nota.aviso));
+    mostrarNota(nota.panel, false);
+  });
+}
+ui.ajustesTutorial().addEventListener("click", () => actuar({ tipo: "verTutorial" }));
+ui.ajustesAvisos().addEventListener("click", () => {
+  guardado.cambiar(olvidarNovedades);
+  ui.ajustesAvisosMensaje().textContent = t("es", "avisosOlvidados");
+});
 ui.botonCreditos().addEventListener("click", () => {
   const abiertos = ui.creditos().hidden;
   ui.creditos().hidden = !abiertos;
@@ -1230,6 +1297,18 @@ function esPanel(pantalla: Pantalla): pantalla is Panel {
 document.addEventListener("keydown", (evento) => {
   // Escape cierra los paneles y la pausa; durante la partida, como P, la pausa (E3).
   const pausaConP = (evento.key === "p" || evento.key === "P") && !evento.ctrlKey && !evento.metaKey && !evento.altKey;
+  // En el tutorial (C24), Escape salta y Espacio o Intro pasan a la pantalla siguiente.
+  if (flujo.pantalla === "tutorial") {
+    if (evento.repeat) return;
+    if (evento.key === "Escape") {
+      evento.preventDefault();
+      tutorial.saltar();
+    } else if ((evento.code === "Space" || evento.key === " " || evento.key === "Enter") && !focoEnControl()) {
+      evento.preventDefault();
+      tutorial.siguiente();
+    }
+    return;
+  }
   if (evento.key === "Escape" || pausaConP) {
     if (evento.repeat) return;
     // Con la ventana de un nivel abierta, Escape la cierra a ella sola y el mapa sigue (F1).

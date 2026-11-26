@@ -42,7 +42,8 @@ function lleno(): Progreso {
   p.objetos = { reloj: 3, cemento: 9, corazon: 0, desbloqueados: ["reloj", "cemento"] };
   p.recompensas = { ultimoVideoMonedas: 1_794_000_000_000, diaObjetoVideo: 16, objetosVideo: 1 };
   p.compras = { transacciones: [{ id: "tx-1", producto: "monedas-1000", monedas: 1000, fecha: 1_794_000_000_000 }] };
-  p.vistos = ["dorada"];
+  // Con «tutorial», la migración de los avisos (C23) no añade nada: leer devuelve lo mismo.
+  p.vistos = ["tutorial", "dorada"];
   return p;
 }
 
@@ -269,7 +270,8 @@ describe("guardado v3 con migración aditiva (C1, tercera versión)", () => {
       objetos: progresoVacio().objetos,
       recompensas: progresoVacio().recompensas,
       compras: progresoVacio().compras,
-      vistos: [],
+      // Con partidas jugadas, el tutorial se lee como visto (C23).
+      vistos: ["tutorial"],
     });
   });
 

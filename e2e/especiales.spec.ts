@@ -98,7 +98,8 @@ test("la primera dorada avisa sin parar la partida; al volver a llegar ya no avi
       }),
   );
   expect(subenConAviso, "más de 20 pasos con el aviso a la vista").toBe(true);
-  expect((await leerProgreso(page))?.vistos).toEqual(["dorada"]);
+  // Solo los avisos de especiales: las pruebas siembran el tutorial y las novedades como vistos (C24, I2).
+  expect((await leerProgreso(page))?.vistos?.filter((v) => ["dorada", "pegajosa", "cemento"].includes(v))).toEqual(["dorada"]);
   // La dorada colocada: su efecto suma en data-efectos.
   await soltarCentrada(page);
   await expect.poll(() => contador(page, "especial-dorada")).toBe(1);

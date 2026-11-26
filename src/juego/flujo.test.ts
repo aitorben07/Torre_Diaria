@@ -277,3 +277,46 @@ describe("«¿Seguir?» (I3, impacto R-4)", () => {
     expect(transicion(empezar("libre", HOY), { tipo: "seguirTrasPerder" }, contexto(0)).orden).toEqual({ tipo: "nada" });
   });
 });
+
+describe("tutorial (C24, C26)", () => {
+  const conTutorial = (ahora: number): Contexto => ({ ...contexto(ahora), tutorial: true });
+
+  it("sin el tutorial visto, la primera partida que se pide espera tras él, en cualquier modo", () => {
+    const inicio = enInicio(HOY);
+    const tutorial = transicion(inicio, { tipo: "libre" }, conTutorial(0));
+    expect(tutorial.orden).toEqual({ tipo: "tutorial" });
+    expect(tutorial.flujo.pantalla).toBe("tutorial");
+    // Al acabarlo, la partida pedida.
+    expect(transicion(tutorial.flujo, { tipo: "acabarTutorial" }, conTutorial(10))).toEqual({ flujo: empezar("libre", HOY), orden: { tipo: "jugar", modo: "libre", dia: HOY } });
+    // También el reto de hoy, desde el aviso del amigo.
+    const reto = transicion(abrir({ dia: HOY, puntos: 5 }, HOY).flujo, { tipo: "jugarReto", reto: { dia: HOY, puntos: 5 } }, conTutorial(0));
+    expect(reto.orden).toEqual({ tipo: "tutorial" });
+    expect(transicion(reto.flujo, { tipo: "acabarTutorial" }, conTutorial(10)).orden).toEqual({ tipo: "jugar", modo: "oficial", dia: HOY });
+  });
+
+  it("durante el tutorial no cuenta ninguna otra acción", () => {
+    const { flujo } = transicion(enInicio(HOY), { tipo: "libre" }, conTutorial(0));
+    for (const accion of [{ tipo: "pausar" }, { tipo: "libre" }, { tipo: "abrir", panel: "tienda" }, { tipo: "inicio" }, { tipo: "terminar" }] as const) {
+      expect(transicion(flujo, accion, conTutorial(5))).toEqual({ flujo, orden: { tipo: "nada" } });
+    }
+  });
+
+  it("con el tutorial visto no se ve, y lo que no empieza partida no lo muestra", () => {
+    expect(transicion(enInicio(HOY), { tipo: "libre" }, contexto(0)).orden).toEqual({ tipo: "jugar", modo: "libre", dia: HOY });
+    expect(transicion(enInicio(HOY), { tipo: "abrir", panel: "retos" }, conTutorial(0)).orden).toEqual({ tipo: "panel", panel: "retos" });
+  });
+
+  it("«Cómo se juega» en Ajustes abre el tutorial y vuelve a Ajustes, con la pausa de debajo igual", () => {
+    const pausa = transicion(empezar("oficial", HOY), { tipo: "pausar" }, contexto(0)).flujo;
+    const ajustes = transicion(pausa, { tipo: "abrir", panel: "ajustes" }, contexto(0)).flujo;
+    const tutorial = transicion(ajustes, { tipo: "verTutorial" }, contexto(0));
+    expect(tutorial.orden).toEqual({ tipo: "tutorial" });
+    expect(tutorial.flujo.pantalla).toBe("tutorial");
+    const vuelta = transicion(tutorial.flujo, { tipo: "acabarTutorial" }, contexto(10));
+    expect(vuelta).toEqual({ flujo: ajustes, orden: { tipo: "panel", panel: "ajustes" } });
+    // Y de Ajustes, a la pausa del reto, como siempre.
+    expect(transicion(vuelta.flujo, { tipo: "cerrar" }, contexto(20)).orden).toEqual({ tipo: "volver", pantalla: "pausa" });
+    // Fuera de Ajustes, «verTutorial» no hace nada.
+    expect(transicion(enInicio(HOY), { tipo: "verTutorial" }, contexto(0)).orden).toEqual({ tipo: "nada" });
+  });
+});

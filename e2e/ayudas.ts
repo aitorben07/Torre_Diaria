@@ -34,9 +34,20 @@ export type CuentaAudio = {
 export async function preparar(
   page: Page,
   fecha: string = FECHA,
-  { audioReal = false, audioFalso = false }: { audioReal?: boolean; audioFalso?: boolean } = {},
+  { audioReal = false, audioFalso = false, introduccion = false }: { audioReal?: boolean; audioFalso?: boolean; introduccion?: boolean } = {},
 ): Promise<Vigilancia> {
   await page.clock.setFixedTime(new Date(fecha));
+  // Sin progreso guardado (ni v1 ni v3), el tutorial y las novedades se dan por vistos (C24, I2), salvo
+  // con `introduccion`. Solo si no hay nada: la migración de la v1 y las pruebas que borran siguen igual.
+  if (!introduccion) {
+    await page.addInitScript(
+      ([clave, vistos]) => {
+        if (["torre-diaria:progreso", "torre-diaria:resultado", "torre-diaria:libre"].some((c) => localStorage.getItem(c) !== null)) return;
+        localStorage.setItem(clave as string, JSON.stringify({ version: 3, vistos }));
+      },
+      [CLAVE_PROGRESO, VISTOS_DE_PRUEBA] as const,
+    );
+  }
   if (audioFalso) {
     await page.addInitScript(() => {
       const cuenta = { contextos: 0, nodos: 0, musica: 0, efectos: 0 };
@@ -298,13 +309,19 @@ export async function empezarHoy(page: Page): Promise<void> {
 
 export const CLAVE_PROGRESO = "torre-diaria:progreso";
 
+/**
+ * Avisos que las pruebas dan por vistos (I2): el tutorial, los objetos y las
+ * secciones. Las especiales no, porque `especiales.spec.ts` prueba sus avisos.
+ */
+export const VISTOS_DE_PRUEBA = ["tutorial", "objeto-reloj", "objeto-cemento", "objeto-corazon", "seccion-retos", "seccion-niveles", "seccion-tienda"];
+
 /** Progreso guardado (C1) tal como está en `localStorage`, o `null`. */
 export async function leerProgreso(page: Page): Promise<Progreso | null> {
   const texto = await page.evaluate((clave) => localStorage.getItem(clave), CLAVE_PROGRESO);
   return texto ? (JSON.parse(texto) as Progreso) : null;
 }
 
-/** Siembra el progreso antes de cargar la página (en cada carga, salvo `soloUnaVez`). */
+/** Siembra el progreso antes de cargar la página (en cada carga, salvo `soloUnaVez`); sin `vistos`, lleva `VISTOS_DE_PRUEBA` (I2). */
 export async function sembrarProgreso(page: Page, progreso: Record<string, unknown>, soloUnaVez = true): Promise<void> {
   await page.addInitScript(
     ([clave, valor, unaVez]) => {
@@ -312,7 +329,7 @@ export async function sembrarProgreso(page: Page, progreso: Record<string, unkno
       sessionStorage.setItem("sembrado", "1");
       localStorage.setItem(clave as string, valor as string);
     },
-    [CLAVE_PROGRESO, JSON.stringify({ version: 2, ...progreso }), soloUnaVez] as const,
+    [CLAVE_PROGRESO, JSON.stringify({ version: 2, vistos: VISTOS_DE_PRUEBA, ...progreso }), soloUnaVez] as const,
   );
 }
 

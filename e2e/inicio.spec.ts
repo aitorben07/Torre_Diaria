@@ -250,7 +250,8 @@ test("Créditos y licencias nombra la letra, planck, la música original y la pr
   await expect(page.locator("#ajustes-version")).toHaveText(`Versión ${REGLAS}`);
   await expect(page.locator("#creditos > :last-child")).toHaveId("ajustes-version");
   // Sin efectos reducidos propios ni «Cómo se juega» (R-1, R-9); Música, Sonidos y Vibración, en ese orden (D).
-  await expect(page.locator("#ajustes")).not.toContainText(/efectos reducidos|cómo se juega/i);
+  // «Cómo se juega» vuelve a Ajustes en la v4, como entrada propia del tutorial (C26).
+  await expect(page.locator("#ajustes")).not.toContainText(/efectos reducidos/i);
   expect(await page.locator("#ajustes .interruptor").evaluateAll((botones) => botones.map((b) => b.id))).toEqual(["ajuste-musica", "ajuste-sonidos", "ajuste-vibracion"]);
 });
 

@@ -19,8 +19,11 @@ export const ESPERA_FIN_MS = 700;
  * `nivel`: un nivel del mapa (E3).
  */
 export type Modo = "libre" | "oficial" | "repeticion" | "nivel";
-/** `seguir`: «¿Seguir?» al perder la última vida en la libre, con la partida quieta (I3). */
-export type Pantalla = "inicio" | "reto" | "jugando" | "pausa" | "seguir" | "fin" | "retos" | "niveles" | "tienda" | "ajustes";
+/**
+ * `seguir`: «¿Seguir?» al perder la última vida en la libre, con la partida quieta (I3).
+ * `tutorial`: las tres pantallas de la primera partida, o «Cómo se juega» desde Ajustes (C24, C26).
+ */
+export type Pantalla = "inicio" | "reto" | "jugando" | "pausa" | "seguir" | "fin" | "retos" | "niveles" | "tienda" | "ajustes" | "tutorial";
 /** Pantallas que se abren encima de otra. */
 export type Panel = "retos" | "niveles" | "tienda" | "ajustes";
 
@@ -34,6 +37,8 @@ export type Flujo = {
   finDesde: number;
   /** Con un panel abierto, la pantalla a la que se vuelve al cerrarlo. */
   debajo: Exclude<Pantalla, Panel> | null;
+  /** En el tutorial, lo que viene al acabarlo: la partida pedida o la vuelta a Ajustes (C24, C26). */
+  tras?: { flujo: Flujo; orden: Orden };
 };
 
 /** Lo que la página tiene que hacer tras la acción. */
@@ -48,6 +53,8 @@ export type Orden =
   | { tipo: "pausa" }
   /** «¿Seguir?» con la partida quieta (I3). */
   | { tipo: "seguir" }
+  /** El tutorial (C24); la partida no corre mientras tanto. */
+  | { tipo: "tutorial" }
   /** Con `nivel`, el mapa se abre con la ventana de ese nivel (C13). */
   | { tipo: "panel"; panel: Panel; nivel?: number }
   /** Se cierra el panel y se vuelve a `pantalla` (si es una partida, sigue). */
@@ -80,7 +87,11 @@ export type Accion =
   /** Botón de pausa, Escape o P durante la partida, o la pestaña que se oculta (E3). */
   | { tipo: "pausar" }
   /** «Seguir» en la pausa. */
-  | { tipo: "seguirPartida" };
+  | { tipo: "seguirPartida" }
+  /** «Cómo se juega» en Ajustes (C26): el tutorial, y al acabarlo, de vuelta a Ajustes. */
+  | { tipo: "verTutorial" }
+  /** «Jugar» en la última pantalla del tutorial, «Saltar» o Escape (C24). */
+  | { tipo: "acabarTutorial" };
 
 export type Contexto = {
   ahora: number;
@@ -88,6 +99,8 @@ export type Contexto = {
   jugado: (dia: number) => boolean;
   /** ¿Se puede jugar ya el nivel? (E1: el 1, o el siguiente a uno completado.) Sin ella, ninguno. */
   nivelDisponible?: (nivel: number) => boolean;
+  /** ¿Falta ver el tutorial? Con `true`, la primera partida que se pida espera tras él (C24). */
+  tutorial?: boolean;
 };
 
 const NADA: Orden = { tipo: "nada" };
@@ -132,8 +145,23 @@ export function aceptaEntrada(flujo: Flujo, ahora: number): boolean {
   return (flujo.pantalla !== "fin" && flujo.pantalla !== "seguir") || ahora - flujo.finDesde >= ESPERA_FIN_MS;
 }
 
-/** Siguiente estado y orden tras una acción. Las acciones ignoradas devuelven el mismo estado y `nada`. */
-export function transicion(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, nivelDisponible = () => false }: Contexto): { flujo: Flujo; orden: Orden } {
+/**
+ * Siguiente estado y orden tras una acción. Las acciones ignoradas devuelven el
+ * mismo estado y `nada`. Si falta ver el tutorial, la partida pedida espera
+ * tras él, en cualquier modo (C24).
+ */
+export function transicion(flujo: Flujo, accion: Accion, contexto: Contexto): { flujo: Flujo; orden: Orden } {
+  if (flujo.pantalla === "tutorial") {
+    // En el tutorial solo cuenta acabarlo: entonces, lo que se había pedido.
+    if (accion.tipo !== "acabarTutorial" || !flujo.tras) return { flujo, orden: NADA };
+    return flujo.tras;
+  }
+  const siguiente = paso(flujo, accion, contexto);
+  if (siguiente.orden.tipo === "jugar" && contexto.tutorial) return { flujo: { ...flujo, pantalla: "tutorial", tras: siguiente }, orden: { tipo: "tutorial" } };
+  return siguiente;
+}
+
+function paso(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, nivelDisponible = () => false }: Contexto): { flujo: Flujo; orden: Orden } {
   if (accion.tipo === "terminar") {
     if (flujo.pantalla !== "jugando" && flujo.pantalla !== "seguir") return { flujo, orden: NADA };
     return { flujo: { ...flujo, pantalla: "fin", finDesde: ahora }, orden: NADA };
@@ -195,6 +223,12 @@ export function transicion(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, n
     case "seguirPartida":
       if (flujo.pantalla !== "pausa") return { flujo, orden: NADA };
       return { flujo: { ...flujo, pantalla: "jugando" }, orden: { tipo: "volver", pantalla: "jugando" } };
+    case "verTutorial":
+      // Desde Ajustes (también sobre la pausa del reto): al acabar, Ajustes otra vez, con lo de debajo igual.
+      if (flujo.pantalla !== "ajustes") return { flujo, orden: NADA };
+      return { flujo: { ...flujo, pantalla: "tutorial", tras: { flujo, orden: { tipo: "panel", panel: "ajustes" } } }, orden: { tipo: "tutorial" } };
+    case "acabarTutorial":
+      return { flujo, orden: NADA };
     case "inicio": {
       const base = flujo.debajo ?? flujo.pantalla;
       if (base !== "fin" && base !== "pausa" && base !== "inicio") return { flujo, orden: NADA };

@@ -46,6 +46,11 @@ export const ui = {
   pausa: () => elemento("pausa"),
   pausaTexto: () => elemento("pausa-texto"),
   pausaObjetivo: () => elemento("pausa-objetivo"),
+  tutorial: () => elemento("tutorial"),
+  seguirNovedad: () => elemento("seguir-novedad"),
+  ajustesTutorial: () => elemento<HTMLButtonElement>("ajustes-tutorial"),
+  ajustesAvisos: () => elemento<HTMLButtonElement>("ajustes-avisos"),
+  ajustesAvisosMensaje: () => elemento("ajustes-avisos-mensaje"),
   botonSeguir: () => elemento<HTMLButtonElement>("boton-seguir"),
   pausaAjustes: () => elemento<HTMLButtonElement>("pausa-ajustes"),
   pausaInicio: () => elemento<HTMLButtonElement>("pausa-inicio"),
@@ -134,6 +139,7 @@ export function cambiarEstado(estado: Pantalla, debajo: Pantalla | null = null):
   ui.retos().hidden = estado !== "retos";
   ui.niveles().hidden = estado !== "niveles";
   ui.tienda().hidden = estado !== "tienda";
+  ui.tutorial().hidden = estado !== "tutorial";
 }
 
 export function mostrarTexto(nodo: HTMLElement, texto: string | null): void {

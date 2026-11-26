@@ -185,6 +185,8 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
         <section id="seguir" class="panel columna seguir" aria-labelledby="seguir-titulo" hidden>
           <h2 id="seguir-titulo" tabindex="-1">¿Seguir?</h2>
           <p id="seguir-texto" class="suave"></p>
+          {/* La primera vez, qué hace el corazón (C25). */}
+          <p id="seguir-novedad" class="destacado" data-t="avisoCorazon" hidden>Nuevo: con un corazón sigues con 1 vida</p>
           <div class="acciones">
             <button id="seguir-corazon" type="button" class="principal" hidden></button>
             <button id="seguir-monedas" type="button" hidden></button>
@@ -256,6 +258,11 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
           </div>
+          {/* Nota de la primera vez (C25). */}
+          <aside id="nota-retos" class="nota-novedad" hidden>
+            <p data-t="notaRetos">Cada reto se juega solo en su día. Los días pasados se pueden ver.</p>
+            <button id="nota-retos-entendido" type="button" data-t="entendido">Entendido</button>
+          </aside>
           <div class="racha">
             <svg class="llama" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" /></svg>
             <p><span id="racha-actual" class="cifra">0</span> <span id="racha-unidad">días de racha</span><br /><span id="racha-mejor" class="suave"></span></p>
@@ -307,6 +314,11 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               </p>
             </div>
           </div>
+          {/* Nota de la primera vez (C25). */}
+          <aside id="nota-niveles" class="nota-novedad" hidden>
+            <p data-t="notaNiveles">Supera cada nivel para abrir el siguiente. Toca un círculo para ver su objetivo.</p>
+            <button id="nota-niveles-entendido" type="button" data-t="entendido">Entendido</button>
+          </aside>
           <div id="mapa" class="mapa">
             <div class="mapa-camino">
               <div class="mapa-cielo" aria-hidden="true">
@@ -375,6 +387,11 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
           </div>
+          {/* Nota de la primera vez (C25). */}
+          <aside id="nota-tienda" class="nota-novedad" hidden>
+            <p data-t="notaTienda">Gasta tus monedas en objetos, piezas y escenarios. Las monedas se ganan jugando.</p>
+            <button id="nota-tienda-entendido" type="button" data-t="entendido">Entendido</button>
+          </aside>
           <div class="pestanas" role="tablist" aria-label="Tipo">
             <button id="pestana-objetos" type="button" role="tab" aria-selected="true" aria-controls="articulos">Objetos</button>
             <button id="pestana-piezas" type="button" role="tab" aria-selected="false" aria-controls="articulos">Piezas</button>
@@ -406,6 +423,10 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               <span>Vibración</span><span class="pildora" aria-hidden="true"></span>
             </button>
           </div>
+          {/* Introducción (C26): el tutorial otra vez y olvidar los avisos de novedades (no el tutorial). */}
+          <button id="ajustes-tutorial" type="button" data-t="comoSeJuega">Cómo se juega</button>
+          <button id="ajustes-avisos" type="button" data-t="volverAvisos">Volver a ver los avisos</button>
+          <p id="ajustes-avisos-mensaje" class="suave" role="status"></p>
           <button id="boton-creditos" type="button" aria-expanded="false" aria-controls="creditos">Créditos y licencias</button>
           <div id="creditos" class="creditos" hidden>
             <p>Letra: Bricolage Grotesque (OFL-1.1).</p>
@@ -414,6 +435,47 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             <p><strong>Privacidad.</strong> Todo se guarda solo en este navegador. No hay cuentas, ni cookies de terceros, ni anuncios.</p>
             {/* La versión de las reglas, para dar soporte (C4): ya no se ve en la vista principal de Ajustes. */}
             <p id="ajustes-version" class="suave"></p>
+          </div>
+        </section>
+
+        {/*
+          Tutorial (C24): tres pantallas con un dibujo de las piezas del juego, «Siguiente» (en la última,
+          «Jugar») y «Saltar». Sale antes de la primera partida y desde «Cómo se juega» en Ajustes.
+        */}
+        <section id="tutorial" class="panel columna tutorial" aria-labelledby="tutorial-titulo" hidden>
+          <h2 id="tutorial-titulo" data-t="tutorialTitulo">Cómo se juega</h2>
+          <div class="tutorial-paso" data-paso="1">
+            <svg class="tutorial-dibujo" viewBox="0 0 120 80" aria-hidden="true">
+              <path class="cable" d="M60 0v18" />
+              <rect class="pieza turquesa" x="44" y="18" width="32" height="18" rx="3" />
+              <path class="flecha" d="M60 42v14M54 50l6 6 6-6" />
+              <rect class="pieza naranja" x="40" y="60" width="40" height="16" rx="3" />
+              <circle class="dedo" cx="96" cy="30" r="7" />
+            </svg>
+            <p data-t="tutorial1">Toca para soltar la pieza.</p>
+          </div>
+          <div class="tutorial-paso" data-paso="2" hidden>
+            <svg class="tutorial-dibujo" viewBox="0 0 120 80" aria-hidden="true">
+              <rect class="pieza turquesa" x="40" y="26" width="40" height="16" rx="3" />
+              <rect class="pieza naranja" x="40" y="44" width="40" height="16" rx="3" />
+              <rect class="pieza rosa" x="40" y="62" width="40" height="16" rx="3" />
+              <path class="brillo" d="M30 10l4 8M60 4v9M90 10l-4 8" />
+            </svg>
+            <p data-t="tutorial2">Suéltala justo encima: perfecto, y si repites, combo.</p>
+          </div>
+          <div class="tutorial-paso" data-paso="3" hidden>
+            <svg class="tutorial-dibujo" viewBox="0 0 120 80" aria-hidden="true">
+              <rect class="pieza naranja" x="30" y="40" width="40" height="16" rx="3" />
+              <rect class="pieza turquesa caida" x="78" y="44" width="28" height="14" rx="3" />
+              <path class="agua" d="M0 66q10-5 20 0t20 0 20 0 20 0 20 0 20 0V80H0z" />
+              <path class="corazon" d="M18 14c-3-4-9-2-9 3 0 4 9 9 9 9s9-5 9-9c0-5-6-7-9-3z" />
+            </svg>
+            <p data-t="tutorial3">Si algo cae al agua, pierdes una vida. Tienes 3.</p>
+          </div>
+          <p id="tutorial-cuenta" class="suave" aria-live="polite"></p>
+          <div class="acciones">
+            <button id="tutorial-siguiente" type="button" class="principal" data-t="tutorialSiguiente">Siguiente</button>
+            <button id="tutorial-saltar" type="button" data-t="tutorialSaltar">Saltar</button>
           </div>
         </section>
 
