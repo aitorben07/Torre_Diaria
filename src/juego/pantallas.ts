@@ -3,8 +3,9 @@
 // con `textContent`, nunca como HTML.
 import { textoDesbloqueo, type Desbloqueo } from "../logica/catalogo.ts";
 import type { Medalla } from "../logica/economia.ts";
-import { t } from "../logica/idioma.ts";
-import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos } from "../logica/tarjeta.ts";
+import { nombreObjeto } from "../logica/objetos.ts";
+import type { Clave } from "../logica/idioma.ts";
+import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos, idiomaActual, mayuscula, tx } from "./idioma.ts";
 import { RUTA_CANDADO, RUTA_CORAZON, RUTA_LLAVE } from "./iconos.ts";
 import type { Reto } from "../logica/reto.ts";
 import type { Pantalla } from "./flujo.ts";
@@ -211,7 +212,7 @@ export function pintarHud({ puntos, vidas, vidasMax, combo, record, meta = null 
   ui.hudPuntos().textContent = texto;
   ponerEscalon(ui.hudPuntos(), texto);
   const iconos = ui.vidas();
-  iconos.setAttribute("aria-label", vidas === 1 ? "1 vida" : `${vidas} vidas`);
+  iconos.setAttribute("aria-label", tx("vidas", { n: vidas }));
   ui.juego().dataset.vidas = String(vidas);
   const lista = [...iconos.children];
   for (const [i, icono] of lista.entries()) {
@@ -226,11 +227,11 @@ export function pintarHud({ puntos, vidas, vidasMax, combo, record, meta = null 
     iconos.append(icono);
   }
   const comboAntes = ui.combo().hidden ? 0 : Number(ui.combo().dataset.combo ?? 0);
-  mostrarTexto(ui.combo(), combo >= 2 ? `Combo ×${combo}` : null);
+  mostrarTexto(ui.combo(), combo >= 2 ? tx("combo", { n: combo }) : null);
   ui.combo().dataset.combo = String(combo);
   if (combo >= 2 && combo > comboAntes) reanimar(ui.combo(), "late");
   // Con récord 0 (la primera partida) no hay nada que batir: no se muestra.
-  mostrarTexto(ui.record(), record === null || record <= 0 ? null : `Récord ${formatearNumero(record)}`);
+  mostrarTexto(ui.record(), record === null || record <= 0 ? null : tx("record", { n: record }));
   mostrarTexto(ui.meta(), meta);
 }
 
@@ -255,18 +256,16 @@ export type DatosInicio = {
 export function pintarInicio({ monedas, racha, hoy, jugadoHoy, nivel, estrellas, siguiente }: DatosInicio): void {
   const textoMonedas = formatearNumero(monedas);
   ui.inicioMonedasNumero().textContent = textoMonedas;
-  ui.inicioMonedas().setAttribute("aria-label", `Tienda: ${textoMonedas} ${monedas === 1 ? "moneda" : "monedas"}`);
+  ui.inicioMonedas().setAttribute("aria-label", tx("tiendaMonedas", { monedas: tx("monedas", { n: monedas }) }));
   // Tarjetas sencillas (C8): la racha como insignia si es mayor que 0, y el punto rosa si hoy está sin jugar.
   ui.tarjetaRacha().textContent = String(racha);
   ui.tarjetaRacha().hidden = racha <= 0;
   ui.tarjetaRetoMarca().hidden = jugadoHoy !== null;
-  const estadoReto = jugadoHoy
-    ? `${jugadoHoy.medalla ? NOMBRE_MEDALLA[jugadoHoy.medalla] : "sin medalla"}, ${formatearPuntos(jugadoHoy.puntos)}`
-    : "sin jugar";
-  const textoRacha = racha > 0 ? `. Racha de ${racha} ${racha === 1 ? "día" : "días"}` : "";
-  ui.tarjetaReto().setAttribute("aria-label", `Reto de hoy #${hoy}: ${estadoReto}${textoRacha}`);
+  const estadoReto = jugadoHoy ? `${jugadoHoy.medalla ? nombreMedalla(jugadoHoy.medalla) : tx("sinMedalla").toLowerCase()}, ${formatearPuntos(jugadoHoy.puntos)}` : tx("sinJugar");
+  const textoRacha = racha > 0 ? `. ${mayuscula(tx("rachaDias", { n: racha }))}` : "";
+  ui.tarjetaReto().setAttribute("aria-label", tx("inicioReto", { dia: String(hoy), estado: estadoReto, racha: textoRacha }));
   ui.tarjetaEstrellas().textContent = String(estrellas);
-  ui.tarjetaNiveles().setAttribute("aria-label", `Niveles: nivel ${nivel}, ${estrellas} ${estrellas === 1 ? "estrella" : "estrellas"}`);
+  ui.tarjetaNiveles().setAttribute("aria-label", tx("inicioNiveles", { nivel: String(nivel), n: estrellas }));
   pintarDesbloqueo(ui.inicioSiguiente(), siguiente);
   ui.juego().dataset.monedas = String(monedas);
   ui.juego().dataset.racha = String(racha);
@@ -295,7 +294,7 @@ export function pintarDesbloqueo(nodo: HTMLElement, desbloqueo: Desbloqueo | nul
   svg.append(ruta);
   const etiqueta = document.createElement("span");
   etiqueta.className = "etiqueta";
-  etiqueta.textContent = t("es", desbloqueo.listo ? "desbloqueoListo" : "desbloqueoProximo");
+  etiqueta.textContent = tx(desbloqueo.listo ? "desbloqueoListo" : "desbloqueoProximo");
   const texto = document.createElement("span");
   texto.className = "texto";
   texto.textContent = textoDesbloqueo(desbloqueo);
@@ -305,7 +304,7 @@ export function pintarDesbloqueo(nodo: HTMLElement, desbloqueo: Desbloqueo | nul
 /** Pausa (E3): en el reto diario no hay «Inicio» (R-3) y se recuerda que cuenta al acabar. */
 /** Pausa: el modo, sin «Inicio» en el reto diario; en un nivel, también su objetivo (C15). */
 export function pintarPausa({ titulo, sinSalida, objetivo = null }: { titulo: string; sinSalida: boolean; objetivo?: string | null }): void {
-  ui.pausaTexto().textContent = sinSalida ? `${titulo}: cuenta al acabar la partida.` : titulo;
+  ui.pausaTexto().textContent = sinSalida ? tx("pausaCuenta", { titulo }) : titulo;
   mostrarTexto(ui.pausaObjetivo(), objetivo);
   ui.pausaInicio().hidden = sinSalida;
 }
@@ -322,13 +321,13 @@ export function pintarBarraObjetos(visible: boolean, objetos: { reloj: ObjetoEnB
   pintarAnillo(reloj);
   ui.barraObjetos().hidden = !visible || (!objetos.reloj.desbloqueado && !objetos.cemento.desbloqueado);
   for (const [boton, { desbloqueado, cuantos, activo }, nombre] of [
-    [ui.objetoReloj(), objetos.reloj, "Reloj de arena"],
-    [ui.objetoCemento(), objetos.cemento, "Cemento"],
+    [ui.objetoReloj(), objetos.reloj, nombreObjeto("reloj", idiomaActual())],
+    [ui.objetoCemento(), objetos.cemento, nombreObjeto("cemento", idiomaActual())],
   ] as const) {
     boton.hidden = !desbloqueado;
     boton.dataset.cuantos = String(cuantos);
     boton.querySelector(".cuenta")!.textContent = cuantos > 0 ? String(cuantos) : "+";
-    boton.setAttribute("aria-label", cuantos > 0 ? `${nombre}: ${cuantos === 1 ? "queda 1" : `quedan ${cuantos}`}` : `${nombre}: conseguir más`);
+    boton.setAttribute("aria-label", cuantos > 0 ? tx("objetoQuedan", { nombre, n: cuantos }) : tx("objetoConseguir", { nombre }));
     boton.disabled = cuantos > 0 && !activo;
   }
 }
@@ -347,11 +346,11 @@ export function pintarAnillo({ quedan, total }: { quedan: number; total: number 
 
 /** «¿Seguir?» (I3): un botón por cada forma de pagar que haya; «No, ver resultado» siempre. */
 export function pintarSeguir({ puntos, corazones, precio, pagos }: { puntos: number; corazones: number; precio: number; pagos: readonly string[] }): void {
-  ui.seguirTexto().textContent = `${formatearPuntos(puntos)}. Sigue con 1 vida, una vez por partida.`;
+  ui.seguirTexto().textContent = tx("seguirTexto", { puntos: formatearPuntos(puntos) });
   ui.seguirCorazon().hidden = !pagos.includes("corazon");
-  ui.seguirCorazon().textContent = `Usar corazón (tienes ${corazones})`;
+  ui.seguirCorazon().textContent = tx("usarCorazon", { n: corazones });
   ui.seguirMonedas().hidden = !pagos.includes("monedas");
-  ui.seguirMonedas().textContent = `${formatearNumero(precio)} monedas`;
+  ui.seguirMonedas().textContent = tx("monedas", { n: precio });
   ui.seguirVideo().hidden = !pagos.includes("video");
 }
 
@@ -378,23 +377,28 @@ export type DatosReto = {
  * se jugó, y el botón lleva al reto de hoy: el del enlace ya no se juega.
  */
 export function pintarReto({ hoy, reto, jugado, jugadoHoy, puntosDia }: DatosReto): void {
-  ui.avisoReto().textContent = `Tu amigo hizo ${formatearPuntos(reto.puntos)} en el día #${reto.dia}. ¿Le superas?`;
-  mostrarTexto(ui.comparacion(), jugado && puntosDia !== null ? `Tú: ${formatearNumero(puntosDia)} · Tu amigo: ${formatearNumero(reto.puntos)}` : null);
+  ui.avisoReto().textContent = tx("amigoDia", { puntos: formatearPuntos(reto.puntos), dia: String(reto.dia) });
+  mostrarTexto(ui.comparacion(), jugado && puntosDia !== null ? tx("comparacion", { tu: puntosDia, amigo: reto.puntos }) : null);
   const deHoy = reto.dia === hoy;
   const hoyJugado = deHoy ? jugado : jugadoHoy;
-  ui.botonReto().textContent = hoyJugado ? "Ver mi resultado de hoy" : `Jugar el reto de hoy #${hoy}`;
+  ui.botonReto().textContent = hoyJugado ? tx("verResultadoHoy") : tx("jugarRetoHoyN", { dia: String(hoy) });
   ui.botonRepetirReto().hidden = !(deHoy && jugado);
 }
 
 /** Aviso del enlace de una partida libre de un amigo (F2): su marca y «Jugar esta partida». */
 export function pintarLibreAmigo(puntos: number): void {
-  ui.avisoReto().textContent = `Tu amigo hizo ${formatearPuntos(puntos)} en esta partida. ¿Le superas?`;
+  ui.avisoReto().textContent = tx("amigoLibre", { puntos: formatearPuntos(puntos) });
   mostrarTexto(ui.comparacion(), null);
-  ui.botonReto().textContent = "Jugar esta partida";
+  ui.botonReto().textContent = tx("jugarEstaPartida");
   ui.botonRepetirReto().hidden = true;
 }
 
-export const NOMBRE_MEDALLA: Record<Medalla, string> = { bronce: "Bronce", plata: "Plata", oro: "Oro" };
+const CLAVE_MEDALLA = { bronce: "medallaBronce", plata: "medallaPlata", oro: "medallaOro" } as const satisfies Record<Medalla, Clave>;
+
+/** «Bronce», «Plata» u «Oro» en el idioma de la página. */
+export function nombreMedalla(medalla: Medalla): string {
+  return tx(CLAVE_MEDALLA[medalla]);
+}
 
 /** Icono de medalla dibujado con CSS (G11): el metal, o «ninguna» (marca de jugado sin medalla). */
 export function pintarMedalla(nodo: HTMLElement, medalla: Medalla | null): void {
@@ -429,21 +433,22 @@ export type DatosFin = {
 };
 
 export function textoComparacion(puntos: number, amigo: number): string {
-  if (puntos > amigo) return `¡Has batido la marca de tu amigo (${formatearPuntos(amigo)})!`;
-  if (puntos === amigo) return `Empate con tu amigo: ${formatearPuntos(amigo)}.`;
-  return `Tu amigo sigue por delante: ${formatearPuntos(amigo)}.`;
+  const valores = { puntos: formatearPuntos(amigo) };
+  if (puntos > amigo) return tx("amigoBatido", valores);
+  if (puntos === amigo) return tx("amigoEmpate", valores);
+  return tx("amigoDelante", valores);
 }
 
 export function pintarFin(datos: DatosFin): void {
   ui.finTitulo().textContent = datos.titulo;
   ui.finPuntos().textContent = datos.enPiezas ? formatearPiezas(datos.puntos) : formatearPuntos(datos.puntos);
-  ui.finUnidad().textContent = datos.enPiezas ? (datos.puntos === 1 ? "pieza" : "piezas") : datos.puntos === 1 ? "punto" : "puntos";
+  ui.finUnidad().textContent = tx(datos.enPiezas ? "unidadPiezas" : "unidadPuntos", { n: datos.puntos });
   // El escalón va por la cifra final, no por la del recuento.
   ponerEscalon(ui.finNumero(), formatearNumero(datos.puntos));
   contar(ui.finNumero(), datos.puntos);
   ui.finAltura().textContent = formatearAltura(datos.altura);
   // Con récord nuevo, el sello va en lugar de la línea del récord (C12).
-  mostrarTexto(ui.finRecord(), datos.record === null || datos.nuevoRecord ? null : `Récord ${formatearNumero(datos.record)}`);
+  mostrarTexto(ui.finRecord(), datos.record === null || datos.nuevoRecord ? null : tx("record", { n: datos.record }));
   mostrarTexto(ui.finReto(), datos.puntosAmigo === null ? null : textoComparacion(datos.puntos, datos.puntosAmigo));
   ui.finNuevoRecord().hidden = !datos.nuevoRecord;
   ui.finMedalla().hidden = !datos.diario;
@@ -455,7 +460,7 @@ export function pintarFin(datos: DatosFin): void {
   ui.finMonedas().hidden = monedas === null;
   ui.juego().dataset.ganadas = String(monedas ?? 0);
   if (monedas !== null) {
-    ui.finMonedasTexto().textContent = `${formatearNumero(monedas)} ${monedas === 1 ? "moneda" : "monedas"}`;
+    ui.finMonedasTexto().textContent = tx("monedas", { n: monedas });
     contar(ui.finMonedasNumero(), monedas, "+");
   }
   ui.finDesbloqueo().hidden = !datos.desbloqueo;
@@ -472,7 +477,7 @@ export function pintarFin(datos: DatosFin): void {
   ui.botonMapa().hidden = !nivel;
   ui.botonInicio().hidden = !!nivel;
   if (nivel) {
-    ui.finObjetivo().textContent = `${nivel.victoria ? "Superado" : "Sin superar"}: ${nivel.objetivo}`;
+    ui.finObjetivo().textContent = tx(nivel.victoria ? "nivelSuperado" : "nivelSinSuperar", { objetivo: nivel.objetivo });
     pintarEstrellas(ui.finEstrellas(), nivel.estrellas);
     // Las estrellas aparecen una a una (con movimiento reducido, todas a la vez).
     ui.finEstrellas().classList.remove("aparecen");

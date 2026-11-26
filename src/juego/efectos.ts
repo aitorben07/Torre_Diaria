@@ -9,6 +9,7 @@ import type { Pieza } from "../logica/piezas.ts";
 import type { Calidad } from "../logica/puntuacion.ts";
 import type { CuerpoVisible } from "../logica/simulacion.ts";
 import type { CapaEfectos } from "./dibujo.ts";
+import { tx } from "./idioma.ts";
 import { COLORES, ESPECIALES_DIBUJO, FAMILIA, TEMA_RISO } from "./temas.ts";
 
 /** Generador mulberry32 de números en [0, 1). Solo para el dibujo. */
@@ -242,9 +243,9 @@ export class Efectos implements CapaEfectos {
         });
       }
       this.emitir(chispas);
-      this.textos.push({ texto: combo >= 2 ? `PERFECTO ×${combo}` : "PERFECTO", x, y: y + pieza.alto / 2 + 0.9, desde: ahora, vida: 900, tipo: "perfecto" });
+      this.textos.push({ texto: combo >= 2 ? `${tx("efectoPerfecto")} ×${combo}` : tx("efectoPerfecto"), x, y: y + pieza.alto / 2 + 0.9, desde: ahora, vida: 900, tipo: "perfecto" });
     } else if (calidad === "bueno") {
-      this.textos.push({ texto: "BIEN", x, y: y + pieza.alto / 2 + 0.6, desde: ahora, vida: BIEN_MS, tipo: "bien" });
+      this.textos.push({ texto: tx("efectoBien"), x, y: y + pieza.alto / 2 + 0.6, desde: ahora, vida: BIEN_MS, tipo: "bien" });
     }
   }
 
@@ -318,7 +319,7 @@ export class Efectos implements CapaEfectos {
 
   /** Hito de altura: banda «¡15 m!» que cruza la pantalla. */
   hitoAltura(metros: number, ahora: number): void {
-    this.hito = { texto: `¡${metros} m!`, desde: ahora };
+    this.hito = { texto: tx("efectoMetros", { m: String(metros) }), desde: ahora };
     this.contar("hito");
   }
 
@@ -348,11 +349,11 @@ export class Efectos implements CapaEfectos {
         gotas.push({ tipo: "gota", x: x + entreVisual(azar, -0.45, 0.45) * pieza.ancho, y: y - pieza.alto / 2, vx: entreVisual(azar, -0.3, 0.3), vy: entreVisual(azar, -0.4, 0.6), giro: 0, vgiro: 0, tam: entreVisual(azar, 0.05, 0.09), color: ESPECIALES_DIBUJO.pegajosa.adorno, desde: ahora, vida: 650 });
       }
       this.emitir(gotas);
-      this.textos.push({ texto: "¡PEGADA!", x, y: arriba + 0.7, desde: ahora, vida: ESPECIAL_MS, tipo: "especial" });
+      this.textos.push({ texto: tx("efectoPegada"), x, y: arriba + 0.7, desde: ahora, vida: ESPECIAL_MS, tipo: "especial" });
     } else {
       if (!this.opciones.reducido()) this.olas.push({ x, arriba, ancho: Math.max(2.4, pieza.ancho + 1), desde: ahora });
       // Bajo la cima: encima cae la pieza que se acaba de soltar, con su «PERFECTO».
-      this.textos.push({ texto: "¡A PIEDRA!", x, y: Math.max(0.5, arriba - 1.6), desde: ahora, vida: ESPECIAL_MS * 1.4, tipo: "especial" });
+      this.textos.push({ texto: tx("efectoPiedra"), x, y: Math.max(0.5, arriba - 1.6), desde: ahora, vida: ESPECIAL_MS * 1.4, tipo: "especial" });
     }
     this.contar(`especial-${especial}`);
   }
@@ -363,7 +364,7 @@ export class Efectos implements CapaEfectos {
       this.destelloDesde = ahora;
       this.destelloColor = COLORES.amarillo;
     }
-    this.textos.push({ texto: "¡RÉCORD!", x, y: y + 1.8, desde: ahora, vida: 1200, tipo: "record" });
+    this.textos.push({ texto: tx("efectoRecord"), x, y: y + 1.8, desde: ahora, vida: 1200, tipo: "record" });
     this.contar("record");
   }
 

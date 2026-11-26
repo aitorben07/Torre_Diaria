@@ -8,7 +8,7 @@
 // atributos `style` (G6).
 import { ESTRELLAS_POR_NIVEL, estrellasGuardadas, NIVELES, nivelDisponible, nivelPorNumero, textoObjetivo, totalEstrellas, ultimoDisponible } from "../logica/niveles.ts";
 import type { Progreso } from "../logica/progreso.ts";
-import { formatearNumero } from "../logica/tarjeta.ts";
+import { idiomaActual, tx } from "./idioma.ts";
 
 const SVG = "http://www.w3.org/2000/svg";
 /** Estrella de cinco puntas en un `viewBox` de 24 (G11: nunca un carácter). */
@@ -33,7 +33,7 @@ export function iconoEstrella(llena: boolean): SVGSVGElement {
 /** Tres estrellas dibujadas, `estrellas` de ellas llenas, con su texto para lectores. */
 export function pintarEstrellas(caja: HTMLElement, estrellas: number): void {
   caja.replaceChildren(...Array.from({ length: ESTRELLAS_POR_NIVEL }, (_, i) => iconoEstrella(i < estrellas)));
-  caja.setAttribute("aria-label", estrellas === 1 ? "1 estrella de 3" : `${estrellas} estrellas de 3`);
+  caja.setAttribute("aria-label", tx("estrellasDe3", { n: estrellas }));
   caja.dataset.estrellas = String(estrellas);
 }
 
@@ -145,8 +145,8 @@ export class PanelNiveles {
         boton.dataset.estrellas = String(estrellas);
         boton.disabled = !abierto;
         if (abierto) boton.setAttribute("aria-haspopup", "dialog");
-        const etiqueta = !abierto ? "bloqueado" : estrellas > 0 ? (estrellas === 1 ? "1 estrella" : `${estrellas} estrellas`) : "sin completar";
-        boton.setAttribute("aria-label", `Nivel ${nivel.numero}${nivel.jefe ? " (jefe)" : ""}: ${etiqueta}`);
+        const etiqueta = !abierto ? tx("bloqueado").toLowerCase() : estrellas > 0 ? tx("estrellas", { n: estrellas }) : tx("sinCompletar");
+        boton.setAttribute("aria-label", tx(nivel.jefe ? "nivelJefeEtiqueta" : "nivelEtiqueta", { nivel: String(nivel.numero), estado: etiqueta }));
         const numero = document.createElement("span");
         numero.className = "numero";
         numero.textContent = String(nivel.numero);
@@ -182,18 +182,17 @@ export class PanelNiveles {
     this.elegido = numero;
     const nivel = nivelPorNumero(numero) ?? NIVELES[0]!;
     const estrellas = estrellasGuardadas(p, nivel.numero);
-    porId("ficha-nivel-titulo").textContent = `Nivel ${nivel.numero}${nivel.jefe ? " · Jefe" : ""}`;
-    porId("ficha-nivel-objetivo").textContent = textoObjetivo(nivel);
+    porId("ficha-nivel-titulo").textContent = tx(nivel.jefe ? "nivelJefe" : "nivelN", { nivel: String(nivel.numero) });
+    porId("ficha-nivel-objetivo").textContent = textoObjetivo(nivel, idiomaActual());
     pintarEstrellas(porId("ficha-nivel-estrellas"), estrellas);
     // Los umbrales, solo con el nivel ya completado alguna vez (C14, V12): antes, solo el objetivo.
-    const detalle = estrellas >= ESTRELLAS_POR_NIVEL ? "Completado con 3 estrellas" : estrellas > 0 ? `2 estrellas: ${formatearNumero(nivel.p2)} puntos · 3: ${formatearNumero(nivel.p3)}` : null;
+    const detalle = estrellas >= ESTRELLAS_POR_NIVEL ? tx("completado3") : estrellas > 0 ? tx("umbralesEstrellas", { p2: nivel.p2, p3: nivel.p3 }) : null;
     const caja = porId("ficha-nivel-detalle");
     caja.textContent = detalle ?? "";
     caja.hidden = detalle === null;
     const jugar = porId<HTMLButtonElement>("ficha-nivel-jugar");
-    const verbo = estrellas > 0 ? "Repetir" : "Jugar";
-    jugar.textContent = verbo;
-    jugar.setAttribute("aria-label", `${verbo} el nivel ${nivel.numero}`);
+    jugar.textContent = tx(estrellas > 0 ? "repetir" : "jugar");
+    jugar.setAttribute("aria-label", tx(estrellas > 0 ? "repetirNivel" : "jugarNivel", { nivel: String(nivel.numero) }));
     this.ventana().showModal();
   }
 }

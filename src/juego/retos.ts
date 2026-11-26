@@ -8,20 +8,22 @@
 // Todo el DOM se crea con `createElement` y `textContent`.
 import { CONGELADOR, desbloqueoPorRacha } from "../logica/catalogo.ts";
 import { cuadriculaMes, estadoDia, MAX_CONGELADORES, medallaDe, mesVisible, rachaDeHoy, textoCuentaAtras } from "../logica/diarios.ts";
-import { t } from "../logica/idioma.ts";
 import type { Progreso } from "../logica/progreso.ts";
 import { fechaDeDia } from "../logica/semilla.ts";
-import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos } from "../logica/tarjeta.ts";
+import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos, idiomaActual, tx } from "./idioma.ts";
 import { iconoMoneda } from "./tienda.ts";
 import { puedeCompartirArchivos } from "./compartir.ts";
-import { NOMBRE_MEDALLA, pintarDesbloqueo, pintarMedalla } from "./pantallas.ts";
+import { nombreMedalla, pintarDesbloqueo, pintarMedalla } from "./pantallas.ts";
 
-export const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+/** Los doce meses en el idioma de la página («enero»… o «January»…). */
+export function meses(): string[] {
+  return tx("meses").split(",");
+}
 
-/** «20 de noviembre» del día `dia` del reto. */
+/** «20 de noviembre» (o «November 20») del día `dia` del reto. */
 export function nombreDia(dia: number): string {
   const fecha = fechaDeDia(dia);
-  return `${Number(fecha.slice(8, 10))} de ${MESES[Number(fecha.slice(5, 7)) - 1]}`;
+  return tx("fechaDia", { dia: String(Number(fecha.slice(8, 10))), mes: meses()[Number(fecha.slice(5, 7)) - 1] ?? "" });
 }
 
 export type AccionesRetos = {
@@ -103,7 +105,10 @@ export class PanelRetos {
     this.pintarRacha(p, hoy);
     const mes = mesVisible(hoy, this.desplazamiento);
     this.desplazamiento = Math.min(0, this.desplazamiento);
-    porId("mes-nombre").textContent = `${MESES[mes.mes - 1]} ${mes.anio}`;
+    porId("mes-nombre").textContent = `${meses()[mes.mes - 1]} ${mes.anio}`;
+    // La cabecera de la semana, lunes primero: «L M X J V S D» o «M T W T F S S».
+    const letras = tx("semana").split(",");
+    for (const [i, letra] of [...document.querySelectorAll("#retos .semana span")].entries()) letra.textContent = letras[i] ?? "";
     porId<HTMLButtonElement>("mes-anterior").disabled = mes.primero;
     porId<HTMLButtonElement>("mes-siguiente").disabled = mes.ultimo;
     const calendario = porId("calendario");
@@ -128,16 +133,16 @@ export class PanelRetos {
         numero.textContent = String(casilla.diaDelMes);
         boton.append(numero);
         const jugado = p.diarios[dia];
-        let etiqueta = `${nombreDia(dia)}, reto #${dia}`;
+        let etiqueta = tx("etiquetaDia", { fecha: nombreDia(dia), dia: String(dia) });
         if (jugado) {
           const medalla = medallaDe(jugado);
           const icono = document.createElement("span");
           pintarMedalla(icono, medalla);
           icono.setAttribute("aria-hidden", "true");
           boton.append(icono);
-          etiqueta += `: ${medalla ? NOMBRE_MEDALLA[medalla].toLowerCase() : "jugado"}${jugado.enSuDia ? "" : ", atrasado"}`;
+          etiqueta += `: ${medalla ? nombreMedalla(medalla).toLowerCase() : tx("jugado")}${jugado.enSuDia ? "" : `, ${tx("atrasado")}`}`;
         } else if (estado === "sinJugar") {
-          etiqueta += dia === hoy ? ": sin jugar" : `: ${t("es", "diaNoJugado")}`;
+          etiqueta += `: ${tx(dia === hoy ? "sinJugar" : "diaNoJugado")}`;
         }
         boton.setAttribute("aria-label", etiqueta);
         boton.setAttribute("aria-pressed", String(dia === this.elegido));
@@ -157,23 +162,23 @@ export class PanelRetos {
   private pintarRacha(p: Progreso, hoy: number): void {
     const racha = rachaDeHoy(p, hoy);
     porId("racha-actual").textContent = String(racha);
-    porId("racha-unidad").textContent = racha === 1 ? "día de racha" : "días de racha";
-    porId("racha-mejor").textContent = `Mejor racha: ${p.racha.mejor}`;
+    porId("racha-unidad").textContent = tx("diasDeRacha", { n: racha });
+    porId("racha-mejor").textContent = tx("mejorRacha", { n: p.racha.mejor });
     const congeladores = p.racha.congeladores;
     const caja = porId("congeladores");
-    caja.setAttribute("aria-label", congeladores === 1 ? "1 congelador de racha" : `${congeladores} congeladores de racha`);
+    caja.setAttribute("aria-label", tx("congeladores", { n: congeladores }));
     [...caja.children].forEach((hueco, i) => hueco.classList.toggle("lleno", i < congeladores));
     const comprar = porId<HTMLButtonElement>("comprar-congelador");
-    comprar.replaceChildren(document.createTextNode("Congelador "), iconoMoneda(), document.createTextNode(formatearNumero(CONGELADOR.precio)));
-    comprar.setAttribute("aria-label", `Comprar congelador de racha por ${CONGELADOR.precio} monedas`);
+    comprar.replaceChildren(document.createTextNode(`${tx("congeladorCorto")} `), iconoMoneda(), document.createTextNode(formatearNumero(CONGELADOR.precio)));
+    comprar.setAttribute("aria-label", tx("comprarCongelador", { n: CONGELADOR.precio }));
     comprar.disabled = congeladores >= MAX_CONGELADORES || p.monedas < CONGELADOR.precio;
-    pintarDesbloqueo(porId("racha-siguiente"), desbloqueoPorRacha(p));
+    pintarDesbloqueo(porId("racha-siguiente"), desbloqueoPorRacha(p, idiomaActual()));
   }
 
   private pintarFicha(p: Progreso, hoy: number): void {
     const dia = this.elegido;
     const jugado = p.diarios[dia];
-    porId("ficha-titulo").textContent = dia === hoy ? `Reto de hoy #${dia}` : `Reto #${dia} · ${nombreDia(dia)}`;
+    porId("ficha-titulo").textContent = dia === hoy ? tx("retoHoyN", { dia: String(dia) }) : tx("retoN", { dia: String(dia), fecha: nombreDia(dia) });
     const medalla = porId("ficha-medalla");
     medalla.hidden = !jugado;
     let texto: string;
@@ -181,15 +186,15 @@ export class PanelRetos {
       const metal = medallaDe(jugado);
       pintarMedalla(medalla, metal);
       const marca = jugado.reglas === 1 ? formatearPiezas(jugado.piezas) : formatearPuntos(jugado.puntos);
-      texto = `${metal ? `${NOMBRE_MEDALLA[metal]} · ` : ""}${marca} · ${formatearAltura(jugado.altura)}${jugado.enSuDia ? "" : " · atrasado"}`;
+      texto = `${metal ? `${nombreMedalla(metal)} · ` : ""}${marca} · ${formatearAltura(jugado.altura)}${jugado.enSuDia ? "" : ` · ${tx("atrasado")}`}`;
     } else {
-      texto = dia === hoy ? "Sin jugar: suma racha" : t("es", "diaNoJugado");
+      texto = tx(dia === hoy ? "sinJugarSuma" : "diaNoJugado");
     }
     porId("ficha-texto").textContent = texto;
     const jugar = porId<HTMLButtonElement>("ficha-jugar");
     // Solo se juega (y se repite) el de hoy (C20).
     jugar.hidden = !!jugado || dia !== hoy;
-    jugar.textContent = "Jugar el reto de hoy";
+    jugar.textContent = tx("jugarRetoHoy");
     porId("ficha-compartir").hidden = !jugado;
     // Con archivos en `share`, «Compartir» ya lleva la imagen; si no, se ofrece descargarla.
     porId("ficha-descargar").hidden = !jugado || puedeCompartirArchivos();
@@ -203,6 +208,6 @@ export class PanelRetos {
     const cuenta = porId("ficha-cuenta");
     const deHoy = this.elegido === hoy;
     cuenta.hidden = !deHoy;
-    cuenta.textContent = deHoy ? t("es", "nuevoRetoEn", { tiempo: textoCuentaAtras(Date.now()) }) : "";
+    cuenta.textContent = deHoy ? tx("nuevoRetoEn", { tiempo: textoCuentaAtras(Date.now(), idiomaActual()) }) : "";
   }
 }

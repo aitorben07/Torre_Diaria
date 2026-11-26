@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { etiquetaModo, filaDatos, formasParaImagen, MAX_PIEZAS_IMAGEN } from "./imagen.ts";
+import { etiquetaModo, filaDatos, formasParaImagen, MAX_PIEZAS_IMAGEN, textosImagen } from "./imagen.ts";
 
 describe("imagen para compartir (F1)", () => {
   it("la etiqueta dice el modo, con la fecha corta en el reto diario", () => {
@@ -14,6 +14,28 @@ describe("imagen para compartir (F1)", () => {
     expect(filaDatos({ altura: 18.42, perfectos: 6, comboMax: 5, racha: 5 })).toBe("18,4 m · 6 perfectos · combo ×5 · racha de 5");
     expect(filaDatos({ altura: 3, perfectos: 1, comboMax: 0 })).toBe("3,0 m · 1 perfecto");
     expect(filaDatos({ altura: 4.1, perfectos: null, comboMax: null, racha: 0 })).toBe("4,1 m");
+  });
+
+  it("en inglés, todos los textos que dibuja salen en inglés, con coma de miles y punto decimal (C30)", () => {
+    const casos = [
+      textosImagen({ modo: "libre", puntos: 2310, altura: 27.14, perfectos: 6, comboMax: 5 }, "en"),
+      textosImagen({ modo: "diario", dia: 16, puntos: 1, altura: 3, perfectos: 1, comboMax: 0, racha: 5 }, "en"),
+      textosImagen({ modo: "nivel", nivel: 3, estrellas: 2, puntos: 1240, altura: 12.5, perfectos: null }, "en"),
+      textosImagen({ modo: "diario", dia: 2, puntos: 14, enPiezas: true, altura: 4.1 }, "en"),
+    ];
+    expect(casos[0]).toEqual({ etiqueta: "FREE PLAY", numero: "2,310", unidad: "points", fila: "27.1 m · 6 perfects · combo ×5", pie: "Can you beat me?" });
+    expect(casos[1]).toEqual({ etiqueta: "CHALLENGE #16 · NOV 20", numero: "1", unidad: "point", fila: "3.0 m · 1 perfect · 5-day streak", pie: "Can you beat me?" });
+    expect(casos[2]!.etiqueta).toBe("LEVEL 3");
+    expect(casos[2]!.numero).toBe("1,240");
+    expect(casos[3]!.unidad).toBe("pieces");
+    for (const textos of casos) {
+      for (const texto of Object.values(textos)) {
+        expect(texto).not.toMatch(/[ñ¿¡áéíóú]/i);
+        expect(texto).not.toMatch(/\b(puntos?|piezas?|perfectos?|racha|partida|nivel|reto|superas)\b/i);
+      }
+    }
+    // En español, como antes.
+    expect(textosImagen({ modo: "libre", puntos: 2310, altura: 27.14 }, "es")).toMatchObject({ etiqueta: "PARTIDA LIBRE", numero: "2.310", unidad: "puntos", pie: "¿Me superas?" });
   });
 
   it("pinta las piezas especiales solo en resultados con reglas 3 o más (H3)", () => {

@@ -51,6 +51,16 @@ test("dist/index.html no tiene <style> ni <script> con código en línea", () =>
   expect(pagina).not.toMatch(/\sstyle="/i);
 });
 
+test("dist/index.html sigue en español, con «Jugar» y los aria-label de siempre, y cada texto fijo con su clave (C28, I12)", () => {
+  const pagina = html();
+  expect(pagina).toMatch(/<html lang="es">/);
+  expect(pagina).toMatch(/<button id="inicio-jugar"[^>]*data-t="jugar"[^>]*>Jugar<\/button>/);
+  expect(pagina).toContain('aria-label="Zona de juego: toca o pulsa Espacio para soltar la pieza"');
+  expect(pagina).toContain('aria-label="Ajustes"');
+  expect(pagina).toContain('aria-label="Tienda: objetos, piezas y escenarios"');
+  expect(pagina.match(/data-t="/g)?.length ?? 0).toBeGreaterThan(40);
+});
+
 test("el HTML tiene og:title, og:description y viewport con width=device-width", () => {
   const pagina = html();
   expect(pagina).toMatch(/<meta property="og:title" content="Torre Diaria">/);

@@ -7,6 +7,8 @@
 import { textoEuros } from "../logica/tienda.ts";
 import { anunciosSimulados, type Anuncios, type ResultadoRecompensado } from "./anuncios.ts";
 import { pagosSimulados, type Pagos } from "./pagos.ts";
+import { idiomaActual, tx } from "./idioma.ts";
+import { TEXTOS_DEMO } from "./textos-demo.ts";
 
 /** Lo que dura el vídeo de prueba. */
 export const VIDEO_PRUEBA_MS = 3000;
@@ -60,9 +62,9 @@ function capa<T>(id: string, titulo: string, texto: string, botones: ReadonlyArr
 
 /** Vídeo de prueba: 3 s con su cuenta atrás. «Cerrar» antes de tiempo lo cancela; al acabar, «visto». */
 function videoDePrueba(): Promise<ResultadoRecompensado> {
-  const { texto, cerrar, hecho } = capa<ResultadoRecompensado>("video-prueba", "Vídeo de prueba", "", [["Cerrar", "cancelado"]]);
+  const { texto, cerrar, hecho } = capa<ResultadoRecompensado>("video-prueba", TEXTOS_DEMO[idiomaActual()].video, "", [[tx("cerrar"), "cancelado"]]);
   let quedan = Math.ceil(VIDEO_PRUEBA_MS / 1000);
-  const contar = () => (texto.textContent = `Aquí iría un vídeo con premio. Termina en ${quedan} s.`);
+  const contar = () => (texto.textContent = TEXTOS_DEMO[idiomaActual()].videoTexto(quedan));
   contar();
   const reloj = setInterval(() => {
     quedan--;
@@ -78,17 +80,19 @@ export function anunciosDemo(): Anuncios {
 
 export function pagosDemo(): Pagos {
   return pagosSimulados(
-    (producto) =>
-      capa("pago-simulado", "Pago simulado", `${producto.texto} por ${textoEuros(producto.centimos)}. No se cobra nada.`, [
-        ["Pagar", "pagado" as const],
-        ["Cancelar", "cancelado" as const],
-      ]).hecho,
+    (producto) => {
+      const textos = TEXTOS_DEMO[idiomaActual()];
+      return capa("pago-simulado", textos.pago, textos.pagoTexto(producto.texto, textoEuros(producto.centimos)), [
+        [textos.pagar, "pagado" as const],
+        [textos.cancelar, "cancelado" as const],
+      ]).hecho;
+    },
   );
 }
 
 /** Banda fija arriba: que nadie confunda la demostración con la web. */
 export function ponerBandaDemo(): void {
-  const banda = nodo("p", "banda-demo", "Demostración: no se cobra nada y los vídeos son de prueba");
+  const banda = nodo("p", "banda-demo", TEXTOS_DEMO[idiomaActual()].banda);
   banda.id = "banda-demo";
   banda.setAttribute("role", "note");
   document.body.prepend(banda);

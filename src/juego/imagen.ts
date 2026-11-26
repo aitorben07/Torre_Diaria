@@ -7,7 +7,8 @@
 import { REGLAS_CON_ESPECIALES, type Especial } from "../logica/especiales.ts";
 import type { Pieza } from "../logica/piezas.ts";
 import { fechaDeDia } from "../logica/semilla.ts";
-import { formatearAltura, formatearNumero } from "../logica/tarjeta.ts";
+import { formatearAltura, formatearNumero, t, type Idioma } from "../logica/idioma.ts";
+import { idiomaActual } from "./idioma.ts";
 import { pintarAdornoEspecial, pintarOjosEspecial, rutaPieza } from "./dibujo.ts";
 import { RUTA_ESTRELLA } from "./mapa.ts";
 import { colorCielo, COLORES, ESPECIALES_DIBUJO, FAMILIA, oscurecer, type Escenario, type Tema } from "./temas.ts";
@@ -17,7 +18,6 @@ export const ALTO_IMAGEN = 1350;
 /** Piezas que se dibujan como mucho; las demás se cuentan en «+N». */
 export const MAX_PIEZAS_IMAGEN = 40;
 
-const MESES_CORTOS = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
 
 export type DatosImagen = {
   modo: "libre" | "diario" | "nivel";
@@ -51,21 +51,36 @@ export function formasParaImagen<T extends { especial?: Especial }>(formas: read
   return formas.map(({ especial: _especial, ...forma }) => forma);
 }
 
-/** «RETO #16 · 20 NOV», «PARTIDA LIBRE» o «NIVEL 3» (las estrellas van dibujadas al lado). */
-export function etiquetaModo(datos: Pick<DatosImagen, "modo" | "dia" | "nivel">): string {
-  if (datos.modo === "libre") return "PARTIDA LIBRE";
-  if (datos.modo === "nivel") return `NIVEL ${datos.nivel ?? 0}`;
+/** «RETO #16 · 20 NOV», «PARTIDA LIBRE» o «NIVEL 3» (las estrellas van dibujadas al lado); en inglés, «CHALLENGE #16 · NOV 20»… */
+export function etiquetaModo(datos: Pick<DatosImagen, "modo" | "dia" | "nivel">, idioma: Idioma = idiomaActual()): string {
+  if (datos.modo === "libre") return t(idioma, "imagenLibre");
+  if (datos.modo === "nivel") return t(idioma, "imagenNivel", { nivel: String(datos.nivel ?? 0) });
   const fecha = fechaDeDia(datos.dia ?? 1);
-  return `RETO #${datos.dia ?? 1} · ${Number(fecha.slice(8, 10))} ${MESES_CORTOS[Number(fecha.slice(5, 7)) - 1]}`;
+  const mes = t(idioma, "mesesCortos").split(",")[Number(fecha.slice(5, 7)) - 1] ?? "";
+  return t(idioma, "imagenReto", { dia: String(datos.dia ?? 1), fecha: t(idioma, "fechaCorta", { dia: String(Number(fecha.slice(8, 10))), mes }) });
 }
 
 /** Fila de datos: altura, perfectos, mejor combo y racha, los que haya. */
-export function filaDatos(datos: Pick<DatosImagen, "altura" | "perfectos" | "comboMax" | "racha">): string {
-  const partes = [formatearAltura(datos.altura)];
-  if (datos.perfectos !== null && datos.perfectos !== undefined) partes.push(datos.perfectos === 1 ? "1 perfecto" : `${formatearNumero(datos.perfectos)} perfectos`);
-  if (datos.comboMax) partes.push(`combo ×${datos.comboMax}`);
-  if (datos.racha && datos.racha > 0) partes.push(`racha de ${datos.racha}`);
+export function filaDatos(datos: Pick<DatosImagen, "altura" | "perfectos" | "comboMax" | "racha">, idioma: Idioma = idiomaActual()): string {
+  const partes = [formatearAltura(datos.altura, idioma)];
+  if (datos.perfectos !== null && datos.perfectos !== undefined) partes.push(t(idioma, "perfectos", { n: datos.perfectos }));
+  if (datos.comboMax) partes.push(t(idioma, "comboFila", { n: datos.comboMax }));
+  if (datos.racha && datos.racha > 0) partes.push(t(idioma, "rachaFila", { n: datos.racha }));
   return partes.join(" · ");
+}
+
+/**
+ * Los textos que dibuja la imagen, menos el logo «TORRE DIARIA» y el dominio:
+ * la etiqueta del modo, la cifra con su unidad, la fila de datos y el pie (C28).
+ */
+export function textosImagen(datos: Omit<DatosImagen, "formas" | "tema" | "escenario" | "host">, idioma: Idioma = idiomaActual()): { etiqueta: string; numero: string; unidad: string; fila: string; pie: string } {
+  return {
+    etiqueta: etiquetaModo(datos, idioma),
+    numero: formatearNumero(datos.puntos, idioma),
+    unidad: t(idioma, datos.enPiezas ? "unidadPiezas" : "unidadPuntos", { n: datos.puntos }),
+    fila: filaDatos(datos, idioma),
+    pie: t(idioma, "pieImagen"),
+  };
 }
 
 const fuente = (peso: number, px: number) => `${peso} ${px}px ${FAMILIA}`;
@@ -253,7 +268,7 @@ export function dibujarImagen(ctx: CanvasRenderingContext2D, datos: DatosImagen)
   ctx.font = fuente(800, 116);
   textoImpreso(ctx, "TORRE DIARIA", ANCHO_IMAGEN / 2, 170, 7);
   // Etiqueta del modo, con las estrellas dibujadas en el nivel.
-  const etiqueta = etiquetaModo(datos);
+  const { etiqueta, numero, unidad, fila, pie } = textosImagen(datos);
   ctx.font = fuente(800, 46);
   const conEstrellas = datos.modo === "nivel";
   const anchoTexto = ctx.measureText(etiqueta).width;
@@ -269,8 +284,6 @@ export function dibujarImagen(ctx: CanvasRenderingContext2D, datos: DatosImagen)
   dibujarTorre(ctx, datos);
   // Puntos (o piezas en un día de la v1) en grande.
   ctx.textAlign = "center";
-  const numero = formatearNumero(datos.puntos);
-  const unidad = datos.enPiezas ? (datos.puntos === 1 ? "pieza" : "piezas") : datos.puntos === 1 ? "punto" : "puntos";
   pegatina(ctx, 120, 1000, ANCHO_IMAGEN - 240, 190, COLORES.papel);
   const tam = ajustarLetra(ctx, `${numero} ${unidad}`, 800, 120, ANCHO_IMAGEN - 320);
   ctx.font = fuente(800, tam);
@@ -286,7 +299,6 @@ export function dibujarImagen(ctx: CanvasRenderingContext2D, datos: DatosImagen)
   ctx.fillText(` ${unidad}`, x0 + anchoNumero, 1100);
   // Fila de datos.
   ctx.textAlign = "center";
-  const fila = filaDatos(datos);
   ajustarLetra(ctx, fila, 700, 44, ANCHO_IMAGEN - 320);
   ctx.fillText(fila, ANCHO_IMAGEN / 2, 1160);
   // Pie de tinta con la llamada a jugar y el dominio.
@@ -294,7 +306,7 @@ export function dibujarImagen(ctx: CanvasRenderingContext2D, datos: DatosImagen)
   ctx.fillRect(0, 1222, ANCHO_IMAGEN, ALTO_IMAGEN - 1222);
   ctx.font = fuente(800, 60);
   ctx.fillStyle = COLORES.papel;
-  ctx.fillText("¿Me superas?", ANCHO_IMAGEN / 2, 1282);
+  ctx.fillText(pie, ANCHO_IMAGEN / 2, 1282);
   ajustarLetra(ctx, datos.host, 700, 40, ANCHO_IMAGEN - 160);
   ctx.fillStyle = COLORES.amarillo;
   ctx.fillText(datos.host, ANCHO_IMAGEN / 2, 1330);

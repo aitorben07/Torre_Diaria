@@ -54,6 +54,55 @@ describe("idioma (C1)", () => {
   });
 });
 
+describe("textos de la pantalla en los diccionarios (C28)", () => {
+  const raiz = new URL("./juego/", import.meta.url);
+  // `textos-demo.ts` es el diccionario de la demostración, aparte para que no llegue a dist/ (R14).
+  const archivos = readdirSync(raiz).filter((nombre) => nombre.endsWith(".ts") && !nombre.endsWith(".test.ts") && nombre !== "textos-demo.ts");
+  /**
+   * Cadenas con tildes que no se ven en la pantalla: errores internos, los usos
+   * de la prueba de contraste de `temas.ts` y los nombres del catálogo, que se
+   * traducen con `nombreDe` (C27).
+   */
+  const EXCEPCIONES: Readonly<Record<string, readonly string[]>> = {
+    "pantallas.ts": ["Falta #${id} en la página"],
+    "partituras.ts": ["Nota no válida: ${nombre}", "Compás de ${partes.length} corcheas: ${casillas}"],
+    "temas.ts": ["botón principal", "récord", "pestaña elegida y congelador", "Neón", "Mármol"],
+  };
+  /** Las cadenas del código, sin los comentarios: `//` al principio o tras un espacio y los bloques. */
+  const cadenas = (codigo: string) =>
+    codigo
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/(^|\s)\/\/.*$/gm, "$1")
+      .match(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/g)
+      ?.map((cadena) => cadena.slice(1, -1)) ?? [];
+
+  it("ninguna cadena de src/juego/*.ts lleva [ñ¿¡áéíóú] fuera de los diccionarios y de las excepciones", () => {
+    expect(archivos.length).toBeGreaterThan(10);
+    const sueltas = archivos.flatMap((nombre) =>
+      cadenas(readFileSync(new URL(nombre, raiz), "utf8"))
+        .filter((cadena) => /[ñ¿¡áéíóúÑÁÉÍÓÚ]/.test(cadena) && !(EXCEPCIONES[nombre] ?? []).includes(cadena))
+        .map((cadena) => `${nombre}: ${cadena}`),
+    );
+    expect(sueltas).toEqual([]);
+  });
+
+  it("los textos fijos de index.astro llevan su clave y dicen lo mismo que el diccionario en español", async () => {
+    const { ES } = await import("./logica/textos/es.ts");
+    const { EN } = await import("./logica/textos/en.ts");
+    const pagina = readFileSync(new URL("./pages/index.astro", import.meta.url), "utf8");
+    const textos = [...pagina.matchAll(/<(\w+)[^>]*\sdata-t="(\w+)"[^>]*>([^<]*)<\/\1>/g)];
+    const etiquetas = [...pagina.matchAll(/data-t-aria="(\w+)" aria-label="([^"]*)"/g)];
+    expect(textos.length).toBeGreaterThan(40);
+    expect(etiquetas.length).toBeGreaterThan(10);
+    // Cada `data-t` y cada `data-t-aria` de la página es una clave con su texto en español, el del HTML.
+    expect(pagina.match(/data-t="/g)!.length).toBe(textos.length);
+    expect(pagina.match(/data-t-aria="/g)!.length).toBe(etiquetas.length);
+    for (const [, , clave, texto] of textos) expect(texto, clave).toBe((ES as Record<string, unknown>)[clave!]);
+    for (const [, clave, texto] of etiquetas) expect(texto, clave).toBe((ES as Record<string, unknown>)[clave!]);
+    for (const [, , clave] of textos) expect(typeof (EN as Record<string, unknown>)[clave!], clave).toBe("string");
+  });
+});
+
 describe("medidas sin objetos (I4)", () => {
   it("scripts/niveles.ts y scripts/duracion.ts no usan ayudas: los umbrales se miden sin objetos", () => {
     for (const script of ["niveles.ts", "duracion.ts"]) {

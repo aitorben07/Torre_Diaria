@@ -17,6 +17,7 @@ import {
   type EstadoPartida,
 } from "../logica/simulacion.ts";
 import { crearAzarVisual, entreVisual } from "./efectos.ts";
+import { tx } from "./idioma.ts";
 import { COLORES, ESCENARIO_PUERTO, ESPECIALES_DIBUJO, FAMILIA, TEMA_RISO, mezclar, oscurecer, type Escenario, type Tema } from "./temas.ts";
 
 /** Metros visibles a lo ancho de la columna de juego y a lo alto: el ancho cubre todo el vaivén. */
@@ -416,7 +417,7 @@ export class Lienzo {
     this.cambiarTema(TEMA_RISO, ESCENARIO_PUERTO);
     this.crearAdornos();
     document.fonts
-      ?.load(`800 32px ${FAMILIA}`, "PERFECTO BIEN 0123456789 m")
+      ?.load(`800 32px ${FAMILIA}`, "PERFECTO PERFECT BIEN GOOD 0123456789 m")
       .then(() => {
         this.fuenteLista = true;
         this.fondoCamara.y = Number.NaN;
@@ -1290,11 +1291,12 @@ export class Lienzo {
     ctx.textAlign = "right";
     ctx.textBaseline = "bottom";
     const x = izquierda + ancho - Math.max(6, 0.15 * k);
-    const caja = ctx.measureText("Récord").width;
+    const rotulo = tx("lineaRecord");
+    const caja = ctx.measureText(rotulo).width;
     ctx.fillStyle = COLORES.rosa;
     ctx.fillRect(x - caja - px * 0.4, y - px * 1.35, caja + px * 0.8, px * 1.35);
     ctx.fillStyle = COLORES.tinta;
-    ctx.fillText("Récord", x, y - px * 0.18);
+    ctx.fillText(rotulo, x, y - px * 0.18);
   }
 
   /** Marcas de altura cada 5 m en el borde izquierdo de la columna (Anexo 1, 1.4). */

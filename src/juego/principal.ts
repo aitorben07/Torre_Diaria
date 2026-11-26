@@ -3,13 +3,13 @@
 // `flujo.ts`; aquí solo se conectan con el DOM (B5). El progreso (monedas,
 // récord, retos diarios, niveles, colección, C, D y E) se cambia solo con
 // funciones puras de `src/logica/` aplicadas por `Guardado.cambiar`.
-import { comprar, CONGELADOR, equipado, equipar, nuevosEscenarios, siguienteObjetivo } from "../logica/catalogo.ts";
+import { comprar, CONGELADOR, equipado, equipar, nombreDe, nuevosEscenarios, siguienteObjetivo } from "../logica/catalogo.ts";
 import { actualizarRacha, medallaDe, medallaDePuntos, rachaDeHoy, registrarOficial, type Oficial } from "../logica/diarios.ts";
 import { cobrarLibre, sumarEstadisticas, type LibreCobrada, type Medalla, type PartidaAcabada } from "../logica/economia.ts";
 import { marcar, olvidarNovedades, visto, type Aviso } from "../logica/avisos.ts";
-import { AVISO_ESPECIAL, especialDe, REGLAS_CON_ESPECIALES, type Especial } from "../logica/especiales.ts";
+import { avisoEspecial, especialDe, REGLAS_CON_ESPECIALES, type Especial } from "../logica/especiales.ts";
 import { estrellasDe, nivelDisponible, nivelPorNumero, opcionesDeNivel, registrarNivel, textoMeta, textoObjetivo, totalEstrellas, ultimoDisponible, type NivelRegistrado } from "../logica/niveles.ts";
-import { comprarObjeto, gastarObjeto, objetoPorId, objetosNuevos, pagarSeguir, pagosSeguir, REGALO_DESBLOQUEO, type PagoSeguir } from "../logica/objetos.ts";
+import { comprarObjeto, gastarObjeto, nombreObjeto, objetoPorId, objetosNuevos, pagarSeguir, pagosSeguir, REGALO_DESBLOQUEO, type PagoSeguir } from "../logica/objetos.ts";
 import { cobrarObjetoVideo, cobrarVideoMonedas, corregirReloj, MONEDAS_VIDEO } from "../logica/recompensas.ts";
 import { leerLibre, leerReto } from "../logica/reto.ts";
 import { almacenDelNavegador } from "../logica/registro.ts";
@@ -19,9 +19,9 @@ import { VIDAS_INICIALES, VIDAS_MAX } from "../logica/puntuacion.ts";
 import { codigoDeSemilla, codigoLibre, fechaDeDia, fechaUTC, numeroDia, semillaLibre } from "../logica/semilla.ts";
 import type { Pieza } from "../logica/piezas.ts";
 import type { Calidad } from "../logica/puntuacion.ts";
-import { t } from "../logica/idioma.ts";
 import { Partida, REGLAS, type Ayuda, type EstadoPartida, type Evento, type OpcionesPartida } from "../logica/simulacion.ts";
-import { formatearAltura, formatearNumero, formatearPuntos, generarTarjeta, type DatosTarjeta } from "../logica/tarjeta.ts";
+import { generarTarjeta, type DatosTarjeta } from "../logica/tarjeta.ts";
+import { escribirTextosFijos, formatearAltura, formatearPuntos, idiomaActual, tx } from "./idioma.ts";
 import { acreditarCompra, productoDisponible, productoPorId } from "../logica/tienda.ts";
 import { Bucle, PASO_MS } from "./bucle.ts";
 import { PanelTienda, vaciarMensaje } from "./tienda.ts";
@@ -39,7 +39,7 @@ import { anunciosDemo, pagosDemo, ponerBandaDemo } from "./demo.ts";
 import { pagosDePlataforma } from "./pagos.ts";
 import { compartir, descargar, ImagenCompartida, puedeCompartirArchivos } from "./compartir.ts";
 import { formasParaImagen, type DatosImagen } from "./imagen.ts";
-import { cambiarEstado, copiar, mostrarTexto, NOMBRE_MEDALLA, pintarBarraObjetos, pintarFin, pintarHud, pintarInicio, pintarInterruptor, pintarLibreAmigo, pintarPausa, pintarReto, pintarSeguir, ui, type DatosFin as DatosPantallaFin } from "./pantallas.ts";
+import { cambiarEstado, copiar, mostrarTexto, nombreMedalla, pintarBarraObjetos, pintarFin, pintarHud, pintarInicio, pintarInterruptor, pintarLibreAmigo, pintarPausa, pintarReto, pintarSeguir, ui, type DatosFin as DatosPantallaFin } from "./pantallas.ts";
 import { PanelRetos } from "./retos.ts";
 import { escenarioPorId, temaPorId } from "./temas.ts";
 
@@ -79,6 +79,8 @@ const reto = leerReto(location.search, hoy);
 const libreAmigo = reto ? null : leerLibre(location.search);
 /** Progreso guardado (C1): una sola clave; si el almacenamiento falla, queda en memoria. */
 const guardado = new Guardado(almacen);
+// Textos fijos y `<html lang>` en el idioma de la página (C28).
+escribirTextosFijos();
 // Con el reloj del equipo atrasado, la espera de los vídeos no acabaría nunca (K2).
 if (corregirReloj(guardado.actual, Date.now()) !== guardado.actual) guardado.cambiar((p) => corregirReloj(p, Date.now()));
 
@@ -184,7 +186,7 @@ function pintarInicioActual(): void {
     jugadoHoy: deHoy ? { medalla: medallaDe(deHoy), puntos: deHoy.puntos } : null,
     nivel: ultimoDisponible(p),
     estrellas: totalEstrellas(p),
-    siguiente: inicioVisto ? siguienteObjetivo(p) : null,
+    siguiente: inicioVisto ? siguienteObjetivo(p, idiomaActual()) : null,
   });
 }
 
@@ -340,7 +342,7 @@ function prepararInicio(): void {
 function mostrarPausa(): void {
   // En un nivel, su objetivo bajo el título (C15).
   const nivel = flujo.modo === "nivel" ? nivelPorNumero(flujo.nivel) : null;
-  pintarPausa({ titulo: tituloFin(flujo.modo, flujo.dia), sinSalida: sinSalida(flujo.modo), objetivo: nivel ? textoObjetivo(nivel) : null });
+  pintarPausa({ titulo: tituloFin(flujo.modo, flujo.dia), sinSalida: sinSalida(flujo.modo), objetivo: nivel ? textoObjetivo(nivel, idiomaActual()) : null });
   ui.avisoToque().hidden = true;
   cambiarEstado("pausa");
   ui.botonSeguir().focus();
@@ -348,7 +350,7 @@ function mostrarPausa(): void {
 
 /** Texto de la medalla de un día: el metal (o «Sin medalla») y si sumó racha o fue atrasado. */
 function textoDiario(medalla: Medalla | null, cola: string): string {
-  return `${medalla ? NOMBRE_MEDALLA[medalla] : "Sin medalla"} · ${cola}`;
+  return `${medalla ? nombreMedalla(medalla) : tx("sinMedalla")} · ${cola}`;
 }
 
 function verGuardado(dia: number): void {
@@ -358,7 +360,7 @@ function verGuardado(dia: number): void {
   escena = null;
   ui.juego().dataset.modo = "oficial";
   const medalla = medallaDe(jugado);
-  const cola = jugado.reglas === 1 ? "con la versión anterior" : jugado.enSuDia ? "jugado en su día" : "atrasado";
+  const cola = tx(jugado.reglas === 1 ? "versionAnterior" : jugado.enSuDia ? "jugadoEnSuDia" : "atrasado");
   mostrarFin(datosDeDia(dia, jugado), "oficial", { diario: { medalla, texto: textoDiario(medalla, cola) }, monedas: null });
 }
 
@@ -481,16 +483,16 @@ type Premios = Pick<DatosPantallaFin, "nuevoRecord" | "diario" | "monedas" | "de
 
 /** Título del fin según el modo. */
 function tituloFin(modoPartida: Modo, dia: number): string {
-  if (modoPartida === "libre") return "Partida libre";
-  if (modoPartida === "nivel") return `Nivel ${flujo.nivel}`;
-  return modoPartida === "repeticion" ? `Reto del día #${dia} (no cuenta)` : `Reto del día #${dia}`;
+  if (modoPartida === "libre") return tx("partidaLibre");
+  if (modoPartida === "nivel") return tx("nivelN", { nivel: String(flujo.nivel) });
+  return tx(modoPartida === "repeticion" ? "retoDelDiaNoCuenta" : "retoDelDia", { dia: String(dia) });
 }
 
 /** Texto del botón principal del fin: en un nivel, «Siguiente nivel» si se ganó y hay otro; si no, «Repetir». */
 function textoPrincipal(modoPartida: Modo): string {
-  if (modoPartida === "libre") return "Otra vez";
-  if (modoPartida !== "nivel") return "Partida libre";
-  return finNivel?.victoria && finNivel.haySiguiente ? "Siguiente nivel" : "Repetir";
+  if (modoPartida === "libre") return tx("otraVez");
+  if (modoPartida !== "nivel") return tx("partidaLibre");
+  return tx(finNivel?.victoria && finNivel.haySiguiente ? "siguienteNivel" : "repetir");
 }
 
 /** Lo que hace el botón principal del fin (y Espacio o Intro en el fin). */
@@ -522,7 +524,7 @@ function mostrarFin(datos: DatosFin, modoPartida: Modo, premios: Premios = {}, o
   const enPiezas = datos.reglas === 1;
   modoFin = modoPartida;
   finNivel = modoPartida === "nivel" && premios.nivel ? { victoria: premios.nivel.victoria, haySiguiente: premios.nivel.haySiguiente } : null;
-  textoTarjeta = generarTarjeta(datosTarjeta(datos, modoPartida, premios));
+  textoTarjeta = generarTarjeta(datosTarjeta(datos, modoPartida, premios), idiomaActual());
   pintarFin({
     titulo: tituloFin(modoPartida, datos.dia),
     puntos: enPiezas ? datos.piezas : datos.puntos,
@@ -596,17 +598,17 @@ function cobrar(actual: Partida, modo: Modo, dia: number): Premios {
     const racha = rachaDeHoy(guardado.actual, diaEmpezada);
     if (hecho?.nuevo) {
       premios.monedas = hecho.monedas;
-      const cola = dia === diaEmpezada ? `racha de ${racha} ${racha === 1 ? "día" : "días"}` : "atrasado, no suma racha";
+      const cola = dia === diaEmpezada ? tx("rachaDias", { n: racha }) : tx("atrasadoNoSuma");
       premios.diario = { medalla, texto: textoDiario(medalla, cola) };
     } else {
       premios.monedas = null;
-      premios.diario = { medalla: null, texto: "Este día ya estaba jugado: no cuenta" };
+      premios.diario = { medalla: null, texto: tx("yaJugado") };
     }
   } else {
     premios.monedas = null;
   }
   const nuevo = nuevosEscenarios(antes, guardado.actual)[0];
-  premios.desbloqueo = nuevo ? { id: nuevo.id, texto: `Nuevo escenario: ${nuevo.nombre}` } : null;
+  premios.desbloqueo = nuevo ? { id: nuevo.id, texto: tx("nuevoEscenario", { nombre: nombreDe(nuevo, idiomaActual()) }) } : null;
   return premios;
 }
 
@@ -638,8 +640,8 @@ function cobrarNivel(actual: Partida, numero: number): Premios {
   return {
     // Las monedas de las estrellas nuevas se cobran (registrarNivel), pero el fin de un nivel no las enseña (C14).
     monedas: null,
-    nivel: { objetivo: textoObjetivo(nivel), estrellas, victoria: r.victoria, haySiguiente: nivelDisponible(guardado.actual, numero + 1) },
-    logro: hecho?.mundoCompletado ? "Puerto completado con 3 estrellas en todo" : null,
+    nivel: { objetivo: textoObjetivo(nivel, idiomaActual()), estrellas, victoria: r.victoria, haySiguiente: nivelDisponible(guardado.actual, numero + 1) },
+    logro: hecho?.mundoCompletado ? tx("puertoCompletado") : null,
   };
 }
 
@@ -650,7 +652,7 @@ function terminar(actual: Partida): void {
   const premios = modo === "nivel" ? cobrarNivel(actual, flujo.nivel) : cobrar(actual, modo, dia);
   // «Nuevo objeto: Reloj de arena. Te regalamos 2» (I3).
   const nuevos = objetosNuevos(antes, guardado.actual);
-  const objetoNuevo = nuevos.length > 0 ? nuevos.map((o) => `Nuevo objeto: ${o.nombre}. Te regalamos ${REGALO_DESBLOQUEO}.`).join(" ") : null;
+  const objetoNuevo = nuevos.length > 0 ? nuevos.map((o) => tx("nuevoObjeto", { nombre: nombreObjeto(o.id, idiomaActual()), n: REGALO_DESBLOQUEO })).join(" ") : null;
   // Al acabar, el motivo de fin en el pulso siguiente; con un nivel ganado, la música calla y suena el récord (impacto §5).
   if (premios.nivel?.victoria) {
     musica.poner("silencio");
@@ -837,7 +839,7 @@ const panelTienda = new PanelTienda(
     // Comprar un tema lo pone al momento: se ve lo que se ha ganado.
     comprar: (id) => {
       const puede = comprar(guardado.releer(), id) !== guardado.actual;
-      const mensaje = id === CONGELADOR.id ? `${CONGELADOR.nombre}: tienes ${guardado.actual.racha.congeladores + 1}` : `Tema ${temaPorId(id).nombre} comprado y puesto`;
+      const mensaje = id === CONGELADOR.id ? tx("tienesN", { nombre: nombreDe(CONGELADOR, idiomaActual()), n: guardado.actual.racha.congeladores + 1 }) : tx("temaComprado", { nombre: nombreDe({ id }, idiomaActual()) });
       cambiarTienda(
         (p) => {
           const comprado = comprar(p, id);
@@ -850,22 +852,22 @@ const panelTienda = new PanelTienda(
     equipar: (id) => cambiarTienda((p) => equipar(p, id), ""),
     comprarObjeto: (id) => {
       const puede = comprarObjeto(guardado.releer(), id) !== guardado.actual;
-      cambiarTienda((p) => comprarObjeto(p, id), puede ? `${objetoPorId(id).nombre}: tienes ${guardado.actual.objetos[id] + 1}` : "", puede ? id : undefined);
+      cambiarTienda((p) => comprarObjeto(p, id), puede ? tx("tienesN", { nombre: nombreObjeto(id, idiomaActual()), n: guardado.actual.objetos[id] + 1 }) : "", puede ? id : undefined);
     },
     // Vídeos (K2): el premio solo con «visto»; con «cancelado» o «error», nada y el botón sigue.
     // El mensaje, solo si de verdad se cobra (otra pestaña puede haberlo cobrado mientras tanto).
     verVideoMonedas: () => {
       void anuncios.recompensado("monedas").then((resultado) => {
-        if (resultado !== "visto") return cambiarTienda((p) => p, "Sin vídeo completo no hay premio");
+        if (resultado !== "visto") return cambiarTienda((p) => p, tx("sinVideo"));
         const da = cobrarVideoMonedas(guardado.releer(), Date.now()) !== guardado.actual;
-        cambiarTienda((p) => cobrarVideoMonedas(p, Date.now()), da ? `+${MONEDAS_VIDEO} monedas` : "");
+        cambiarTienda((p) => cobrarVideoMonedas(p, Date.now()), da ? tx("masMonedas", { n: MONEDAS_VIDEO }) : "");
       });
     },
     verVideoObjeto: (id) => {
       void anuncios.recompensado("objeto").then((resultado) => {
-        if (resultado !== "visto") return cambiarTienda((p) => p, "Sin vídeo completo no hay premio");
+        if (resultado !== "visto") return cambiarTienda((p) => p, tx("sinVideo"));
         const da = cobrarObjetoVideo(guardado.releer(), Date.now(), id) !== guardado.actual;
-        cambiarTienda((p) => cobrarObjetoVideo(p, Date.now(), id), da ? `${objetoPorId(id).nombre}: tienes ${guardado.actual.objetos[id] + 1}` : "", da ? id : undefined);
+        cambiarTienda((p) => cobrarObjetoVideo(p, Date.now(), id), da ? tx("tienesN", { nombre: nombreObjeto(id, idiomaActual()), n: guardado.actual.objetos[id] + 1 }) : "", da ? id : undefined);
       });
     },
     // Pagos (K1): solo con «pagado» se acredita, una vez por transacción.
@@ -874,9 +876,9 @@ const panelTienda = new PanelTienda(
       void pagos.comprar(id).then((resultado) => {
         if (resultado.estado === "pagado") {
           const { monedas } = productoPorId(id);
-          cambiarTienda((p) => acreditarCompra(p, id, resultado.transaccion, Date.now()), monedas > 0 ? `+${formatearNumero(monedas)} monedas` : "Pack de ayudas añadido");
+          cambiarTienda((p) => acreditarCompra(p, id, resultado.transaccion, Date.now()), monedas > 0 ? tx("masMonedas", { n: monedas }) : tx("packAnadido"));
         } else {
-          cambiarTienda((p) => p, resultado.estado === "pendiente" ? "Pago pendiente de confirmar" : "No se ha cobrado nada");
+          cambiarTienda((p) => p, tx(resultado.estado === "pendiente" ? "pagoPendiente" : "sinCobrar"));
         }
       });
     },
@@ -899,7 +901,7 @@ function prepararDia(dia: number): void {
 async function descargarDia(dia: number): Promise<string> {
   prepararDia(dia);
   const blob = await imagenDia.blob();
-  if (!blob) return "No se ha podido crear la imagen.";
+  if (!blob) return tx("errorImagen");
   descargar(blob, nombreImagen("oficial"));
   return "";
 }
@@ -910,13 +912,13 @@ async function compartirDia(dia: number): Promise<string> {
   if (!jugado) return "";
   prepararDia(dia);
   const enPiezas = jugado.reglas === 1;
-  const texto = generarTarjeta({ modo: "diario", dia, puntos: enPiezas ? jugado.piezas : jugado.puntos, altura: jugado.altura, enPiezas, origen: location.origin });
+  const texto = generarTarjeta({ modo: "diario", dia, puntos: enPiezas ? jugado.piezas : jugado.puntos, altura: jugado.altura, enPiezas, origen: location.origin }, idiomaActual());
   if (typeof navigator.share === "function") {
     const resultado = await compartir(texto, puedeCompartirArchivos() ? imagenDia.archivo : null);
     if (resultado === "sinPermiso") ui.fichaDescargar().hidden = false;
-    return resultado === "error" ? "No se ha podido compartir." : "";
+    return resultado === "error" ? tx("errorCompartir") : "";
   }
-  return (await copiar(texto)) ? "Copiado" : "No se ha podido copiar.";
+  return tx((await copiar(texto)) ? "copiado" : "errorCopiar");
 }
 
 const panelRetos = new PanelRetos(
@@ -945,7 +947,7 @@ function actualizarHud(): void {
   const clave = `${puntos}|${vidas}|${combo}|${record}|${flujo.nivel}`;
   if (clave === hudPintado) return;
   hudPintado = clave;
-  pintarHud({ puntos, vidas, vidasMax: VIDAS_MAX, combo, record, meta: nivel ? textoMeta(nivel) : null });
+  pintarHud({ puntos, vidas, vidasMax: VIDAS_MAX, combo, record, meta: nivel ? textoMeta(nivel, idiomaActual()) : null });
 }
 
 
@@ -1003,7 +1005,7 @@ function avisarEspecial(especial: Especial): void {
   if (guardado.actual.vistos.includes(especial)) return;
   guardado.cambiar((p) => (p.vistos.includes(especial) ? p : { ...p, vistos: [...p.vistos, especial] }));
   const aviso = ui.avisoEspecial();
-  aviso.textContent = AVISO_ESPECIAL[especial];
+  aviso.textContent = avisoEspecial(especial, idiomaActual());
   aviso.dataset.especial = especial;
   aviso.dataset.aviso = especial;
   aviso.hidden = false;
@@ -1021,7 +1023,7 @@ function avisarObjetos(p: typeof guardado.actual): void {
     const aviso: Aviso = `objeto-${objeto}`;
     if (!p.objetos.desbloqueados.includes(objeto) || visto(p, aviso)) continue;
     guardado.cambiar((q) => marcar(q, aviso));
-    mostrarAviso(t("es", objeto === "reloj" ? "avisoObjetoReloj" : "avisoObjetoCemento"), aviso, AVISO_NOVEDAD_MS);
+    mostrarAviso(tx(objeto === "reloj" ? "avisoObjetoReloj" : "avisoObjetoCemento"), aviso, AVISO_NOVEDAD_MS);
     return;
   }
 }
@@ -1237,7 +1239,7 @@ function pintarAjustes(): void {
   ui.ajusteVibracion().hidden = !puedeVibrar();
   ui.ajustesAvisosMensaje().textContent = "";
 }
-ui.ajustesVersion().textContent = t("es", "version", { n: REGLAS });
+ui.ajustesVersion().textContent = tx("version", { n: String(REGLAS) });
 ui.ajusteMusica().addEventListener("click", () => {
   const activa = !musica.activa;
   // Antes que `Sonido`: al apagarla, la música aún tiene salida para cortarse sin chasquido.
@@ -1274,7 +1276,7 @@ for (const nota of NOTAS) {
 ui.ajustesTutorial().addEventListener("click", () => actuar({ tipo: "verTutorial" }));
 ui.ajustesAvisos().addEventListener("click", () => {
   guardado.cambiar(olvidarNovedades);
-  ui.ajustesAvisosMensaje().textContent = t("es", "avisosOlvidados");
+  ui.ajustesAvisosMensaje().textContent = tx("avisosOlvidados");
 });
 ui.botonCreditos().addEventListener("click", () => {
   const abiertos = ui.creditos().hidden;
@@ -1386,14 +1388,14 @@ ui.botonEquiparNuevo().addEventListener("click", () => {
   if (!finListo()) return;
   const id = ui.botonEquiparNuevo().dataset.articulo ?? "";
   cambiarTienda((p) => equipar(p, id), "");
-  ui.finDesbloqueoTexto().textContent = `${escenarioPorId(id).nombre}: en uso`;
+  ui.finDesbloqueoTexto().textContent = tx("enUsoDe", { nombre: nombreDe({ id }, idiomaActual()) });
   ui.botonEquiparNuevo().hidden = true;
 });
 ui.botonCompartir().addEventListener("click", async () => {
   if (!finListo()) return;
   // Sin compartir del sistema, «Compartir» copia el texto con el enlace (C12: ya no hay «Copiar texto»).
   if (typeof navigator.share !== "function") {
-    ui.mensaje().textContent = (await copiar(textoTarjeta)) ? "Copiado" : "No se ha podido copiar.";
+    ui.mensaje().textContent = tx((await copiar(textoTarjeta)) ? "copiado" : "errorCopiar");
     return;
   }
   // Sin esperas: la imagen ya está hecha desde que se mostró el fin (si aún no, se comparte cuando esté).
@@ -1405,13 +1407,13 @@ ui.botonCompartir().addEventListener("click", async () => {
   const resultado = await compartir(textoTarjeta, puedeCompartirArchivos() ? archivo : null);
   // Sin permiso (el toque ya no cuenta, Safari): se ofrece descargar la imagen, sin mensaje de error.
   if (resultado === "sinPermiso") ui.botonDescargar().hidden = false;
-  ui.mensaje().textContent = resultado === "error" ? "No se ha podido compartir." : "";
+  ui.mensaje().textContent = resultado === "error" ? tx("errorCompartir") : "";
 });
 ui.botonDescargar().addEventListener("click", async () => {
   if (!finListo()) return;
   const blob = await imagenFin.blob();
   if (!blob) {
-    ui.mensaje().textContent = "No se ha podido crear la imagen.";
+    ui.mensaje().textContent = tx("errorImagen");
     return;
   }
   descargar(blob, imagenFin.nombre ?? nombreImagen(modoFin));

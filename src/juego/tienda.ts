@@ -8,13 +8,13 @@
 // lo pone en uso al momento. Los escenarios no se compran: se desbloquean por
 // altura o racha. Las pestañas responden a Tab y a las flechas.
 // Todo el DOM se crea con `createElement` y `textContent`.
-import { CONGELADOR, desbloqueado, ESCENARIOS, equipado, loTiene, TEMAS, type Articulo } from "../logica/catalogo.ts";
-import { CATALOGO_OBJETOS, estaDesbloqueado, MAX_OBJETO, sePuedeComprar, type Objeto } from "../logica/objetos.ts";
+import { CONGELADOR, desbloqueado, ESCENARIOS, equipado, loTiene, nombreDe, TEMAS, type Articulo } from "../logica/catalogo.ts";
+import { CATALOGO_OBJETOS, estaDesbloqueado, MAX_OBJETO, nombreObjeto, sePuedeComprar, textoObjeto, type Objeto } from "../logica/objetos.ts";
 import type { Progreso } from "../logica/progreso.ts";
 import { esperaVideoMonedas, HORAS_VIDEO, MONEDAS_VIDEO, objetoVideoDisponible, textoEspera } from "../logica/recompensas.ts";
 import { centimosPorMoneda, productoDisponible, textoEuros, UNIDADES_PACK } from "../logica/tienda.ts";
 import type { ProductoPago } from "./pagos.ts";
-import { formatearNumero } from "../logica/tarjeta.ts";
+import { formatearNumero, idiomaActual, tx } from "./idioma.ts";
 import { RUTA_CORAZON } from "./iconos.ts";
 import { pintarMuestra } from "./muestras.ts";
 import { escenarioPorId, temaPorId } from "./temas.ts";
@@ -26,14 +26,14 @@ export function estadoArticulo(p: Progreso, a: Articulo): { estado: EstadoArticu
   const puesto = equipado(p);
   if (a.tipo === "tema") {
     if (puesto.tema === a.id) return { estado: "equipado", texto: "" };
-    if (loTiene(p, a.id)) return { estado: "tuyo", texto: "Tuyo" };
+    if (loTiene(p, a.id)) return { estado: "tuyo", texto: tx("tuyo") };
     const falta = a.precio - p.monedas;
-    return { estado: "precio", texto: falta > 0 ? `Te faltan ${formatearNumero(falta)}` : "Ya puedes comprarlo" };
+    return { estado: "precio", texto: falta > 0 ? tx("teFaltan", { n: falta }) : tx("yaPuedesComprarlo") };
   }
   if (a.tipo === "escenario") {
     if (puesto.escenario === a.id) return { estado: "equipado", texto: "" };
-    if (desbloqueado(p, a)) return { estado: "tuyo", texto: "Desbloqueado" };
-    return { estado: "bloqueado", texto: `Llega a ${a.altura} m o racha de ${a.racha}` };
+    if (desbloqueado(p, a)) return { estado: "tuyo", texto: tx("desbloqueado") };
+    return { estado: "bloqueado", texto: tx("condicionEscenario", { altura: String(a.altura), racha: String(a.racha) }) };
   }
   return { estado: "precio", texto: "" };
 }
@@ -145,7 +145,7 @@ function botonPrecio(nombre: string, precio: number, puede: boolean): HTMLButton
   const boton = nodo("button", puede ? "principal" : "");
   boton.type = "button";
   boton.append(iconoMoneda(), document.createTextNode(formatearNumero(precio)));
-  boton.setAttribute("aria-label", `Comprar ${nombre} por ${formatearNumero(precio)} monedas`);
+  boton.setAttribute("aria-label", tx("comprarPor", { nombre, n: precio }));
   boton.disabled = !puede;
   return boton;
 }
@@ -255,26 +255,26 @@ export class PanelTienda {
         muestras.push(() => pintarMuestra(muestra, tema, escenario));
         let boton: HTMLButtonElement;
         if (estado === "precio" && a.tipo === "tema") {
-          boton = botonPrecio(a.nombre, a.precio, p.monedas >= a.precio);
+          boton = botonPrecio(nombreDe(a, idiomaActual()), a.precio, p.monedas >= a.precio);
           boton.addEventListener("click", () => this.acciones.comprar(a.id));
         } else {
           boton = nodo("button", estado === "equipado" ? "puesto" : "");
           boton.type = "button";
           if (estado === "equipado") {
-            boton.textContent = "En uso";
+            boton.textContent = tx("enUso");
             boton.disabled = true;
           } else if (estado === "tuyo") {
-            boton.textContent = "Usar";
-            boton.setAttribute("aria-label", `Usar ${a.nombre}`);
+            boton.textContent = tx("usar");
+            boton.setAttribute("aria-label", tx("usarNombre", { nombre: nombreDe(a, idiomaActual()) }));
             boton.addEventListener("click", () => this.acciones.equipar(a.id));
           } else {
-            boton.textContent = "Bloqueado";
+            boton.textContent = tx("bloqueado");
             boton.disabled = true;
           }
         }
         boton.id = `articulo-${a.id}`;
         const euros = estado === "precio" && a.tipo === "tema" ? equivalente(a.precio, ofertas) : [];
-        item.append(muestra, nodo("p", "nombre", a.nombre), nodo("p", "estado", texto), ...euros, boton);
+        item.append(muestra, nodo("p", "nombre", nombreDe(a, idiomaActual())), nodo("p", "estado", texto), ...euros, boton);
         return item;
       }),
     );
@@ -284,31 +284,33 @@ export class PanelTienda {
   /** Pestaña Objetos: reloj, cemento y corazón (los bloqueados dicen cuándo llegan) y el congelador de racha. */
   private objetos(p: Progreso, ofertas: Ofertas): HTMLLIElement[] {
     const filas = CATALOGO_OBJETOS.map((o) => {
+      const nombre = nombreObjeto(o.id, idiomaActual());
       const abierto = estaDesbloqueado(p, o.id);
       const lleno = p.objetos[o.id] >= MAX_OBJETO;
-      const estado = !abierto ? `Tras ${o.partidas} partidas` : lleno ? `Tienes ${MAX_OBJETO}, el máximo` : `Tienes ${p.objetos[o.id]}`;
-      const boton = botonPrecio(o.nombre, o.precio, sePuedeComprar(p, o.id));
+      const estado = !abierto ? tx("trasPartidas", { n: o.partidas }) : lleno ? tx("tienesMaximo", { n: MAX_OBJETO }) : tx("tienes", { n: p.objetos[o.id] });
+      const boton = botonPrecio(nombre, o.precio, sePuedeComprar(p, o.id));
       boton.id = `objeto-comprar-${o.id}`;
       boton.addEventListener("click", () => this.acciones.comprarObjeto(o.id));
       let video: HTMLButtonElement | null = null;
       // Con vídeo: uno gratis al día (K2). Se ofrece en cada objeto que aún cabe.
       if (ofertas.video && objetoVideoDisponible(p, ofertas.ahora, o.id)) {
-        video = nodo("button", "video", "Gratis con vídeo");
+        video = nodo("button", "video", tx("gratisConVideo"));
         video.type = "button";
         video.id = `objeto-video-${o.id}`;
-        video.setAttribute("aria-label", `${o.nombre} gratis con vídeo`);
+        video.setAttribute("aria-label", tx("nombreGratisConVideo", { nombre }));
         video.addEventListener("click", () => this.acciones.verVideoObjeto(o.id));
       }
-      return this.filaObjeto(o.id, o.nombre, o.texto, estado, p.objetos[o.id], abierto, boton, equivalente(o.precio, ofertas), video);
+      return this.filaObjeto(o.id, nombre, textoObjeto(o.id, idiomaActual()), estado, p.objetos[o.id], abierto, boton, equivalente(o.precio, ofertas), video);
     });
     const congeladores = p.racha.congeladores;
     const lleno = congeladores >= CONGELADOR.maximo;
-    const boton = botonPrecio(CONGELADOR.nombre, CONGELADOR.precio, !lleno && p.monedas >= CONGELADOR.precio);
+    const nombre = nombreDe(CONGELADOR, idiomaActual());
+    const boton = botonPrecio(nombre, CONGELADOR.precio, !lleno && p.monedas >= CONGELADOR.precio);
     boton.id = "objeto-comprar-congelador";
     boton.addEventListener("click", () => this.acciones.comprar(CONGELADOR.id));
-    const texto = "Si un día no juegas el reto, la racha sigue";
-    const estado = lleno ? `Tienes ${CONGELADOR.maximo}, el máximo` : `Tienes ${congeladores}`;
-    return [...filas, this.filaObjeto("congelador", CONGELADOR.nombre, texto, estado, congeladores, true, boton, equivalente(CONGELADOR.precio, ofertas), null)];
+    const texto = tx("congeladorTexto");
+    const estado = lleno ? tx("tienesMaximo", { n: CONGELADOR.maximo }) : tx("tienes", { n: congeladores });
+    return [...filas, this.filaObjeto("congelador", nombre, texto, estado, congeladores, true, boton, equivalente(CONGELADOR.precio, ofertas), null)];
   }
 
   private filaObjeto(
@@ -340,15 +342,15 @@ export class PanelTienda {
     const filas: HTMLLIElement[] = [];
     if (ofertas.video) {
       const espera = esperaVideoMonedas(p, ofertas.ahora);
-      const boton = nodo("button", espera === 0 ? "principal" : "", "Ver vídeo");
+      const boton = nodo("button", espera === 0 ? "principal" : "", tx("verVideo"));
       boton.type = "button";
       boton.id = "video-monedas";
       boton.disabled = espera > 0;
-      boton.setAttribute("aria-label", `Ver vídeo por ${MONEDAS_VIDEO} monedas`);
+      boton.setAttribute("aria-label", tx("verVideoPor", { n: MONEDAS_VIDEO }));
       boton.addEventListener("click", () => this.acciones.verVideoMonedas());
       const item = nodo("li", "articulo producto");
       item.dataset.articulo = "video-monedas";
-      item.append(nodo("p", "nombre", `${MONEDAS_VIDEO} monedas con un vídeo`), nodo("p", "estado", espera === 0 ? `Uno cada ${HORAS_VIDEO} h` : textoEspera(espera)), boton);
+      item.append(nodo("p", "nombre", tx("monedasConVideo", { n: MONEDAS_VIDEO })), nodo("p", "estado", espera === 0 ? tx("unoCada", { horas: String(HORAS_VIDEO) }) : textoEspera(espera, idiomaActual())), boton);
       filas.push(item);
     }
     for (const producto of ofertas.productos) {
@@ -358,11 +360,11 @@ export class PanelTienda {
       boton.type = "button";
       boton.id = `producto-${producto.id}`;
       boton.disabled = !cabe;
-      boton.setAttribute("aria-label", `Comprar ${producto.texto} por ${precio}`);
+      boton.setAttribute("aria-label", tx("comprarProducto", { nombre: producto.texto, precio }));
       boton.addEventListener("click", () => this.acciones.pagar(producto.id));
       const item = nodo("li", "articulo producto");
       item.dataset.articulo = producto.id;
-      const estado = cabe ? "" : `Con él pasarías de ${MAX_OBJETO} de algún objeto (da ${UNIDADES_PACK} de cada)`;
+      const estado = cabe ? "" : tx("packPasaria", { maximo: String(MAX_OBJETO), n: String(UNIDADES_PACK) });
       item.append(nodo("p", "nombre", producto.texto), nodo("p", "estado", estado), boton);
       filas.push(item);
     }

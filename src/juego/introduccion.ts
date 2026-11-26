@@ -3,7 +3,7 @@
 // con «Entendido». Solo DOM: lo visto se guarda en `principal.ts` con
 // `avisos.ts`. Las pantallas y sus dibujos están en el HTML (`#tutorial`).
 import type { Aviso } from "../logica/avisos.ts";
-import { t } from "../logica/idioma.ts";
+import { tx } from "./idioma.ts";
 
 const porId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -49,8 +49,8 @@ export class Tutorial {
       pantalla.hidden = Number(pantalla.dataset.paso) !== this.paso + 1;
     }
     porId("tutorial").dataset.paso = String(this.paso + 1);
-    porId("tutorial-cuenta").textContent = t("es", "tutorialCuenta", { n: this.paso + 1, total: PASOS_TUTORIAL });
-    porId("tutorial-siguiente").textContent = t("es", this.paso >= PASOS_TUTORIAL - 1 ? "tutorialJugar" : "tutorialSiguiente");
+    porId("tutorial-cuenta").textContent = tx("tutorialCuenta", { n: this.paso + 1, total: PASOS_TUTORIAL });
+    porId("tutorial-siguiente").textContent = tx(this.paso >= PASOS_TUTORIAL - 1 ? "tutorialJugar" : "tutorialSiguiente");
   }
 }
 

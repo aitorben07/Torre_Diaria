@@ -33,7 +33,7 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
   <body>
     <main id="juego" data-estado="inicio" data-modo="libre">
       <div id="zona" class="zona">
-        <canvas id="lienzo" aria-label="Zona de juego: toca o pulsa Espacio para soltar la pieza"></canvas>
+        <canvas id="lienzo" data-t-aria="ariaLienzo" aria-label="Zona de juego: toca o pulsa Espacio para soltar la pieza"></canvas>
 
         {/* HUD (A5): sobre el escenario, en la columna de juego. */}
         <header id="hud" class="hud columna">
@@ -51,14 +51,14 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             <p id="hud-meta" class="record meta" hidden></p>
           </div>
           {/* Pausa (E3): en el hueco que el marcador ya reservaba (A1). */}
-          <button id="boton-pausa" type="button" class="icono hud-pausa" aria-label="Pausa">
+          <button id="boton-pausa" type="button" class="icono hud-pausa" data-t-aria="pausa" aria-label="Pausa">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path class="cuerpo" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
           </button>
         </header>
-        <p id="aviso-toque" class="aviso-toque" hidden>Toca para soltar</p>
+        <p id="aviso-toque" class="aviso-toque" data-t="tocaParaSoltar" hidden>Toca para soltar</p>
         {/* Barra de objetos (I3): reloj y cemento con su número, en la libre y en los niveles; con 0, «+» abre la Tienda. */}
         <div id="barra-objetos" class="barra-objetos" hidden>
-          <button id="objeto-reloj" type="button" class="objeto" data-objeto="reloj" aria-label="Reloj de arena">
+          <button id="objeto-reloj" type="button" class="objeto" data-objeto="reloj" data-t-aria="objetoReloj" aria-label="Reloj de arena">
             {/* Anillo del reloj (C11): se llena pieza a pieza hasta dar la vuelta; el arco va por `data-anillo`, sin `style="`. */}
             <svg class="anillo" viewBox="0 0 48 48" aria-hidden="true">
               <circle class="anillo-sombra" cx="24" cy="24" r="21" pathLength="100" />
@@ -68,7 +68,7 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             <svg viewBox="0 0 24 24" aria-hidden="true"><path class="marco" d="M6 3h12M6 21h12" /><path class="vidrio" d="M7.5 3.5c0 4.5 4.5 6 4.5 8.5s-4.5 4-4.5 8.5h9c0-4.5-4.5-6-4.5-8.5s4.5-4 4.5-8.5z" /><path class="arena" d="M9.5 19.5c.5-2 2.5-3 2.5-4.5 0 1.5 2 2.5 2.5 4.5z" /></svg>
             <span class="cuenta" aria-hidden="true"></span>
           </button>
-          <button id="objeto-cemento" type="button" class="objeto" data-objeto="cemento" aria-label="Cemento">
+          <button id="objeto-cemento" type="button" class="objeto" data-objeto="cemento" data-t-aria="objetoCemento" aria-label="Cemento">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path class="saco" d="M5 7.5 7 4h10l2 3.5-1 12.5H6z" /><path class="cinta" d="M6.2 9h11.6M6.6 16h10.8" /></svg>
             <span class="cuenta" aria-hidden="true"></span>
           </button>
@@ -76,13 +76,13 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
         <p id="aviso-especial" class="aviso-especial" role="status" hidden></p>
 
         {/* Pantalla de inicio (E2, Anexo B): monedas y ajustes arriba, el logo, «Jugar» sobre el puerto y las tarjetas. */}
-        <section id="inicio" class="inicio columna" aria-label="Inicio">
+        <section id="inicio" class="inicio columna" data-t-aria="inicio" aria-label="Inicio">
           <div class="inicio-arriba">
             <button id="inicio-monedas" type="button" class="con-icono ficha-monedas" aria-label="Tienda: 0 monedas">
               <svg class="moneda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle class="canto" cx="12" cy="12" r="5.5" /></svg>
               <span id="inicio-monedas-numero" aria-hidden="true">0</span>
             </button>
-            <button id="inicio-ajustes" type="button" class="icono" aria-label="Ajustes">
+            <button id="inicio-ajustes" type="button" class="icono" data-t-aria="ajustes" aria-label="Ajustes">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path class="rueda" d="M10.3 2.5h3.4l.5 2.6 1.7.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.7 2.6.5v3.4l-2.6.5-.7 1.7 1.5 2.2-2.4 2.4-2.2-1.5-1.7.7-.5 2.6h-3.4l-.5-2.6-1.7-.7-2.2 1.5-2.4-2.4 1.5-2.2-.7-1.7-2.6-.5v-3.4l2.6-.5.7-1.7-1.5-2.2 2.4-2.4 2.2 1.5 1.7-.7z" />
                 <circle cx="12" cy="12" r="3.2" />
@@ -140,7 +140,7 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
           </h1>
           <div class="inicio-abajo">
             <p id="inicio-siguiente" class="siguiente" hidden></p>
-            <button id="inicio-jugar" type="button" class="principal jugar">Jugar</button>
+            <button id="inicio-jugar" type="button" class="principal jugar" data-t="jugar">Jugar</button>
             <div class="tarjetas">
               {/* Tarjetas sencillas (C8): un icono grande, el nombre y como mucho una insignia; el detalle va en `aria-label`. */}
               <button id="tarjeta-reto" type="button" class="tarjeta" aria-label="Reto de hoy">
@@ -149,20 +149,20 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
                   <span id="tarjeta-racha" class="insignia" hidden>0</span>
                   <span id="tarjeta-reto-marca" class="punto"></span>
                 </span>
-                <span class="tarjeta-nombre" aria-hidden="true">Reto de hoy</span>
+                <span class="tarjeta-nombre" aria-hidden="true" data-t="retoDeHoy">Reto de hoy</span>
               </button>
               <button id="tarjeta-niveles" type="button" class="tarjeta" aria-label="Niveles">
                 <span class="tarjeta-icono" aria-hidden="true">
                   <svg class="estrella llena" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 5.9 6.5.8-4.8 4.5 1.2 6.4L12 17l-5.7 3.2 1.2-6.4-4.8-4.5 6.5-.8z" /></svg>
                   <span id="tarjeta-estrellas" class="insignia">0</span>
                 </span>
-                <span class="tarjeta-nombre" aria-hidden="true">Niveles</span>
+                <span class="tarjeta-nombre" aria-hidden="true" data-t="niveles">Niveles</span>
               </button>
-              <button id="tarjeta-tienda" type="button" class="tarjeta" aria-label="Tienda: objetos, piezas y escenarios">
+              <button id="tarjeta-tienda" type="button" class="tarjeta" data-t-aria="ariaTarjetaTienda" aria-label="Tienda: objetos, piezas y escenarios">
                 <span class="tarjeta-icono" aria-hidden="true">
                   <svg class="bolsa" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2" /></svg>
                 </span>
-                <span class="tarjeta-nombre" aria-hidden="true">Tienda</span>
+                <span class="tarjeta-nombre" aria-hidden="true" data-t="tienda">Tienda</span>
               </button>
             </div>
           </div>
@@ -170,38 +170,38 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
 
         {/* Pausa (E3): en el reto diario, sin «Inicio» (impacto §5, R-3). */}
         <section id="pausa" class="panel columna pausa" aria-labelledby="pausa-titulo" hidden>
-          <h2 id="pausa-titulo">Pausa</h2>
+          <h2 id="pausa-titulo" data-t="pausa">Pausa</h2>
           <p id="pausa-texto" class="suave"></p>
           {/* En un nivel, su objetivo (C15). */}
           <p id="pausa-objetivo" class="objetivo" hidden></p>
           <div class="acciones">
-            <button id="boton-seguir" type="button" class="principal">Seguir</button>
-            <button id="pausa-ajustes" type="button">Ajustes</button>
-            <button id="pausa-inicio" type="button">Inicio</button>
+            <button id="boton-seguir" type="button" class="principal" data-t="seguir">Seguir</button>
+            <button id="pausa-ajustes" type="button" data-t="ajustes">Ajustes</button>
+            <button id="pausa-inicio" type="button" data-t="inicio">Inicio</button>
           </div>
         </section>
 
         {/* «¿Seguir?» (I3, impacto R-4): solo en la libre, al perder la última vida y con con qué pagar. Sin cuenta atrás. */}
         <section id="seguir" class="panel columna seguir" aria-labelledby="seguir-titulo" hidden>
-          <h2 id="seguir-titulo" tabindex="-1">¿Seguir?</h2>
+          <h2 id="seguir-titulo" tabindex="-1" data-t="seguirTitulo">¿Seguir?</h2>
           <p id="seguir-texto" class="suave"></p>
           {/* La primera vez, qué hace el corazón (C25). */}
           <p id="seguir-novedad" class="destacado" data-t="avisoCorazon" hidden>Nuevo: con un corazón sigues con 1 vida</p>
           <div class="acciones">
             <button id="seguir-corazon" type="button" class="principal" hidden></button>
             <button id="seguir-monedas" type="button" hidden></button>
-            <button id="seguir-video" type="button" hidden>Ver vídeo</button>
-            <button id="seguir-no" type="button">No, ver resultado</button>
+            <button id="seguir-video" type="button" data-t="verVideo" hidden>Ver vídeo</button>
+            <button id="seguir-no" type="button" data-t="noVerResultado">No, ver resultado</button>
           </div>
         </section>
 
         <section id="reto" class="panel columna" aria-labelledby="reto-titulo" hidden>
-          <h2 id="reto-titulo">Reto de un amigo</h2>
+          <h2 id="reto-titulo" data-t="retoAmigo">Reto de un amigo</h2>
           <p id="aviso-reto" class="destacado"></p>
           <p id="comparacion" class="destacado" hidden></p>
           <button id="boton-reto" type="button" class="principal">Jugar el reto</button>
-          <button id="boton-repetir-reto" type="button" hidden>Jugar otra vez (no cuenta)</button>
-          <button id="boton-libre-reto" type="button">Partida libre</button>
+          <button id="boton-repetir-reto" type="button" data-t="jugarOtraVezNoCuenta" hidden>Jugar otra vez (no cuenta)</button>
+          <button id="boton-libre-reto" type="button" data-t="partidaLibre">Partida libre</button>
         </section>
 
         <section id="fin" class="panel columna" aria-labelledby="fin-titulo" hidden>
@@ -216,7 +216,7 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
           </div>
           {/* Premios (C2, D1): sello de récord, medalla y racha, monedas ganadas, desbloqueo y siguiente objetivo. */}
           <div class="premios">
-            <p id="fin-nuevo-record" class="sello" hidden>¡Nuevo récord!</p>
+            <p id="fin-nuevo-record" class="sello" data-t="nuevoRecord" hidden>¡Nuevo récord!</p>
             <p id="fin-medalla" class="premio" hidden><span id="fin-medalla-icono" class="medalla" aria-hidden="true"></span><span id="fin-medalla-texto"></span></p>
             <p id="fin-monedas" class="premio" hidden>
               <svg class="moneda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle class="canto" cx="12" cy="12" r="5.5" /></svg>
@@ -227,7 +227,7 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
           {/* Novedades, solo si las hay (C12): el escenario nuevo con «Usar», sin muestra, y el objeto nuevo. */}
           <div id="fin-desbloqueo" class="desbloqueo" hidden>
             <p id="fin-desbloqueo-texto"></p>
-            <button id="boton-equipar-nuevo" type="button">Usar</button>
+            <button id="boton-equipar-nuevo" type="button" data-t="usar">Usar</button>
           </div>
           <p id="fin-objeto" class="destacado" hidden></p>
           <p id="fin-reto" class="destacado" hidden></p>
@@ -239,13 +239,13 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
           */}
           <div class="acciones">
             <button id="boton-otra-vez" type="button" class="principal">Otra vez</button>
-            <button id="boton-mapa" type="button" hidden>Mapa</button>
-            <button id="boton-inicio" type="button">Inicio</button>
-            <button id="boton-compartir" type="button">Compartir</button>
+            <button id="boton-mapa" type="button" data-t="mapa" hidden>Mapa</button>
+            <button id="boton-inicio" type="button" data-t="inicio">Inicio</button>
+            <button id="boton-compartir" type="button" data-t="compartir">Compartir</button>
           </div>
           <pre id="tarjeta" hidden></pre>
           <div class="acciones compartir-botones">
-            <button id="boton-descargar" type="button">Descargar imagen</button>
+            <button id="boton-descargar" type="button" data-t="descargarImagen">Descargar imagen</button>
           </div>
           <p id="mensaje" role="status"></p>
         </section>
@@ -253,8 +253,8 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
         {/* Retos diarios (D2): racha y congeladores, ficha del día elegido (al abrir, hoy) y calendario. */}
         <section id="retos" class="panel columna" aria-labelledby="retos-titulo" hidden>
           <div class="cabecera">
-            <h2 id="retos-titulo">Retos diarios</h2>
-            <button id="cerrar-retos" type="button" class="icono" aria-label="Cerrar">
+            <h2 id="retos-titulo" data-t="retosDiarios">Retos diarios</h2>
+            <button id="cerrar-retos" type="button" class="icono" data-t-aria="cerrar" aria-label="Cerrar">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
           </div>
@@ -280,18 +280,18 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             <p id="ficha-cuenta" class="suave" hidden></p>
             <div class="acciones">
               <button id="ficha-jugar" type="button" class="principal">Jugar</button>
-              <button id="ficha-compartir" type="button">Compartir</button>
-              <button id="ficha-descargar" type="button">Descargar imagen</button>
-              <button id="ficha-repetir" type="button">Jugar otra vez (no cuenta)</button>
+              <button id="ficha-compartir" type="button" data-t="compartir">Compartir</button>
+              <button id="ficha-descargar" type="button" data-t="descargarImagen">Descargar imagen</button>
+              <button id="ficha-repetir" type="button" data-t="jugarOtraVezNoCuenta">Jugar otra vez (no cuenta)</button>
             </div>
             <p id="ficha-mensaje" role="status"></p>
           </div>
           <div class="mes">
-            <button id="mes-anterior" type="button" class="icono" aria-label="Mes anterior">
+            <button id="mes-anterior" type="button" class="icono" data-t-aria="mesAnterior" aria-label="Mes anterior">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
             </button>
             <h3 id="mes-nombre"></h3>
-            <button id="mes-siguiente" type="button" class="icono" aria-label="Mes siguiente">
+            <button id="mes-siguiente" type="button" class="icono" data-t-aria="mesSiguiente" aria-label="Mes siguiente">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
             </button>
           </div>
@@ -303,14 +303,14 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             «Volver», el nombre del mundo, las estrellas y las monedas, y abajo «Jugar nivel N». Cada nivel abre su ventana. */}
         <section id="niveles" class="niveles columna" aria-labelledby="niveles-titulo" hidden>
           <div class="niveles-arriba">
-            <button id="cerrar-niveles" type="button" class="icono" aria-label="Volver">
+            <button id="cerrar-niveles" type="button" class="icono" data-t-aria="volver" aria-label="Volver">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5l-7 7 7 7M8 12h11" /></svg>
             </button>
-            <h2 id="niveles-titulo" class="ficha-margen titulo-mundo"><span class="solo-lectores">Niveles: </span>Puerto</h2>
+            <h2 id="niveles-titulo" class="ficha-margen titulo-mundo"><span class="solo-lectores" data-t="nivelesDosPuntos">Niveles: </span><span data-t="escenarioPuerto">Puerto</span></h2>
             <div class="niveles-saldos">
               <p class="ficha-margen saldo">
                 <svg class="estrella llena" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 5.9 6.5.8-4.8 4.5 1.2 6.4L12 17l-5.7 3.2 1.2-6.4-4.8-4.5 6.5-.8z" /></svg>
-                <span id="niveles-estrellas">0</span><span id="niveles-estrellas-total" class="suave"></span><span class="solo-lectores"> estrellas</span>
+                <span id="niveles-estrellas">0</span><span id="niveles-estrellas-total" class="suave"></span><span class="solo-lectores" data-t="sufijoEstrellas"> estrellas</span>
               </p>
             </div>
           </div>
@@ -342,7 +342,7 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
                 </svg>
               </div>
               <svg id="mapa-sendero" class="sendero" aria-hidden="true" preserveAspectRatio="none"></svg>
-              <ol id="mapa-niveles" class="mapa-niveles" aria-label="Mapa de niveles"></ol>
+              <ol id="mapa-niveles" class="mapa-niveles" data-t-aria="mapaNiveles" aria-label="Mapa de niveles"></ol>
             </div>
             {/* El Puerto al pie del mapa, dibujado en SVG (sin imágenes en dist/, G8): muelle, barco y agua. */}
             <svg class="mapa-puerto" viewBox="0 0 120 60" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -363,7 +363,7 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             <div class="ventana-papel">
               <div class="ventana-cabeza">
                 <h3 id="ficha-nivel-titulo"></h3>
-                <button id="ventana-nivel-cerrar" type="button" class="icono" aria-label="Cerrar">
+                <button id="ventana-nivel-cerrar" type="button" class="icono" data-t-aria="cerrar" aria-label="Cerrar">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                 </button>
               </div>
@@ -378,12 +378,12 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
         {/* Tienda (J1; antes Colección, C3): objetos, temas de piezas y escenarios, con su dibujo, precio o condición. */}
         <section id="tienda" class="panel columna" aria-labelledby="tienda-titulo" hidden>
           <div class="cabecera">
-            <h2 id="tienda-titulo">Tienda</h2>
+            <h2 id="tienda-titulo" data-t="tienda">Tienda</h2>
             <p class="saldo">
               <svg class="moneda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle class="canto" cx="12" cy="12" r="5.5" /></svg>
-              <span id="tienda-monedas">0</span><span class="solo-lectores"> monedas</span>
+              <span id="tienda-monedas">0</span><span class="solo-lectores" data-t="sufijoMonedas"> monedas</span>
             </p>
-            <button id="cerrar-tienda" type="button" class="icono" aria-label="Cerrar">
+            <button id="cerrar-tienda" type="button" class="icono" data-t-aria="cerrar" aria-label="Cerrar">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
           </div>
@@ -392,12 +392,12 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             <p data-t="notaTienda">Gasta tus monedas en objetos, piezas y escenarios. Las monedas se ganan jugando.</p>
             <button id="nota-tienda-entendido" type="button" data-t="entendido">Entendido</button>
           </aside>
-          <div class="pestanas" role="tablist" aria-label="Tipo">
-            <button id="pestana-objetos" type="button" role="tab" aria-selected="true" aria-controls="articulos">Objetos</button>
-            <button id="pestana-piezas" type="button" role="tab" aria-selected="false" aria-controls="articulos">Piezas</button>
-            <button id="pestana-escenarios" type="button" role="tab" aria-selected="false" aria-controls="articulos">Escenarios</button>
+          <div class="pestanas" role="tablist" data-t-aria="tipo" aria-label="Tipo">
+            <button id="pestana-objetos" type="button" role="tab" aria-selected="true" aria-controls="articulos" data-t="pestanaObjetos">Objetos</button>
+            <button id="pestana-piezas" type="button" role="tab" aria-selected="false" aria-controls="articulos" data-t="pestanaPiezas">Piezas</button>
+            <button id="pestana-escenarios" type="button" role="tab" aria-selected="false" aria-controls="articulos" data-t="pestanaEscenarios">Escenarios</button>
             {/* Monedas (K1, K2): solo con un proveedor de pagos o de vídeos; en la web sigue oculta (R12). */}
-            <button id="pestana-monedas" type="button" role="tab" aria-selected="false" aria-controls="articulos" hidden>Monedas</button>
+            <button id="pestana-monedas" type="button" role="tab" aria-selected="false" aria-controls="articulos" data-t="pestanaMonedas" hidden>Monedas</button>
           </div>
           <ul id="articulos" class="articulos" role="tabpanel"></ul>
           {/* Solo para lectores de pantalla, salvo en la pestaña Monedas (C2): la tarjeta ya dice «Tienes N» y late. */}
@@ -407,32 +407,32 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
         {/* Ajustes (C2, Anexo C con impacto §5): interruptores, créditos con la privacidad y la versión. */}
         <section id="ajustes" class="panel columna" aria-labelledby="ajustes-titulo" hidden>
           <div class="cabecera">
-            <h2 id="ajustes-titulo">Ajustes</h2>
-            <button id="cerrar-ajustes" type="button" class="icono" aria-label="Cerrar">
+            <h2 id="ajustes-titulo" data-t="ajustes">Ajustes</h2>
+            <button id="cerrar-ajustes" type="button" class="icono" data-t-aria="cerrar" aria-label="Cerrar">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
           </div>
           <div class="interruptores">
             <button id="ajuste-musica" type="button" role="switch" aria-checked="true" class="interruptor">
-              <span>Música</span><span class="pildora" aria-hidden="true"></span>
+              <span data-t="musica">Música</span><span class="pildora" aria-hidden="true"></span>
             </button>
             <button id="ajuste-sonidos" type="button" role="switch" aria-checked="true" class="interruptor">
-              <span>Sonidos</span><span class="pildora" aria-hidden="true"></span>
+              <span data-t="sonidos">Sonidos</span><span class="pildora" aria-hidden="true"></span>
             </button>
             <button id="ajuste-vibracion" type="button" role="switch" aria-checked="true" class="interruptor" hidden>
-              <span>Vibración</span><span class="pildora" aria-hidden="true"></span>
+              <span data-t="vibracion">Vibración</span><span class="pildora" aria-hidden="true"></span>
             </button>
           </div>
           {/* Introducción (C26): el tutorial otra vez y olvidar los avisos de novedades (no el tutorial). */}
           <button id="ajustes-tutorial" type="button" data-t="comoSeJuega">Cómo se juega</button>
           <button id="ajustes-avisos" type="button" data-t="volverAvisos">Volver a ver los avisos</button>
           <p id="ajustes-avisos-mensaje" class="suave" role="status"></p>
-          <button id="boton-creditos" type="button" aria-expanded="false" aria-controls="creditos">Créditos y licencias</button>
+          <button id="boton-creditos" type="button" aria-expanded="false" aria-controls="creditos" data-t="creditos">Créditos y licencias</button>
           <div id="creditos" class="creditos" hidden>
-            <p>Letra: Bricolage Grotesque (OFL-1.1).</p>
-            <p>Física: planck (MIT).</p>
-            <p>Música original compuesta en código para Torre Diaria. Sonidos sintetizados en código.</p>
-            <p><strong>Privacidad.</strong> Todo se guarda solo en este navegador. No hay cuentas, ni cookies de terceros, ni anuncios.</p>
+            <p data-t="creditoLetra">Letra: Bricolage Grotesque (OFL-1.1).</p>
+            <p data-t="creditoFisica">Física: planck (MIT).</p>
+            <p data-t="creditoMusica">Música original compuesta en código para Torre Diaria. Sonidos sintetizados en código.</p>
+            <p><strong data-t="privacidad">Privacidad.</strong> <span data-t="privacidadTexto">Todo se guarda solo en este navegador. No hay cuentas, ni cookies de terceros, ni anuncios.</span></p>
             {/* La versión de las reglas, para dar soporte (C4): ya no se ve en la vista principal de Ajustes. */}
             <p id="ajustes-version" class="suave"></p>
           </div>
