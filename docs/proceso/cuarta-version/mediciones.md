@@ -51,3 +51,13 @@ Con las reglas 4 el experto gana unas 2.506 monedas al día (v3: 2.428) y **comp
 | Una partida mediana del medio da para un reloj | 152 ≥ 120 | Sí |
 
 El novato completa el día 29 (con vídeos, el 20). `scripts/` no simula días atrasados.
+
+## Peso del JavaScript (R8, I14), 2026-11-26
+
+`dist/` compilado tras el bloque G (parte 1, C27), medido con `gzip -9` sobre todos los `.js`: **98.246 B** (base de la v3: 93.339 B; tope: 150 KB). Los diccionarios `textos/es.ts` y `textos/en.ts` miden 1.722 B y 1.542 B con gzip (fuente). Falta medirlo al cerrar el bloque G entero (C28-C30), con todos los textos de la pantalla en los diccionarios.
+
+## Suite e2e y fotogramas (C31, parcial), 2026-11-26
+
+- `npm run e2e` tras C27: 27 min 14 s (18:32 a 18:59), 290 pasan, 113 se saltan (solo escritorio o solo táctil, I15) y 6 fallan: `csp.spec` y `partida.spec` pulsaban «Copiar» (ya no existe, C12) y `limites.spec` no contaba con el tutorial (con el almacenamiento bloqueado no se puede sembrar). Arreglados y repetidos solos: pasan. Los 2 de rendimiento no corrieron (dependen de los anteriores) y se repitieron aparte.
+- Fotogramas (`--project=rendimiento-escritorio --project=rendimiento-movil --no-deps --workers=1`): escritorio, mediana 16,0 ms y p95 19,0 ms (≤ 17,5 y ≤ 25); móvil con CPU ×4, mediana 17,0 ms y p95 31,0 ms (≤ 33; v3: 31 ms). Con la barra lateral y el anillo del reloj.
+- Sin hacer: las capturas de C31 (`CAPTURAS=1`) y la suite tras el bloque G entero.

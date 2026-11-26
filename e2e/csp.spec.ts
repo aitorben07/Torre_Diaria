@@ -36,9 +36,9 @@ test("la partida completa pasa con la CSP sin errores de CSP", async ({ page, co
   await empezarHoy(page);
   await jugarHastaElFin(page, conTactil(testInfo), { conRetraso: 3, retrasoMs: 1600 });
   await datosFin(page);
-  // «Copiar» ignora los primeros 700 ms del fin.
+  // «Compartir» ignora los primeros 700 ms del fin; sin navigator.share, copia el texto (C12).
   await esperarFinListo(page);
-  await page.getByRole("button", { name: "Copiar" }).click();
+  await page.getByRole("button", { name: "Compartir" }).click();
   await expect(page.locator("#mensaje")).toHaveText("Copiado");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`Torre Diaria #${DIA}`);
 

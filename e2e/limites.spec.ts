@@ -1,7 +1,7 @@
 // Casos límite que no cubre la partida normal: almacenamiento bloqueado,
 // pestaña oculta a mitad de partida y enlaces de reto inválidos.
 import { expect, test, type Page } from "@playwright/test";
-import { conTactil, datosFin, empezarHoy, irAlInicio, juego, jugarHastaElFin, jugarLibre, preparar } from "./ayudas.ts";
+import { abrirRetos, conTactil, datosFin, empezarHoy, esperarInicio, esperarLibre, irAlInicio, juego, jugarHastaElFin, jugarLibre, preparar } from "./ayudas.ts";
 
 test("con localStorage bloqueado se juega entera y sin errores en consola", async ({ page }, testInfo) => {
   // La libre y el reto de hoy enteros: en escritorio tarda de 38 a 53 s y con
@@ -17,7 +17,11 @@ test("con localStorage bloqueado se juega entera y sin errores en consola", asyn
   });
   const { errores, ajenas } = await preparar(page);
   await page.goto("/");
-  await jugarLibre(page);
+  // Sin almacenamiento no se puede sembrar nada: sale el tutorial (C24), y saltarlo se recuerda en memoria.
+  await esperarInicio(page);
+  await page.getByRole("button", { name: "Jugar", exact: true }).click();
+  await page.getByRole("button", { name: "Saltar" }).click();
+  await esperarLibre(page);
   await jugarHastaElFin(page, conTactil(testInfo), { conRetraso: 1, retrasoMs: 1600 });
   let fin = await datosFin(page);
   expect(fin.toques.length).toBeGreaterThan(0);
@@ -30,9 +34,13 @@ test("con localStorage bloqueado se juega entera y sin errores en consola", asyn
   fin = await datosFin(page);
   expect(fin.toques.length).toBeGreaterThan(0);
 
-  // Sin almacenamiento no se guarda nada: al recargar se puede volver a jugar.
+  // Sin almacenamiento no se guarda nada: al recargar se puede volver a jugar (antes, otra vez el tutorial).
   await page.reload();
-  await empezarHoy(page);
+  await abrirRetos(page);
+  await page.getByRole("button", { name: "Jugar el reto de hoy" }).click();
+  await page.getByRole("button", { name: "Saltar" }).click();
+  await expect(juego(page)).toHaveAttribute("data-modo", "oficial");
+  await expect(juego(page)).toHaveAttribute("data-estado", "jugando");
   expect(errores).toEqual([]);
   expect(ajenas).toEqual([]);
 });

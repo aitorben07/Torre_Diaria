@@ -42,8 +42,13 @@ export async function preparar(
   if (!introduccion) {
     await page.addInitScript(
       ([clave, vistos]) => {
-        if (["torre-diaria:progreso", "torre-diaria:resultado", "torre-diaria:libre"].some((c) => localStorage.getItem(c) !== null)) return;
-        localStorage.setItem(clave as string, JSON.stringify({ version: 3, vistos }));
+        // Con el almacenamiento bloqueado (limites.spec) no se siembra nada, sin errores en la consola.
+        try {
+          if (["torre-diaria:progreso", "torre-diaria:resultado", "torre-diaria:libre"].some((c) => localStorage.getItem(c) !== null)) return;
+          localStorage.setItem(clave as string, JSON.stringify({ version: 3, vistos }));
+        } catch {
+          return;
+        }
       },
       [CLAVE_PROGRESO, VISTOS_DE_PRUEBA] as const,
     );

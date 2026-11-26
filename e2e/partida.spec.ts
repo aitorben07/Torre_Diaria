@@ -29,9 +29,9 @@ test("partida completa del reto de hoy tocando cada pieza en cuanto aparece", as
   // Piezas en el extremo: cada una cae y cuesta una vida; con tres, fin.
   expect(fin.toques.length).toBeGreaterThanOrEqual(3);
 
-  // «Copiar» ignora los primeros 700 ms del fin.
+  // «Compartir» ignora los primeros 700 ms del fin; sin navigator.share, copia el texto (C12).
   await esperarFinListo(page);
-  await page.getByRole("button", { name: "Copiar" }).click();
+  await page.getByRole("button", { name: "Compartir" }).click();
   await expect(page.locator("#mensaje")).toHaveText("Copiado");
   const tarjeta = await page.evaluate(() => navigator.clipboard.readText());
   expect(tarjeta).toContain(`Torre Diaria #${DIA}`);
