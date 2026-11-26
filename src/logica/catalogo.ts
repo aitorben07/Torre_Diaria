@@ -7,7 +7,7 @@
 // puede.
 import { MAX_CONGELADORES } from "./diarios.ts";
 import type { Progreso } from "./progreso.ts";
-import { t } from "./idioma.ts";
+import { t, type Clave, type Idioma } from "./idioma.ts";
 
 export type Tema = { tipo: "tema"; id: string; nombre: string; precio: number };
 export type EscenarioArticulo = {
@@ -121,24 +121,51 @@ export type Desbloqueo = { tipo: "tema" | "escenario"; nombre: string; condicion
  * comprar, o el que esté más cerca entre el tema más barato que falta y el
  * siguiente escenario por altura. `null` si no queda nada.
  */
-export function siguienteObjetivo(p: Progreso): Desbloqueo | null {
+export function siguienteObjetivo(p: Progreso, idioma: Idioma = "es"): Desbloqueo | null {
   const tema = TEMAS.find((a) => a.precio > 0 && !loTiene(p, a.id));
   const escenario = ESCENARIOS.find((e) => !desbloqueado(p, e));
-  if (tema && p.monedas >= tema.precio) return { tipo: "tema", nombre: tema.nombre, condicion: t("es", "condicionTemaListo"), listo: true };
+  if (tema && p.monedas >= tema.precio) return { tipo: "tema", nombre: nombreDe(tema, idioma), condicion: t(idioma, "condicionTemaListo"), listo: true };
   const faltaTema = tema ? (tema.precio - p.monedas) / tema.precio : Infinity;
   const faltaEscenario = escenario ? (escenario.altura - p.libre.alturaRecord) / escenario.altura : Infinity;
   if (tema && faltaTema <= faltaEscenario) {
-    return { tipo: "tema", nombre: tema.nombre, condicion: t("es", "condicionMonedas", { n: tema.precio - p.monedas }), listo: false };
+    return { tipo: "tema", nombre: nombreDe(tema, idioma), condicion: t(idioma, "condicionMonedas", { n: tema.precio - p.monedas }), listo: false };
   }
-  if (escenario) return { tipo: "escenario", nombre: escenario.nombre, condicion: t("es", "condicionAltura", { n: escenario.altura }), listo: false };
+  if (escenario) return { tipo: "escenario", nombre: nombreDe(escenario, idioma), condicion: t(idioma, "condicionAltura", { n: escenario.altura }), listo: false };
   return null;
 }
 
 /** El siguiente escenario por racha como próximo desbloqueo («Ciudad: racha de 3», C9), o `null`. */
-export function desbloqueoPorRacha(p: Progreso): Desbloqueo | null {
+export function desbloqueoPorRacha(p: Progreso, idioma: Idioma = "es"): Desbloqueo | null {
   const escenario = siguienteDesbloqueoRacha(p);
-  return escenario ? { tipo: "escenario", nombre: escenario.nombre, condicion: t("es", "condicionRacha", { n: escenario.racha }), listo: false } : null;
+  return escenario ? { tipo: "escenario", nombre: nombreDe(escenario, idioma), condicion: t(idioma, "condicionRacha", { n: escenario.racha }), listo: false } : null;
 }
+
+/** Nombre de un tema, de un escenario o del congelador en `idioma` (C27); el `nombre` del catálogo es el español. */
+export function nombreDe(articulo: { id: string }, idioma: Idioma = "es"): string {
+  const clave = NOMBRES[articulo.id];
+  return clave ? t(idioma, clave) : articulo.id;
+}
+
+/** «el Puerto», «the Harbor»: el escenario con su artículo, para las frases (C27). */
+export function conArticuloDe(escenario: { id: string }, idioma: Idioma = "es"): string {
+  const clave = ARTICULOS[escenario.id];
+  return clave ? t(idioma, clave) : escenario.id;
+}
+
+const NOMBRES: Readonly<Record<string, Clave>> = {
+  riso: "temaRiso",
+  madera: "temaMadera",
+  caramelo: "temaCaramelo",
+  neon: "temaNeon",
+  marmol: "temaMarmol",
+  oro: "temaOro",
+  puerto: "escenarioPuerto",
+  ciudad: "escenarioCiudad",
+  nubes: "escenarioNubes",
+  congelador: "congelador",
+};
+
+const ARTICULOS: Readonly<Record<string, Clave>> = { puerto: "articuloPuerto", ciudad: "articuloCiudad", nubes: "articuloNubes" };
 
 /** «Ciudad: llega a 25 m»: el texto de un próximo desbloqueo, sin su etiqueta. */
 export function textoDesbloqueo(d: Desbloqueo): string {

@@ -9,7 +9,7 @@ import type { Progreso } from "./progreso.ts";
 import type { Objetivo, OpcionesPartida } from "./simulacion.ts";
 import type { FormasSecuencia } from "./piezas.ts";
 import { VIDAS_INICIALES } from "./puntuacion.ts";
-import { formatearNumero } from "./tarjeta.ts";
+import { t, type Idioma } from "./idioma.ts";
 
 export type Nivel = {
   numero: number;
@@ -142,35 +142,27 @@ export function registrarNivel(p: Progreso, numero: number, estrellas: number): 
   return { progreso: { ...conNivel, monedas: conNivel.monedas + monedas }, nuevas, monedas, mundoCompletado };
 }
 
-function metros(valor: number): string {
-  return `${formatearNumero(valor)} m`;
-}
-
-function cuenta(n: number, una: string, varias: string): string {
-  return `${formatearNumero(n)} ${n === 1 ? una : varias}`;
-}
-
-/** El objetivo en una frase corta, como mucho 40 caracteres (E3): «Llega a 6 m con 2 vidas». */
-export function textoObjetivo(nivel: Pick<Nivel, "objetivo" | "vidas">): string {
+/** El objetivo en una frase corta, como mucho 40 caracteres (E3): «Llega a 6 m con 2 vidas». En `idioma` (C27). */
+export function textoObjetivo(nivel: Pick<Nivel, "objetivo" | "vidas">, idioma: Idioma = "es"): string {
   const o = nivel.objetivo;
   let frase: string;
-  if (o.tipo === "piezas") frase = `Coloca ${cuenta(o.piezas, "pieza", "piezas")}`;
-  else if (o.tipo === "altura") frase = `Llega a ${metros(o.metros)}`;
-  else if (o.tipo === "perfectos") frase = `Haz ${cuenta(o.perfectos, "perfecto", "perfectos")}`;
-  else if (o.tipo === "combo") frase = `Haz un combo de ${o.combo}`;
-  else if (o.tipo === "puntos") frase = `Consigue ${cuenta(o.puntos, "punto", "puntos")}`;
-  else frase = `Llega a ${metros(o.metros)} en ${cuenta(o.piezas, "pieza", "piezas")}`;
-  if (nivel.vidas < VIDAS_INICIALES) frase += ` con ${cuenta(nivel.vidas, "vida", "vidas")}`;
+  if (o.tipo === "piezas") frase = t(idioma, "objetivoPiezas", { n: o.piezas });
+  else if (o.tipo === "altura") frase = t(idioma, "objetivoAltura", { m: o.metros });
+  else if (o.tipo === "perfectos") frase = t(idioma, "objetivoPerfectos", { n: o.perfectos });
+  else if (o.tipo === "combo") frase = t(idioma, "objetivoCombo", { n: o.combo });
+  else if (o.tipo === "puntos") frase = t(idioma, "objetivoPuntos", { n: o.puntos });
+  else frase = t(idioma, "objetivoAlturaEn", { m: o.metros, n: o.piezas });
+  if (nivel.vidas < VIDAS_INICIALES) frase = t(idioma, "objetivoConVidas", { objetivo: frase, n: nivel.vidas });
   return frase;
 }
 
-/** El objetivo en corto para el HUD (E3): «Meta: 5 piezas», «Meta: 8 m en 12». */
-export function textoMeta(nivel: Pick<Nivel, "objetivo">): string {
+/** El objetivo en corto para el HUD (E3): «Meta: 5 piezas», «Meta: 8 m en 12». En `idioma` (C27). */
+export function textoMeta(nivel: Pick<Nivel, "objetivo">, idioma: Idioma = "es"): string {
   const o = nivel.objetivo;
-  if (o.tipo === "piezas") return `Meta: ${cuenta(o.piezas, "pieza", "piezas")}`;
-  if (o.tipo === "altura") return `Meta: ${metros(o.metros)}`;
-  if (o.tipo === "perfectos") return `Meta: ${cuenta(o.perfectos, "perfecto", "perfectos")}`;
-  if (o.tipo === "combo") return `Meta: combo ×${o.combo}`;
-  if (o.tipo === "puntos") return `Meta: ${cuenta(o.puntos, "punto", "puntos")}`;
-  return `Meta: ${metros(o.metros)} en ${o.piezas}`;
+  if (o.tipo === "piezas") return t(idioma, "metaPiezas", { n: o.piezas });
+  if (o.tipo === "altura") return t(idioma, "metaAltura", { m: o.metros });
+  if (o.tipo === "perfectos") return t(idioma, "metaPerfectos", { n: o.perfectos });
+  if (o.tipo === "combo") return t(idioma, "metaCombo", { n: o.combo });
+  if (o.tipo === "puntos") return t(idioma, "metaPuntos", { n: o.puntos });
+  return t(idioma, "metaAlturaEn", { m: o.metros, piezas: String(o.piezas) });
 }

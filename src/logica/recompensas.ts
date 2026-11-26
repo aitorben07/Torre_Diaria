@@ -5,6 +5,7 @@
 // reloj del equipo se atrasó), se toma la actual: como mucho se espera
 // `HORAS_VIDEO` desde ahora. Seguir con vídeo (1 por partida, solo en la
 // libre) lo decide `pagosSeguir` en `objetos.ts`.
+import { t, type Idioma } from "./idioma.ts";
 import { estaDesbloqueado } from "./objetos.ts";
 import { MAX_OBJETO, type Objeto, type Progreso } from "./progreso.ts";
 import { fechaUTC, numeroDia } from "./semilla.ts";
@@ -46,12 +47,12 @@ export function corregirReloj(p: Progreso, ahora: number): Progreso {
 }
 
 /** «Disponible en 1 min», «Disponible en 2 h 5 min»: los minutos se redondean hacia arriba. */
-export function textoEspera(ms: number): string {
+export function textoEspera(ms: number, idioma: Idioma = "es"): string {
   const minutos = Math.ceil(ms / 60_000);
   const horas = Math.floor(minutos / 60);
   const resto = minutos % 60;
   const partes = [horas > 0 ? `${horas} h` : "", resto > 0 || horas === 0 ? `${resto} min` : ""].filter(Boolean);
-  return `Disponible en ${partes.join(" ")}`;
+  return t(idioma, "disponibleEn", { tiempo: partes.join(" ") });
 }
 
 /** Premio de un vídeo de monedas visto. Si aún no tocaba, el mismo progreso. */

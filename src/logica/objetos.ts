@@ -2,6 +2,7 @@
 // monedas, desbloqueo por partidas terminadas con un regalo de bienvenida, y
 // comprar o gastar una unidad. Funciones puras sobre el progreso: la página
 // las aplica con `Guardado.cambiar`. Sin premios por ganar niveles (R-5).
+import { t, type Clave, type Idioma } from "./idioma.ts";
 import { MAX_OBJETO, OBJETOS, type Objeto, type Progreso } from "./progreso.ts";
 
 export { MAX_OBJETO, OBJETOS, type Objeto };
@@ -28,6 +29,22 @@ export const CATALOGO_OBJETOS: readonly ObjetoCatalogo[] = [
 
 export function objetoPorId(id: Objeto): ObjetoCatalogo {
   return CATALOGO_OBJETOS.find((o) => o.id === id)!;
+}
+
+const TEXTOS_OBJETO: Readonly<Record<Objeto, { nombre: Clave; texto: Clave }>> = {
+  reloj: { nombre: "objetoReloj", texto: "objetoRelojTexto" },
+  cemento: { nombre: "objetoCemento", texto: "objetoCementoTexto" },
+  corazon: { nombre: "objetoCorazon", texto: "objetoCorazonTexto" },
+};
+
+/** Nombre del objeto en `idioma` (C27); `nombre` del catálogo es el español. */
+export function nombreObjeto(id: Objeto, idioma: Idioma = "es"): string {
+  return t(idioma, TEXTOS_OBJETO[id].nombre);
+}
+
+/** Qué hace el objeto, en una frase, en `idioma` (C27). */
+export function textoObjeto(id: Objeto, idioma: Idioma = "es"): string {
+  return t(idioma, TEXTOS_OBJETO[id].texto);
 }
 
 export function estaDesbloqueado(p: Progreso, objeto: Objeto): boolean {

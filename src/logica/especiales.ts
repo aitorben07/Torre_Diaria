@@ -6,6 +6,7 @@
 // - Reglas 3: una por tramo de 8 piezas (`<semilla>|especiales|<tramo>`).
 // - Reglas 4 (C18): cada pieza puede serlo con probabilidad `PROB_ESPECIAL`
 //   (`<semilla>|especiales4|<índice>`), con huecos de `HUECO_MIN` a `HUECO_MAX`.
+import { t, type Clave, type Idioma } from "./idioma.ts";
 import { crearGenerador } from "./semilla.ts";
 
 export const ESPECIALES = ["dorada", "pegajosa", "cemento"] as const;
@@ -23,11 +24,18 @@ export const PESO_ESPECIAL: Record<Especial, number> = { dorada: 0.4, pegajosa: 
 export const MONEDAS_DORADA = 10;
 /** Primera versión de las reglas con especiales: la imagen de un día de antes no las pinta (H3). */
 export const REGLAS_CON_ESPECIALES = 3;
-/** Aviso de la primera vez que cuelga cada tipo (H3, Anexo G). */
+const CLAVE_AVISO: Readonly<Record<Especial, Clave>> = { dorada: "especialDorada", pegajosa: "especialPegajosa", cemento: "especialCemento" };
+
+/** Aviso de la primera vez que cuelga cada tipo (H3, Anexo G), en `idioma` (C27). */
+export function avisoEspecial(especial: Especial, idioma: Idioma = "es"): string {
+  return t(idioma, CLAVE_AVISO[especial]);
+}
+
+/** Los avisos en español (como en la v3). */
 export const AVISO_ESPECIAL: Record<Especial, string> = {
-  dorada: "Pieza dorada: vale el doble",
-  pegajosa: "Pieza pegajosa: se queda pegada donde cae",
-  cemento: "Pieza de cemento: convierte en piedra lo de debajo",
+  dorada: avisoEspecial("dorada"),
+  pegajosa: avisoEspecial("pegajosa"),
+  cemento: avisoEspecial("cemento"),
 };
 
 /** Primera versión de las reglas con el reparto por pieza (C18). */

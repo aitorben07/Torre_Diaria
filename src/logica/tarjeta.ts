@@ -1,7 +1,7 @@
 // Texto de la tarjeta para copiar o compartir, sin emojis (F2, S18): lo
 // vistoso es la imagen (F1). El origen llega de fuera (`location.origin` en la
 // página), sin dirección fija en el código (D10).
-import { formatearAltura as formatearAlturaEn, formatearNumero as formatearNumeroEn, type Idioma } from "./idioma.ts";
+import { formatearAltura as formatearAlturaEn, formatearNumero as formatearNumeroEn, t, type Idioma } from "./idioma.ts";
 import { crearLibre, crearReto } from "./reto.ts";
 
 /** Altura en metros con una cifra decimal y coma: 3,4 m (en inglés, 3.4 m). */
@@ -9,8 +9,8 @@ export function formatearAltura(altura: number, idioma: Idioma = "es"): string {
   return formatearAlturaEn(altura, idioma);
 }
 
-export function formatearPiezas(piezas: number): string {
-  return piezas === 1 ? "1 pieza" : `${piezas} piezas`;
+export function formatearPiezas(piezas: number, idioma: Idioma = "es"): string {
+  return t(idioma, "piezas", { n: piezas });
 }
 
 /**
@@ -23,8 +23,8 @@ export function formatearNumero(numero: number, idioma: Idioma = "es"): string {
 }
 
 /** Puntos de la v2 (B2): «1 punto», «260 puntos», «1.240 puntos». */
-export function formatearPuntos(puntos: number): string {
-  return puntos === 1 ? "1 punto" : `${formatearNumero(puntos)} puntos`;
+export function formatearPuntos(puntos: number, idioma: Idioma = "es"): string {
+  return t(idioma, "puntos", { n: puntos });
 }
 
 /** Texto de la tarjeta (F2, S18): sin emojis, una línea con el resultado y otra con el enlace. */
@@ -52,26 +52,29 @@ export type DatosTarjeta =
     }
   | { modo: "nivel"; nivel: number; estrellas: number; victoria: boolean; origen: string };
 
-function frase(datos: DatosTarjeta): string {
+function frase(datos: DatosTarjeta, idioma: Idioma): string {
+  // Los números de nivel y de día van tal cual (sin separador de miles), como en la v3.
   if (datos.modo === "nivel") {
-    if (!datos.victoria) return `Torre Diaria: nivel ${datos.nivel} sin superar todavía.`;
-    return `Torre Diaria: nivel ${datos.nivel} con ${datos.estrellas === 1 ? "1 estrella" : `${datos.estrellas} estrellas`}.`;
+    if (!datos.victoria) return t(idioma, "tarjetaNivelSinSuperar", { nivel: String(datos.nivel) });
+    return t(idioma, "tarjetaNivel", { nivel: String(datos.nivel), n: datos.estrellas });
   }
-  if (datos.modo === "libre") return `Torre Diaria: ${formatearPuntos(datos.puntos)} y ${formatearAltura(datos.altura)} en partida libre.`;
-  const marca = datos.enPiezas ? formatearPiezas(datos.puntos) : formatearPuntos(datos.puntos);
+  const altura = formatearAltura(datos.altura, idioma);
+  if (datos.modo === "libre") return t(idioma, "tarjetaLibre", { puntos: formatearPuntos(datos.puntos, idioma), altura });
+  const marca = datos.enPiezas ? formatearPiezas(datos.puntos, idioma) : formatearPuntos(datos.puntos, idioma);
   const racha = datos.racha ?? 0;
-  if (racha > 0) return `Torre Diaria #${datos.dia}: ${marca}, ${formatearAltura(datos.altura)}, racha de ${racha} ${racha === 1 ? "día" : "días"}.`;
-  return `Torre Diaria #${datos.dia}: ${marca} y ${formatearAltura(datos.altura)}.`;
+  if (racha > 0) return t(idioma, "tarjetaDiaRacha", { dia: String(datos.dia), marca, altura, n: racha });
+  return t(idioma, "tarjetaDia", { dia: String(datos.dia), marca, altura });
 }
 
-function enlace(datos: DatosTarjeta): string {
-  if (datos.modo === "nivel") return `Juega en ${datos.origen}/`;
-  if (datos.modo === "libre") return `¿Me superas? ${datos.origen}/${datos.codigo ? crearLibre(datos.codigo, datos.puntos) : ""}`;
+/** El enlace no cambia con el idioma (C27): solo la frase de delante. */
+function enlace(datos: DatosTarjeta, idioma: Idioma): string {
+  if (datos.modo === "nivel") return t(idioma, "enlaceJuega", { url: `${datos.origen}/` });
+  if (datos.modo === "libre") return t(idioma, "enlaceSuperas", { url: `${datos.origen}/${datos.codigo ? crearLibre(datos.codigo, datos.puntos) : ""}` });
   // En piezas (v1) o en una repetición la cifra no son puntos oficiales: se enlaza la página principal.
-  if (datos.enPiezas || datos.repeticion) return `¿Me superas? ${datos.origen}/`;
-  return `¿Me superas? ${datos.origen}/${crearReto(datos.dia, datos.puntos)}`;
+  if (datos.enPiezas || datos.repeticion) return t(idioma, "enlaceSuperas", { url: `${datos.origen}/` });
+  return t(idioma, "enlaceSuperas", { url: `${datos.origen}/${crearReto(datos.dia, datos.puntos)}` });
 }
 
-export function generarTarjeta(datos: DatosTarjeta): string {
-  return `${frase(datos)}\n${enlace(datos)}`;
+export function generarTarjeta(datos: DatosTarjeta, idioma: Idioma = "es"): string {
+  return `${frase(datos, idioma)}\n${enlace(datos, idioma)}`;
 }
