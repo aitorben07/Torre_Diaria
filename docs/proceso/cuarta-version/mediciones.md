@@ -54,10 +54,10 @@ El novato completa el día 29 (con vídeos, el 20). `scripts/` no simula días a
 
 ## Peso del JavaScript (R8, I14), 2026-11-26
 
-`dist/` compilado tras el bloque G (parte 1, C27), medido con `gzip -9` sobre todos los `.js`: **98.246 B** (base de la v3: 93.339 B; tope: 150 KB). Los diccionarios `textos/es.ts` y `textos/en.ts` miden 1.722 B y 1.542 B con gzip (fuente). Falta medirlo al cerrar el bloque G entero (C28-C30), con todos los textos de la pantalla en los diccionarios.
+`dist/` compilado tras el bloque G (parte 1, C27), medido con `gzip -9` sobre todos los `.js`: **98.246 B** (base de la v3: 93.339 B; tope: 150 KB). Los diccionarios `textos/es.ts` y `textos/en.ts` miden 1.722 B y 1.542 B con gzip (fuente). Al cerrar el bloque G entero (C28-C30), con todos los textos de la pantalla en los diccionarios, el idioma automático y el selector: **102.168 B** con `gzip -9` (un solo `.js`; +8.829 B sobre la v3, 68 % del tope). Los diccionarios miden ya 4.195 B (`es.ts`) y 4.110 B (`en.ts`) con gzip (fuente, 238 claves cada uno). Los textos de la demostración van aparte (`src/juego/textos-demo.ts`) y no llegan a `dist/` (R14).
 
 ## Suite e2e y fotogramas (C31, parcial), 2026-11-26
 
 - `npm run e2e` tras C27: 27 min 14 s (18:32 a 18:59), 290 pasan, 113 se saltan (solo escritorio o solo táctil, I15) y 6 fallan: `csp.spec` y `partida.spec` pulsaban «Copiar» (ya no existe, C12) y `limites.spec` no contaba con el tutorial (con el almacenamiento bloqueado no se puede sembrar). Arreglados y repetidos solos: pasan. Los 2 de rendimiento no corrieron (dependen de los anteriores) y se repitieron aparte.
 - Fotogramas (`--project=rendimiento-escritorio --project=rendimiento-movil --no-deps --workers=1`): escritorio, mediana 16,0 ms y p95 19,0 ms (≤ 17,5 y ≤ 25); móvil con CPU ×4, mediana 17,0 ms y p95 31,0 ms (≤ 33; v3: 31 ms). Con la barra lateral y el anillo del reloj.
-- Sin hacer: las capturas de C31 (`CAPTURAS=1`) y la suite tras el bloque G entero.
+- Capturas (C31), 2026-11-26: `CAPTURAS=1 npx playwright test e2e/capturas.spec.ts --project=escritorio -g "cuarta versión"` (1,7 min) deja 28 PNG en `docs/proceso/cuarta-version/capturas/`, en 390×844 y 1280×800: inicio, Tienda (Objetos), Ajustes con el idioma, Retos, partida con corazones y el anillo del reloj, fin de libre, de reto y de nivel, mapa, ventana del nivel 4, pausa del nivel y, en inglés, inicio, tutorial y Retos.

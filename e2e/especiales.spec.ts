@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { especialDe, type Especial } from "../src/logica/especiales.ts";
 import { jugar } from "../src/logica/simulacion.ts";
-import { datosFin, juego, leerProgreso, preparar, soltarEnExtremo } from "./ayudas.ts";
+import { datosFin, empezarHoy, juego, leerProgreso, preparar, SEMILLA, sembrarProgreso, soltarEnExtremo } from "./ayudas.ts";
 
 const CODIGO = "1r7";
 const CAPTURAS = new URL("../docs/proceso/tercera-version/capturas/", import.meta.url);
@@ -114,6 +114,33 @@ test("la primera dorada avisa sin parar la partida; al volver a llegar ya no avi
   await expect(aviso).toBeHidden();
   expect(vigilancia.errores).toEqual([]);
   expect(vigilancia.ajenas).toEqual([]);
+});
+
+test("en el reto oficial solo salen los avisos de especiales: el del reloj, sin ver, no sale (C25, I2)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "escritorio", "Solo DOM: basta con escritorio (R17)");
+  test.setTimeout(150_000);
+  const vigilancia = await preparar(page, undefined, { introduccion: true });
+  // El reloj desbloqueado y su aviso sin ver: en la libre saldría al empezar (introduccion.spec).
+  await sembrarProgreso(page, { version: 3, vistos: ["tutorial"], estadisticas: { piezas: 0, perfectos: 0, comboMax: 0, alturaMax: 0, partidas: 3 }, objetos: { reloj: 1, cemento: 0, corazon: 0, desbloqueados: ["reloj"] } });
+  await page.goto("/");
+  await empezarHoy(page);
+  await expect(juego(page)).toHaveAttribute("data-semilla", SEMILLA);
+  const primera = Array.from({ length: 60 }, (_, i) => especialDe(SEMILLA, i)).findIndex((e) => e !== null);
+  expect(primera).toBeGreaterThan(0);
+  const especial = especialDe(SEMILLA, primera)!;
+  const aviso = page.locator("#aviso-especial");
+  // Hasta la primera especial no sale ningún aviso: ni el del reloj ni otro.
+  await soltarCentrada(page);
+  await expect(aviso).toBeHidden();
+  await llegarA(page, primera);
+  await expect(juego(page)).toHaveAttribute("data-especial", especial);
+  await expect(aviso).toBeVisible();
+  await expect(aviso).toHaveAttribute("data-aviso", especial);
+  await expect(page.locator("#barra-objetos")).toBeHidden();
+  const vistos = (await leerProgreso(page))?.vistos ?? [];
+  expect(vistos).toContain(especial);
+  expect(vistos).not.toContain("objeto-reloj");
+  expect(vigilancia.errores).toEqual([]);
 });
 
 test("las tres especiales se ven en el gancho, actúan y la partida equivale a jugar() en Node", async ({ page }, testInfo) => {

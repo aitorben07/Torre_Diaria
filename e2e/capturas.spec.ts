@@ -5,7 +5,7 @@
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { abrirAjustes, abrirTienda, abrirNiveles, abrirRetos, esperarInicio, juego, jugarLibre, pausar, preparar } from "./ayudas.ts";
+import { abrirAjustes, abrirTienda, abrirNiveles, abrirRetos, esperarInicio, juego, jugarHastaElFin, jugarLibre, pausar, preparar } from "./ayudas.ts";
 import { faviconSvg } from "../src/juego/logo.ts";
 
 const CARPETA = new URL("../docs/proceso/segunda-version/capturas/", import.meta.url);
@@ -392,3 +392,120 @@ test("capturas del favicon a 16 y 32 px", async ({ browser }, testInfo) => {
   await page.locator("#ampliado").screenshot({ path: fileURLToPath(new URL("favicon-ampliado.png", CARPETA_V3)) });
   await contexto.close();
 });
+
+// Cuarta versión (C31): inicio, Tienda, Ajustes, la partida con corazones y el anillo del reloj, los tres fines,
+// el mapa con su ventana, la pausa de un nivel, Retos y, en inglés, el tutorial, el inicio y Retos.
+const CARPETA_V4 = new URL("../docs/proceso/cuarta-version/capturas/", import.meta.url);
+
+for (const [nombre, ancho, alto] of [
+  ["movil", 390, 844],
+  ["escritorio", 1280, 800],
+] as const) {
+  test(`capturas de la cuarta versión ${nombre} ${ancho}x${alto}`, async ({ browser }, testInfo) => {
+    test.skip(testInfo.project.name !== "escritorio", "Una vez basta");
+    test.setTimeout(300_000);
+    mkdirSync(CARPETA_V4, { recursive: true });
+    const abrirContexto = (locale: string) =>
+      browser.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: nombre === "escritorio" ? 1 : 2, hasTouch: nombre !== "escritorio", locale });
+    const contexto = await abrirContexto("es-ES");
+    const page = await contexto.newPage();
+    const guardar = (pagina: Page, paso: string) => pagina.screenshot({ path: fileURLToPath(new URL(`${nombre}-${paso}.png`, CARPETA_V4)) });
+    const progreso = {
+      ...progresoDeMuestra("puerto", 2),
+      version: 3,
+      niveles: { 1: 3, 2: 2, 3: 1 },
+      estadisticas: { piezas: 400, perfectos: 120, comboMax: 9, alturaMax: 18.5, partidas: 12 },
+      objetos: { reloj: 3, cemento: 2, corazon: 1, desbloqueados: ["reloj", "cemento", "corazon"] },
+      vistos: ["tutorial", "objeto-reloj", "objeto-cemento", "objeto-corazon", "seccion-retos", "seccion-niveles", "seccion-tienda"],
+    };
+    await page.addInitScript((valor) => {
+      if (!sessionStorage.getItem("sembrado")) localStorage.setItem("torre-diaria:progreso", valor);
+      sessionStorage.setItem("sembrado", "1");
+    }, JSON.stringify(progreso));
+    await preparar(page);
+    await page.goto("/");
+    await esperarInicio(page);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(600);
+    await guardar(page, "inicio");
+    await abrirTienda(page);
+    await page.waitForTimeout(300);
+    await guardar(page, "tienda-objetos");
+    await page.keyboard.press("Escape");
+    await abrirAjustes(page);
+    await page.waitForTimeout(200);
+    await guardar(page, "ajustes");
+    await page.keyboard.press("Escape");
+    await abrirRetos(page);
+    await page.waitForTimeout(300);
+    await guardar(page, "retos");
+    await page.keyboard.press("Escape");
+
+    // Partida libre: HUD con los corazones y la barra con el anillo del reloj a medias.
+    await jugarLibre(page);
+    await soltarCentrada(page);
+    await page.locator("#objeto-reloj").click();
+    for (let i = 0; i < 2; i++) await soltarCentrada(page);
+    await page.waitForFunction(() => document.getElementById("juego")!.dataset.fase === "apuntando");
+    await page.waitForTimeout(300);
+    await guardar(page, "partida-anillo");
+    await jugarHastaElFin(page, false);
+    await page.waitForTimeout(1200);
+    await guardar(page, "fin-libre");
+    await page.locator("#boton-inicio").click();
+
+    // Reto de hoy y su fin.
+    await abrirRetos(page);
+    await page.locator("#ficha-jugar").click();
+    await expect(juego(page)).toHaveAttribute("data-modo", "oficial");
+    for (let i = 0; i < 3; i++) await soltarCentrada(page);
+    await jugarHastaElFin(page, false);
+    await page.waitForTimeout(1200);
+    await guardar(page, "fin-reto");
+    await page.locator("#boton-inicio").click();
+
+    // Mapa, ventana del nivel 4, su pausa con el objetivo y su fin.
+    await abrirNiveles(page);
+    await page.waitForTimeout(400);
+    await guardar(page, "mapa");
+    await page.locator("#nivel-4").click();
+    await expect(page.locator("#ventana-nivel")).toBeVisible();
+    await page.waitForTimeout(300);
+    await guardar(page, "mapa-ventana");
+    await page.locator("#ficha-nivel-jugar").click();
+    await expect(juego(page)).toHaveAttribute("data-modo", "nivel");
+    for (let i = 0; i < 2; i++) await soltarCentrada(page);
+    await page.waitForFunction(() => document.getElementById("juego")!.dataset.fase === "apuntando");
+    await pausar(page);
+    await page.waitForTimeout(300);
+    await guardar(page, "pausa-nivel");
+    await page.locator("#boton-seguir").click();
+    await jugarHastaElFin(page, false);
+    await page.waitForTimeout(1600);
+    await guardar(page, "fin-nivel");
+    await contexto.close();
+
+    // En inglés, con un navegador nuevo: el tutorial, el inicio y Retos.
+    const ingles = await abrirContexto("en-US");
+    const pagina = await ingles.newPage();
+    await preparar(pagina, undefined, { introduccion: true });
+    await pagina.goto("/");
+    await esperarInicio(pagina);
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.waitForTimeout(600);
+    await guardar(pagina, "en-inicio");
+    await pagina.locator("#inicio-jugar").click();
+    await expect(juego(pagina)).toHaveAttribute("data-estado", "tutorial");
+    await pagina.waitForTimeout(300);
+    await guardar(pagina, "en-tutorial");
+    await pagina.locator("#tutorial-saltar").click();
+    await pagina.locator("#boton-pausa").click();
+    await pagina.locator("#pausa-inicio").click();
+    await esperarInicio(pagina);
+    await pagina.locator("#tarjeta-reto").click();
+    await expect(juego(pagina)).toHaveAttribute("data-estado", "retos");
+    await pagina.waitForTimeout(300);
+    await guardar(pagina, "en-retos");
+    await ingles.close();
+  });
+}
