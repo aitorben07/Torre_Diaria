@@ -2,6 +2,10 @@
 
 Principio que manda sobre todo lo demás (punto 6 del usuario): **un toque, se entiende al instante, y siempre hay un siguiente objetivo cerca** (un perfecto más, el récord, la misión, la medalla, la estrella, el siguiente desbloqueo).
 
+## Cuarta versión
+
+Véase el apartado 11 al final de este documento.
+
 ## Tercera versión (plan del 2026-11-09)
 
 La tercera versión (rama `tercera-version`) cambia varios apartados de este documento. Cada uno lleva una nota «Cambiado en la v3» y el diseño nuevo está en el apartado 10. Tienda, monedas, vídeos y pagos están en [`tienda-y-pagos.md`](tienda-y-pagos.md). Las cifras de este diseño son la propuesta medida antes de programar; las definitivas se anotan en el `README.md` al cerrar el cambio.
@@ -500,3 +504,16 @@ Valen el código y el `README.md`; los motivos están en `docs/proceso/tercera-v
 - **Tienda:** el panel y sus ids pasan de «coleccion» a «tienda»; las pestañas siguen el orden de Tab además de las flechas.
 - **Pagos y vídeos:** el pack de ayudas desbloquea los tres objetos al acreditarse; los precios simulados de la demostración son 1,99, 4,99, 9,99 y 2,99 €; el vídeo de prueba dura 3 s; la pestaña Monedas va en una segunda fila de pestañas.
 - **Economía (decidida en la revisión final):** con las reglas 3 y los precios de la v2 el medio completaba los temas el día 9 (objetivo 10 a 30), el experto el día 4 (no antes del 7) y el medio con vídeos el día 8 (no antes del 10). Los temas pasan a costar ×1,5 (Madera 450, Caramelo 1.470, Neón 2.520, Mármol 3.780, Oro 6.300): el medio completa el día 14, el experto el 7 y el medio con vídeos el 11. Quien ya compró un tema lo conserva. Cifras en `mediciones.md`, «L3 tras la revisión final».
+
+## 11. Cuarta versión
+
+Rama `cuarta-version`, a 2026-11-26 sin desplegar. Pide el usuario (`docs/proceso/cuarta-version/peticion.md`), plan C1-C32 en `tareas.md` y análisis de impacto en `impacto.md` (prevalece sobre el plan). Lo que describe el apartado 10 sigue valiendo salvo lo siguiente; el detalle jugable está en el `README.md` y las cifras, en `docs/proceso/cuarta-version/mediciones.md`.
+
+- **Reglas 4 (`REGLAS = 4`):** el cemento se vuelve piedra al apoyarse en la torre y ir a menos de `UMBRAL_CEMENTO` (0,15 m/s y 0,15 rad/s), y lo de debajo con el mismo umbral; las especiales se reparten por pieza (`PROB_ESPECIAL` 0,14, `HUECO_MIN` 3, `HUECO_MAX` 16, semilla `<semilla>|especiales4|<índice>`); `RESPIRO_CAIDA` pasa de 4 a 5; `UMBRALES[4]` es 500, 2.700 y 6.800; cambian `p2`/`p3` de los niveles 4, 7, 8 y 9; el Oro cuesta 7.000. Las partidas de reglas 2 y 3 se rejuegan con las suyas.
+- **Retos:** solo se juega el de hoy; los días pasados se ven, con cuenta atrás hasta la medianoche UTC. Un `?reto=` de un día pasado ofrece el reto de hoy.
+- **Fin:** solo lo esencial y tres botones (principal, volver y «Compartir»); sin «Copiar texto», miniatura ni siguiente objetivo (pasa al inicio como «Próximo desbloqueo»).
+- **Niveles:** se entra por el círculo; los umbrales de estrellas solo se ven con el nivel completado; sin monedas en el fin; la pausa lleva el objetivo; el mapa ocupa toda la pantalla en el ordenador.
+- **Partida:** vidas como corazones; barra de objetos a la derecha, con un anillo en el reloj que se completa en 5 piezas.
+- **Introducción:** tutorial de tres pantallas la primera vez, avisos cortos por novedad y notas de sección, registrados en `progreso.vistos` (`src/logica/avisos.ts`, 10 identificadores); se repiten desde Ajustes.
+- **Idioma:** español e inglés en `src/logica/textos/`; `ajustes.idioma` es `auto`, `es` o `en`; el guardado sigue en la versión 3.
+- **Decisiones que se tomaron sin el usuario** (a revisar): «Descargar imagen» no cuenta en el tope de tres botones del fin; el rótulo «Récord» puede quedar tapado por el reloj en móvil; el Oro a 7.000.
