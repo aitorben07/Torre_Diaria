@@ -64,3 +64,23 @@ En `movil-partida-anillo.png` la rótulo de la línea de récord (dibujada en el
 ## Limpieza
 
 Los servidores y navegadores los arrancó y cerró Playwright. Al acabar no hay procesos de pruebas míos y los puertos 4329 y 4330 no tienen escuchas (solo conexiones en TIME_WAIT). El archivo temporal `e2e/zz-prueba-temporal.spec.ts` se borró. No toqué código de la aplicación.
+
+## Vuelta 2 (commits b07a5d9, b3e09e9, 49e5f8a)
+
+**Veredicto: APROBADO** (los cinco arreglos comprobados; sin fallos).
+
+| Arreglo | Cómo se comprobó | Resultado |
+|---|---|---|
+| C11 anillo al 100 % con la 5.ª pieza cayendo y oculto al colgar la 6.ª | e2e/objetos.spec.ts, escritorio y móvil | Pasa |
+| C25/C26 un aviso no pisa a otro ni se marca visto sin mostrarse | e2e/introduccion.spec.ts, escritorio y móvil. Mutación local: quité las dos guardas `avisoVisible()` de principal.ts y la prueba nueva (línea 148) falló en escritorio (el aviso del cemento pisa al del reloj); restaurado con `git checkout` | Pasa; la prueba detecta el fallo anterior |
+| Tutorial que cruza medianoche UTC | flujo.test.ts dentro de `npm test` | Pasa |
+| «Jugar otra vez (no cuenta)» tras medianoche | e2e/retos.spec.ts, escritorio y móvil | Pasa |
+| Captura con 1 vida | Vista de movil-partida-1-vida.png: un corazón lleno y dos vacíos | Correcta |
+
+Cifras: `npm test` 531/531 (39 archivos); `npm run check` 0 errores, 0 avisos, 3 hints; `npm run build` correcto. E2E (objetos, introduccion, retos, especiales, idioma, limites; escritorio y móvil): 95 pasan, 23 omitidas por proyecto (pruebas solo de un proyecto), 0 fallan, 7,2 min.
+
+Observación (menor, ya anotada): en la captura móvil el rótulo «Récord» queda tapado por el botón del reloj. No afecta a ningún requisito de esta vuelta.
+
+No repetido: suite e2e completa, proyectos demo, rendimiento, firefox y webkit.
+
+Limpieza: no quedan procesos ni puertos míos; las e2e usan el servidor de Playwright, que se cierra solo. Rama en 49e5f8a al empezar; el árbol quedó limpio tras restaurar la mutación.
