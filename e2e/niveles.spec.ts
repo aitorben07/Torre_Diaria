@@ -3,7 +3,7 @@
 // maquetación va en escritorio (R17).
 import { expect, test, type Page } from "@playwright/test";
 import { jugar } from "../src/logica/simulacion.ts";
-import { abrirNiveles, conTactil, datosFin, esperarFinListo, juego, jugarHastaElFin, leerProgreso, preparar, sembrarProgreso } from "./ayudas.ts";
+import { abrirNiveles, conTactil, datosFin, empezarHoy, esperarFinListo, juego, jugarHastaElFin, jugarLibre, jugarNivel, leerProgreso, pausar, preparar, sembrarProgreso } from "./ayudas.ts";
 
 test("con progreso nuevo solo el nivel 1 se puede pulsar (E3)", async ({ page }) => {
   const vigilancia = await preparar(page);
@@ -11,7 +11,8 @@ test("con progreso nuevo solo el nivel 1 se puede pulsar (E3)", async ({ page })
   await abrirNiveles(page);
   await expect(page.locator("#nivel-1")).toBeEnabled();
   for (let n = 2; n <= 10; n++) await expect(page.locator(`#nivel-${n}`)).toBeDisabled();
-  await expect(page.locator("#niveles-jugar")).toHaveText("Jugar nivel 1");
+  // C13: un nivel solo empieza desde su círculo; no hay «Jugar nivel N».
+  await expect(page.getByRole("button", { name: /^Jugar nivel/ })).toHaveCount(0);
   await page.locator("#nivel-1").click();
   await expect(page.locator("#ficha-nivel-titulo")).toHaveText("Nivel 1");
   await expect(page.locator("#ficha-nivel-objetivo")).toHaveText("Coloca 5 piezas");
@@ -27,9 +28,8 @@ test("ganar el nivel 1 muestra estrellas, desbloquea el 2 y se mantiene tras rec
   const vigilancia = await preparar(page);
   await page.goto("/");
   await abrirNiveles(page);
-  await page.getByRole("button", { name: "Jugar nivel 1", exact: true }).click();
-  await expect(juego(page)).toHaveAttribute("data-modo", "nivel");
-  await expect(juego(page)).toHaveAttribute("data-nivel", "1");
+  const monedasAntes = (await leerProgreso(page))?.monedas ?? 0;
+  await jugarNivel(page, 1);
   await expect(page.locator("#hud-meta")).toHaveText("Meta: 5 piezas");
   await jugarHastaElFin(page, conTactil(testInfo), { centradas: 10 });
   await expect(juego(page)).toHaveAttribute("data-victoria", "true");
@@ -38,15 +38,16 @@ test("ganar el nivel 1 muestra estrellas, desbloquea el 2 y se mantiene tras rec
   await expect(page.locator("#fin-estrellas")).toHaveAttribute("data-estrellas", String(estrellas));
   await expect(page.locator("#fin-estrellas svg.estrella.llena")).toHaveCount(estrellas);
   await expect(page.locator("#fin-titulo")).toHaveText("Nivel 1");
-  await expect(page.locator("#fin-monedas")).toBeVisible();
+  // C14: las monedas de las estrellas nuevas se cobran (20 cada una), pero el fin del nivel no las enseña.
+  await expect(page.locator("#fin-monedas")).toBeHidden();
   await expect(page.locator("#boton-otra-vez")).toHaveText("Siguiente nivel");
   expect((await leerProgreso(page))?.niveles).toEqual({ 1: estrellas });
+  expect((await leerProgreso(page))?.monedas).toBe(monedasAntes + 20 * estrellas);
 
   // Volver al mapa desde el fin centra el 2, el siguiente disponible (F1).
   await esperarFinListo(page);
   await page.locator("#boton-mapa").click();
   await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
-  await expect(page.locator("#niveles-jugar")).toHaveText("Jugar nivel 2");
   await comprobarCentrado(page, 2);
 
   await page.reload();
@@ -54,29 +55,54 @@ test("ganar el nivel 1 muestra estrellas, desbloquea el 2 y se mantiene tras rec
   await expect(page.locator("#nivel-2")).toBeEnabled();
   await expect(page.locator("#nivel-3")).toBeDisabled();
   await expect(page.locator("#nivel-1")).toHaveAttribute("data-estrellas", String(estrellas));
-  // El último disponible es el del botón y el que queda centrado al abrir.
-  await expect(page.locator("#niveles-jugar")).toHaveText("Jugar nivel 2");
+  // El último disponible es el que queda centrado al abrir.
   await comprobarCentrado(page, 2);
   expect(vigilancia.errores).toEqual([]);
   expect(vigilancia.ajenas).toEqual([]);
 });
 
-test("«Siguiente nivel» juega el 2 y «Mapa» abre el mapa (E3)", async ({ page }, testInfo) => {
+test("«Siguiente nivel» abre el mapa con la ventana del 2, su objetivo y el foco en «Jugar»; «Volver» lleva al inicio (C13)", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   await sembrarProgreso(page, { niveles: {} });
   await preparar(page);
   await page.goto("/");
   await abrirNiveles(page);
-  await page.getByRole("button", { name: "Jugar nivel 1", exact: true }).click();
+  await jugarNivel(page, 1);
   await jugarHastaElFin(page, conTactil(testInfo), { centradas: 10 });
+  await esperarFinListo(page);
+  await page.locator("#boton-otra-vez").click();
+  await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
+  await expect(page.locator("#ventana-nivel")).toBeVisible();
+  await expect(page.locator("#ficha-nivel-titulo")).toHaveText("Nivel 2");
+  await expect(page.locator("#ficha-nivel-objetivo")).toBeVisible();
+  await expect(page.locator("#ficha-nivel-objetivo")).not.toBeEmpty();
+  await expect(page.locator("#ficha-nivel-jugar")).toBeFocused();
+  // Sin hacer, el 2 no enseña sus umbrales de estrellas (C14).
+  await expect(page.locator("#ficha-nivel-detalle")).toBeHidden();
+  await page.locator("#ventana-nivel-cerrar").click();
+  // «Volver» ya no lleva al fin visto: al inicio.
+  await page.getByRole("button", { name: "Volver" }).click();
+  await expect(juego(page)).toHaveAttribute("data-estado", "inicio");
+
+  // «Jugar» en la ventana del 2 empieza el 2.
+  await abrirNiveles(page);
+  await jugarNivel(page, 2);
+  await expect(juego(page)).toHaveAttribute("data-estado", "jugando");
+});
+
+test("«Mapa» en el fin de un nivel abre el mapa y «Volver» lleva al inicio, no al fin (C13)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo flujo: basta con escritorio (I15)");
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  await jugarNivel(page, 1);
+  await jugarHastaElFin(page, false);
   await esperarFinListo(page);
   await page.locator("#boton-mapa").click();
   await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
   await page.getByRole("button", { name: "Volver" }).click();
-  await expect(juego(page)).toHaveAttribute("data-estado", "fin");
-  await page.locator("#boton-otra-vez").click();
-  await expect(juego(page)).toHaveAttribute("data-nivel", "2");
-  await expect(juego(page)).toHaveAttribute("data-estado", "jugando");
+  await expect(juego(page)).toHaveAttribute("data-estado", "inicio");
+  await expect(page.getByRole("button", { name: "Jugar", exact: true })).toBeFocused();
 });
 
 test("al abrir el mapa con el nivel 8 disponible, su ficha queda visible sin desplazarse (E3)", async ({ page }) => {
@@ -84,11 +110,13 @@ test("al abrir el mapa con el nivel 8 disponible, su ficha queda visible sin des
   await preparar(page);
   await page.goto("/");
   await abrirNiveles(page);
-  await expect(page.locator("#niveles-jugar")).toHaveText("Jugar nivel 8");
   await expect(page.locator("#nivel-8")).toBeInViewport({ ratio: 1 });
   await expect(page.locator("#nivel-8")).toBeEnabled();
   await expect(page.locator("#nivel-9")).toBeDisabled();
   await expect(page.locator("#niveles-estrellas")).toHaveText("15");
+  // Sin monedas en el mapa: solo las estrellas (C14).
+  await expect(page.locator("#niveles svg.moneda")).toHaveCount(0);
+  await expect(page.locator("#niveles-estrellas-total")).toHaveText("/30");
   // La tarjeta del inicio dice las estrellas, y el siguiente nivel en su aria-label (E2, C8).
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /^Niveles/ })).toHaveAttribute("aria-label", "Niveles: nivel 8, 15 estrellas");
@@ -102,13 +130,11 @@ test("perder un nivel ofrece Repetir y Mapa; el nivel en pantalla equivale a jug
   await page.goto("/");
   await abrirNiveles(page);
   // El 7: una sola vida; dos piezas centradas y la tercera en el extremo, que cae.
-  await page.getByRole("button", { name: "Jugar nivel 7", exact: true }).click();
-  await expect(juego(page)).toHaveAttribute("data-nivel", "7");
+  await jugarNivel(page, 7);
   await jugarHastaElFin(page, conTactil(testInfo), { centradas: 2 });
   await expect(juego(page)).toHaveAttribute("data-victoria", "false");
   await expect(page.locator("#boton-otra-vez")).toHaveText("Repetir");
   await expect(page.locator("#boton-mapa")).toBeVisible();
-  await expect(page.locator("#boton-repetir-nivel")).toBeHidden();
   await expect(page.locator("#fin-objetivo")).toHaveText("Sin superar: Coloca 16 piezas con 1 vida");
 
   const fin = await datosFin(page);
@@ -126,7 +152,7 @@ test("perder un nivel ofrece Repetir y Mapa; el nivel en pantalla equivale a jug
 type Caja = { x: number; y: number; width: number; height: number };
 const SE_CRUZAN = (a: Caja, b: Caja) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-/** Cajas del nivel `n`, del mapa y de las fichas del margen (las de arriba y «Jugar nivel N»). */
+/** Cajas del nivel `n`, del mapa y de las fichas del margen de arriba. */
 function medirMapa(page: Page, n: number) {
   return page.evaluate((n) => {
     const caja = (el: Element) => {
@@ -134,7 +160,7 @@ function medirMapa(page: Page, n: number) {
       return { x: r.x, y: r.y, width: r.width, height: r.height };
     };
     const mapa = document.getElementById("mapa")!;
-    const margenes = [...document.querySelectorAll(".niveles-arriba > *, #niveles-jugar")].map((el) => ({ id: el.id || el.className, caja: caja(el) }));
+    const margenes = [...document.querySelectorAll(".niveles-arriba > *")].map((el) => ({ id: el.id || el.className, caja: caja(el) }));
     const ficha = caja(document.getElementById(`nivel-${n}`)!);
     // Desplazamiento que deja el nivel en el centro, dentro de lo que el mapa permite.
     const ideal = mapa.scrollTop + ficha.y + ficha.height / 2 - (mapa.getBoundingClientRect().y + mapa.clientHeight / 2);
@@ -153,7 +179,7 @@ async function comprobarCentrado(page: Page, n: number, caso = `nivel ${n}`): Pr
   for (const margen of m.margenes) expect(SE_CRUZAN(m.ficha, margen.caja), `${caso}: ${margen.id} tapa el nivel`).toBe(false);
 }
 
-test("el mapa ocupa al menos el 85 % del alto de la zona, dentro de la columna, y no se ven el HUD ni la barra (F1)", async ({ page }, testInfo) => {
+test("el mapa ocupa al menos el 85 % del alto de la zona y todo el ancho, y no se ven el HUD ni la barra (F1, C16)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (R17)");
   await preparar(page);
   for (const tam of [
@@ -166,9 +192,8 @@ test("el mapa ocupa al menos el 85 % del alto de la zona, dentro de la columna, 
     const caso = `${tam.width}×${tam.height}`;
     const m = await medirMapa(page, 1);
     expect(m.mapa.height, caso).toBeGreaterThanOrEqual(0.85 * m.zona.height);
-    // En escritorio, la columna de 9:16 centrada; en el móvil, todo el ancho.
-    const columna = Math.min(tam.width, tam.height * 0.5625);
-    expect(m.mapa.width, caso).toBeLessThanOrEqual(columna + 1);
+    // Desde C16, todo el ancho también en escritorio.
+    expect(Math.abs(m.mapa.width - tam.width), caso).toBeLessThanOrEqual(1);
     expect(Math.abs(m.mapa.x + m.mapa.width / 2 - tam.width / 2), caso).toBeLessThanOrEqual(1);
     await expect(page.locator("#hud"), caso).toBeHidden();
     await expect(page.locator(".barra, #barra"), caso).toHaveCount(0);
@@ -203,7 +228,7 @@ test("con el nivel 8 disponible, su ficha está entera a la vista y no la tapa n
   }
 });
 
-test("«Jugar nivel N» empieza el N con un clic; tocar un nivel abre su ventana, que cierran Escape y «Cerrar»; los candados no responden (F1)", async ({ page }) => {
+test("tocar un nivel abre su ventana, que cierran Escape y «Cerrar», y su «Jugar» lo empieza; los candados no responden (F1, C13, C14)", async ({ page }) => {
   const vigilancia = await preparar(page);
   await sembrarProgreso(page, { niveles: { 1: 3, 2: 3, 3: 2, 4: 1, 5: 3, 6: 2, 7: 1 } });
   await page.goto("/");
@@ -224,11 +249,18 @@ test("«Jugar nivel N» empieza el N con un clic; tocar un nivel abre su ventana
   await expect(ventana).toBeHidden();
   await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
 
-  // El 8, sin completar: sus umbrales de estrellas y «Jugar»; «Cerrar» la cierra.
+  // El 7, con 1 estrella: sus umbrales de estrellas (C14).
+  await page.locator("#nivel-7").click();
+  await expect(page.locator("#ficha-nivel-detalle")).toHaveText(/^2 estrellas: [\d.]+ puntos · 3: [\d.]+$/);
+  await page.keyboard.press("Escape");
+  await expect(ventana).toBeHidden();
+
+  // El 8, sin completar: solo su objetivo, sin umbrales (C14), y «Jugar»; «Cerrar» la cierra.
   await page.locator("#nivel-8").click();
   await expect(ventana).toBeVisible();
   await expect(page.locator("#ficha-nivel-titulo")).toHaveText("Nivel 8");
-  await expect(page.locator("#ficha-nivel-detalle")).toHaveText(/^2 estrellas: [\d.]+ puntos · 3: [\d.]+$/);
+  await expect(page.locator("#ficha-nivel-detalle")).toBeHidden();
+  await expect(page.locator("#ventana-nivel")).not.toContainText("estrellas:");
   await expect(page.locator("#ficha-nivel-jugar")).toHaveAccessibleName("Jugar el nivel 8");
   await page.getByRole("button", { name: "Cerrar" }).click();
   await expect(ventana).toBeHidden();
@@ -242,11 +274,9 @@ test("«Jugar nivel N» empieza el N con un clic; tocar un nivel abre su ventana
     await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
   }
 
-  // «Jugar nivel 8»: un solo clic y empieza el 8.
-  await page.getByRole("button", { name: "Jugar nivel 8", exact: true }).click();
+  // «Jugar» en la ventana del 8 lo empieza.
+  await jugarNivel(page, 8);
   await expect(juego(page)).toHaveAttribute("data-estado", "jugando");
-  await expect(juego(page)).toHaveAttribute("data-modo", "nivel");
-  await expect(juego(page)).toHaveAttribute("data-nivel", "8");
   expect(vigilancia.errores).toEqual([]);
 });
 
@@ -268,7 +298,6 @@ test("en 320×568 sin progreso, ningún nivel queda bajo las fichas de arriba, n
   await preparar(page);
   await page.goto("/");
   await abrirNiveles(page);
-  await expect(page.locator("#niveles-jugar")).toHaveText("Jugar nivel 1");
   /** Niveles cuya parte visible (recortada por el mapa) toca una ficha de arriba. */
   const tapados = () =>
     page.evaluate(() => {
@@ -290,4 +319,87 @@ test("en 320×568 sin progreso, ningún nivel queda bajo las fichas de arriba, n
     await page.locator("#mapa").evaluate((mapa, y) => mapa.scrollTo(0, y), y);
     expect(await tapados(), `desplazado ${y} px`).toEqual([]);
   }
+});
+
+test("en 1280×800 y 1280×600 el mapa ocupa toda la ventana, con los 10 niveles y el camino centrados (C16)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (I15)");
+  await preparar(page);
+  for (const tam of [
+    { width: 1280, height: 800 },
+    { width: 1280, height: 600 },
+  ]) {
+    await page.setViewportSize(tam);
+    await page.goto("/");
+    await abrirNiveles(page);
+    const caso = `${tam.width}×${tam.height}`;
+    const m = await page.evaluate(() => {
+      const caja = (id: string) => document.getElementById(id)!.getBoundingClientRect().toJSON() as DOMRect;
+      const niveles = [...document.querySelectorAll(".nivel-boton")].map((el) => el.getBoundingClientRect());
+      const izquierda = Math.min(...niveles.map((r) => r.left));
+      const derecha = Math.max(...niveles.map((r) => r.right));
+      // Los centros de las pegatinas (cada una lleva su giro, que ensancha su caja de forma distinta).
+      const centros = niveles.map((r) => r.left + r.width / 2);
+      const centro = (Math.min(...centros) + Math.max(...centros)) / 2;
+      return { niveles: caja("niveles").width, mapa: caja("mapa").width, sendero: caja("mapa-sendero"), izquierda, derecha, centro, ancho: document.documentElement.scrollWidth };
+    });
+    expect(Math.abs(m.niveles - tam.width), caso).toBeLessThanOrEqual(1);
+    expect(Math.abs(m.mapa - tam.width), caso).toBeLessThanOrEqual(1);
+    expect(m.ancho, caso).toBeLessThanOrEqual(tam.width);
+    expect(m.izquierda, caso).toBeGreaterThanOrEqual(0);
+    expect(m.derecha, caso).toBeLessThanOrEqual(tam.width);
+    // El camino, centrado en la ventana y sin estirarse a lo ancho.
+    expect(Math.abs(m.sendero.left + m.sendero.width / 2 - tam.width / 2), caso).toBeLessThanOrEqual(2);
+    expect(Math.abs(m.centro - tam.width / 2), caso).toBeLessThanOrEqual(2);
+    expect(m.sendero.width, caso).toBeLessThanOrEqual(32 * 16 + 1);
+  }
+});
+
+test("en 390×844 y 320×568 el mapa sigue midiendo todo el ancho de la pantalla (C16)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (I15)");
+  await preparar(page);
+  for (const tam of [
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+  ]) {
+    await page.setViewportSize(tam);
+    await page.goto("/");
+    await abrirNiveles(page);
+    const ancho = await page.locator("#mapa").evaluate((el) => el.getBoundingClientRect().width);
+    expect(Math.abs(ancho - tam.width), `${tam.width}×${tam.height}`).toBeLessThanOrEqual(1);
+  }
+});
+
+test("la pausa de un nivel muestra su objetivo y los tres botones; la de la libre y la del reto, no (C15)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (I15)");
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  await jugarNivel(page, 1);
+  await pausar(page);
+  await expect(page.locator("#pausa-objetivo")).toHaveText("Coloca 5 piezas");
+  for (const nombre of ["Seguir", "Ajustes", "Inicio"]) await expect(page.locator("#pausa").getByRole("button", { name: nombre, exact: true })).toBeVisible();
+  await page.locator("#pausa-inicio").click();
+  await expect(juego(page)).toHaveAttribute("data-estado", "inicio");
+  await jugarLibre(page);
+  await pausar(page);
+  await expect(page.locator("#pausa-objetivo")).toBeHidden();
+  await page.locator("#pausa-inicio").click();
+  await empezarHoy(page);
+  await pausar(page);
+  await expect(page.locator("#pausa-objetivo")).toBeHidden();
+});
+
+test("en 320×568 la pausa del nivel 10, con el objetivo más largo, cabe sin desplazamiento (C15)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (I15)");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await sembrarProgreso(page, { niveles: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1 } });
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  await jugarNivel(page, 10);
+  await pausar(page);
+  await expect(page.locator("#pausa-objetivo")).not.toBeEmpty();
+  const pausa = await page.locator("#pausa").evaluate((el) => ({ desborda: el.scrollHeight - el.clientHeight, abajo: el.getBoundingClientRect().bottom }));
+  expect(pausa.desborda).toBeLessThanOrEqual(1);
+  expect(pausa.abajo).toBeLessThanOrEqual(568);
 });

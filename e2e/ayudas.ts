@@ -228,11 +228,20 @@ export async function jugarLibre(page: Page): Promise<void> {
   await esperarLibre(page);
 }
 
-/** Desde el fin (pasados los 700 ms) o la pausa, «Inicio» y la pantalla de inicio (E3). */
+/**
+ * Desde el fin (pasados los 700 ms) o la pausa, «Inicio» y la pantalla de
+ * inicio (E3). El fin de un nivel ya no tiene «Inicio» (C12): «Mapa» y «Volver».
+ */
 export async function irAlInicio(page: Page): Promise<void> {
   const estado = await juego(page).getAttribute("data-estado");
   if (estado === "fin") await esperarFinListo(page);
-  await page.locator(estado === "pausa" ? "#pausa-inicio" : "#boton-inicio").click();
+  if (estado === "fin" && (await juego(page).getAttribute("data-modo")) === "nivel") {
+    await page.locator("#boton-mapa").click();
+    await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
+    await page.locator("#cerrar-niveles").click();
+  } else {
+    await page.locator(estado === "pausa" ? "#pausa-inicio" : "#boton-inicio").click();
+  }
   await esperarInicio(page);
 }
 

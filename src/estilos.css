@@ -1386,8 +1386,8 @@ svg.estrella.llena path {
 }
 
 /* Niveles (F1, Anexo D): el mapa llena la columna bajo la franja de las fichas
-   del margen (así ningún nivel queda debajo de ellas al desplazarlo); «Jugar
-   nivel N» flota encima con su sombra desplazada. */
+   del margen (así ningún nivel queda debajo de ellas al desplazarlo). Un nivel
+   se empieza desde su ventana (C13). */
 .niveles {
   top: 0;
   bottom: 0;
@@ -1402,10 +1402,23 @@ svg.estrella.llena path {
   visibility: hidden;
 }
 
-/* En escritorio la columna es un pliego: borde de tinta a los lados y el escenario fuera. */
+/* En escritorio el mapa ocupa toda la pantalla (C16): la franja, el cielo, los
+   adornos y el puerto, de lado a lado; el camino, centrado y con un ancho
+   máximo para que el zigzag no se estire. */
 @media (min-aspect-ratio: 10/16) {
   .niveles {
-    border-inline: var(--borde) solid var(--tinta);
+    left: 0;
+    width: 100%;
+  }
+
+  .niveles .sendero {
+    left: calc(50% - min(50%, 16rem));
+    width: min(100%, 32rem);
+  }
+
+  .niveles .mapa-niveles {
+    width: min(100%, 32rem);
+    margin-inline: auto;
   }
 }
 
@@ -1870,7 +1883,7 @@ svg.avatar {
   }
 }
 
-/* El Puerto al pie del mapa; «Jugar nivel N» flota sobre el agua. */
+/* El Puerto al pie del mapa. */
 .mapa-puerto {
   display: block;
   width: 100%;
@@ -1930,19 +1943,6 @@ svg.avatar {
 .mapa-puerto .pilotes {
   stroke: var(--tinta);
   stroke-width: 1.6;
-}
-
-/* «Jugar nivel N»: el botón dominante del mapa, abajo y centrado. */
-button.jugar-nivel {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  bottom: max(1.1rem, calc(env(safe-area-inset-bottom) + 0.6rem));
-  width: min(20rem, calc(100% - 2rem));
-  padding: 0.7rem 1rem;
-  translate: -50% 0;
-  font-size: 1.4rem;
-  white-space: nowrap;
 }
 
 /* Ventana del nivel (F1): papel sobre el mapa oscurecido, con el título en una cinta. */

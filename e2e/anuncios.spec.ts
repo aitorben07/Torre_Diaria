@@ -1,6 +1,6 @@
 // G1: en la compilación normal no hay botones ni peticiones de anuncios.
 import { expect, test, type Page } from "@playwright/test";
-import { abrirNiveles, abrirRetos, conTactil, esperarInicio, irAlInicio, juego, jugarHastaElFin, jugarLibre, pausar, preparar } from "./ayudas.ts";
+import { abrirNiveles, abrirRetos, conTactil, esperarInicio, irAlInicio, juego, jugarNivel, jugarHastaElFin, jugarLibre, pausar, preparar } from "./ayudas.ts";
 
 const DE_ANUNCIO = /anuncio|×2 monedas|seguir con 1 vida|congelador gratis/i;
 
@@ -26,7 +26,7 @@ test("ningún botón de anuncio en el inicio, la pausa, el fin de la libre, el f
   await sinBotonesDeAnuncio(page, "fin de la libre");
   await irAlInicio(page);
   await abrirNiveles(page);
-  await page.getByRole("button", { name: "Jugar nivel 1", exact: true }).click();
+  await jugarNivel(page, 1);
   await expect(juego(page)).toHaveAttribute("data-modo", "nivel");
   await jugarHastaElFin(page, conTactil(testInfo));
   await sinBotonesDeAnuncio(page, "fin de nivel");

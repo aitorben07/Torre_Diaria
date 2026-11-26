@@ -73,18 +73,18 @@ export function llamadasAlAbrir(orden: Orden): Llamadas {
 /**
  * Llamadas de una transición del flujo (anuncios.md, apartados 2 y 7): al
  * acabar o pausar una partida (un panel encima), `partidaPara`; al empezar o
- * seguir una, `partidaEmpieza`; y antes de empezar, el intersticial de «Otra
- * vez» (desde el fin de una libre) o de «Siguiente nivel». El reto diario no
+ * seguir una, `partidaEmpieza`; y el intersticial de «Otra vez» (desde el fin
+ * de una libre, antes de empezar) o de «Siguiente nivel» (antes de abrir el
+ * mapa, C13). El reto diario no
  * tiene ninguno, y en esta fase no hay recompensados.
  */
 export function llamadasDeTransicion(antes: Flujo, despues: Flujo, accion: Accion, orden: Orden): Llamadas {
   const llamadas: Llamadas = { antes: [], despues: [] };
   if (antes.pantalla === "jugando" && despues.pantalla !== "jugando") llamadas.antes.push({ tipo: "partidaPara" });
   const empieza = orden.tipo === "jugar" || (orden.tipo === "volver" && orden.pantalla === "jugando");
-  if (orden.tipo === "jugar" && antes.pantalla === "fin") {
-    if (accion.tipo === "libre" && antes.modo === "libre") llamadas.antes.push({ tipo: "intersticial", motivo: "otra-vez" });
-    if (accion.tipo === "siguienteNivel") llamadas.antes.push({ tipo: "intersticial", motivo: "siguiente-nivel" });
-  }
+  if (orden.tipo === "jugar" && antes.pantalla === "fin" && accion.tipo === "libre" && antes.modo === "libre") llamadas.antes.push({ tipo: "intersticial", motivo: "otra-vez" });
+  // «Siguiente nivel» abre el mapa con la ventana del siguiente (C13): el intersticial sigue en esa acción.
+  if (accion.tipo === "siguienteNivel" && orden.tipo === "panel") llamadas.antes.push({ tipo: "intersticial", motivo: "siguiente-nivel" });
   if (empieza) llamadas.despues.push({ tipo: "partidaEmpieza" });
   return llamadas;
 }

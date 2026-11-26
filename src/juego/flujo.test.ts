@@ -136,13 +136,26 @@ describe("niveles (E3)", () => {
     expect(transicion(libre, { tipo: "jugarNivel", nivel: 1 }, contexto(0)).orden).toEqual({ tipo: "nada" });
   });
 
-  it("«Siguiente nivel» en el fin de un nivel juega el siguiente si ya está abierto", () => {
+  it("«Siguiente nivel» en el fin de un nivel abre el mapa con la ventana del siguiente, sin empezarlo (C13)", () => {
     const fin = transicion(empezar("nivel", HOY, 3), { tipo: "terminar" }, contexto(0)).flujo;
     expect(fin).toMatchObject({ pantalla: "fin", modo: "nivel", nivel: 3 });
-    expect(transicion(fin, { tipo: "siguienteNivel" }, conNiveles(1000, [1, 2, 3, 4])).orden).toEqual({ tipo: "jugar", modo: "nivel", dia: HOY, nivel: 4 });
+    const mapa = transicion(fin, { tipo: "siguienteNivel" }, conNiveles(1000, [1, 2, 3, 4]));
+    expect(mapa.orden).toEqual({ tipo: "panel", panel: "niveles", nivel: 4 });
+    expect(mapa.flujo).toMatchObject({ pantalla: "niveles", debajo: "inicio" });
+    // «Volver» lleva al inicio, no al fin ya visto.
+    expect(transicion(mapa.flujo, { tipo: "cerrar" }, conNiveles(2000, [1, 2, 3, 4]))).toEqual({ flujo: enInicio(HOY), orden: { tipo: "volver", pantalla: "inicio" } });
+    // «Jugar» en la ventana empieza el 4.
+    expect(transicion(mapa.flujo, { tipo: "jugarNivel", nivel: 4 }, conNiveles(2000, [1, 2, 3, 4])).orden).toEqual({ tipo: "jugar", modo: "nivel", dia: HOY, nivel: 4 });
     expect(transicion(fin, { tipo: "siguienteNivel" }, conNiveles(1000, [1, 2, 3])).orden).toEqual({ tipo: "nada" });
     // Fuera del fin de un nivel no hace nada.
     expect(transicion(empezar("libre", HOY), { tipo: "siguienteNivel" }, conNiveles(0, [1, 2])).orden).toEqual({ tipo: "nada" });
+  });
+
+  it("«Mapa» en el fin de un nivel abre el mapa con el inicio debajo (C13)", () => {
+    const fin = transicion(empezar("nivel", HOY, 2), { tipo: "terminar" }, contexto(0)).flujo;
+    const mapa = transicion(fin, { tipo: "abrir", panel: "niveles" }, contexto(1000));
+    expect(mapa.orden).toEqual({ tipo: "panel", panel: "niveles" });
+    expect(transicion(mapa.flujo, { tipo: "cerrar" }, contexto(2000)).orden).toEqual({ tipo: "volver", pantalla: "inicio" });
   });
 
   it("un nivel en marcha se deja en pausa al abrir un panel, como la partida libre", () => {

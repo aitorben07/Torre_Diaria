@@ -48,7 +48,8 @@ export type Orden =
   | { tipo: "pausa" }
   /** «¿Seguir?» con la partida quieta (I3). */
   | { tipo: "seguir" }
-  | { tipo: "panel"; panel: Panel }
+  /** Con `nivel`, el mapa se abre con la ventana de ese nivel (C13). */
+  | { tipo: "panel"; panel: Panel; nivel?: number }
   /** Se cierra el panel y se vuelve a `pantalla` (si es una partida, sigue). */
   | { tipo: "volver"; pantalla: Exclude<Pantalla, Panel> }
   | { tipo: "nada" };
@@ -70,7 +71,7 @@ export type Accion =
   | { tipo: "jugarReto"; reto: Reto }
   /** «Jugar» en la ficha de un nivel, o «Repetir» en su fin (E3). */
   | { tipo: "jugarNivel"; nivel: number }
-  /** «Siguiente nivel» en el fin de un nivel ganado. */
+  /** «Siguiente nivel» en el fin de un nivel ganado: abre el mapa con su ventana (C13). */
   | { tipo: "siguienteNivel" }
   | { tipo: "abrir"; panel: Panel }
   | { tipo: "cerrar" }
@@ -167,9 +168,11 @@ export function transicion(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, n
       return jugarDia(accion.reto.dia === hoy ? accion.reto.dia : hoy);
     case "jugarNivel":
       return jugarNivel(accion.nivel);
-    case "siguienteNivel":
-      if (flujo.pantalla !== "fin" || flujo.modo !== "nivel") return { flujo, orden: NADA };
-      return jugarNivel(flujo.nivel + 1);
+    case "siguienteNivel": {
+      // C13: no empieza el nivel; abre el mapa con la ventana del siguiente, para leer su objetivo.
+      if (flujo.pantalla !== "fin" || flujo.modo !== "nivel" || !nivelDisponible(flujo.nivel + 1)) return { flujo, orden: NADA };
+      return { flujo: mapaDesdeFin(hoy), orden: { tipo: "panel", panel: "niveles", nivel: flujo.nivel + 1 } };
+    }
     case "repetirDia":
       if (!jugado(accion.dia) || accion.dia !== hoy) return { flujo, orden: NADA };
       return { flujo: empezar("repeticion", accion.dia), orden: { tipo: "jugar", modo: "repeticion", dia: accion.dia } };
@@ -178,6 +181,8 @@ export function transicion(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, n
       if (flujo.pantalla === accion.panel || flujo.pantalla === "seguir") return { flujo, orden: NADA };
       // El reto diario en marcha no se deja a medias: con él en marcha o en pausa, solo los Ajustes.
       if (enReto(flujo) && (flujo.pantalla === "jugando" || accion.panel !== "ajustes")) return { flujo, orden: NADA };
+      // El mapa abierto desde el fin vuelve al inicio, no al fin ya visto (C13).
+      if (flujo.pantalla === "fin" && accion.panel === "niveles") return { flujo: mapaDesdeFin(hoy), orden: { tipo: "panel", panel: "niveles" } };
       const debajo = flujo.debajo ?? (flujo.pantalla as Exclude<Pantalla, Panel>);
       return { flujo: { ...flujo, pantalla: accion.panel, debajo }, orden: { tipo: "panel", panel: accion.panel } };
     }
@@ -197,6 +202,11 @@ export function transicion(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, n
       return { flujo: enInicio(hoy), orden: { tipo: "inicio" } };
     }
   }
+}
+
+/** El mapa abierto desde el fin: debajo queda el inicio, así «Volver» no lleva al fin ya visto (C13). */
+function mapaDesdeFin(hoy: number): Flujo {
+  return { ...enInicio(hoy), pantalla: "niveles", debajo: "inicio" };
 }
 
 /** ¿Hay un reto diario (o su repetición) en marcha o en pausa, quizá con un panel encima? */

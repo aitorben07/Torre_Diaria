@@ -5,7 +5,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { RELOJ_MULT } from "../src/logica/ritmo.ts";
 import { jugar } from "../src/logica/simulacion.ts";
-import { conTactil, datosFin, DIA, empezarHoy, esperarFinListo, esperarLibre, juego, jugarHastaElFin, jugarLibre, leerProgreso, preparar, pulsarEnSeguir, sembrarProgreso, soltarEnExtremo, soltarSobreObjetivo } from "./ayudas.ts";
+import { conTactil, datosFin, DIA, empezarHoy, esperarFinListo, esperarLibre, juego, jugarNivel, jugarHastaElFin, jugarLibre, leerProgreso, preparar, pulsarEnSeguir, sembrarProgreso, soltarEnExtremo, soltarSobreObjetivo } from "./ayudas.ts";
 
 const TODOS = ["reloj", "cemento", "corazon"];
 
@@ -138,7 +138,7 @@ test("en un nivel no se ofrece «¿Seguir?» aunque haya corazones (impacto R-4)
   await sembrarProgreso(page, conObjetos({ corazon: 3 }, { monedas: 5000, niveles: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 } }));
   await page.goto("/");
   await page.getByRole("button", { name: /^Niveles/ }).click();
-  await page.getByRole("button", { name: "Jugar nivel 7", exact: true }).click();
+  await jugarNivel(page, 7);
   await expect(juego(page)).toHaveAttribute("data-modo", "nivel");
   await expect(page.locator("#barra-objetos")).toBeVisible();
   expect(await perderHasta(page)).toBe("fin");

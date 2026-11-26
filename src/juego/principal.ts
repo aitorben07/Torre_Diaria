@@ -268,7 +268,7 @@ function ejecutar(orden: Orden): void {
   else if (orden.tipo === "inicio") mostrarInicio();
   else if (orden.tipo === "pausa") mostrarPausa();
   else if (orden.tipo === "seguir") mostrarSeguir();
-  else if (orden.tipo === "panel") mostrarPanel(orden.panel);
+  else if (orden.tipo === "panel") mostrarPanel(orden.panel, orden.nivel);
   else if (orden.tipo === "volver") volver(orden.pantalla);
 }
 
@@ -294,6 +294,14 @@ function mostrarReto(): void {
  * equipado con la pieza meciéndose. El foco va a «Jugar».
  */
 function mostrarInicio(): void {
+  prepararInicio();
+  cambiarEstado("inicio");
+  hudPintado = "";
+  ui.botonJugar().focus();
+}
+
+/** Deja la partida y el fin y pinta el inicio, sin mostrarlo aún (también bajo el mapa abierto desde el fin, C13). */
+function prepararInicio(): void {
   partida = null;
   escena = null;
   pendiente = false;
@@ -311,14 +319,13 @@ function mostrarInicio(): void {
   musica.poner("inicio");
   pintarInicioActual();
   inicioVisto = true;
-  cambiarEstado("inicio");
-  hudPintado = "";
-  ui.botonJugar().focus();
 }
 
 /** Pausa (E3): la partida se queda quieta con su panel; en el reto diario, sin «Inicio» (R-3). */
 function mostrarPausa(): void {
-  pintarPausa({ titulo: tituloFin(flujo.modo, flujo.dia), sinSalida: sinSalida(flujo.modo) });
+  // En un nivel, su objetivo bajo el título (C15).
+  const nivel = flujo.modo === "nivel" ? nivelPorNumero(flujo.nivel) : null;
+  pintarPausa({ titulo: tituloFin(flujo.modo, flujo.dia), sinSalida: sinSalida(flujo.modo), objetivo: nivel ? textoObjetivo(nivel) : null });
   ui.avisoToque().hidden = true;
   cambiarEstado("pausa");
   ui.botonSeguir().focus();
@@ -610,12 +617,12 @@ function cobrarNivel(actual: Partida, numero: number): Premios {
     });
   });
   const hecho = registro as NivelRegistrado | null;
-  const monedas = hecho?.monedas ?? 0;
   const juego = ui.juego();
   juego.dataset.victoria = String(r.victoria);
   juego.dataset.estrellas = String(estrellas);
   return {
-    monedas: monedas > 0 ? monedas : null,
+    // Las monedas de las estrellas nuevas se cobran (registrarNivel), pero el fin de un nivel no las enseña (C14).
+    monedas: null,
     nivel: { objetivo: textoObjetivo(nivel), estrellas, victoria: r.victoria, haySiguiente: nivelDisponible(guardado.actual, numero + 1) },
     logro: hecho?.mundoCompletado ? "Puerto completado con 3 estrellas en todo" : null,
   };
@@ -740,13 +747,21 @@ function actualizarBarra(actual: Partida): void {
   pintarBarraObjetos(visible, { reloj: de("reloj"), cemento: de("cemento") }, anillo);
 }
 
-/** Abre Retos, Niveles, Tienda o Ajustes encima de la pantalla que hubiera (si era una partida, queda en pausa). */
-function mostrarPanel(panel: Panel): void {
+/**
+ * Abre Retos, Niveles, Tienda o Ajustes encima de la pantalla que hubiera (si
+ * era una partida, queda en pausa). Con `nivel`, el mapa abre su ventana (C13).
+ */
+function mostrarPanel(panel: Panel, nivel?: number): void {
   abridor = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
+  // El mapa abierto desde el fin deja el fin: debajo queda el inicio (C13).
+  if (ui.juego().dataset.estado === "fin" && flujo.debajo === "inicio") {
+    prepararInicio();
+    abridor = null;
+  }
   cambiarEstado(panel, flujo.debajo);
   ui.avisoToque().hidden = true;
   if (panel === "retos") panelRetos.abrir();
-  else if (panel === "niveles") panelNiveles.abrir();
+  else if (panel === "niveles") panelNiveles.abrir(nivel);
   else if (panel === "tienda") panelTienda.abrir(guardado.actual);
   else pintarAjustes();
   pintarInicioActual();
@@ -769,6 +784,8 @@ function volver(pantalla: Exclude<Pantalla, Panel>): void {
   if (anterior?.isConnected && anterior.checkVisibility()) anterior.focus();
   if (pantalla === "inicio") {
     pintarInicioActual();
+    // Desde el mapa abierto en el fin (C13) no hay botón que recuerde: el foco va a «Jugar».
+    if (!anterior) ui.botonJugar().focus();
   } else if (pantalla === "fin") {
     reservarTarjeta();
   }

@@ -102,8 +102,8 @@ describe("huecos de anuncios (G1)", () => {
       "partidaPara",
       "partidaEmpieza",
       "partidaPara",
+      // C13: «Siguiente nivel» abre el mapa; el intersticial sigue en esa acción, y la partida empieza después, con «Jugar».
       "intersticial:siguiente-nivel",
-      "partidaEmpieza",
     ]);
   });
 

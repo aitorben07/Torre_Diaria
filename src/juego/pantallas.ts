@@ -45,6 +45,7 @@ export const ui = {
   tarjetaTienda: () => elemento<HTMLButtonElement>("tarjeta-tienda"),
   pausa: () => elemento("pausa"),
   pausaTexto: () => elemento("pausa-texto"),
+  pausaObjetivo: () => elemento("pausa-objetivo"),
   botonSeguir: () => elemento<HTMLButtonElement>("boton-seguir"),
   pausaAjustes: () => elemento<HTMLButtonElement>("pausa-ajustes"),
   pausaInicio: () => elemento<HTMLButtonElement>("pausa-inicio"),
@@ -296,8 +297,10 @@ export function pintarDesbloqueo(nodo: HTMLElement, desbloqueo: Desbloqueo | nul
 }
 
 /** Pausa (E3): en el reto diario no hay «Inicio» (R-3) y se recuerda que cuenta al acabar. */
-export function pintarPausa({ titulo, sinSalida }: { titulo: string; sinSalida: boolean }): void {
+/** Pausa: el modo, sin «Inicio» en el reto diario; en un nivel, también su objetivo (C15). */
+export function pintarPausa({ titulo, sinSalida, objetivo = null }: { titulo: string; sinSalida: boolean; objetivo?: string | null }): void {
   ui.pausaTexto().textContent = sinSalida ? `${titulo}: cuenta al acabar la partida.` : titulo;
+  mostrarTexto(ui.pausaObjetivo(), objetivo);
   ui.pausaInicio().hidden = sinSalida;
 }
 

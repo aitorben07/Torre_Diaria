@@ -1,9 +1,9 @@
 // Pantalla Niveles (F1, Anexo D): el mapa del Puerto ocupa la columna y se lee
 // de abajo arriba: un camino en zigzag con los 10 niveles como pegatinas
-// (número, estrellas o candado). En los márgenes, «Volver», el mundo, las
-// estrellas y las monedas, y abajo «Jugar nivel N» con el último disponible,
-// que queda centrado al abrir. Tocar un nivel abre su ventana (objetivo,
-// umbrales de estrellas, «Jugar» y «Cerrar»). Todo el DOM se crea con
+// (número, estrellas o candado). En los márgenes, «Volver», el mundo y las
+// estrellas (sin monedas, C14). Al abrir queda centrado el último disponible.
+// Un nivel solo se empieza desde su ventana (C13): tocarlo la abre (objetivo,
+// umbrales de estrellas si ya se hizo, «Jugar» y «Cerrar»). Todo el DOM se crea con
 // `createElement` y `textContent`; las posiciones van en clases, no en
 // atributos `style` (G6).
 import { ESTRELLAS_POR_NIVEL, estrellasGuardadas, NIVELES, nivelDisponible, nivelPorNumero, textoObjetivo, totalEstrellas, ultimoDisponible } from "../logica/niveles.ts";
@@ -72,7 +72,6 @@ export class PanelNiveles {
     private readonly acciones: AccionesNiveles,
     private readonly progreso: () => Progreso,
   ) {
-    porId("niveles-jugar").addEventListener("click", () => this.jugar(ultimoDisponible(this.progreso())));
     porId("ficha-nivel-jugar").addEventListener("click", () => this.jugar(this.elegido));
     porId("ventana-nivel-cerrar").addEventListener("click", () => this.cerrarVentana());
     // Tocar fuera del papel (en el fondo oscurecido) también la cierra.
@@ -111,24 +110,27 @@ export class PanelNiveles {
     this.acciones.jugar(nivel);
   }
 
-  /** Al abrir (con el panel ya visible): el último nivel disponible, centrado en el mapa. */
-  abrir(): void {
+  /**
+   * Al abrir (con el panel ya visible): el último nivel disponible, centrado en
+   * el mapa. Con `nivel` («Siguiente nivel» en el fin, C13), ese, con su ventana abierta.
+   */
+  abrir(nivel?: number): void {
     this.cerrarVentana();
     this.pintar();
+    const elegido = nivel !== undefined && nivelDisponible(this.progreso(), nivel) ? nivel : ultimoDisponible(this.progreso());
     const mapa = porId("mapa");
-    const ficha = porId(`nivel-${ultimoDisponible(this.progreso())}`);
+    const ficha = porId(`nivel-${elegido}`);
     const caja = mapa.getBoundingClientRect();
     const deFicha = ficha.getBoundingClientRect();
     mapa.scrollTop += deFicha.top + deFicha.height / 2 - (caja.top + caja.height / 2);
+    if (nivel !== undefined && elegido === nivel) this.abrirVentana(nivel);
   }
 
   pintar(): void {
     const p = this.progreso();
     porId("niveles-estrellas").textContent = String(totalEstrellas(p));
     porId("niveles-estrellas-total").textContent = `/${NIVELES.length * ESTRELLAS_POR_NIVEL}`;
-    porId("niveles-monedas").textContent = formatearNumero(p.monedas);
     const ultimo = ultimoDisponible(p);
-    porId("niveles-jugar").textContent = `Jugar nivel ${ultimo}`;
     porId("mapa-niveles").replaceChildren(
       ...NIVELES.map((nivel) => {
         const estrellas = estrellasGuardadas(p, nivel.numero);
@@ -173,7 +175,7 @@ export class PanelNiveles {
     hecho?.setAttribute("d", rutaSendero(NIVELES.length, ultimo));
   }
 
-  /** Ventana del nivel (F1): título, estrellas, objetivo, umbrales y «Jugar» o «Repetir». */
+  /** Ventana del nivel (F1): título, estrellas, objetivo, umbrales (solo si ya se hizo, C14) y «Jugar» o «Repetir». */
   private abrirVentana(numero: number): void {
     const p = this.progreso();
     if (!nivelDisponible(p, numero)) return;
@@ -183,7 +185,11 @@ export class PanelNiveles {
     porId("ficha-nivel-titulo").textContent = `Nivel ${nivel.numero}${nivel.jefe ? " · Jefe" : ""}`;
     porId("ficha-nivel-objetivo").textContent = textoObjetivo(nivel);
     pintarEstrellas(porId("ficha-nivel-estrellas"), estrellas);
-    porId("ficha-nivel-detalle").textContent = estrellas >= ESTRELLAS_POR_NIVEL ? "Completado con 3 estrellas" : `2 estrellas: ${formatearNumero(nivel.p2)} puntos · 3: ${formatearNumero(nivel.p3)}`;
+    // Los umbrales, solo con el nivel ya completado alguna vez (C14, V12): antes, solo el objetivo.
+    const detalle = estrellas >= ESTRELLAS_POR_NIVEL ? "Completado con 3 estrellas" : estrellas > 0 ? `2 estrellas: ${formatearNumero(nivel.p2)} puntos · 3: ${formatearNumero(nivel.p3)}` : null;
+    const caja = porId("ficha-nivel-detalle");
+    caja.textContent = detalle ?? "";
+    caja.hidden = detalle === null;
     const jugar = porId<HTMLButtonElement>("ficha-nivel-jugar");
     const verbo = estrellas > 0 ? "Repetir" : "Jugar";
     jugar.textContent = verbo;
