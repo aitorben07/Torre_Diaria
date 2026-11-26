@@ -257,6 +257,9 @@ export const ES = {
   efectoMetros: "¡{m} m!",
   // Fecha de la imagen (C28)
   fechaCorta: "{dia} {mes}",
+  // Idioma (C29)
+  idioma: "Idioma",
+  idiomaAuto: "Automático",
 } as const satisfies Record<string, Texto>;
 
 export type Clave = keyof typeof ES;

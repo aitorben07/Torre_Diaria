@@ -21,7 +21,7 @@ import type { Pieza } from "../logica/piezas.ts";
 import type { Calidad } from "../logica/puntuacion.ts";
 import { Partida, REGLAS, type Ayuda, type EstadoPartida, type Evento, type OpcionesPartida } from "../logica/simulacion.ts";
 import { generarTarjeta, type DatosTarjeta } from "../logica/tarjeta.ts";
-import { escribirTextosFijos, formatearAltura, formatearPuntos, idiomaActual, tx } from "./idioma.ts";
+import { escribirTextosFijos, formatearAltura, formatearPuntos, idiomaActual, idiomaDeAjuste, lenguasDelNavegador, ponerIdioma, tx } from "./idioma.ts";
 import { acreditarCompra, productoDisponible, productoPorId } from "../logica/tienda.ts";
 import { Bucle, PASO_MS } from "./bucle.ts";
 import { PanelTienda, vaciarMensaje } from "./tienda.ts";
@@ -79,7 +79,9 @@ const reto = leerReto(location.search, hoy);
 const libreAmigo = reto ? null : leerLibre(location.search);
 /** Progreso guardado (C1): una sola clave; si el almacenamiento falla, queda en memoria. */
 const guardado = new Guardado(almacen);
-// Textos fijos y `<html lang>` en el idioma de la página (C28).
+// El idioma (C29): el de Ajustes o, en «auto», el primero del navegador que sea español o inglés.
+// Los textos fijos y `<html lang>` se escriben ya; `data-idioma` deja ver la página (I12).
+ponerIdioma(idiomaDeAjuste(guardado.actual.ajustes.idioma, lenguasDelNavegador()));
 escribirTextosFijos();
 // Con el reloj del equipo atrasado, la espera de los vídeos no acabaría nunca (K2).
 if (corregirReloj(guardado.actual, Date.now()) !== guardado.actual) guardado.cambiar((p) => corregirReloj(p, Date.now()));
@@ -1238,6 +1240,48 @@ function pintarAjustes(): void {
   pintarInterruptor(ui.ajusteVibracion(), haptica.activa);
   ui.ajusteVibracion().hidden = !puedeVibrar();
   ui.ajustesAvisosMensaje().textContent = "";
+  pintarIdiomas();
+}
+/** El ajuste de idioma elegido (C29): Automático, Español o English. */
+function pintarIdiomas(): void {
+  for (const boton of ui.botonesIdioma()) boton.setAttribute("aria-pressed", String(boton.dataset.ajusteIdioma === guardado.actual.ajustes.idioma));
+}
+
+/**
+ * Cambia el idioma de la página sin recargar (C29, I13): los textos fijos, la
+ * pantalla de debajo (inicio, aviso del amigo o la partida en pausa con su HUD,
+ * su barra y su pausa), el panel abierto y la versión. El lienzo («Récord» y
+ * los efectos) ya lee el idioma al dibujar.
+ */
+function aplicarIdioma(): void {
+  ponerIdioma(idiomaDeAjuste(guardado.actual.ajustes.idioma, lenguasDelNavegador()));
+  escribirTextosFijos();
+  ui.ajustesVersion().textContent = tx("version", { n: String(REGLAS) });
+  pintarInicioActual();
+  const debajo = esPanel(flujo.pantalla) ? flujo.debajo : flujo.pantalla;
+  if (debajo === "reto") mostrarReto();
+  if (partida) {
+    hudPintado = "";
+    barraPintada = "";
+    actualizarHud();
+    actualizarBarra(partida);
+    if (debajo === "pausa") {
+      const nivel = flujo.modo === "nivel" ? nivelPorNumero(flujo.nivel) : null;
+      pintarPausa({ titulo: tituloFin(flujo.modo, flujo.dia), sinSalida: sinSalida(flujo.modo), objetivo: nivel ? textoObjetivo(nivel, idiomaActual()) : null });
+    }
+  }
+  if (flujo.pantalla === "retos") panelRetos.pintar();
+  if (flujo.pantalla === "niveles") panelNiveles.pintar();
+  if (flujo.pantalla === "tienda") panelTienda.pintar(guardado.actual);
+  if (flujo.pantalla === "ajustes") pintarAjustes();
+}
+for (const boton of ui.botonesIdioma()) {
+  boton.addEventListener("click", () => {
+    const idioma = boton.dataset.ajusteIdioma;
+    if (idioma !== "auto" && idioma !== "es" && idioma !== "en") return;
+    guardado.cambiar((p) => ({ ...p, ajustes: { ...p.ajustes, idioma } }));
+    aplicarIdioma();
+  });
 }
 ui.ajustesVersion().textContent = tx("version", { n: String(REGLAS) });
 ui.ajusteMusica().addEventListener("click", () => {

@@ -3,7 +3,8 @@
 // `tx` y con los `formatear*` de aquí, que ya llevan el idioma puesto. Los
 // textos fijos del HTML están en español y llevan su clave en `data-t` (y la
 // de su `aria-label` en `data-t-aria`): `escribirTextosFijos` los reescribe.
-import { formatearAltura as alturaEn, formatearNumero as numeroEn, t, type Clave, type Idioma, type Valores } from "../logica/idioma.ts";
+import { elegirIdioma, formatearAltura as alturaEn, formatearNumero as numeroEn, t, type Clave, type Idioma, type Valores } from "../logica/idioma.ts";
+import type { AjusteIdioma } from "../logica/progreso.ts";
 import { formatearPiezas as piezasEn, formatearPuntos as puntosEn } from "../logica/tarjeta.ts";
 
 let actual: Idioma = "es";
@@ -16,6 +17,17 @@ export function idiomaActual(): Idioma {
 
 export function ponerIdioma(idioma: Idioma): void {
   actual = idioma;
+}
+
+/** Las lenguas del navegador por orden de preferencia (`navigator.languages`, o la única que dé). */
+export function lenguasDelNavegador(): readonly string[] {
+  const lenguas = navigator.languages;
+  return lenguas && lenguas.length > 0 ? lenguas : [navigator.language ?? ""];
+}
+
+/** El idioma que toca con el ajuste de Ajustes (C29): el elegido, o en «auto» el del navegador. */
+export function idiomaDeAjuste(ajuste: AjusteIdioma, lenguas: readonly string[]): Idioma {
+  return ajuste === "auto" ? elegirIdioma(lenguas) : ajuste;
 }
 
 /** Texto de `clave` en el idioma de la página. */

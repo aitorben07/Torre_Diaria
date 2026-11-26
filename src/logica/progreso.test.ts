@@ -36,7 +36,7 @@ function lleno(): Progreso {
   };
   p.racha = { actual: 2, mejor: 5, ultimoDia: 5, congeladores: 1 };
   p.niveles = { 1: 3, 2: 1 };
-  p.ajustes = { sonido: false, vibracion: true, tutorialVisto: true, musica: false };
+  p.ajustes = { sonido: false, vibracion: true, tutorialVisto: true, musica: false, idioma: "en" };
   p.estadisticas = { piezas: 500, perfectos: 120, comboMax: 9, alturaMax: 27.125, partidas: 18 };
   p.ultimaCobrada = "libre-abc";
   p.objetos = { reloj: 3, cemento: 9, corazon: 0, desbloqueados: ["reloj", "cemento"] };
@@ -262,7 +262,8 @@ describe("guardado v3 con migración aditiva (C1, tercera versión)", () => {
       ...V2,
       version: 3,
       niveles: { 1: 3, 2: 1, 3: 0 },
-      ajustes: { ...V2.ajustes, musica: false },
+      // Sin idioma guardado (la v2), automático (C29).
+      ajustes: { ...V2.ajustes, musica: false, idioma: "auto" },
       // 14 libres + 2 días + 2 niveles con estrellas (el 3, con 0, no cuenta).
       estadisticas: { ...V2.estadisticas, partidas: 18 },
     });
@@ -286,6 +287,16 @@ describe("guardado v3 con migración aditiva (C1, tercera versión)", () => {
     const p = leerTexto(JSON.stringify({ ...V2, ajustes: { ...V2.ajustes, sonido } }));
     expect(p.ajustes.musica).toBe(sonido);
     expect(p.ajustes.sonido).toBe(sonido);
+  });
+
+  it("ajustes.idioma ausente o con un valor raro se lee como «auto»; «es» y «en» se conservan (C29)", () => {
+    expect(leerTexto(JSON.stringify({ ...V2, version: 3 })).ajustes.idioma).toBe("auto");
+    for (const raro of ["fr", "EN", "", 3, null, true, ["en"], { es: true }]) {
+      expect(leerTexto(JSON.stringify({ ...V2, version: 3, ajustes: { ...V2.ajustes, idioma: raro } })).ajustes.idioma, String(raro)).toBe("auto");
+    }
+    for (const idioma of ["auto", "es", "en"] as const) {
+      expect(leerTexto(JSON.stringify({ ...V2, version: 3, ajustes: { ...V2.ajustes, idioma } })).ajustes.idioma).toBe(idioma);
+    }
   });
 
   it("en la v3 la música se guarda aparte del sonido", () => {

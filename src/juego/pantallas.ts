@@ -70,6 +70,8 @@ export const ui = {
   ajusteMusica: () => elemento<HTMLButtonElement>("ajuste-musica"),
   ajusteSonidos: () => elemento<HTMLButtonElement>("ajuste-sonidos"),
   ajusteVibracion: () => elemento<HTMLButtonElement>("ajuste-vibracion"),
+  /** Los tres botones del idioma (C29): `data-ajuste-idioma` es `auto`, `es` o `en`. */
+  botonesIdioma: () => [...document.querySelectorAll<HTMLButtonElement>("#ajustes [data-ajuste-idioma]")],
   botonCreditos: () => elemento<HTMLButtonElement>("boton-creditos"),
   creditos: () => elemento("creditos"),
   ajustesVersion: () => elemento("ajustes-version"),

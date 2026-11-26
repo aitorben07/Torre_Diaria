@@ -251,4 +251,7 @@ export const EN: Record<Clave, Texto> = {
   efectoMetros: "{m} m!",
   // Fecha de la imagen (C28)
   fechaCorta: "{mes} {dia}",
+  // Idioma (C29)
+  idioma: "Language",
+  idiomaAuto: "Automatic",
 };

@@ -31,6 +31,9 @@ const FECHA_MAXIMA = 4_102_444_800_000;
  */
 export type Transaccion = { id: string; producto: string; monedas: number; fecha: number };
 
+/** Idioma elegido en Ajustes (C29): automático, español o inglés. */
+export type AjusteIdioma = "auto" | "es" | "en";
+
 /** Un día del reto ya jugado: su intento oficial (D1). */
 export type DiaJugado = {
   puntos: number;
@@ -55,8 +58,11 @@ export type Progreso = {
   racha: { actual: number; mejor: number; ultimoDia: number; congeladores: number };
   /** Estrellas por nivel (bloque E). */
   niveles: Record<number, number>;
-  /** `sonido` son los efectos; desde la v3 la música va aparte (Decisión T7). */
-  ajustes: { sonido: boolean; vibracion: boolean; tutorialVisto: boolean; musica: boolean };
+  /**
+   * `sonido` son los efectos; desde la v3 la música va aparte (Decisión T7).
+   * `idioma` (C29): `"auto"` sigue al navegador; `"es"` o `"en"`, el elegido en Ajustes.
+   */
+  ajustes: { sonido: boolean; vibracion: boolean; tutorialVisto: boolean; musica: boolean; idioma: AjusteIdioma };
   /** `partidas` (v3): libres, oficiales y de nivel terminadas; desbloquea objetos. */
   estadisticas: { piezas: number; perfectos: number; comboMax: number; alturaMax: number; partidas: number };
   /** Identificador (`PartidaAcabada.id`) de la última partida libre cobrada: la misma partida no se cobra dos veces (C2). */
@@ -80,7 +86,7 @@ export function progresoVacio(): Progreso {
     diarios: {},
     racha: { actual: 0, mejor: 0, ultimoDia: 0, congeladores: 0 },
     niveles: {},
-    ajustes: { sonido: true, vibracion: true, tutorialVisto: false, musica: true },
+    ajustes: { sonido: true, vibracion: true, tutorialVisto: false, musica: true, idioma: "auto" },
     estadisticas: { piezas: 0, perfectos: 0, comboMax: 0, alturaMax: 0, partidas: 0 },
     ultimaCobrada: "",
     objetos: { reloj: 0, cemento: 0, corazon: 0, desbloqueados: [] },
@@ -233,6 +239,8 @@ export function normalizar(valor: unknown): Progreso | null {
       tutorialVisto: booleano(a.tutorialVisto, false),
       // Sin música guardada (la v2), la del sonido: quien lo silenció no oye música de repente.
       musica: booleano(a.musica, sonido),
+      // Ausente (hasta la v3) o con un valor raro, automático (C29).
+      idioma: a.idioma === "es" || a.idioma === "en" ? a.idioma : "auto",
     };
   }
   // Sin partidas guardadas (la v2): libres, días jugados y niveles con estrellas.

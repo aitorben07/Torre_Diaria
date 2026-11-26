@@ -19,6 +19,12 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Hasta que el módulo elige el idioma y pone `data-idioma` (C29, I12), el juego no se ve: así, con el
+   navegador en inglés, no asoma un instante el HTML en español. Sin JavaScript el juego no funciona igual. */
+html:not([data-idioma]) #juego {
+  visibility: hidden;
+}
+
 /* Paleta «Riso» (Anexo 1, 1.2). Los mismos valores están en src/juego/temas.ts. */
 :root {
   --papel: #F3EAD7;
@@ -2599,6 +2605,22 @@ button.interruptor[aria-checked="true"] .pildora::after {
   border: 2px solid var(--tinta);
   background: var(--papel);
   transform: translateX(1.4rem);
+}
+
+/* Idioma (C29): el selector de Ajustes, como las pestañas de la Tienda; el elegido, en turquesa. */
+.idiomas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.idiomas p {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.idiomas button[aria-pressed="true"] {
+  background: var(--turquesa);
 }
 
 .creditos {
