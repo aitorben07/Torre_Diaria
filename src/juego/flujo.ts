@@ -37,8 +37,12 @@ export type Flujo = {
   finDesde: number;
   /** Con un panel abierto, la pantalla a la que se vuelve al cerrarlo. */
   debajo: Exclude<Pantalla, Panel> | null;
-  /** En el tutorial, lo que viene al acabarlo: la partida pedida o la vuelta a Ajustes (C24, C26). */
-  tras?: { flujo: Flujo; orden: Orden };
+  /**
+   * En el tutorial, lo que viene al acabarlo (C24, C26): la vuelta a Ajustes
+   * (`flujo` y `orden`) o la acción que pidió una partida y desde dónde
+   * (`accion` y `desde`), que se resuelve al acabar, con el día de entonces.
+   */
+  tras?: { flujo: Flujo; orden: Orden } | { desde: Flujo; accion: Accion };
 };
 
 /** Lo que la página tiene que hacer tras la acción. */
@@ -153,11 +157,16 @@ export function aceptaEntrada(flujo: Flujo, ahora: number): boolean {
 export function transicion(flujo: Flujo, accion: Accion, contexto: Contexto): { flujo: Flujo; orden: Orden } {
   if (flujo.pantalla === "tutorial") {
     // En el tutorial solo cuenta acabarlo: entonces, lo que se había pedido.
-    if (accion.tipo !== "acabarTutorial" || !flujo.tras) return { flujo, orden: NADA };
-    return flujo.tras;
+    const tras = flujo.tras;
+    if (accion.tipo !== "acabarTutorial" || !tras) return { flujo, orden: NADA };
+    if (!("accion" in tras)) return tras;
+    // La acción se resuelve ahora: si el tutorial ha cruzado la medianoche, con el día nuevo.
+    // Si ya no lleva a nada (el día pedido ha pasado), al inicio.
+    const siguiente = paso(tras.desde, tras.accion, contexto);
+    return siguiente.orden.tipo === "nada" ? { flujo: enInicio(contexto.hoy), orden: { tipo: "inicio" } } : siguiente;
   }
   const siguiente = paso(flujo, accion, contexto);
-  if (siguiente.orden.tipo === "jugar" && contexto.tutorial) return { flujo: { ...flujo, pantalla: "tutorial", tras: siguiente }, orden: { tipo: "tutorial" } };
+  if (siguiente.orden.tipo === "jugar" && contexto.tutorial) return { flujo: { ...flujo, pantalla: "tutorial", tras: { desde: flujo, accion } }, orden: { tipo: "tutorial" } };
   return siguiente;
 }
 

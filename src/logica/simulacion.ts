@@ -106,9 +106,10 @@ export type EstadoPartida = {
   cuerpos: CuerpoVisible[];
   /**
    * Reloj de arena (C11): piezas que aún frena, contando la que cuelga, de
-   * `total` (= `RELOJ_PIEZAS`). Sin reloj activo, `quedan` es 0.
+   * `total` (= `RELOJ_PIEZAS`). Sin reloj activo, `quedan` es 0. `acabando`:
+   * la última pieza del reloj ya está soltada y aún no cuelga la siguiente.
    */
-  reloj: { quedan: number; total: number };
+  reloj: { quedan: number; total: number; acabando: boolean };
 };
 
 export type FormaColocada = { forma: Forma; color: number; ancho: number; alto: number; especial?: Especial };
@@ -312,6 +313,8 @@ export class Partida {
   private readonly modo: ModoPartida;
   /** Piezas que aún frena el reloj de arena, contando la que cuelga (I1). */
   private relojPiezas = 0;
+  /** La última suelta gastó la última pieza del reloj (C11): el anillo sigue lleno hasta que cuelgue otra. */
+  private relojAcabado = false;
   /** Piezas convertidas en cemento con el objeto (I1), por índice. */
   private readonly cementoUsado = new Set<number>();
   /** Ya se ha seguido una vez en esta partida (I1). */
@@ -364,6 +367,7 @@ export class Partida {
     const soltada: Soltada = { pieza, cuerpo, fixture, cementada: false, especial: this.especialActual(), indice: this.indice };
     this.soltadas.push(soltada);
     this.ritmo = siguienteRitmo(this.ritmo, "soltada");
+    this.relojAcabado = this.relojPiezas === 1;
     if (this.relojPiezas > 0) this.relojPiezas--;
     this.enEspera = { indice: this.indice, calidad, soltada, tocado: false };
     this.eventos.push({ tipo: "soltada", paso: this.pasosHechos, indice: this.indice, calidad, x });
@@ -384,6 +388,7 @@ export class Partida {
     if (!this.puedeUsar(objeto)) return false;
     if (objeto === "reloj") {
       this.relojPiezas = RELOJ_PIEZAS;
+      this.relojAcabado = false;
       this.cambiarVelocidad(this.velocidadDeColgar());
       return true;
     }
@@ -470,7 +475,7 @@ export class Partida {
         const p = cuerpo.getPosition();
         return conEspecial({ pieza, x: p.x, y: p.y, angulo: cuerpo.getAngle(), cementada }, especial);
       }),
-      reloj: { quedan: this.relojPiezas, total: RELOJ_PIEZAS },
+      reloj: { quedan: this.relojPiezas, total: RELOJ_PIEZAS, acabando: this.relojAcabado && this.faseActual !== "apuntando" },
     };
   }
 

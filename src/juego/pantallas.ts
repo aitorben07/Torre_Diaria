@@ -319,7 +319,7 @@ export type ObjetoEnBarra = { desbloqueado: boolean; cuantos: number; activo: bo
  * desbloqueados. Con unidades, el número y activo solo si usarlo hace algo;
  * con 0, «+» (abre la Tienda encima de la partida).
  */
-export function pintarBarraObjetos(visible: boolean, objetos: { reloj: ObjetoEnBarra; cemento: ObjetoEnBarra }, reloj: { quedan: number; total: number } = { quedan: 0, total: 1 }): void {
+export function pintarBarraObjetos(visible: boolean, objetos: { reloj: ObjetoEnBarra; cemento: ObjetoEnBarra }, reloj: { quedan: number; total: number; acabando?: boolean } = { quedan: 0, total: 1 }): void {
   pintarAnillo(reloj);
   ui.barraObjetos().hidden = !visible || (!objetos.reloj.desbloqueado && !objetos.cemento.desbloqueado);
   for (const [boton, { desbloqueado, cuantos, activo }, nombre] of [
@@ -337,12 +337,14 @@ export function pintarBarraObjetos(visible: boolean, objetos: { reloj: ObjetoEnB
 /**
  * Anillo del reloj de arena (C11): con el reloj activo, `data-anillo` dice
  * cuántas de sus piezas ya han pasado (0 a `total`); el CSS dibuja el arco y
- * lo hace avanzar con una transición. Sin reloj, el anillo no se ve.
+ * lo hace avanzar con una transición. Mientras cae la última (`acabando`), el
+ * anillo está lleno; sin reloj, no se ve.
  */
-export function pintarAnillo({ quedan, total }: { quedan: number; total: number }): void {
+export function pintarAnillo({ quedan, total, acabando = false }: { quedan: number; total: number; acabando?: boolean }): void {
   const boton = ui.objetoReloj();
   ui.juego().dataset.reloj = String(quedan);
   if (quedan > 0) boton.dataset.anillo = String(Math.round(((total - quedan) / total) * 100));
+  else if (acabando) boton.dataset.anillo = "100";
   else delete boton.dataset.anillo;
 }
 

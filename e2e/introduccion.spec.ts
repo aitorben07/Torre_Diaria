@@ -145,6 +145,44 @@ test("la primera vez que sale el reloj en la barra hay un aviso de 3 s que no pa
   await expect(aviso).toBeHidden();
 });
 
+test("con el reloj y el cemento sin avisar, el aviso del cemento espera a que se oculte el del reloj y no lo pisa (C25, C26)", async ({ page }) => {
+  test.setTimeout(60_000);
+  await preparar(page, undefined, { introduccion: true });
+  // Cada cambio de #aviso-especial, desde que existe: qué aviso, si se ve y cuándo.
+  await page.addInitScript(() => {
+    const registro: { aviso: string; hidden: boolean; t: number }[] = [];
+    (window as unknown as { registroAvisos: typeof registro }).registroAvisos = registro;
+    document.addEventListener("DOMContentLoaded", () => {
+      const el = document.getElementById("aviso-especial") as HTMLElement;
+      new MutationObserver(() => registro.push({ aviso: el.dataset.aviso ?? "", hidden: el.hidden === true, t: performance.now() })).observe(el, { attributes: true, childList: true });
+    });
+  });
+  // Como tras «Volver a ver los avisos» con los dos objetos desbloqueados.
+  await sembrarProgreso(page, { version: 3, vistos: ["tutorial"], estadisticas: { piezas: 0, perfectos: 0, comboMax: 0, alturaMax: 0, partidas: 5 }, objetos: { reloj: 1, cemento: 1, corazon: 0, desbloqueados: ["reloj", "cemento"] } });
+  await page.goto("/");
+  await esperarInicio(page);
+  await page.getByRole("button", { name: "Jugar", exact: true }).click();
+  await esperarLibre(page);
+  const aviso = page.locator("#aviso-especial");
+  await expect(aviso).toHaveAttribute("data-aviso", "objeto-reloj");
+  await expect(aviso).toBeVisible();
+  // Con el del reloj a la vista, el del cemento aún no se ha marcado visto.
+  const conReloj = await vistos(page);
+  expect(conReloj).toContain("objeto-reloj");
+  if (await aviso.evaluate((el: HTMLElement) => !el.hidden && el.dataset.aviso === "objeto-reloj")) expect(conReloj).not.toContain("objeto-cemento");
+  await expect(aviso).toHaveAttribute("data-aviso", "objeto-cemento", { timeout: 15_000 });
+  await expect(aviso).toBeVisible();
+  expect(await vistos(page)).toContain("objeto-cemento");
+  const registro = await page.evaluate(() => (window as unknown as { registroAvisos: { aviso: string; hidden: boolean; t: number }[] }).registroAvisos);
+  const reloj = registro.findIndex((r) => r.aviso === "objeto-reloj" && !r.hidden);
+  const cemento = registro.findIndex((r) => r.aviso === "objeto-cemento" && !r.hidden);
+  expect(reloj).toBeGreaterThanOrEqual(0);
+  expect(cemento).toBeGreaterThan(reloj);
+  // Entre uno y otro, el del reloj se ha ocultado, tras sus 3 s (los temporizadores solo se retrasan).
+  expect(registro.slice(reloj, cemento).some((r) => r.hidden)).toBe(true);
+  expect(registro[cemento]!.t - registro[reloj]!.t).toBeGreaterThanOrEqual(2900);
+});
+
 test("la primera vez que sale «¿Seguir?» explica el corazón, y la segunda ya no (C25)", async ({ page }) => {
   test.setTimeout(90_000);
   await preparar(page, undefined, { introduccion: true });

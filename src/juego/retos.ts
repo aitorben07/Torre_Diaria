@@ -54,7 +54,7 @@ export class PanelRetos {
     porId("mes-anterior").addEventListener("click", () => this.moverMes(-1));
     porId("mes-siguiente").addEventListener("click", () => this.moverMes(1));
     porId("ficha-jugar").addEventListener("click", () => this.jugarElegido());
-    porId("ficha-repetir").addEventListener("click", () => this.acciones.repetir(this.elegido));
+    porId("ficha-repetir").addEventListener("click", () => this.repetirElegido());
     porId("ficha-compartir").addEventListener("click", async () => {
       porId("ficha-mensaje").textContent = await this.acciones.compartir(this.elegido);
     });
@@ -93,6 +93,15 @@ export class PanelRetos {
       return;
     }
     this.acciones.jugar(this.elegido);
+  }
+
+  /** «Jugar otra vez (no cuenta)»: con la misma guarda que «Jugar», para no pedir tras medianoche la repetición de ayer. */
+  private repetirElegido(): void {
+    if (this.acciones.revisarDia()) {
+      this.abrir();
+      return;
+    }
+    this.acciones.repetir(this.elegido);
   }
 
   private moverMes(paso: number): void {

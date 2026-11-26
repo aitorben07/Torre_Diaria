@@ -763,7 +763,7 @@ function actualizarBarra(actual: Partida): void {
   const cemento = actual.puedeUsar("cemento");
   const anillo = actual.estado().reloj;
   if (visible) avisarObjetos(p);
-  const clave = `${visible}|${reloj}|${cemento}|${p.objetos.reloj}|${p.objetos.cemento}|${p.objetos.desbloqueados.join()}|${anillo.quedan}`;
+  const clave = `${visible}|${reloj}|${cemento}|${p.objetos.reloj}|${p.objetos.cemento}|${p.objetos.desbloqueados.join()}|${anillo.quedan}|${anillo.acabando}`;
   if (clave === barraPintada) return;
   barraPintada = clave;
   const de = (objeto: "reloj" | "cemento") => ({ desbloqueado: p.objetos.desbloqueados.includes(objeto), cuantos: p.objetos[objeto], activo: objeto === "reloj" ? reloj : cemento });
@@ -1004,7 +1004,7 @@ function avanzar(pasos: number): void {
  * almacenamiento falla, se recuerda solo en memoria.
  */
 function avisarEspecial(especial: Especial): void {
-  if (guardado.actual.vistos.includes(especial)) return;
+  if (guardado.actual.vistos.includes(especial) || avisoVisible()) return;
   guardado.cambiar((p) => (p.vistos.includes(especial) ? p : { ...p, vistos: [...p.vistos, especial] }));
   const aviso = ui.avisoEspecial();
   aviso.textContent = avisoEspecial(especial, idiomaActual());
@@ -1018,9 +1018,10 @@ function avisarEspecial(especial: Especial): void {
 /**
  * La primera vez que el reloj o el cemento salen en la barra durante una
  * partida, un aviso de 3 s que no la para (C25). Usa el mismo componente que el
- * de las especiales.
+ * de las especiales. Con otro aviso a la vista, espera a que se oculte.
  */
 function avisarObjetos(p: typeof guardado.actual): void {
+  if (avisoVisible()) return;
   for (const objeto of ["reloj", "cemento"] as const) {
     const aviso: Aviso = `objeto-${objeto}`;
     if (!p.objetos.desbloqueados.includes(objeto) || visto(p, aviso)) continue;
@@ -1039,6 +1040,11 @@ function mostrarAviso(texto: string, aviso: string, duracion: number): void {
   nodo.hidden = false;
   clearTimeout(temporizadorAviso);
   temporizadorAviso = window.setTimeout(ocultarAvisoEspecial, duracion);
+}
+
+/** ¿Hay un aviso en `#aviso-especial` a la vista? Uno nuevo no lo pisa: espera, sin marcarse visto (C25, C26). */
+function avisoVisible(): boolean {
+  return !ui.avisoEspecial().hidden;
 }
 
 function ocultarAvisoEspecial(): void {
@@ -1259,7 +1265,6 @@ function aplicarIdioma(): void {
   ui.ajustesVersion().textContent = tx("version", { n: String(REGLAS) });
   pintarInicioActual();
   const debajo = esPanel(flujo.pantalla) ? flujo.debajo : flujo.pantalla;
-  if (debajo === "reto") mostrarReto();
   if (partida) {
     hudPintado = "";
     barraPintada = "";

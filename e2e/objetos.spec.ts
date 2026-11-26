@@ -389,7 +389,26 @@ test("el anillo del reloj se llena pieza a pieza, con su sombra de tinta, y desa
   await expect(juego(page)).toHaveAttribute("data-reloj", "3");
   await expect.poll(arco).toBeGreaterThanOrEqual(38);
   expect(await arco()).toBeLessThanOrEqual(42);
-  for (let i = 0; i < 3; i++) await soltarSobreObjetivo(page);
+  for (let i = 0; i < 2; i++) await soltarSobreObjetivo(page);
+  await expect(juego(page)).toHaveAttribute("data-reloj", "1");
+  // Sin transición, para que el 100 % no dependa de que la caída dure más de 300 ms con el equipo cargado.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await soltarSobreObjetivo(page);
+  // Mientras cae la 5.ª, el anillo se ve y está lleno; todo en la misma lectura, antes de que cuelgue la 6.ª.
+  const cayendo = await page.evaluate(() => {
+    const boton = document.getElementById("objeto-reloj")!;
+    return {
+      fase: document.getElementById("juego")!.dataset.fase,
+      anillo: boton.dataset.anillo,
+      visible: getComputedStyle(boton.querySelector(".anillo")!).display !== "none",
+      arco: 100 - parseFloat(getComputedStyle(boton.querySelector(".anillo-arco")!).strokeDashoffset),
+    };
+  });
+  expect(cayendo.fase).not.toBe("apuntando");
+  expect(cayendo).toMatchObject({ anillo: "100", visible: true });
+  expect(cayendo.arco).toBeGreaterThanOrEqual(98);
+  expect(cayendo.arco).toBeLessThanOrEqual(102);
+  // Con la 6.ª colgando, el anillo ya no se ve.
   await apuntando(page);
   await expect(juego(page)).toHaveAttribute("data-reloj", "0");
   await expect(anillo).toBeHidden();

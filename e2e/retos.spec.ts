@@ -102,6 +102,22 @@ test("con Retos abierto antes de medianoche UTC, «Jugar» pasada la medianoche 
   await expect(page.locator(`#dia-${DIA}`)).toBeDisabled();
 });
 
+test("con hoy jugado y Retos abierto antes de medianoche UTC, «Jugar otra vez (no cuenta)» pasada la medianoche repinta la ficha con el día nuevo (C21)", async ({ page }) => {
+  const dia = { puntos: 600, piezas: 20, altura: 8, perfectos: 4, colocadas: "0-19", enSuDia: true, reglas: 3 };
+  await sembrarProgreso(page, { diarios: { [DIA]: dia }, racha: { actual: 1, mejor: 1, ultimoDia: DIA, congeladores: 0 } });
+  await preparar(page, "2026-11-20T23:59:30Z");
+  await page.goto("/");
+  await abrirRetos(page);
+  await expect(page.locator("#ficha-titulo")).toHaveText(`Reto de hoy #${DIA}`);
+  await page.clock.setFixedTime(new Date("2026-11-21T00:00:30Z"));
+  await page.getByRole("button", { name: "Jugar otra vez (no cuenta)" }).click();
+  // El día nuevo, sin jugar: su «Jugar», y no la repetición de ayer.
+  await expect(page.locator("#ficha-titulo")).toHaveText(`Reto de hoy #${DIA + 1}`);
+  await expect(page.getByRole("button", { name: "Jugar el reto de hoy" })).toBeVisible();
+  await expect(page.locator("#ficha-repetir")).toBeHidden();
+  await expect(juego(page)).not.toHaveAttribute("data-estado", "jugando");
+});
+
 test("la ficha de hoy dice cuánto falta para el reto siguiente (C21)", async ({ page }) => {
   await preparar(page, "2026-11-20T18:47:00Z");
   await page.goto("/");

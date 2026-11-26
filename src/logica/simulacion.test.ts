@@ -543,7 +543,7 @@ describe("objetos de ayuda en la simulación (I1)", () => {
 
   it("estado().reloj dice cuántas piezas le quedan al reloj: 5 al usarlo, una menos por pieza soltada, hasta 0 (C11)", () => {
     const partida = new Partida(SEMILLA);
-    expect(partida.estado().reloj).toEqual({ quedan: 0, total: RELOJ_PIEZAS });
+    expect(partida.estado().reloj).toEqual({ quedan: 0, total: RELOJ_PIEZAS, acabando: false });
     expect(partida.usar("reloj")).toBe(true);
     const quedan: number[] = [partida.estado().reloj.quedan];
     jugarConPartida(partida, (p) => {
@@ -561,7 +561,29 @@ describe("objetos de ayuda en la simulación (I1)", () => {
     }, 7);
     expect(quedan).toEqual([5]);
     expect(vistas).toEqual([5, 4, 3, 2, 1, 0, 0]);
-    expect(partida.estado().reloj).toEqual({ quedan: 0, total: 5 });
+    expect(partida.estado().reloj).toEqual({ quedan: 0, total: 5, acabando: false });
+  });
+
+  it("estado().reloj.acabando: solo mientras cae la última pieza del reloj, hasta que cuelga la siguiente (C11)", () => {
+    const partida = new Partida(SEMILLA);
+    partida.usar("reloj");
+    // [soltadas, acabando] cada vez que cambia acabando o se suelta.
+    const visto: [number, boolean][] = [];
+    let soltadas = 0;
+    let anterior: boolean | null = null;
+    while (!partida.terminada && soltadas < 7 && partida.pasos < 200_000) {
+      const acabando = partida.estado().reloj.acabando;
+      if (acabando !== anterior) visto.push([soltadas, acabando]);
+      anterior = acabando;
+      if (acabando) expect(partida.fase).not.toBe("apuntando");
+      if (partida.fase === "apuntando" && sobreObjetivo(partida)) {
+        partida.soltar();
+        soltadas++;
+      }
+      partida.paso();
+    }
+    // Falso hasta soltar la 5.ª; verdadero mientras cae; falso al colgar la 6.ª y ya no vuelve.
+    expect(visto).toEqual([[0, false], [5, true], [5, false]]);
   });
 
   it("el reloj no se acumula: usarlo con uno activo no hace nada", () => {

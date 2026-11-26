@@ -294,6 +294,20 @@ describe("tutorial (C24, C26)", () => {
     expect(transicion(reto.flujo, { tipo: "acabarTutorial" }, conTutorial(10)).orden).toEqual({ tipo: "jugar", modo: "oficial", dia: HOY });
   });
 
+  it("si el tutorial cruza la medianoche, lo pedido se resuelve con el día nuevo; si ya no lleva a nada, al inicio", () => {
+    const manana = (ahora: number): Contexto => ({ ...conTutorial(ahora), hoy: HOY + 1 });
+    // El reto de hoy del amigo: el oficial del día nuevo, no el de ayer (que registrarOficial rechazaría).
+    const reto = transicion(abrir({ dia: HOY, puntos: 5 }, HOY).flujo, { tipo: "jugarReto", reto: { dia: HOY, puntos: 5 } }, conTutorial(0));
+    expect(transicion(reto.flujo, { tipo: "acabarTutorial" }, manana(10))).toEqual({ flujo: empezar("oficial", HOY + 1), orden: { tipo: "jugar", modo: "oficial", dia: HOY + 1 } });
+    // La libre, con el día nuevo.
+    const libre = transicion(enInicio(HOY), { tipo: "libre" }, conTutorial(0));
+    expect(transicion(libre.flujo, { tipo: "acabarTutorial" }, manana(10)).orden).toEqual({ tipo: "jugar", modo: "libre", dia: HOY + 1 });
+    // «Jugar» en la ficha de ayer ya no se juega (C20): al inicio, no se queda en el tutorial.
+    const ficha = transicion({ ...enInicio(HOY), pantalla: "retos", debajo: "inicio" }, { tipo: "jugarDia", dia: HOY }, conTutorial(0));
+    expect(ficha.orden).toEqual({ tipo: "tutorial" });
+    expect(transicion(ficha.flujo, { tipo: "acabarTutorial" }, manana(10))).toEqual({ flujo: enInicio(HOY + 1), orden: { tipo: "inicio" } });
+  });
+
   it("durante el tutorial no cuenta ninguna otra acción", () => {
     const { flujo } = transicion(enInicio(HOY), { tipo: "libre" }, conTutorial(0));
     for (const accion of [{ tipo: "pausar" }, { tipo: "libre" }, { tipo: "abrir", panel: "tienda" }, { tipo: "inicio" }, { tipo: "terminar" }] as const) {

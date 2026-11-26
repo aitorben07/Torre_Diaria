@@ -38,6 +38,6 @@ export function estadoDeInicio(segundos: number, hueco: HuecoInicio): EstadoPart
     objetivo: 0,
     colgada: { pieza, x, y, angulo: 0, velocidad: VEL_INICIAL },
     cuerpos: [],
-    reloj: { quedan: 0, total: RELOJ_PIEZAS },
+    reloj: { quedan: 0, total: RELOJ_PIEZAS, acabando: false },
   };
 }
