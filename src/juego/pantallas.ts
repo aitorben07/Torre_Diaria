@@ -81,6 +81,8 @@ export const ui = {
   ajusteMusica: () => elemento<HTMLButtonElement>("ajuste-musica"),
   ajusteSonidos: () => elemento<HTMLButtonElement>("ajuste-sonidos"),
   ajusteVibracion: () => elemento<HTMLButtonElement>("ajuste-vibracion"),
+  /** Solo en las compilaciones con medición (H4, quinta versión). */
+  ajusteMedicion: () => elemento<HTMLButtonElement>("ajuste-medicion"),
   /** Los tres botones del idioma (C29): `data-ajuste-idioma` es `auto`, `es` o `en`. */
   botonesIdioma: () => [...document.querySelectorAll<HTMLButtonElement>("#ajustes [data-ajuste-idioma]")],
   botonCreditos: () => elemento<HTMLButtonElement>("boton-creditos"),

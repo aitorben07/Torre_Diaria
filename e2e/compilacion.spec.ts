@@ -104,6 +104,22 @@ test("el manifiesto es válido, con los colores del juego y sus tres iconos en d
   expect(pagina).toContain('<meta property="og:image" content="https://torre-diaria.pages.dev/og.png">');
 });
 
+test("dist/ no lleva nada de la medición: ni servidor, ni rutas, ni petición, ni interruptor (H, quinta versión)", () => {
+  expect(archivos().filter((ruta) => /^functions(\/|$)|_routes\.json$|_worker\.js|wrangler|\.sql$/.test(ruta))).toEqual([]);
+  // La búsqueda vale: en la compilación con la medición encendida sí están.
+  const conMedicion = new URL("../dist-medicion/", import.meta.url);
+  const textos = (carpeta: URL) =>
+    (readdirSync(carpeta, { recursive: true }) as string[])
+      .filter((ruta) => /\.(html|js)$/.test(ruta) && ruta !== "sw.js")
+      .map((ruta) => readFileSync(new URL(ruta.replaceAll("\\", "/"), carpeta), "utf8"))
+      .join("\n");
+  for (const texto of ["/api/medida", 'id="ajuste-medicion"']) {
+    expect(textos(DIST), texto).not.toContain(texto);
+    expect(textos(conMedicion), texto).toContain(texto);
+  }
+  expect(html()).toContain("Todo se guarda solo en este navegador. No hay cuentas, ni cookies de terceros, ni anuncios.");
+});
+
 test("dist/sw.js lista la página y todo _astro/, con la versión de la página, y la demostración no lo lleva (G3, quinta versión)", () => {
   const sw = readFileSync(new URL("sw.js", DIST), "utf8");
   expect(sw).not.toContain("__");

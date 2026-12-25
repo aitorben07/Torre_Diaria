@@ -13,6 +13,7 @@ import { avisoEspecial, especialDe, REGLAS_CON_ESPECIALES, type Especial } from 
 import { cobrarLogros, textoLogro } from "../logica/logros.ts";
 import { corregirDiaMisiones, quedanMisiones, textoCofre, type PartidaContada } from "../logica/misiones.ts";
 import { premiarPartida, type PremiosDePartida } from "../logica/premios.ts";
+import { cambiarPermiso, contarFallo } from "../logica/medida.ts";
 import { estrellasDe, mundoDe, nivelDisponible, nivelPorNumero, opcionesDeNivel, registrarNivel, textoMeta, textoObjetivo, totalEstrellas, ultimoDisponible, type NivelRegistrado } from "../logica/niveles.ts";
 import { comprarObjeto, gastarObjeto, nombreObjeto, objetoPorId, objetosNuevos, pagarSeguir, pagosSeguir, REGALO_DESBLOQUEO, type PagoSeguir } from "../logica/objetos.ts";
 import { cobrarObjetoVideo, cobrarVideoMonedas, corregirReloj, MONEDAS_VIDEO } from "../logica/recompensas.ts";
@@ -32,6 +33,7 @@ import { Bucle, PASO_MS } from "./bucle.ts";
 import { PanelTienda, vaciarMensaje } from "./tienda.ts";
 import { mostrarNota, NOTAS, Tutorial } from "./introduccion.ts";
 import { PanelNiveles } from "./mapa.ts";
+import { enviarMedida, MEDICION_ACTIVA } from "./medicion.ts";
 import { Lienzo, NIVEL_AGUA, ratioDePantalla } from "./dibujo.ts";
 import { Caidas, Efectos } from "./efectos.ts";
 import { Haptica, puedeVibrar } from "./haptica.ts";
@@ -451,6 +453,8 @@ function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: stri
     rachaPendiente = false;
     revisarRacha();
   }
+  // Una vez al día y solo con permiso (H1, quinta versión).
+  if (MEDICION_ACTIVA) enviarMedida(guardado, hoy);
   partida = new Partida(semilla, opciones);
   conGuardar = opciones.guardar ?? false;
   partidasEmpezadas++;
@@ -756,7 +760,7 @@ function cobrarNivel(actual: Partida, numero: number): Premios {
       alturaMax: r.alturaMax,
     };
     ganado = premiar(p, sumarEstadisticas(registro.progreso, acabada), { ...acabada, nivelGanado: r.victoria });
-    return ganado.progreso;
+    return MEDICION_ACTIVA ? contarFallo(p, ganado.progreso, numero, r.victoria) : ganado.progreso;
   });
   const hecho = registro as NivelRegistrado | null;
   // Lo que se abre con este nivel (D4). Las misiones y el reto experto quedan vistos; guardar se explica en la primera partida que lo tenga.
@@ -1422,6 +1426,7 @@ function pintarAjustes(): void {
   pintarInterruptor(ui.ajusteSonidos(), sonido.activo);
   pintarInterruptor(ui.ajusteVibracion(), haptica.activa);
   ui.ajusteVibracion().hidden = !puedeVibrar();
+  if (MEDICION_ACTIVA) pintarInterruptor(ui.ajusteMedicion(), guardado.actual.v5.ajustes.medicion);
   ui.ajustesAvisosMensaje().textContent = "";
   pintarIdiomas();
 }
@@ -1487,6 +1492,13 @@ ui.ajusteVibracion().addEventListener("click", () => {
   guardado.cambiar((p) => ({ ...p, ajustes: { ...p.ajustes, vibracion: activa } }));
   pintarAjustes();
 });
+// Estadísticas anónimas (H4, quinta versión): apagadas hasta que se encienden aquí.
+if (MEDICION_ACTIVA) {
+  ui.ajusteMedicion().addEventListener("click", () => {
+    guardado.cambiar((p) => cambiarPermiso(p, !p.v5.ajustes.medicion));
+    pintarAjustes();
+  });
+}
 // Introducción (C24-C26): el tutorial, las notas de las secciones y, en Ajustes, volver a verlos.
 const tutorial = new Tutorial({
   acabar: () => {

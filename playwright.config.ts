@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 const PUERTO = 4329;
 /** Compilación de demostración (K3), con pagos y vídeos simulados: otro servidor. */
 const PUERTO_DEMO = 4330;
+/** Compilación con la medición encendida (H, quinta versión), solo para `medicion.spec.ts`: no se publica. */
+const PUERTO_MEDICION = 4331;
 const ESCRITORIO = { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } };
 const MOVIL = { ...devices["Pixel 7"] };
 
@@ -31,9 +33,9 @@ export default defineConfig({
     // interceptan las pruebas. `e2e/instalable.spec.ts` lo permite con `test.use`.
     serviceWorkers: "block",
   },
-  // Las dos compilaciones van una tras otra, cada una en su carpeta: Playwright
+  // Las tres compilaciones van una tras otra, cada una en su carpeta: Playwright
   // arranca cada `webServer` cuando el anterior ya responde, así que no se
-  // pisan `.astro/`. El segundo `astro preview` no mira el cerrojo del primero
+  // pisan `.astro/`. Los demás `astro preview` no miran el cerrojo del primero
   // (`--ignore-lock`).
   webServer: [
     {
@@ -45,6 +47,12 @@ export default defineConfig({
     {
       command: `npm run build:demo && npx astro preview --port ${PUERTO_DEMO} --outDir dist-demo --ignore-lock`,
       url: `http://localhost:${PUERTO_DEMO}`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      command: `npx astro build --mode medicion --outDir dist-medicion && npx astro preview --port ${PUERTO_MEDICION} --outDir dist-medicion --ignore-lock`,
+      url: `http://localhost:${PUERTO_MEDICION}`,
       reuseExistingServer: false,
       timeout: 120_000,
     },

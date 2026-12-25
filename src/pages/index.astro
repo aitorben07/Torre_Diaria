@@ -2,6 +2,7 @@
 import "../estilos.css";
 import { ALTO_LOGO, ALTO_MAYUSCULA, ANCHO_LOGO, faviconSvg, LOGO, MUELLE, type LetraLogo, type PiezaLogo } from "../juego/logo.ts";
 import { RUTA_CORAZON } from "../juego/iconos.ts";
+import { MEDICION_ACTIVA } from "../juego/medicion.ts";
 import { COLORES } from "../juego/temas.ts";
 
 const titulo = "Torre Diaria";
@@ -511,6 +512,17 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             <button id="ajuste-vibracion" type="button" role="switch" aria-checked="true" class="interruptor" hidden>
               <span data-t="vibracion">Vibración</span><span class="pildora" aria-hidden="true"></span>
             </button>
+            {/* Medición anónima (H4, quinta versión): apagada por defecto y solo en las compilaciones que la llevan. */}
+            {
+              MEDICION_ACTIVA && (
+                <>
+                  <button id="ajuste-medicion" type="button" role="switch" aria-checked="false" aria-describedby="ajuste-medicion-texto" class="interruptor">
+                    <span data-t="medicion">Estadísticas anónimas</span><span class="pildora" aria-hidden="true"></span>
+                  </button>
+                  <p id="ajuste-medicion-texto" class="suave" data-t="medicionTexto">Una vez al día envía cuántos días hace que empezaste, tu nivel y cuántas veces lo has perdido. Nada que te identifique.</p>
+                </>
+              )
+            }
           </div>
           {/* Idioma (C29): automático (el del navegador), español o inglés; cada idioma, con su nombre en su lengua. */}
           <div class="idiomas">
@@ -536,7 +548,16 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             <p data-t="creditoLetra">Letra: Bricolage Grotesque (OFL-1.1).</p>
             <p data-t="creditoFisica">Física: planck (MIT).</p>
             <p data-t="creditoMusica">Música original compuesta en código para Torre Diaria. Sonidos sintetizados en código.</p>
-            <p><strong data-t="privacidad">Privacidad.</strong> <span data-t="privacidadTexto">Todo se guarda solo en este navegador. No hay cuentas, ni cookies de terceros, ni anuncios.</span></p>
+            <p>
+              <strong data-t="privacidad">Privacidad.</strong>{" "}
+              {
+                MEDICION_ACTIVA ? (
+                  <span data-t="privacidadMedicion">El progreso se guarda solo en este navegador. No hay cuentas, ni cookies de terceros, ni anuncios. Solo si enciendes «Estadísticas anónimas» se envían, una vez al día, los días desde tu primera partida, tu nivel y las veces que lo has perdido desde el último envío. Se guardan sumas de todos, sin tu dirección IP ni nada que te identifique.</span>
+                ) : (
+                  <span data-t="privacidadTexto">Todo se guarda solo en este navegador. No hay cuentas, ni cookies de terceros, ni anuncios.</span>
+                )
+              }
+            </p>
             {/* La versión de las reglas, para dar soporte (C4): ya no se ve en la vista principal de Ajustes. */}
             <p id="ajustes-version" class="suave"></p>
           </div>

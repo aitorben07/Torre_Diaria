@@ -297,6 +297,8 @@ export const EN: Record<Clave, Texto> = {
   musica: "Music",
   sonidos: "Sounds",
   vibracion: "Vibration",
+  medicion: "Anonymous statistics",
+  medicionTexto: "Once a day it sends how many days ago you started, your level and how many times you lost it. Nothing that identifies you.",
   instalar: "Install the game",
   instalarIphone: "In Safari, tap Share, then “Add to Home Screen”.",
   instalarProgreso: "The app starts from zero: your progress stays in the browser.",
@@ -306,6 +308,8 @@ export const EN: Record<Clave, Texto> = {
   creditoMusica: "Original music composed in code for Torre Diaria. Sounds synthesized in code.",
   privacidad: "Privacy.",
   privacidadTexto: "Everything is saved only in this browser. There are no accounts, third-party cookies or ads.",
+  privacidadMedicion:
+    "Your progress is saved only in this browser. There are no accounts, third-party cookies or ads. Only if you turn on “Anonymous statistics”, once a day we receive the days since your first game, your level and how many times you lost it since the last time. We keep totals for everyone, without your IP address or anything that identifies you.",
   // Hito de altura (C28)
   efectoMetros: "{m} m!",
   // Fecha de la imagen (C28)

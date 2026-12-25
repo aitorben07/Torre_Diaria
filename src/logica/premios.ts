@@ -13,7 +13,7 @@ export type PremiosDePartida = { progreso: Progreso; cofre: Cofre | null; logros
  * no, el primer reto guardado. Quien ya jugaba y no tiene ninguno se queda en 0
  * («no se sabe») para siempre, y no se confunde con alguien nuevo.
  */
-function primerDiaDe(antes: Progreso, dia: number): number {
+export function primerDiaDe(antes: Progreso, dia: number): number {
   const { primerDia, misiones } = antes.v5;
   if (primerDia > 0 || misiones.dia > 0) return primerDia;
   const retos = Object.keys(antes.diarios).map(Number);

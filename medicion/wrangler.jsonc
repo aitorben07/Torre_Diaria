@@ -1,0 +1,23 @@
+// Configuración de Cloudflare Pages para la medición (quinta versión, H2). NO
+// está en la raíz a propósito: allí mandaría sobre lo puesto en el panel. Antes
+// de copiarla, compárala con la que da `npx wrangler pages download config
+// torre-diaria` y pon el identificador de la base.
+{
+  "name": "torre-diaria",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "MEDIDAS",
+      "database_name": "torre-diaria-medidas",
+      "database_id": "POR-RELLENAR",
+      "migrations_dir": "migraciones"
+    }
+  ],
+  // Las vistas previas, sin base: no escriben en la de verdad.
+  "env": {
+    "preview": {
+      "d1_databases": []
+    }
+  }
+}

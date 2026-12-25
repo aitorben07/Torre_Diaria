@@ -308,6 +308,8 @@ export const ES = {
   musica: "Música",
   sonidos: "Sonidos",
   vibracion: "Vibración",
+  medicion: "Estadísticas anónimas",
+  medicionTexto: "Una vez al día envía cuántos días hace que empezaste, tu nivel y cuántas veces lo has perdido. Nada que te identifique.",
   instalar: "Instalar el juego",
   instalarIphone: "En Safari, toca Compartir y luego «Añadir a pantalla de inicio».",
   instalarProgreso: "La aplicación empieza de cero: tu progreso se queda en el navegador.",
@@ -317,6 +319,8 @@ export const ES = {
   creditoMusica: "Música original compuesta en código para Torre Diaria. Sonidos sintetizados en código.",
   privacidad: "Privacidad.",
   privacidadTexto: "Todo se guarda solo en este navegador. No hay cuentas, ni cookies de terceros, ni anuncios.",
+  privacidadMedicion:
+    "El progreso se guarda solo en este navegador. No hay cuentas, ni cookies de terceros, ni anuncios. Solo si enciendes «Estadísticas anónimas» se envían, una vez al día, los días desde tu primera partida, tu nivel y las veces que lo has perdido desde el último envío. Se guardan sumas de todos, sin tu dirección IP ni nada que te identifique.",
   // Hito de altura (C28)
   efectoMetros: "¡{m} m!",
   // Fecha de la imagen (C28)
