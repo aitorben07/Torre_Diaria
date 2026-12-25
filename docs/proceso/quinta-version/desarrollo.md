@@ -42,3 +42,26 @@
 
 **Rendimiento**
 - En móvil emulado el nivel 40 está justo en el límite de 33 ms: en seis medidas seguidas del código final, el p95 dio 31, 31, 33, 34, 34 y 41 (tres dentro y tres fuera). La libre, con el mismo equipo, da 29-33. **Para E y F**: no añadir nada que se pinte en cada fotograma; lo fijo va a una imagen, como `dibujarSueloMovil` y `tiraDeNubes`.
+
+## Hecho: E y F (76c0f50 en adelante)
+
+**Lógica**
+- `premiarPartida(antes, cobrada, dia, partida)` (`premios.ts`) suma misiones, cofre y logros. Va dentro del mismo `Guardado.cambiar` que cobra la partida y solo si la partida es nueva: cualquier modo que cobre debe llamarla ahí.
+- Lo hecho en el día cuenta aunque las misiones estén cerradas; el cofre solo se entrega con ellas abiertas. No cuentan las repeticiones. Una partida cuenta en el día en que empezó.
+- Los `id` de `LOGROS` no se pueden cambiar: se volverían a pagar. Las estrellas de los mundos no se guardan, se deducen.
+- **`primerDia` (para H):** se decide una sola vez, con la primera partida de esta versión. Alguien nuevo, ese día; quien ya jugaba, su primer reto guardado; quien jugaba sin ningún reto, 0 para siempre («no se sabe»): H no debe tratarlo como nuevo.
+- Al abrir la página, `corregirDiaMisiones` trae a hoy las misiones y `primerDia` si el reloj estaba adelantado, y se pagan los logros atrasados con una nota en `#nota-inicio`. No se ha usado el identificador de aviso libre.
+
+**Reto experto (`experto.ts`)**
+- Umbrales por mecánica, porque las medianas del novato difieren un 41 %. Si cambian la física o `REGLAS`, añadir una entrada a `UMBRALES_EXPERTO` con lo que proponga `npm run medir:experto` (40 s).
+- El intento guardado está en `v5.experto[dia]`. Se comparte desde su fin, no desde la ficha de Retos.
+
+**Pantalla**
+- Retos: cada parte de `#retos-panel` dice en `data-de` en qué pestañas se ve. `#ficha` es la misma en Hoy y en Calendario. Las pestañas de Retos y de la Tienda comparten `pestanas.ts`. En las e2e, `abrirCalendario`, `sembrarV5` y `leerV5`.
+- El fin enseña como mucho dos novedades (`elegirNovedades`); lo que no cabe se paga igual y se ve en Retos o en la Tienda. `data-ganadas` sigue siendo solo lo de la partida, sin cofre ni logros.
+- **Para G4:** la nota del inicio puede llevar a la vez funciones nuevas y logros atrasados; no añadirle otra cosa.
+- Nada nuevo se pinta en cada fotograma.
+
+**Economía**
+- `simular` usa un `Progreso` real y las funciones del juego. El novato simulado se queda en el nivel 7 (0 de 10 victorias) y no abre el experto. Por logros atrasados se cobran entre 300 y 1.500 monedas en los casos simulados; el tope es 2.100.
+- `medir:niveles` y `medir:experto` juegan en dos hilos (`scripts/reparto.ts`). En este equipo, de 2 núcleos: Ciudad 70 s (antes 87), Nubes 81 (antes 118), Puerto 18, experto 39.
