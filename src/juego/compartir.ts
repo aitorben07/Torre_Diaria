@@ -1,10 +1,11 @@
 // Compartir un resultado (F3): con la imagen como archivo si el navegador lo
 // admite (`navigator.canShare({ files })`), si no solo el texto, y si no hay
-// `navigator.share`, «Compartir» copia el texto y se ofrece «Descargar imagen»
-// (C12). La imagen se genera al
-// mostrar el fin (o la ficha del día) y queda en memoria: «Compartir» llama a
-// `share` sin esperas, porque Safari exige que siga reciente el toque (impacto,
-// 2.3). Solo se comparte lo mínimo: el archivo y un `text` que ya lleva el enlace.
+// `navigator.share`, «Compartir» copia el texto (C12). «Descargar imagen» sale en
+// la ficha de un día si no se pueden compartir archivos y, en el fin, en lugar
+// de «Compartir» si compartir no tiene permiso. La imagen se genera al mostrar
+// el fin (o la ficha del día) y queda en memoria: «Compartir» llama a `share`
+// sin esperas, porque Safari exige que siga reciente el toque (impacto, 2.3).
+// Solo se comparte lo mínimo: el archivo y un `text` que ya lleva el enlace.
 import { aPNG, lienzoDeImagen, type DatosImagen } from "./imagen.ts";
 
 export type Compartido = "compartido" | "cancelado" | "sinPermiso" | "error";

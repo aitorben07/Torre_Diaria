@@ -234,7 +234,7 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
           <p id="fin-logro" class="destacado" hidden></p>
           {/*
             Botones (C12): el principal, uno para volver (Inicio; en los niveles, Mapa) y «Compartir», que sin
-            compartir del sistema copia el texto. «Descargar imagen» solo si no se puede compartir la imagen.
+            compartir del sistema copia el texto. «Descargar imagen» lo sustituye si compartir no tiene permiso.
             El texto de la tarjeta ya no se ve (va en lo que se comparte); se queda en el DOM, oculto.
           */}
           <div class="acciones">
@@ -242,11 +242,9 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             <button id="boton-mapa" type="button" data-t="mapa" hidden>Mapa</button>
             <button id="boton-inicio" type="button" data-t="inicio">Inicio</button>
             <button id="boton-compartir" type="button" data-t="compartir">Compartir</button>
+            <button id="boton-descargar" type="button" data-t="descargarImagen" hidden>Descargar imagen</button>
           </div>
           <pre id="tarjeta" hidden></pre>
-          <div class="acciones compartir-botones">
-            <button id="boton-descargar" type="button" data-t="descargarImagen">Descargar imagen</button>
-          </div>
           <p id="mensaje" role="status"></p>
         </section>
 

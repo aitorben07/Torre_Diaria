@@ -9,7 +9,6 @@ import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos, idi
 import { RUTA_CANDADO, RUTA_CORAZON, RUTA_LLAVE } from "./iconos.ts";
 import type { Reto } from "../logica/reto.ts";
 import type { Pantalla } from "./flujo.ts";
-import { puedeCompartirArchivos } from "./compartir.ts";
 import { pintarEstrellas } from "./mapa.ts";
 
 function elemento<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -443,6 +442,14 @@ export function textoComparacion(puntos: number, amigo: number): string {
   return tx("amigoDelante", valores);
 }
 
+/** En el fin, «Descargar imagen» ocupa el sitio de «Compartir» (y su foco) cuando compartir no tiene permiso. */
+export function ofrecerDescarga(descarga: boolean): void {
+  const conFoco = document.activeElement === ui.botonCompartir();
+  ui.botonDescargar().hidden = !descarga;
+  ui.botonCompartir().hidden = descarga;
+  if (descarga && conFoco) ui.botonDescargar().focus();
+}
+
 export function pintarFin(datos: DatosFin): void {
   ui.finTitulo().textContent = datos.titulo;
   ui.finPuntos().textContent = datos.enPiezas ? formatearPiezas(datos.puntos) : formatearPuntos(datos.puntos);
@@ -490,9 +497,8 @@ export function pintarFin(datos: DatosFin): void {
   }
   ui.tarjeta().textContent = datos.tarjeta;
   ui.mensaje().textContent = "";
-  // F3, C12: «Compartir» siempre (sin `share`, copia el texto); con archivos en `share` lleva la
-  // imagen, y si no, se ofrece «Descargar imagen».
-  ui.botonDescargar().hidden = puedeCompartirArchivos();
+  // F3, C12: «Compartir» siempre (sin `share`, copia el texto). Nunca a la vez que «Descargar imagen».
+  ofrecerDescarga(false);
   ui.botonOtraVez().textContent = datos.principal;
 }
 

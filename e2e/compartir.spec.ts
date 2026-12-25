@@ -61,16 +61,35 @@ const sinShare = () => {
   delete (navigator as { canShare?: unknown }).canShare;
 };
 
+/** Compartir sin permiso (`NotAllowedError`): en el fin, «Descargar imagen» sale en lugar de «Compartir». */
+const sinPermiso = () => {
+  Object.defineProperty(navigator, "canShare", { configurable: true, value: () => true });
+  Object.defineProperty(navigator, "share", {
+    configurable: true,
+    value: async () => {
+      throw new DOMException("Sin gesto", "NotAllowedError");
+    },
+  });
+};
+
+/** En el fin y con `sinPermiso`: intenta compartir y descarga la imagen con el botón que lo sustituye. */
+async function descargarDelFin(page: Page): Promise<{ png: Buffer; nombre: string }> {
+  await esperarFinListo(page);
+  await page.locator("#boton-compartir").click();
+  await expect(page.locator("#boton-descargar")).toBeVisible();
+  await expect(page.locator("#boton-compartir")).toBeHidden();
+  return descargarCon(page, "#boton-descargar");
+}
+
 const dia = (colocadas: string, puntos = 300) => ({ puntos, piezas: deTramos(colocadas)!.length, altura: 12.3, perfectos: 9, colocadas, enSuDia: true, reglas: 2 });
 
 test("la imagen de la partida libre es un PNG de 1080×1350 de 600 KB como mucho (F1)", async ({ page }, testInfo) => {
-  await page.addInitScript(sinShare);
+  await page.addInitScript(sinPermiso);
   const vigilancia = await preparar(page);
   await page.goto("/");
   await jugarLibre(page);
   await jugarHastaElFin(page, conTactil(testInfo), { centradas: 3 });
-  await esperarFinListo(page);
-  const { png, nombre } = await descargarCon(page, "#boton-descargar");
+  const { png, nombre } = await descargarDelFin(page);
   comprobarPNG(png);
   expect(nombre).toBe("torre-diaria-libre.png");
   expect(vigilancia.errores).toEqual([]);
@@ -78,13 +97,13 @@ test("la imagen de la partida libre es un PNG de 1080×1350 de 600 KB como mucho
 });
 
 test("la imagen del reto diario es un PNG de 1080×1350 de 600 KB como mucho (F1)", async ({ page }) => {
-  await page.addInitScript(sinShare);
+  await page.addInitScript(sinPermiso);
   await sembrarProgreso(page, { diarios: { [DIA]: dia("0-29", 1240) } });
   const vigilancia = await preparar(page);
   await page.goto(`/?reto=${DIA}.5`);
   await page.getByRole("button", { name: "Ver mi resultado de hoy" }).click();
   await expect(juego(page)).toHaveAttribute("data-estado", "fin");
-  const { png, nombre } = await descargarCon(page, "#boton-descargar");
+  const { png, nombre } = await descargarDelFin(page);
   comprobarPNG(png);
   expect(nombre).toBe("torre-diaria-reto.png");
   expect(vigilancia.errores).toEqual([]);
@@ -92,14 +111,13 @@ test("la imagen del reto diario es un PNG de 1080×1350 de 600 KB como mucho (F1
 
 test("la imagen de un nivel es un PNG de 1080×1350 de 600 KB como mucho (F1)", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
-  await page.addInitScript(sinShare);
+  await page.addInitScript(sinPermiso);
   const vigilancia = await preparar(page);
   await page.goto("/");
   await abrirNiveles(page);
   await jugarNivel(page, 1);
   await jugarHastaElFin(page, conTactil(testInfo), { centradas: 10 });
-  await esperarFinListo(page);
-  const { png, nombre } = await descargarCon(page, "#boton-descargar");
+  const { png, nombre } = await descargarDelFin(page);
   comprobarPNG(png);
   expect(nombre).toBe("torre-diaria-nivel.png");
   expect(vigilancia.errores).toEqual([]);
@@ -146,12 +164,12 @@ test("la imagen de la ficha del día se vuelve a generar al cambiar de tema (F3)
 
 test("la imagen de un resultado fijado tiene papel en la esquina, tinta en la cabecera y los colores de las piezas (F1)", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "escritorio", "Basta con Chromium de escritorio");
-  await page.addInitScript(sinShare);
+  await page.addInitScript(sinPermiso);
   await sembrarProgreso(page, { diarios: { [DIA]: dia("0-29", 1240) } });
   await preparar(page);
   await page.goto(`/?reto=${DIA}.5`);
   await page.getByRole("button", { name: "Ver mi resultado de hoy" }).click();
-  const { png } = await descargarCon(page, "#boton-descargar");
+  const { png } = await descargarDelFin(page);
   // Píxeles concretos, que valen igual en Windows y en Linux (impacto, F1), en vez de una captura de referencia.
   const analisis = await page.evaluate(
     async ([base64, paleta, papel, tinta]) => {
@@ -223,7 +241,7 @@ test("con canShare y share que aceptan archivos, Compartir llama una vez a share
   expect(vigilancia.errores).toEqual([]);
 });
 
-test("sin archivos pero con share, se comparte solo el texto y se ofrece «Descargar imagen» (F3)", async ({ page }, testInfo) => {
+test("sin archivos pero con share, se comparte solo el texto y el fin no ofrece además «Descargar imagen» (F3, C12)", async ({ page }, testInfo) => {
   await page.addInitScript(() => {
     const llamadas: unknown[] = [];
     (window as unknown as { __compartido: unknown[] }).__compartido = llamadas;
@@ -236,12 +254,13 @@ test("sin archivos pero con share, se comparte solo el texto y se ofrece «Desca
   await jugarLibre(page);
   await jugarHastaElFin(page, conTactil(testInfo));
   await esperarFinListo(page);
-  await expect(page.locator("#boton-descargar")).toBeVisible();
+  await expect(page.locator("#boton-descargar")).toBeHidden();
   await page.getByRole("button", { name: "Compartir" }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __compartido: unknown[] }).__compartido)).toEqual([["text"]]);
+  await expect(page.locator("#boton-descargar")).toBeHidden();
 });
 
-test("sin navigator.share, «Descargar imagen» descarga un .png y «Compartir» copia el texto con el enlace (F3, C12)", async ({ page, context }, testInfo) => {
+test("sin navigator.share, el fin solo ofrece «Compartir», que copia el texto con el enlace (F3, C12)", async ({ page, context }, testInfo) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.addInitScript(sinShare);
   await preparar(page);
@@ -254,11 +273,10 @@ test("sin navigator.share, «Descargar imagen» descarga un .png y «Compartir»
   await expect(page.getByRole("button", { name: "Copiar texto" })).toHaveCount(0);
   await expect(page.locator("#tarjeta")).toBeHidden();
   await expect(page.locator("#fin canvas")).toHaveCount(0);
-  const { png, nombre } = await descargarCon(page, "#boton-descargar");
-  expect(nombre).toMatch(/\.png$/);
-  comprobarPNG(png);
+  await expect(page.locator("#boton-descargar")).toBeHidden();
   await page.getByRole("button", { name: "Compartir" }).click();
   await expect(page.locator("#mensaje")).toHaveText("Copiado");
+  await expect(page.locator("#boton-descargar")).toBeHidden();
   // El portapapeles de Windows guarda los saltos de línea como \r\n.
   const copiado = (await page.evaluate(() => navigator.clipboard.readText())).replaceAll("\r\n", "\n");
   expect(copiado).toBe(await page.locator("#tarjeta").textContent());
@@ -267,13 +285,16 @@ test("sin navigator.share, «Descargar imagen» descarga un .png y «Compartir»
 
 test("tras «Descargar imagen» el foco vuelve al botón principal y Espacio empieza otra partida, sin otra descarga (F3, B5)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Teclado: solo en escritorio");
-  await page.addInitScript(sinShare);
+  await page.addInitScript(sinPermiso);
   await preparar(page);
   await page.goto("/");
   await jugarLibre(page);
   await jugarHastaElFin(page, false);
   await esperarFinListo(page);
-  await page.locator("#boton-descargar").focus();
+  // Con el teclado, el foco pasa de «Compartir» al botón que lo sustituye.
+  await page.locator("#boton-compartir").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#boton-descargar")).toBeFocused();
   const descarga = page.waitForEvent("download");
   await page.keyboard.press("Enter");
   await descarga;
@@ -283,18 +304,14 @@ test("tras «Descargar imagen» el foco vuelve al botón principal y Espacio emp
   await page.keyboard.press("Space");
   await expect(juego(page)).toHaveAttribute("data-estado", "jugando");
   expect(otras).toBe(0);
+  // En el siguiente fin vuelve «Compartir».
+  await jugarHastaElFin(page, false);
+  await expect(page.locator("#boton-compartir")).toBeVisible();
+  await expect(page.locator("#boton-descargar")).toBeHidden();
 });
 
-test("un share que rechaza con NotAllowedError muestra «Descargar imagen» sin error (F3)", async ({ page }, testInfo) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "canShare", { configurable: true, value: () => true });
-    Object.defineProperty(navigator, "share", {
-      configurable: true,
-      value: async () => {
-        throw new DOMException("Sin gesto", "NotAllowedError");
-      },
-    });
-  });
+test("un share que rechaza con NotAllowedError cambia «Compartir» por «Descargar imagen», sin error (F3)", async ({ page }, testInfo) => {
+  await page.addInitScript(sinPermiso);
   const vigilancia = await preparar(page);
   await page.goto("/");
   await jugarLibre(page);
@@ -303,6 +320,8 @@ test("un share que rechaza con NotAllowedError muestra «Descargar imagen» sin 
   await expect(page.locator("#boton-descargar")).toBeHidden();
   await page.getByRole("button", { name: "Compartir" }).click();
   await expect(page.locator("#boton-descargar")).toBeVisible();
+  await expect(page.locator("#boton-compartir")).toBeHidden();
+  await expect(page.locator("#fin button:visible:not(#boton-equipar-nuevo)")).toHaveText(["Otra vez", "Inicio", "Descargar imagen"]);
   await expect(page.locator("#mensaje")).toHaveText("");
   expect(vigilancia.errores).toEqual([]);
 });

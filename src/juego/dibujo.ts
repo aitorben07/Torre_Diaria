@@ -1272,7 +1272,11 @@ export class Lienzo {
     ctx.stroke();
   }
 
-  /** Línea discontinua de récord a la fila `y` (píxeles reales) con su etiqueta, en la columna (C2). */
+  /**
+   * Línea discontinua de récord a la fila `y` (píxeles reales) con su etiqueta,
+   * en la columna (C2). La etiqueta va a la izquierda, tras las marcas de
+   * metros: a la derecha la taparía la barra de objetos.
+   */
   private dibujarRecord(ctx: CanvasRenderingContext2D, y: number, k: number): void {
     const ancho = this.columna * this.zoom;
     const izquierda = (this.canvas.width - ancho) / 2;
@@ -1286,24 +1290,33 @@ export class Lienzo {
     ctx.stroke();
     ctx.restore();
     if (!this.fuenteLista) return;
+    const marca = this.medidasMarca(k);
+    ctx.font = marca.fuente;
+    const finMarcas = marca.texto + ctx.measureText("100 m").width;
     const px = Math.round(Math.max(11, 0.3 * k));
     ctx.font = `800 ${px}px ${FAMILIA}`;
-    ctx.textAlign = "right";
+    ctx.textAlign = "left";
     ctx.textBaseline = "bottom";
-    const x = izquierda + ancho - Math.max(6, 0.15 * k);
+    const x = finMarcas + px * 0.8;
     const rotulo = tx("lineaRecord");
     const caja = ctx.measureText(rotulo).width;
     ctx.fillStyle = COLORES.rosa;
-    ctx.fillRect(x - caja - px * 0.4, y - px * 1.35, caja + px * 0.8, px * 1.35);
+    ctx.fillRect(x - px * 0.4, y - px * 1.35, caja + px * 0.8, px * 1.35);
     ctx.fillStyle = COLORES.tinta;
     ctx.fillText(rotulo, x, y - px * 0.18);
   }
 
-  /** Marcas de altura cada 5 m en el borde izquierdo de la columna (Anexo 1, 1.4). */
-  private dibujarMarcas(ctx: CanvasRenderingContext2D, k: number, sueloY: number, abajo: number, arriba: number): void {
+  /** Dónde empiezan la raya y el texto de las marcas de altura, con su letra (píxeles reales). */
+  private medidasMarca(k: number): { izquierda: number; texto: number; px: number; fuente: string } {
     const izquierda = (this.canvas.width - this.columna * this.zoom) / 2 + Math.max(6, 0.15 * k);
     const px = Math.round(Math.max(10, 0.26 * k));
-    ctx.font = `700 ${px}px ${FAMILIA}`;
+    return { izquierda, texto: izquierda + px * 1.2, px, fuente: `700 ${px}px ${FAMILIA}` };
+  }
+
+  /** Marcas de altura cada 5 m en el borde izquierdo de la columna (Anexo 1, 1.4). */
+  private dibujarMarcas(ctx: CanvasRenderingContext2D, k: number, sueloY: number, abajo: number, arriba: number): void {
+    const { izquierda, texto, px, fuente } = this.medidasMarca(k);
+    ctx.font = fuente;
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
     for (let m = 5 * Math.max(1, Math.ceil(abajo / 5)); m <= arriba; m += 5) {
@@ -1314,7 +1327,7 @@ export class Lienzo {
       ctx.globalAlpha = 0.55;
       ctx.fillStyle = color;
       ctx.fillRect(izquierda, y - Math.max(1, k * 0.015), px * 0.9, Math.max(2, k * 0.03));
-      if (this.fuenteLista) ctx.fillText(`${m} m`, izquierda + px * 1.2, y);
+      if (this.fuenteLista) ctx.fillText(`${m} m`, texto, y);
     }
     ctx.globalAlpha = 1;
   }

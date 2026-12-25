@@ -598,6 +598,11 @@ button.objeto[data-cuantos="0"] .cuenta {
   flex-basis: 100%;
 }
 
+/* Ningún texto se corta en el fin: el botón mide al menos lo que su texto y, si no cabe en la fila, baja a otra. */
+#fin .acciones button {
+  min-width: max-content;
+}
+
 /* En el fin, «Inicio» (E3) cabe junto al botón principal: la tarjeta no crece
    y deja libre la parte baja para ver la cima. */
 #fin .acciones .principal {
@@ -2171,19 +2176,6 @@ svg.avatar {
   .ventana-nivel[open] .ventana-papel {
     animation: none;
   }
-}
-
-/* Compartir (F3, C12): sin miniatura ni texto; «Descargar imagen», solo sin
-   compartir archivos, va debajo de los botones, más discreto. Sin él, su fila
-   no deja hueco. */
-.compartir-botones:not(:has(> :not([hidden]))) {
-  display: none;
-}
-
-.compartir-botones button {
-  padding: 0.45rem 0.6rem;
-  font-size: 0.95rem;
-  white-space: nowrap;
 }
 
 /* Pantalla de inicio (E2, Anexo B): monedas y ajustes arriba, el logo y, sobre

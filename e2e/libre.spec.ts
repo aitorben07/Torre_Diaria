@@ -86,14 +86,21 @@ test("tras el fin, Compartir, Descargar y Usar también ignoran un toque a los 3
     (window as unknown as { __compartido: unknown[] }).__compartido = llamadas;
     delete (Navigator.prototype as { canShare?: unknown }).canShare;
     delete (navigator as { canShare?: unknown }).canShare;
-    Object.defineProperty(navigator, "share", { configurable: true, value: async (datos: unknown) => void llamadas.push(datos) });
+    // Sin permiso: «Descargar imagen» sale en lugar de «Compartir».
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async (datos: unknown) => {
+        llamadas.push(datos);
+        throw new DOMException("Sin gesto", "NotAllowedError");
+      },
+    });
   });
   await preparar(page);
   await page.goto("/");
   await jugarLibre(page);
   let descargas = 0;
   page.on("download", () => descargas++);
-  const botones = ["boton-compartir","boton-descargar", "boton-equipar-nuevo"];
+  const botones = ["boton-compartir", "boton-descargar", "boton-equipar-nuevo"];
   const fin = page.evaluate(
     (ids) =>
       new Promise<number>((listo) => {

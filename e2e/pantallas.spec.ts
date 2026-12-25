@@ -81,7 +81,7 @@ test("sin navigator.share, Compartir se ve y no hay botón Copiar texto (C12)", 
   await jugarOficialRapida(page, conTactil(testInfo));
   await expect(page.locator("#boton-compartir")).toBeVisible();
   await expect(page.getByRole("button", { name: "Copiar texto" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Descargar imagen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Descargar imagen" })).toBeHidden();
 });
 
 test("cancelar el menú de compartir (AbortError) no muestra error", async ({ page }, testInfo) => {

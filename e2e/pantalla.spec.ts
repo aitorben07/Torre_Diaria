@@ -1,5 +1,7 @@
 // T8: pantalla de juego, entrada de un toque y nitidez del lienzo.
 import { expect, test, type Page } from "@playwright/test";
+import { EN } from "../src/logica/textos/en.ts";
+import { ES } from "../src/logica/textos/es.ts";
 import { abrirAjustes, abrirNiveles, abrirRetos, abrirTienda, conTactil, datosFin, empezarHoy, esperarFinListo, juego, jugarHastaElFin, jugarLibre, pausar, preparar, sembrarProgreso, tocar } from "./ayudas.ts";
 
 test("un toque o un clic sobre el lienzo suelta la pieza", async ({ page }, testInfo) => {
@@ -180,9 +182,9 @@ test("en 320×568, Retos se desplaza por dentro y se llega a su primer y a su ú
   expect(panel.estilo).toBe("auto");
 });
 
-/** Botones visibles del fin, sin «Descargar imagen» (solo sin compartir archivos) ni «Usar». */
+/** Botones visibles del fin, sin «Usar» (el escenario nuevo no cuenta en el tope). */
 async function botonesDelFin(page: Page): Promise<string[]> {
-  return page.locator("#fin .acciones:not(.compartir-botones) button:visible").allTextContents();
+  return page.locator("#fin button:visible:not(#boton-equipar-nuevo)").allTextContents();
 }
 
 /** El fin cabe sin desplazarse y deja libre la parte baja de la zona para la cima (C12). */
@@ -261,3 +263,71 @@ test("perder un nivel deja 3 botones en el fin: Repetir, Mapa y Compartir (C12)"
   await expect(juego(page)).toHaveAttribute("data-victoria", "false");
   expect(await botonesDelFin(page)).toEqual(["Repetir", "Mapa", "Compartir"]);
 });
+
+for (const [locale, textos] of [
+  ["es-ES", ES],
+  ["en-US", EN],
+] as const) {
+  test.describe(`botones del fin en ${locale}`, () => {
+    test.use({ locale });
+
+    test("ningún texto de los botones del fin queda cortado en los cinco tamaños", async ({ page }, testInfo) => {
+      test.skip(conTactil(testInfo), "Los tamaños los fija la prueba: basta con escritorio (I15)");
+      test.setTimeout(120_000);
+      await preparar(page);
+      await page.goto("/");
+      // Por su id: `abrirNiveles` busca la tarjeta por su nombre en español.
+      await page.locator("#tarjeta-niveles").click();
+      await page.locator("#nivel-1").click();
+      await page.locator("#ficha-nivel-jugar").click();
+      await jugarHastaElFin(page, false, { centradas: 10 });
+      await expect(page.locator("#boton-otra-vez")).toHaveText(textos.siguienteNivel as string);
+      await page.evaluate(() => document.fonts.ready);
+      // Los botones de cada fin: el principal y el de volver. El último es «Compartir» o, sin permiso, «Descargar imagen».
+      const fines = [
+        [textos.siguienteNivel, "boton-mapa"],
+        [textos.repetir, "boton-mapa"],
+        [textos.otraVez, "boton-inicio"],
+        [textos.partidaLibre, "boton-inicio"],
+      ] as Array<[string, string]>;
+      for (const [ancho, alto] of [[320, 568], [360, 640], [390, 844], [768, 1024], [1280, 800]] as const) {
+        await page.setViewportSize({ width: ancho, height: alto });
+        for (const [principal, volver] of fines) {
+          for (const ultimo of ["boton-compartir", "boton-descargar"]) {
+            const medidas = await page.evaluate(
+              ([texto, ...visibles]) => {
+                const fin = document.getElementById("fin")!;
+                document.getElementById("boton-otra-vez")!.textContent = texto!;
+                for (const id of ["boton-mapa", "boton-inicio", "boton-compartir", "boton-descargar"]) document.getElementById(id)!.hidden = !visibles.includes(id);
+                return ["boton-otra-vez", ...visibles].map((id) => {
+                  const boton = document.getElementById(id)!;
+                  boton.scrollIntoView({ block: "nearest" });
+                  const b = boton.getBoundingClientRect();
+                  const p = fin.getBoundingClientRect();
+                  const rango = document.createRange();
+                  rango.selectNodeContents(boton);
+                  const t = rango.getBoundingClientRect();
+                  return {
+                    texto: boton.textContent,
+                    sobra: boton.scrollWidth - boton.clientWidth,
+                    textoDentro: t.width > 0 && t.left >= b.left && t.right <= b.right && t.top >= b.top && t.bottom <= b.bottom,
+                    enPanel: b.left >= p.left && b.right <= p.right && b.top >= p.top && b.bottom <= p.bottom,
+                    panel: fin.scrollWidth - fin.clientWidth,
+                  };
+                });
+              },
+              [principal, volver, ultimo],
+            );
+            for (const m of medidas) {
+              const caso = `«${m.texto}» junto a «${principal}» en ${ancho}×${alto}`;
+              expect(m.sobra, `texto cortado: ${caso}`).toBeLessThanOrEqual(0);
+              expect(m.textoDentro, `texto fuera del botón: ${caso}`).toBe(true);
+              expect(m.enPanel, `botón fuera del panel: ${caso}`).toBe(true);
+              expect(m.panel, `panel con desplazamiento horizontal: ${caso}`).toBeLessThanOrEqual(0);
+            }
+          }
+        }
+      }
+    });
+  });
+}

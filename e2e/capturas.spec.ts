@@ -259,10 +259,14 @@ for (const [nombre, ancho, alto] of [
     });
     const ruta = (archivo: string) => fileURLToPath(new URL(archivo, CARPETA));
     const page = await contexto.newPage();
-    // Sin Web Share, como un navegador de escritorio: se ve «Descargar imagen».
+    // Compartir sin permiso: «Descargar imagen» sale en lugar de «Compartir».
     await page.addInitScript(() => {
-      delete (Navigator.prototype as { share?: unknown }).share;
-      delete (navigator as { share?: unknown }).share;
+      Object.defineProperty(navigator, "share", {
+        configurable: true,
+        value: async () => {
+          throw new DOMException("Sin gesto", "NotAllowedError");
+        },
+      });
     });
     await page.addInitScript((valor) => localStorage.setItem("torre-diaria:progreso", valor), JSON.stringify(progresoDeMuestra("puerto", 2)));
     await preparar(page);
@@ -276,6 +280,7 @@ for (const [nombre, ancho, alto] of [
     }
     await page.waitForTimeout(1500);
     await page.screenshot({ path: ruta(`${nombre}-15-fin-imagen.png`) });
+    await page.locator("#boton-compartir").click();
     const descarga = page.waitForEvent("download");
     await page.locator("#boton-descargar").click();
     await (await descarga).saveAs(ruta(`${nombre}-16-imagen-libre.png`));

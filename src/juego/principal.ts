@@ -39,7 +39,7 @@ import { anunciosDemo, pagosDemo, ponerBandaDemo } from "./demo.ts";
 import { pagosDePlataforma } from "./pagos.ts";
 import { compartir, descargar, ImagenCompartida, puedeCompartirArchivos } from "./compartir.ts";
 import { formasParaImagen, type DatosImagen } from "./imagen.ts";
-import { cambiarEstado, copiar, mostrarTexto, nombreMedalla, pintarBarraObjetos, pintarFin, pintarHud, pintarInicio, pintarInterruptor, pintarLibreAmigo, pintarPausa, pintarReto, pintarSeguir, ui, type DatosFin as DatosPantallaFin } from "./pantallas.ts";
+import { cambiarEstado, copiar, mostrarTexto, nombreMedalla, ofrecerDescarga, pintarBarraObjetos, pintarFin, pintarHud, pintarInicio, pintarInterruptor, pintarLibreAmigo, pintarPausa, pintarReto, pintarSeguir, ui, type DatosFin as DatosPantallaFin } from "./pantallas.ts";
 import { PanelRetos } from "./retos.ts";
 import { escenarioPorId, temaPorId } from "./temas.ts";
 
@@ -1454,8 +1454,11 @@ ui.botonCompartir().addEventListener("click", async () => {
     archivo = imagenFin.archivo;
   }
   const resultado = await compartir(textoTarjeta, puedeCompartirArchivos() ? archivo : null);
-  // Sin permiso (el toque ya no cuenta, Safari): se ofrece descargar la imagen, sin mensaje de error.
-  if (resultado === "sinPermiso") ui.botonDescargar().hidden = false;
+  // Sin permiso (el toque ya no cuenta, Safari): se ofrece descargar la imagen en su lugar, sin mensaje de error.
+  if (resultado === "sinPermiso") {
+    ofrecerDescarga(true);
+    if (flujo.pantalla === "fin") reservarTarjeta();
+  }
   ui.mensaje().textContent = resultado === "error" ? tx("errorCompartir") : "";
 });
 ui.botonDescargar().addEventListener("click", async () => {
