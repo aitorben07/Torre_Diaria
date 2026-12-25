@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Torre Diaria",
+  "short_name": "Torre Diaria",
+  "description": "Apila piezas con un solo toque y prueba el reto de cada día.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F3EAD7",
+  "theme_color": "#F3EAD7",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icono-adaptable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

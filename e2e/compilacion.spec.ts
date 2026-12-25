@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
+import { COLORES } from "../src/juego/temas.ts";
 
 const DIST = new URL("../dist/", import.meta.url);
 const archivos = () => (readdirSync(DIST, { recursive: true }) as string[]).map((ruta) => ruta.replaceAll("\\", "/"));
@@ -86,6 +87,21 @@ test("el HTML tiene og:title, og:description y viewport con width=device-width",
   expect(pagina).toMatch(/<meta name="viewport" content="width=device-width[^"]*">/);
   expect(pagina).toMatch(/<meta name="description" content="[^"]+">/);
   expect(pagina).toMatch(/<meta name="theme-color" content="[^"]+">/);
+});
+
+test("el manifiesto es válido, con los colores del juego y sus tres iconos en dist/ (G2, quinta versión)", () => {
+  const manifiesto = JSON.parse(readFileSync(new URL("manifest.webmanifest", DIST), "utf8")) as Record<string, unknown> & { icons: Array<{ src: string; sizes: string; type: string; purpose: string }> };
+  expect(manifiesto).toMatchObject({ name: "Torre Diaria", start_url: "/", scope: "/", display: "standalone", background_color: COLORES.papel, theme_color: COLORES.papel });
+  expect(manifiesto.icons.map((i) => `${i.sizes} ${i.purpose}`)).toEqual(["192x192 any", "512x512 any", "512x512 maskable"]);
+  for (const { src, sizes, type } of manifiesto.icons) {
+    expect(type).toBe("image/png");
+    expect(IMAGENES[src.slice(1)]?.join("x"), src).toBe(sizes);
+  }
+  const pagina = html();
+  expect(pagina).toContain('<link rel="manifest" href="/manifest.webmanifest">');
+  expect(pagina).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png">');
+  // Con la dirección completa: WhatsApp no acepta rutas relativas.
+  expect(pagina).toContain('<meta property="og:image" content="https://torre-diaria.pages.dev/og.png">');
 });
 
 test("el JavaScript de dist/ ocupa menos de 150 KB con gzip", () => {

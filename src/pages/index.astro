@@ -7,7 +7,13 @@ import { COLORES } from "../juego/temas.ts";
 const titulo = "Torre Diaria";
 const descripcion =
   "Apila piezas con un solo toque. Juega al momento, encadena perfectos y prueba el reto de cada día, igual para todos. Gratis y sin registrarse.";
-// Favicon en SVG en línea, con trazados y sin archivos de imagen en dist/: la pieza con ojos del logo (G1, Anexo E).
+/**
+ * Imagen de los enlaces (G2, quinta versión), con la dirección completa: WhatsApp
+ * no acepta rutas relativas. Es la única dirección fija del código; si cambia el
+ * dominio, se cambia aquí.
+ */
+const imagenEnlace = "https://torre-diaria.pages.dev/og.png";
+// Favicon en SVG en línea, con trazados y sin archivo aparte: la pieza con ojos del logo (G1, Anexo E).
 const favicon = "data:image/svg+xml," + encodeURIComponent(faviconSvg());
 // Logo (G1): letras con la fuente de la página; cada una gira sobre el centro de sus mayúsculas.
 const capas = ["recorte", "rosa", "azul", "tinta"] as const;
@@ -27,8 +33,15 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
     <meta property="og:type" content="website" />
     <meta property="og:title" content={titulo} />
     <meta property="og:description" content={descripcion} />
+    <meta property="og:image" content={imagenEnlace} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={titulo} />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content={COLORES.papel} />
     <link rel="icon" type="image/svg+xml" href={favicon} />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
   </head>
   <body>
     <main id="juego" data-estado="inicio" data-modo="libre">
