@@ -4,22 +4,41 @@
 // medir:niveles` (E2; con las reglas 3, L2, el 2026-11-10, y con las 4, C22,
 // el 2026-11-10: cambian los niveles 4, 7, 8 y 9), no a ojo (S26). Todo es puro: la página aplica
 // `registrarNivel` al progreso con `Guardado.cambiar`.
+// La quinta versión (C) añade dos mundos de 15 niveles, cada uno con su
+// mecánica: la Ciudad, con viento, y las Nubes, con plataforma móvil. Los
+// propone `scripts/generar-niveles.ts` y los comprueba `medir:niveles`.
 import { premioNivel } from "./economia.ts";
 import type { Progreso } from "./progreso.ts";
-import type { Objetivo, OpcionesPartida } from "./simulacion.ts";
+import type { Objetivo, OpcionesPartida, OpcionPlataforma } from "./simulacion.ts";
 import type { FormasSecuencia } from "./piezas.ts";
 import { VIDAS_INICIALES } from "./puntuacion.ts";
 import { t, type Idioma } from "./idioma.ts";
+import type { OpcionViento } from "./viento.ts";
+
+/** Los mundos, con el mismo identificador que su escenario (`catalogo.ts`). */
+export type Mundo = "puerto" | "ciudad" | "nubes";
+
+/** Cada mundo, con su primer y su último nivel. En orden. */
+export const MUNDOS: ReadonlyArray<{ id: Mundo; desde: number; hasta: number }> = [
+  { id: "puerto", desde: 1, hasta: 10 },
+  { id: "ciudad", desde: 11, hasta: 25 },
+  { id: "nubes", desde: 26, hasta: 40 },
+];
 
 export type Nivel = {
   numero: number;
-  /** Semilla fija, `nivel-<n>`: el mismo nivel tiene siempre las mismas piezas. */
+  mundo: Mundo;
+  /** Semilla fija, `nivel-<n>` en el Puerto y la de su fila en los demás: el mismo nivel tiene siempre las mismas piezas. */
   semilla: string;
   vidas: number;
   /** Velocidad de la primera pieza, en m/s. */
   velocidad: number;
   formas: FormasSecuencia;
   objetivo: Objetivo;
+  /** Viento de la partida (C1); sin el campo, no hay. */
+  viento?: OpcionViento;
+  /** Plataforma móvil de la partida (C1); sin el campo, está quieta. */
+  plataforma?: OpcionPlataforma;
   /** Puntos para 2 y 3 estrellas (además de cumplir el objetivo). */
   p2: number;
   p3: number;
@@ -27,10 +46,8 @@ export type Nivel = {
   jefe: boolean;
 };
 
-/** Un mundo en esta fase (I1): Puerto. Los mundos 2 y 3 serán más filas. */
-export const MUNDO = "Puerto";
-
-type Fila = Omit<Nivel, "numero" | "semilla" | "jefe">;
+/** Las filas desde el nivel 11 llevan su semilla escrita. */
+type Fila = Omit<Nivel, "numero" | "mundo" | "semilla" | "jefe"> & { semilla?: string };
 
 // Parten del Anexo 1, 6: 1) coloca 5; 2) 3 m; 3) 4 perfectos; 4) coloca 12; 5)
 // combo de 4; 6) 8 m con 2 vidas; 7) coloca 12 con 1 vida; 8) 600 puntos; 9) 10
@@ -61,16 +78,26 @@ const FILAS: Fila[] = [
   { vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "altura", metros: 14 }, p2: 1200, p3: 1250 },
 ];
 
-export const NIVELES: readonly Nivel[] = FILAS.map((fila, i) => ({
-  ...fila,
-  numero: i + 1,
-  semilla: `nivel-${i + 1}`,
-  jefe: i === FILAS.length - 1,
-}));
+export const NIVELES: readonly Nivel[] = FILAS.map((fila, i) => {
+  const numero = i + 1;
+  const mundo = mundoDe(numero);
+  return { ...fila, numero, mundo: mundo.id, semilla: fila.semilla ?? `nivel-${numero}`, jefe: numero === mundo.hasta };
+});
 
 export const ESTRELLAS_POR_NIVEL = 3;
 /** Primer nivel con piezas especiales (H1). */
 export const NIVEL_ESPECIALES = 4;
+/** Primer nivel en que se puede guardar una pieza (C1): los del Puerto siguen como estaban. */
+export const NIVEL_GUARDAR = 11;
+
+/** El mundo del nivel `numero` (el último, si se pasa). */
+export function mundoDe(numero: number): (typeof MUNDOS)[number] {
+  return MUNDOS.find((m) => numero <= m.hasta) ?? MUNDOS.at(-1)!;
+}
+
+export function nivelesDe(mundo: Mundo): Nivel[] {
+  return NIVELES.filter((n) => n.mundo === mundo);
+}
 
 export function nivelPorNumero(numero: number): Nivel | null {
   return NIVELES[numero - 1] ?? null;
@@ -79,6 +106,9 @@ export function nivelPorNumero(numero: number): Nivel | null {
 /** Opciones de la partida del nivel: van en `data-opciones` y bastan para repetirla con `jugar` (G3). */
 export function opcionesDeNivel(nivel: Nivel): OpcionesPartida {
   const opciones: OpcionesPartida = { vidas: nivel.vidas, velocidad: nivel.velocidad, formas: nivel.formas, objetivo: nivel.objetivo, modo: "nivel" };
+  if (nivel.viento) opciones.viento = nivel.viento;
+  if (nivel.plataforma) opciones.plataforma = nivel.plataforma;
+  if (nivel.numero >= NIVEL_GUARDAR) opciones.guardar = true;
   // Sin piezas especiales hasta el nivel 4 (H1, Anexo G).
   return nivel.numero < NIVEL_ESPECIALES ? { ...opciones, especiales: false } : opciones;
 }
@@ -113,9 +143,9 @@ export function ultimoDisponible(p: Progreso): number {
   return ultimo;
 }
 
-/** ¿Están todos los niveles con 3 estrellas? */
-export function mundoCompleto(p: Progreso): boolean {
-  return NIVELES.every((n) => estrellasGuardadas(p, n.numero) >= ESTRELLAS_POR_NIVEL);
+/** ¿Están todos los niveles del mundo con 3 estrellas? */
+export function mundoCompleto(p: Progreso, mundo: Mundo): boolean {
+  return nivelesDe(mundo).every((n) => estrellasGuardadas(p, n.numero) >= ESTRELLAS_POR_NIVEL);
 }
 
 export type NivelRegistrado = {
@@ -123,7 +153,7 @@ export type NivelRegistrado = {
   /** Estrellas que mejoran la mejor marca: dan monedas. */
   nuevas: number;
   monedas: number;
-  /** Esta partida completa el mundo con 3 estrellas en todo (+200 una vez). */
+  /** Esta partida completa el mundo del nivel con 3 estrellas en todo (+200 una vez por mundo). */
   mundoCompletado: boolean;
 };
 
@@ -134,10 +164,11 @@ export type NivelRegistrado = {
 export function registrarNivel(p: Progreso, numero: number, estrellas: number): NivelRegistrado {
   const antes = estrellasGuardadas(p, numero);
   const mejor = Math.max(antes, Math.min(ESTRELLAS_POR_NIVEL, Math.max(0, Math.trunc(estrellas))));
-  if (!nivelPorNumero(numero) || mejor === antes) return { progreso: p, nuevas: 0, monedas: 0, mundoCompletado: false };
+  const nivel = nivelPorNumero(numero);
+  if (!nivel || mejor === antes) return { progreso: p, nuevas: 0, monedas: 0, mundoCompletado: false };
   const nuevas = mejor - antes;
   const conNivel: Progreso = { ...p, niveles: { ...p.niveles, [numero]: mejor } };
-  const mundoCompletado = !mundoCompleto(p) && mundoCompleto(conNivel);
+  const mundoCompletado = !mundoCompleto(p, nivel.mundo) && mundoCompleto(conNivel, nivel.mundo);
   const monedas = premioNivel(nuevas, mundoCompletado);
   return { progreso: { ...conNivel, monedas: conNivel.monedas + monedas }, nuevas, monedas, mundoCompletado };
 }
