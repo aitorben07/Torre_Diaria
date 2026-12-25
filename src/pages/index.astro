@@ -521,6 +521,12 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               <button id="idioma-en" type="button" aria-pressed="false" data-ajuste-idioma="en" lang="en">English</button>
             </div>
           </div>
+          {/* Instalar (G4, quinta versión): solo si el navegador lo ofrece; en el iPhone, cómo se hace. */}
+          <button id="ajustes-instalar" type="button" data-t="instalar" hidden>Instalar el juego</button>
+          <div id="instalar-iphone" class="creditos" hidden>
+            <p data-t="instalarIphone">En Safari, toca Compartir y luego «Añadir a pantalla de inicio».</p>
+            <p data-t="instalarProgreso">La aplicación empieza de cero: tu progreso se queda en el navegador.</p>
+          </div>
           {/* Introducción (C26): el tutorial otra vez y olvidar los avisos de novedades (no el tutorial). */}
           <button id="ajustes-tutorial" type="button" data-t="comoSeJuega">Cómo se juega</button>
           <button id="ajustes-avisos" type="button" data-t="volverAvisos">Volver a ver los avisos</button>

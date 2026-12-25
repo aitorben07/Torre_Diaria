@@ -27,6 +27,9 @@ export default defineConfig({
     // idioma del sistema, y en el CI (Ubuntu en inglés) el juego saldría en
     // inglés. `e2e/idioma.spec.ts` lo cambia a `en-US` con `test.use`.
     locale: "es-ES",
+    // Sin service worker (G3, quinta versión): respondería él en lugar de las rutas que
+    // interceptan las pruebas. `e2e/instalable.spec.ts` lo permite con `test.use`.
+    serviceWorkers: "block",
   },
   // Las dos compilaciones van una tras otra, cada una en su carpeta: Playwright
   // arranca cada `webServer` cuando el anterior ya responde, así que no se

@@ -39,6 +39,7 @@ import { Musica } from "./musica.ts";
 import { Sonido } from "./sonido.ts";
 import { abrir, aceptaEntrada, sinSalida, transicion, type Accion, type Flujo, type Modo, type Orden, type Panel, type Pantalla } from "./flujo.ts";
 import { estadoDeInicio } from "./inicio.ts";
+import { prepararInstalar, registrarServiceWorker } from "./instalacion.ts";
 import { anunciosDePlataforma, aplicarLlamadas, llamadasAlAbrir, llamadasDeTransicion } from "./anuncios.ts";
 import { anunciosDemo, pagosDemo, ponerBandaDemo } from "./demo.ts";
 import { pagosDePlataforma } from "./pagos.ts";
@@ -1505,6 +1506,7 @@ for (const nota of NOTAS) {
     mostrarNota(nota.panel, false);
   });
 }
+prepararInstalar(ui.ajustesInstalar(), ui.instalarIphone());
 ui.ajustesTutorial().addEventListener("click", () => actuar({ tipo: "verTutorial" }));
 ui.ajustesAvisos().addEventListener("click", () => {
   guardado.cambiar(olvidarNovedades);
@@ -1708,3 +1710,8 @@ if (flujo.pantalla === "inicio") mostrarInicio();
 aplicarLlamadas(anuncios, llamadasAlAbrir(apertura.orden), () => ejecutar(apertura.orden));
 ajustarLienzo();
 bucle.iniciar();
+// Jugar sin conexión (G3, quinta versión): solo en la web compilada, no en desarrollo ni en la demostración.
+if (import.meta.env.MODE === "production") {
+  // La nota del inicio sale una sola vez: mientras se ve, tampoco se recarga.
+  void registrarServiceWorker({ puedeRecargar: () => flujo.pantalla === "inicio" && ui.notaInicio().hidden === true, busqueda: location.search });
+}

@@ -1,5 +1,5 @@
 // T8 y T11: comprobaciones sobre dist/ (el servidor de pruebas compila antes).
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
 import { COLORES } from "../src/juego/temas.ts";
@@ -102,6 +102,18 @@ test("el manifiesto es válido, con los colores del juego y sus tres iconos en d
   expect(pagina).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png">');
   // Con la dirección completa: WhatsApp no acepta rutas relativas.
   expect(pagina).toContain('<meta property="og:image" content="https://torre-diaria.pages.dev/og.png">');
+});
+
+test("dist/sw.js lista la página y todo _astro/, con la versión de la página, y la demostración no lo lleva (G3, quinta versión)", () => {
+  const sw = readFileSync(new URL("sw.js", DIST), "utf8");
+  expect(sw).not.toContain("__");
+  const lista = JSON.parse(/^const ARCHIVOS = (\[.*\]);$/m.exec(sw)![1]!) as string[];
+  expect(lista).toEqual(["/", ...archivos().filter((ruta) => ruta.startsWith("_astro/")).map((ruta) => `/${ruta}`).sort()]);
+  const version = /^const VERSION = "([0-9a-f]{12})";$/m.exec(sw)![1]!;
+  expect(html()).toContain(`<meta name="version-web" content="${version}">`);
+  const bytes = lista.reduce((total, ruta) => total + statSync(new URL(ruta === "/" ? "index.html" : ruta.slice(1), DIST)).size, 0);
+  test.info().annotations.push({ type: "sin conexión", description: `${bytes} B en ${lista.length} archivos` });
+  expect(existsSync(new URL("../dist-demo/sw.js", import.meta.url))).toBe(false);
 });
 
 test("el JavaScript de dist/ ocupa menos de 150 KB con gzip", () => {

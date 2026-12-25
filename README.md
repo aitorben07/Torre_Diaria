@@ -104,6 +104,23 @@ npx wrangler pages deploy dist --project-name torre-diaria
 
 Requiere iniciar sesión en Cloudflare con la cuenta del propietario (`wrangler` no es dependencia del proyecto: `npx` lo descarga). `public/_headers` pone la CSP (todo de `'self'`, sin orígenes externos ni `'unsafe-inline'`; `img-src` admite además `data:` por el favicon en SVG) y las demás cabeceras de seguridad. La imagen para compartir no necesita nada más: se dibuja en un `<canvas>` y se descarga con un enlace `blob:` temporal. Comprobado tras el primer despliegue: la web responde 200 con la CSP de `public/_headers`, carga sin errores de consola y se puede jugar.
 
+### Quitar el service worker
+
+Desde la quinta versión, `npm run build` escribe `dist/sw.js` (plantilla en `scripts/sw.js`), que guarda la página en cada navegador para jugar sin conexión. Si da problemas, o si se vuelve a una versión anterior a la quinta, hay que publicar en su lugar `scripts/sw-baja.js`, que borra esa copia y se da de baja sin tocar el progreso:
+
+```sh
+npm run build                                # la versión que se quiera publicar
+cp scripts/sw-baja.js dist/sw.js             # al volver a una versión vieja, cópialo antes: allí no existe
+npx wrangler pages deploy dist --project-name torre-diaria
+```
+
+- **Toda vuelta a una versión sin service worker se despliega así.** No uses a solas el botón de volver atrás de Cloudflare: sin `sw.js`, Pages responde con la página a `/sw.js`, el navegador la rechaza y el service worker viejo sigue instalado.
+- Déjalo publicado: cada navegador lo quita cuando vuelve a entrar, a veces a la segunda visita.
+- Mientras tanto se ve la versión publicada, porque la página va primero a la red; la copia vieja solo sale sin conexión o si la red tarda más de 3 s.
+- Para volver a tenerlo basta con desplegar un `npm run build` normal.
+
+Lo comprueba `e2e/instalable.spec.ts`.
+
 ## Estructura
 
 - `src/logica/`: lógica pura, sin navegador. `semilla.ts` (fecha UTC, número de día, generador y código de partida libre), `piezas.ts` (secuencia), `simulacion.ts` (física con planck, vidas, objetivos de nivel, especiales, ayudas y `jugar(semilla, toques, opciones)`), `ritmo.ts` (curva de velocidad v3), `especiales.ts`, `puntuacion.ts` (puntos, combo y vidas), `niveles.ts`, `economia.ts`, `diarios.ts` (medallas por versión de reglas y racha), `catalogo.ts`, `objetos.ts` (objetos de ayuda), `tienda.ts` (productos de dinero y acreditación), `recompensas.ts` (política de vídeos con premio), `progreso.ts` (guardado v3 y migración), `tarjeta.ts`, `reto.ts` (enlaces `?reto=` y `?libre=`) `registro.ts` (lectura de la v1), `avisos.ts` (avisos vistos), `idioma.ts` (elegir idioma) y `textos/` (diccionarios `es.ts` y `en.ts`).
