@@ -1,8 +1,8 @@
 Estado: en curso
-Actualizado: 2026-12-25T22:10:04+01:00
+Actualizado: 2026-12-25T22:59:45+01:00
 Rama: quinta-version
-Paso actual: desarrollador, bloques G y H (en marcha); A a F terminados
-Siguiente paso: I con probador (suite completa), luego revisor y documentador. Interfaces en desarrollo.md
+Paso actual: probador (bloque I, suite completa) y revisor en paralelo (en marcha); A a H terminados
+Siguiente paso: juntar los hallazgos de ambos para desarrollador en una sola vuelta; luego documentador y revisión final
 Decisiones tomadas:
 - Alcance: fila «5. Más juego» del estudio, apartado 9 (../escalado/estudio.md)
 - Las funciones nuevas no entran en el reto diario clásico: van al reto experto
@@ -21,7 +21,10 @@ Pendiente para la revisión final:
 - «Awards» como nombre inglés de Logros («Achievements» no cabe a 320 px)
 - El novato simulado se queda en el nivel 7 y completa el catálogo el día 41 (antes, 28); nunca abre el experto
 - El reto experto se comparte solo desde su fin, no desde la ficha de Retos
+- Chromium ya no enseña su propio aviso de instalar: solo queda el botón de Ajustes (se quita con una línea)
+- Sin comprobar: instalar en Android o iPhone reales, Safari, Firefox y la vista previa del enlace en WhatsApp
 Pendiente para probador y documentador:
 - Rendimiento del experto con viento y plataforma en móvil; temas Coral, Aurora, Cometa y Medianoche vistos en partida
 - medir:niveles: Ciudad 70 s y Nubes 81 s, algo más del minuto buscado
 - README y docs/diseno/ describen aún el catálogo anterior
+- README: aún dice que dist/ no lleva imágenes, que no hay og:image y que no hay dirección fija en el código
