@@ -6,7 +6,8 @@
 // objeto con su dibujo, qué hace, «Tienes N», precio y botón; cada tema o
 // escenario, con su muestra dibujada, su estado y un botón. Comprar un tema
 // lo pone en uso al momento. Los escenarios no se compran: se desbloquean por
-// altura o racha. Las pestañas responden a Tab y a las flechas.
+// altura o racha, como algunos temas de piezas (E4, quinta versión). Las
+// pestañas responden a Tab y a las flechas (`pestanas.ts`).
 // Todo el DOM se crea con `createElement` y `textContent`.
 import { CONGELADOR, desbloqueado, ESCENARIOS, equipado, loTiene, nombreDe, TEMAS, type Articulo } from "../logica/catalogo.ts";
 import { CATALOGO_OBJETOS, estaDesbloqueado, MAX_OBJETO, nombreObjeto, sePuedeComprar, textoObjeto, type Objeto } from "../logica/objetos.ts";
@@ -17,6 +18,7 @@ import type { ProductoPago } from "./pagos.ts";
 import { formatearNumero, idiomaActual, tx } from "./idioma.ts";
 import { RUTA_CORAZON } from "./iconos.ts";
 import { pintarMuestra } from "./muestras.ts";
+import { conectarPestanas, marcarPestana, type Pestanas } from "./pestanas.ts";
 import { escenarioPorId, temaPorId } from "./temas.ts";
 
 export type EstadoArticulo = "equipado" | "tuyo" | "precio" | "bloqueado";
@@ -27,6 +29,8 @@ export function estadoArticulo(p: Progreso, a: Articulo): { estado: EstadoArticu
   if (a.tipo === "tema") {
     if (puesto.tema === a.id) return { estado: "equipado", texto: "" };
     if (loTiene(p, a.id)) return { estado: "tuyo", texto: tx("tuyo") };
+    // Los de racha no se compran (E4, quinta versión).
+    if (a.racha) return { estado: "bloqueado", texto: tx("condicionTemaRacha", { n: a.racha }) };
     const falta = a.precio - p.monedas;
     return { estado: "precio", texto: falta > 0 ? tx("teFaltan", { n: falta }) : tx("yaPuedesComprarlo") };
   }
@@ -122,7 +126,7 @@ export type Ofertas = { productos: readonly ProductoPago[]; video: boolean; ahor
 export type Pestana = "objeto" | "tema" | "escenario" | "moneda";
 
 /** Pestañas en orden, con el id de su botón. */
-const PESTANAS: ReadonlyArray<[Pestana, string]> = [
+const PESTANAS: Pestanas<Pestana> = [
   ["objeto", "pestana-objetos"],
   ["tema", "pestana-piezas"],
   ["escenario", "pestana-escenarios"],
@@ -165,27 +169,7 @@ export class PanelTienda {
     private readonly ultimo: () => Progreso,
     private readonly ofertas: () => Ofertas,
   ) {
-    for (const [pestana, id] of PESTANAS) {
-      const boton = document.getElementById(id)!;
-      boton.addEventListener("click", () => this.elegir(pestana));
-      // Flechas, Inicio y Fin cambian de pestaña y llevan el foco a la nueva (patrón de pestañas de WAI-ARIA).
-      boton.addEventListener("keydown", (evento) => {
-        // Solo las pestañas que se ven: sin proveedor, Monedas no está.
-        const visibles = PESTANAS.filter(([, idVisible]) => !document.getElementById(idVisible)!.hidden);
-        const i = visibles.findIndex(([p]) => p === pestana);
-        const destino =
-          evento.key === "ArrowRight" ? (i + 1) % visibles.length
-          : evento.key === "ArrowLeft" ? (i + visibles.length - 1) % visibles.length
-          : evento.key === "Home" ? 0
-          : evento.key === "End" ? visibles.length - 1
-          : -1;
-        if (destino < 0) return;
-        evento.preventDefault();
-        const [nueva, idNueva] = visibles[destino]!;
-        this.elegir(nueva);
-        document.getElementById(idNueva)!.focus();
-      });
-    }
+    conectarPestanas(PESTANAS, (pestana) => this.elegir(pestana));
   }
 
   /** Al abrir, la pestaña Objetos (impacto, J1: nunca Monedas). */
@@ -228,7 +212,7 @@ export class PanelTienda {
     document.getElementById("pestana-monedas")!.hidden = !conMonedas;
     if (this.pestana === "moneda" && !conMonedas) this.pestana = "objeto";
     document.getElementById("tienda-monedas")!.textContent = formatearNumero(p.monedas);
-    for (const [pestana, id] of PESTANAS) document.getElementById(id)!.setAttribute("aria-selected", String(this.pestana === pestana));
+    marcarPestana(PESTANAS, this.pestana);
     const lista = document.getElementById("articulos")!;
     lista.dataset.pestana = this.pestana;
     if (this.pestana === "objeto") {

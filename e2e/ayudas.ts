@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
-import type { Progreso } from "../src/logica/progreso.ts";
+import type { Progreso, ProgresoV5 } from "../src/logica/progreso.ts";
 import type { Ayuda, OpcionesPartida } from "../src/logica/simulacion.ts";
 
 /** Fecha fijada en las pruebas: el día 16 (`2026-11-20`). */
@@ -274,6 +274,13 @@ export async function abrirRetos(page: Page): Promise<void> {
   await expect(juego(page)).toHaveAttribute("data-estado", "retos");
 }
 
+/** Retos en la pestaña Calendario (E1, quinta versión): se abre en Hoy. */
+export async function abrirCalendario(page: Page): Promise<void> {
+  await abrirRetos(page);
+  await page.getByRole("tab", { name: "Calendario" }).click();
+  await expect(page.locator("#calendario")).toBeVisible();
+}
+
 /** Abre Niveles desde su tarjeta del inicio (E4). */
 export async function abrirNiveles(page: Page): Promise<void> {
   await esperarInicio(page);
@@ -337,6 +344,29 @@ export async function sembrarProgreso(page: Page, progreso: Record<string, unkno
     [CLAVE_PROGRESO, JSON.stringify({ version: 2, vistos: VISTOS_DE_PRUEBA, ...progreso }), soloUnaVez] as const,
   );
 }
+
+/** Lo nuevo de la quinta versión, en su propia clave (impacto, punto 1). */
+export const CLAVE_V5 = "torre-diaria:v5";
+
+export async function leerV5(page: Page): Promise<ProgresoV5 | null> {
+  const texto = await page.evaluate((clave) => localStorage.getItem(clave), CLAVE_V5);
+  return texto ? (JSON.parse(texto) as ProgresoV5) : null;
+}
+
+/** Siembra la clave de la quinta versión una vez, antes de cargar la página. */
+export async function sembrarV5(page: Page, v5: Partial<ProgresoV5>): Promise<void> {
+  await page.addInitScript(
+    ([clave, valor]) => {
+      if (sessionStorage.getItem("sembrado-v5")) return;
+      sessionStorage.setItem("sembrado-v5", "1");
+      localStorage.setItem(clave as string, valor as string);
+    },
+    [CLAVE_V5, JSON.stringify(v5)] as const,
+  );
+}
+
+/** Niveles 1 a `n` completados con una estrella, para sembrar. */
+export const nivelesHasta = (n: number): Record<number, number> => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, 1]));
 
 /** Espera a que pasen los 700 ms en que la pantalla de fin ignora toques y teclas. */
 export async function esperarFinListo(page: Page): Promise<void> {

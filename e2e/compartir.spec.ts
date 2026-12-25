@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { COLORES, TEMA_RISO } from "../src/juego/temas.ts";
 import { deTramos } from "../src/logica/progreso.ts";
-import { abrirTienda, abrirNiveles, abrirRetos, conTactil, datosFin, DIA, esperarFinListo, esperarLibre, juego, jugarNivel, jugarHastaElFin, jugarLibre, preparar, sembrarProgreso } from "./ayudas.ts";
+import { abrirTienda, abrirNiveles, abrirCalendario, conTactil, datosFin, DIA, esperarFinListo, esperarLibre, juego, jugarNivel, jugarHastaElFin, jugarLibre, preparar, sembrarProgreso } from "./ayudas.ts";
 
 test("abrir /?libre=<código>.300 avisa con 300 y hace jugar esa semilla, que cuenta como libre (F2)", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
@@ -129,7 +129,7 @@ test("con 0, 1 y 200 piezas la imagen del día se genera sin errores desde la fi
   await sembrarProgreso(page, { diarios: { 13: dia(""), 14: dia("0"), 15: dia("0-199", 9000) } });
   const vigilancia = await preparar(page);
   await page.goto("/");
-  await abrirRetos(page);
+  await abrirCalendario(page);
   for (const d of [13, 14, 15]) {
     await page.locator(`#dia-${d}`).click();
     await expect(page.locator("#ficha-descargar")).toBeVisible();
@@ -145,7 +145,7 @@ test("la imagen de la ficha del día se vuelve a generar al cambiar de tema (F3)
   await sembrarProgreso(page, { diarios: { [DIA]: dia("0-29", 1240) }, catalogo: { comprados: ["madera"], equipado: { tema: "riso", escenario: "puerto" } } });
   await preparar(page);
   await page.goto("/");
-  await abrirRetos(page);
+  await abrirCalendario(page);
   await page.locator(`#dia-${DIA}`).click();
   const { png: conRiso } = await descargarCon(page, "#ficha-descargar");
 
@@ -155,7 +155,7 @@ test("la imagen de la ficha del día se vuelve a generar al cambiar de tema (F3)
   await page.getByRole("button", { name: "Usar Madera" }).click();
   await expect(page.locator("#lienzo")).toHaveAttribute("data-tema", "madera");
   await page.keyboard.press("Escape");
-  await abrirRetos(page);
+  await abrirCalendario(page);
   await page.locator(`#dia-${DIA}`).click();
   const { png: conMadera } = await descargarCon(page, "#ficha-descargar");
   comprobarPNG(conMadera);

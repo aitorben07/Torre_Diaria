@@ -16,9 +16,11 @@ export const ESPERA_FIN_MS = 700;
 /**
  * `oficial`: el primer intento del día de hoy, que se guarda (C20: ya no hay atrasados);
  * `repeticion`: las piezas de hoy ya jugado, que no cuenta (D1);
- * `nivel`: un nivel del mapa (E3).
+ * `nivel`: un nivel del mapa (E3);
+ * `experto` y `repeticionExperto`: el reto experto de hoy y su repetición (E3
+ * de la quinta versión), con las mismas reglas que los dos del reto diario.
  */
-export type Modo = "libre" | "oficial" | "repeticion" | "nivel";
+export type Modo = "libre" | "oficial" | "repeticion" | "nivel" | "experto" | "repeticionExperto";
 /**
  * `seguir`: «¿Seguir?» al perder la última vida en la libre, con la partida quieta (I3).
  * `tutorial`: las tres pantallas de la primera partida, o «Cómo se juega» desde Ajustes (C24, C26).
@@ -78,6 +80,10 @@ export type Accion =
   | { tipo: "jugarDia"; dia: number }
   /** «Jugar otra vez (no cuenta)»: las piezas de hoy, ya jugado (C20: solo el de hoy). */
   | { tipo: "repetirDia"; dia: number }
+  /** «Jugar el reto experto»: el de hoy, si está abierto y sin jugar (E3, quinta versión). */
+  | { tipo: "jugarExperto"; dia: number }
+  /** «Jugar otra vez (no cuenta)» del reto experto de hoy, ya jugado. */
+  | { tipo: "repetirExperto"; dia: number }
   /** «Jugar el reto» desde el aviso del enlace del amigo; si su día ya pasó, «Jugar el reto de hoy» (C21). */
   | { tipo: "jugarReto"; reto: Reto }
   /** «Jugar» en la ficha de un nivel, o «Repetir» en su fin (E3). */
@@ -103,6 +109,8 @@ export type Contexto = {
   jugado: (dia: number) => boolean;
   /** ¿Se puede jugar ya el nivel? (E1: el 1, o el siguiente a uno completado.) Sin ella, ninguno. */
   nivelDisponible?: (nivel: number) => boolean;
+  /** Reto experto (E3, quinta versión): si está abierto y si su día ya tiene intento. Sin él, no se juega. */
+  experto?: { abierto: boolean; jugado: (dia: number) => boolean };
   /** ¿Falta ver el tutorial? Con `true`, la primera partida que se pida espera tras él (C24). */
   tutorial?: boolean;
 };
@@ -136,12 +144,12 @@ export function verResultado(dia: number): Flujo {
 }
 
 /**
- * El reto diario y su repetición no se pueden dejar a medias: se podrían mirar
+ * El reto diario, el experto y sus repeticiones no se pueden dejar a medias: se podrían mirar
  * las piezas y empezar otra vez. Se pausan, pero desde la pausa solo se abren
  * los Ajustes y no hay «Inicio» ni «Abandonar» (impacto §5, R-3).
  */
 export function sinSalida(modo: Modo): boolean {
-  return modo === "oficial" || modo === "repeticion";
+  return modo !== "libre" && modo !== "nivel";
 }
 
 /** ¿Acepta la pantalla toques y botones? En el fin y en «¿Seguir?», solo pasados `ESPERA_FIN_MS`. */
@@ -170,7 +178,7 @@ export function transicion(flujo: Flujo, accion: Accion, contexto: Contexto): { 
   return siguiente;
 }
 
-function paso(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, nivelDisponible = () => false }: Contexto): { flujo: Flujo; orden: Orden } {
+function paso(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, nivelDisponible = () => false, experto }: Contexto): { flujo: Flujo; orden: Orden } {
   if (accion.tipo === "terminar") {
     if (flujo.pantalla !== "jugando" && flujo.pantalla !== "seguir") return { flujo, orden: NADA };
     return { flujo: { ...flujo, pantalla: "fin", finDesde: ahora }, orden: NADA };
@@ -213,6 +221,14 @@ function paso(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, nivelDisponibl
     case "repetirDia":
       if (!jugado(accion.dia) || accion.dia !== hoy) return { flujo, orden: NADA };
       return { flujo: empezar("repeticion", accion.dia), orden: { tipo: "jugar", modo: "repeticion", dia: accion.dia } };
+    case "jugarExperto":
+    case "repetirExperto": {
+      // Como el oficial: solo el de hoy, un intento que cuenta y, después, repeticiones que no.
+      const repite = accion.tipo === "repetirExperto";
+      if (!experto?.abierto || accion.dia !== hoy || experto.jugado(hoy) !== repite) return { flujo, orden: NADA };
+      const modo = repite ? "repeticionExperto" : "experto";
+      return { flujo: empezar(modo, hoy), orden: { tipo: "jugar", modo, dia: hoy } };
+    }
     case "abrir": {
       // Desde «¿Seguir?» no se abre nada: se sigue o se ve el resultado (I3).
       if (flujo.pantalla === accion.panel || flujo.pantalla === "seguir") return { flujo, orden: NADA };
@@ -252,7 +268,7 @@ function mapaDesdeFin(hoy: number): Flujo {
   return { ...enInicio(hoy), pantalla: "niveles", debajo: "inicio" };
 }
 
-/** ¿Hay un reto diario (o su repetición) en marcha o en pausa, quizá con un panel encima? */
+/** ¿Hay un reto diario o experto (o su repetición) en marcha o en pausa, quizá con un panel encima? */
 function enReto(flujo: Flujo): boolean {
   const base = flujo.debajo ?? flujo.pantalla;
   return (base === "jugando" || base === "pausa") && sinSalida(flujo.modo);

@@ -149,9 +149,11 @@ export function contarPartida(p: Progreso, dia: number, partida: PartidaContada)
 /**
  * Con el reloj del equipo adelantado, las misiones se quedarían en un día
  * futuro y no contarían hasta que llegase: pasan a hoy, con lo hecho y el cofre
- * entregado. Como `corregirReloj` con los vídeos.
+ * entregado, y `primerDia` tampoco queda en el futuro. Como `corregirReloj` con
+ * los vídeos.
  */
 export function corregirDiaMisiones(p: Progreso, hoy: number): Progreso {
-  if (p.v5.misiones.dia <= hoy) return p;
-  return { ...p, v5: { ...p.v5, misiones: { ...p.v5.misiones, dia: hoy } } };
+  const { primerDia, misiones } = p.v5;
+  if (misiones.dia <= hoy && primerDia <= hoy) return p;
+  return { ...p, v5: { ...p.v5, primerDia: Math.min(primerDia, hoy), misiones: { ...misiones, dia: Math.min(misiones.dia, hoy) } } };
 }

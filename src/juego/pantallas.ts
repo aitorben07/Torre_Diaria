@@ -72,6 +72,9 @@ export const ui = {
   seguirVideo: () => elemento<HTMLButtonElement>("seguir-video"),
   seguirNo: () => elemento<HTMLButtonElement>("seguir-no"),
   finObjeto: () => elemento("fin-objeto"),
+  /** Cofre y logros de la partida (E2 y E4, quinta versión). */
+  finCofre: () => elemento("fin-cofre"),
+  finLogros: () => elemento("fin-logros"),
   ajustes: () => elemento("ajustes"),
   ajusteMusica: () => elemento<HTMLButtonElement>("ajuste-musica"),
   ajusteSonidos: () => elemento<HTMLButtonElement>("ajuste-sonidos"),
@@ -249,6 +252,8 @@ export type DatosInicio = {
   /** Día de hoy y, si ya se jugó su oficial, su medalla y sus puntos. */
   hoy: number;
   jugadoHoy: { medalla: Medalla | null; puntos: number } | null;
+  /** ¿Quedan misiones o el reto experto de hoy? Con las funciones cerradas, no (E1, quinta versión). */
+  quedan: { misiones: boolean; experto: boolean };
   /** Siguiente nivel disponible y estrellas totales. */
   nivel: number;
   estrellas: number;
@@ -261,22 +266,39 @@ export type DatosInicio = {
  * punto rosa, o su medalla y puntos; la racha sobre la llama), niveles
  * (siguiente nivel y estrellas) y el objetivo cercano. También para lectores.
  */
-export function pintarInicio({ monedas, racha, hoy, jugadoHoy, nivel, estrellas, siguiente }: DatosInicio): void {
+export function pintarInicio({ monedas, racha, hoy, jugadoHoy, quedan, nivel, estrellas, siguiente }: DatosInicio): void {
   const textoMonedas = formatearNumero(monedas);
   ui.inicioMonedasNumero().textContent = textoMonedas;
   ui.inicioMonedas().setAttribute("aria-label", tx("tiendaMonedas", { monedas: tx("monedas", { n: monedas }) }));
-  // Tarjetas sencillas (C8): la racha como insignia si es mayor que 0, y el punto rosa si hoy está sin jugar.
+  // Tarjetas sencillas (C8): la racha como insignia si es mayor que 0, y el punto rosa si queda algo por hacer hoy.
   ui.tarjetaRacha().textContent = String(racha);
   ui.tarjetaRacha().hidden = racha <= 0;
-  ui.tarjetaRetoMarca().hidden = jugadoHoy !== null;
+  ui.tarjetaRetoMarca().hidden = jugadoHoy !== null && !quedan.misiones && !quedan.experto;
   const estadoReto = jugadoHoy ? `${jugadoHoy.medalla ? nombreMedalla(jugadoHoy.medalla) : tx("sinMedalla").toLowerCase()}, ${formatearPuntos(jugadoHoy.puntos)}` : tx("sinJugar");
   const textoRacha = racha > 0 ? `. ${mayuscula(tx("rachaDias", { n: racha }))}` : "";
-  ui.tarjetaReto().setAttribute("aria-label", tx("inicioReto", { dia: String(hoy), estado: estadoReto, racha: textoRacha }));
+  const textoQuedan = (quedan.misiones ? tx("inicioQuedanMisiones") : "") + (quedan.experto ? tx("inicioQuedaExperto") : "");
+  ui.tarjetaReto().setAttribute("aria-label", tx("inicioReto", { dia: String(hoy), estado: estadoReto, racha: textoRacha }) + textoQuedan);
   ui.tarjetaEstrellas().textContent = String(estrellas);
   ui.tarjetaNiveles().setAttribute("aria-label", tx("inicioNiveles", { nivel: String(nivel), n: estrellas }));
   pintarDesbloqueo(ui.inicioSiguiente(), siguiente);
   ui.juego().dataset.monedas = String(monedas);
   ui.juego().dataset.racha = String(racha);
+}
+
+function iconoTrazo(clase: string, trazado: string): SVGSVGElement {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add(clase);
+  const ruta = document.createElementNS(SVG, "path");
+  ruta.setAttribute("d", trazado);
+  svg.append(ruta);
+  return svg;
+}
+
+/** Candado de lo que aún no se ha abierto. */
+export function iconoCandado(): SVGSVGElement {
+  return iconoTrazo("candado", RUTA_CANDADO);
 }
 
 /**
@@ -293,13 +315,7 @@ export function pintarDesbloqueo(nodo: HTMLElement, desbloqueo: Desbloqueo | nul
   }
   nodo.classList.add("proximo-desbloqueo");
   nodo.classList.toggle("listo", desbloqueo.listo);
-  const svg = document.createElementNS(SVG, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  svg.classList.add(desbloqueo.listo ? "llave" : "candado");
-  const ruta = document.createElementNS(SVG, "path");
-  ruta.setAttribute("d", desbloqueo.listo ? RUTA_LLAVE : RUTA_CANDADO);
-  svg.append(ruta);
+  const svg = desbloqueo.listo ? iconoTrazo("llave", RUTA_LLAVE) : iconoCandado();
   const etiqueta = document.createElement("span");
   etiqueta.className = "etiqueta";
   etiqueta.textContent = tx(desbloqueo.listo ? "desbloqueoListo" : "desbloqueoProximo");
@@ -457,10 +473,14 @@ export type DatosFin = {
   diario?: { medalla: Medalla | null; texto: string } | null;
   /** Monedas ganadas; `null` si no se gana nada (resultado guardado, repetición). */
   monedas?: number | null;
-  /** Escenario recién desbloqueado (C3). */
+  /** Escenario o tema de racha recién desbloqueado (C3; E4, quinta versión). */
   desbloqueo?: { id: string; texto: string } | null;
   /** Logro de la partida, solo si lo hay («Puerto completado con 3 estrellas en todo»). */
   logro?: string | null;
+  /** Cofre de las misiones, objeto desbloqueado y logros de esta partida (E2 y E4, quinta versión). */
+  cofre?: string | null;
+  objeto?: string | null;
+  logros?: string | null;
   /** Fin de un nivel (E3): objetivo, estrellas de esta partida y botones de nivel. */
   nivel?: { objetivo: string; estrellas: number; victoria: boolean; haySiguiente: boolean } | null;
 };
@@ -478,6 +498,16 @@ export function ofrecerDescarga(descarga: boolean): void {
   ui.botonDescargar().hidden = !descarga;
   ui.botonCompartir().hidden = descarga;
   if (descarga && conFoco) ui.botonDescargar().focus();
+}
+
+/** Líneas de novedades que caben en el fin sin tapar la torre en pantallas pequeñas. */
+export const MAX_NOVEDADES = 2;
+type Novedades = Pick<DatosFin, "desbloqueo" | "logro" | "cofre" | "objeto" | "logros">;
+
+/** Las dos novedades que más importan: escenario o tema nuevo, lo que abre o completa el nivel, cofre, objeto y logros. Las demás se ven en Retos o en la Tienda. */
+export function elegirNovedades(datos: Novedades): Novedades {
+  const orden = ["desbloqueo", "logro", "cofre", "objeto", "logros"] as const;
+  return Object.fromEntries(orden.filter((id) => datos[id]).slice(0, MAX_NOVEDADES).map((id) => [id, datos[id]]));
 }
 
 export function pintarFin(datos: DatosFin): void {
@@ -504,14 +534,18 @@ export function pintarFin(datos: DatosFin): void {
     ui.finMonedasTexto().textContent = tx("monedas", { n: monedas });
     contar(ui.finMonedasNumero(), monedas, "+");
   }
-  ui.finDesbloqueo().hidden = !datos.desbloqueo;
-  if (datos.desbloqueo) {
-    ui.finDesbloqueoTexto().textContent = datos.desbloqueo.texto;
-    ui.botonEquiparNuevo().dataset.articulo = datos.desbloqueo.id;
+  const novedades = elegirNovedades(datos);
+  ui.finDesbloqueo().hidden = !novedades.desbloqueo;
+  if (novedades.desbloqueo) {
+    ui.finDesbloqueoTexto().textContent = novedades.desbloqueo.texto;
+    ui.botonEquiparNuevo().dataset.articulo = novedades.desbloqueo.id;
     // «Usar» se oculta al pulsarlo: con otro escenario nuevo en la misma sesión vuelve a salir.
     ui.botonEquiparNuevo().hidden = false;
   }
-  mostrarTexto(ui.finLogro(), datos.logro ?? null);
+  mostrarTexto(ui.finLogro(), novedades.logro ?? null);
+  mostrarTexto(ui.finCofre(), novedades.cofre ?? null);
+  mostrarTexto(ui.finObjeto(), novedades.objeto ?? null);
+  mostrarTexto(ui.finLogros(), novedades.logros ?? null);
   const nivel = datos.nivel ?? null;
   ui.finNivel().hidden = !nivel;
   // Para volver: en los niveles, el mapa; en lo demás, el inicio (C12, C13).

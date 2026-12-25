@@ -3,18 +3,22 @@
 // `flujo.ts`; aquí solo se conectan con el DOM (B5). El progreso (monedas,
 // récord, retos diarios, niveles, colección, C, D y E) se cambia solo con
 // funciones puras de `src/logica/` aplicadas por `Guardado.cambiar`.
-import { comprar, CONGELADOR, equipado, equipar, nombreDe, nuevosEscenarios, siguienteObjetivo } from "../logica/catalogo.ts";
+import { comprar, CONGELADOR, equipado, equipar, nombreDe, nuevosEscenarios, nuevosTemas, siguienteObjetivo } from "../logica/catalogo.ts";
 import { actualizarRacha, medallaDe, medallaDePuntos, rachaDeHoy, registrarOficial, type Oficial } from "../logica/diarios.ts";
 import { cobrarLibre, sumarEstadisticas, type LibreCobrada, type Medalla, type PartidaAcabada } from "../logica/economia.ts";
+import { opcionesExperto, registrarExperto, semillaExperto, type ExpertoRegistrado } from "../logica/experto.ts";
 import { FUNCIONES, funcionAbierta, nombreFuncion, type Funcion } from "../logica/funciones.ts";
 import { marcar, olvidarNovedades, visto, type Aviso } from "../logica/avisos.ts";
 import { avisoEspecial, especialDe, REGLAS_CON_ESPECIALES, type Especial } from "../logica/especiales.ts";
+import { cobrarLogros, textoLogro } from "../logica/logros.ts";
+import { corregirDiaMisiones, quedanMisiones, textoCofre, type PartidaContada } from "../logica/misiones.ts";
+import { premiarPartida, type PremiosDePartida } from "../logica/premios.ts";
 import { estrellasDe, mundoDe, nivelDisponible, nivelPorNumero, opcionesDeNivel, registrarNivel, textoMeta, textoObjetivo, totalEstrellas, ultimoDisponible, type NivelRegistrado } from "../logica/niveles.ts";
 import { comprarObjeto, gastarObjeto, nombreObjeto, objetoPorId, objetosNuevos, pagarSeguir, pagosSeguir, REGALO_DESBLOQUEO, type PagoSeguir } from "../logica/objetos.ts";
 import { cobrarObjetoVideo, cobrarVideoMonedas, corregirReloj, MONEDAS_VIDEO } from "../logica/recompensas.ts";
 import { leerLibre, leerReto } from "../logica/reto.ts";
 import { almacenDelNavegador } from "../logica/registro.ts";
-import { deTramos, Guardado, type DiaJugado } from "../logica/progreso.ts";
+import { deTramos, Guardado, type DiaJugado, type Progreso } from "../logica/progreso.ts";
 import { generarSecuencia } from "../logica/piezas.ts";
 import { VIDAS_INICIALES, VIDAS_MAX } from "../logica/puntuacion.ts";
 import { codigoDeSemilla, codigoLibre, fechaDeDia, fechaUTC, numeroDia, semillaLibre } from "../logica/semilla.ts";
@@ -40,7 +44,7 @@ import { anunciosDemo, pagosDemo, ponerBandaDemo } from "./demo.ts";
 import { pagosDePlataforma } from "./pagos.ts";
 import { compartir, descargar, ImagenCompartida, puedeCompartirArchivos } from "./compartir.ts";
 import { formasParaImagen, type DatosImagen } from "./imagen.ts";
-import { cambiarEstado, copiar, mostrarTexto, nombreMedalla, ofrecerDescarga, pintarBarraObjetos, pintarFin, pintarHud, pintarInicio, pintarInterruptor, pintarLibreAmigo, pintarPausa, pintarReto, pintarSeguir, ui, type DatosFin as DatosPantallaFin } from "./pantallas.ts";
+import { cambiarEstado, copiar, nombreMedalla, ofrecerDescarga, pintarBarraObjetos, pintarFin, pintarHud, pintarInicio, pintarInterruptor, pintarLibreAmigo, pintarPausa, pintarReto, pintarSeguir, ui, type DatosFin as DatosPantallaFin } from "./pantallas.ts";
 import { PanelRetos } from "./retos.ts";
 import { ESPECIALES_DIBUJO, escenarioPorId, temaPorId } from "./temas.ts";
 
@@ -86,6 +90,17 @@ ponerIdioma(idiomaDeAjuste(guardado.actual.ajustes.idioma, lenguasDelNavegador()
 escribirTextosFijos();
 // Con el reloj del equipo atrasado, la espera de los vídeos no acabaría nunca (K2).
 if (corregirReloj(guardado.actual, Date.now()) !== guardado.actual) guardado.cambiar((p) => corregirReloj(p, Date.now()));
+// Lo mismo con las misiones si estaba adelantado (E2, quinta versión).
+if (corregirDiaMisiones(guardado.actual, hoy) !== guardado.actual) guardado.cambiar((p) => corregirDiaMisiones(p, hoy));
+/** Logros que ya se tenían al llegar la quinta versión, pagados al abrir (E4): los dice una vez la nota del inicio. */
+let logrosAtrasados: { n: number; monedas: number } | null = null;
+if (cobrarLogros(guardado.actual).nuevos.length > 0) {
+  guardado.cambiar((p) => {
+    const { progreso, nuevos, monedas } = cobrarLogros(p);
+    logrosAtrasados = nuevos.length > 0 ? { n: nuevos.length, monedas } : null;
+    return progreso;
+  });
+}
 
 const lienzo = new Lienzo(ui.lienzo(), ui.grano());
 // Sonido, música y vibración (A4, D1): encendidos por defecto y guardados en `ajustes` (C1).
@@ -146,6 +161,8 @@ let conGuardar = false;
 const anunciadas = new Set<Funcion>();
 /** Las que enseña ahora la nota del inicio (D4). */
 let novedades: Funcion[] = [];
+/** Los logros atrasados que enseña ahora la nota del inicio (E4). */
+let logrosEnNota: { n: number; monedas: number } | null = null;
 /** ¿Se ha ofrecido ya «¿Seguir?» en esta partida? Solo una vez (I3). */
 let seguirOfrecido = false;
 /** Lo último pintado en la barra de objetos, para repintarla solo cuando cambia. */
@@ -183,6 +200,11 @@ function opcionesDeLibre(): OpcionesPartida {
   return funcionAbierta(guardado.actual, "guardar") ? { ...OPCIONES_LIBRE, guardar: true } : OPCIONES_LIBRE;
 }
 
+/** ¿Es el reto experto o su repetición (E3, quinta versión)? */
+function esExperto(modo: Modo): boolean {
+  return modo === "experto" || modo === "repeticionExperto";
+}
+
 /** Escenario que se ve: el equipado (C3) o, en los niveles de la Ciudad y las Nubes, el de su mundo (D1), sin cambiar el equipado. */
 function escenarioALaVista(modo: Modo): string {
   const mundo = modo === "nivel" ? mundoDe(flujo.nivel).id : "puerto";
@@ -207,6 +229,7 @@ function pintarInicioActual(): void {
     racha: rachaDeHoy(p, hoy),
     hoy,
     jugadoHoy: deHoy ? { medalla: medallaDe(deHoy), puntos: deHoy.puntos } : null,
+    quedan: { misiones: quedanMisiones(p, hoy), experto: funcionAbierta(p, "experto") && !p.v5.experto[hoy] },
     nivel: ultimoDisponible(p),
     estrellas: totalEstrellas(p),
     siguiente: inicioVisto ? siguienteObjetivo(p, idiomaActual()) : null,
@@ -283,6 +306,7 @@ function actuar(accion: Accion): void {
     hoy,
     jugado: (dia) => resultadoDe(dia) !== null,
     nivelDisponible: (nivel) => nivelDisponible(guardado.actual, nivel),
+    experto: { abierto: funcionAbierta(guardado.actual, "experto"), jugado: (dia) => guardado.actual.v5.experto[dia] !== undefined },
     // Sin el tutorial visto, la primera partida que se pida espera tras él (C24).
     tutorial: !visto(guardado.actual, "tutorial"),
   });
@@ -349,17 +373,23 @@ function anunciarNovedades(): void {
   const p = guardado.actual;
   novedades = FUNCIONES.map((f) => f.id).filter((id) => funcionAbierta(p, id) && !visto(p, id) && !anunciadas.has(id));
   if (novedades.length > 0) guardado.cambiar((q) => novedades.reduce((hasta, id) => marcar(hasta, id), q));
+  logrosEnNota = logrosAtrasados;
+  logrosAtrasados = null;
   pintarNovedades();
 }
 
 function pintarNovedades(): void {
-  ui.notaInicio().hidden = novedades.length === 0;
+  ui.notaInicio().hidden = novedades.length === 0 && !logrosEnNota;
   // Guardar, la última: detrás va su explicación.
   const nombres = [...novedades]
     .sort((a, b) => Number(a === "guardar") - Number(b === "guardar"))
     .map((id) => nombreFuncion(id, idiomaActual()))
     .join(", ");
-  ui.notaInicioTexto().textContent = [tx("novedadFuncion", { nombre: nombres }), ...(novedades.includes("guardar") ? [tx("novedadGuardar")] : [])].join(". ");
+  ui.notaInicioTexto().textContent = [
+    ...(novedades.length > 0 ? [tx("novedadFuncion", { nombre: nombres })] : []),
+    ...(novedades.includes("guardar") ? [tx("novedadGuardar")] : []),
+    ...(logrosEnNota ? [tx("logrosAtrasados", logrosEnNota)] : []),
+  ].join(". ");
 }
 
 /** Deja la partida y el fin y pinta el inicio, sin mostrarlo aún (también bajo el mapa abierto desde el fin, C13). */
@@ -412,8 +442,9 @@ function verGuardado(dia: number): void {
 
 function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: string): void {
   const nivel = modo === "nivel" ? nivelPorNumero(numeroNivel) : null;
-  const semilla = nivel ? nivel.semilla : modo === "libre" ? semillaLibre(codigo) : fechaDeDia(dia);
-  const opciones = nivel ? opcionesDeNivel(nivel) : modo === "libre" ? opcionesDeLibre() : OPCIONES_RETO;
+  const experto = esExperto(modo);
+  const semilla = nivel ? nivel.semilla : modo === "libre" ? semillaLibre(codigo) : experto ? semillaExperto(dia) : fechaDeDia(dia);
+  const opciones = nivel ? opcionesDeNivel(nivel) : modo === "libre" ? opcionesDeLibre() : experto ? opcionesExperto(dia) : OPCIONES_RETO;
   // Si el reto oficial anterior no llegó a acabar, la racha pendiente se revisa ahora.
   if (rachaPendiente) {
     rachaPendiente = false;
@@ -474,7 +505,8 @@ function puntosAmigo(modoPartida: Modo, diaPartida: number): number | null {
     const codigo = codigoDeSemilla(ui.juego().dataset.semilla ?? "");
     return libreAmigo && codigo === libreAmigo.semilla ? libreAmigo.puntos : null;
   }
-  if (!reto || modoPartida === "nivel" || reto.dia !== diaPartida) return null;
+  // El enlace es del reto clásico: el experto no se compara con él.
+  if (!reto || modoPartida === "nivel" || esExperto(modoPartida) || reto.dia !== diaPartida) return null;
   return reto.puntos;
 }
 
@@ -488,7 +520,7 @@ function datosImagen(datos: DatosFin, modoPartida: Modo, premios: Premios): Dato
   const { tema } = equipado(guardado.actual);
   const enPiezas = datos.reglas === 1;
   return {
-    modo: modoPartida === "nivel" ? "nivel" : modoPartida === "libre" ? "libre" : "diario",
+    modo: modoPartida === "nivel" ? "nivel" : modoPartida === "libre" ? "libre" : esExperto(modoPartida) ? "experto" : "diario",
     dia: datos.dia,
     nivel: flujo.nivel,
     estrellas: premios.nivel?.estrellas ?? 0,
@@ -508,7 +540,7 @@ function datosImagen(datos: DatosFin, modoPartida: Modo, premios: Premios): Dato
 
 /** Nombre del PNG descargado: `torre-diaria-<modo>.png`. */
 function nombreImagen(modoPartida: Modo): string {
-  return `torre-diaria-${modoPartida === "nivel" ? "nivel" : modoPartida === "libre" ? "libre" : "reto"}.png`;
+  return `torre-diaria-${modoPartida === "nivel" ? "nivel" : modoPartida === "libre" ? "libre" : esExperto(modoPartida) ? "experto" : "reto"}.png`;
 }
 
 /** Datos de la tarjeta de texto (F2) para lo que muestra el fin. */
@@ -520,6 +552,7 @@ function datosTarjeta(datos: DatosFin, modoPartida: Modo, premios: Premios): Dat
   if (modoPartida === "libre") {
     return { modo: "libre", codigo: codigoDeSemilla(ui.juego().dataset.semilla ?? ""), puntos: datos.puntos, altura: datos.altura, origen };
   }
+  if (esExperto(modoPartida)) return { modo: "experto", dia: datos.dia, puntos: datos.puntos, altura: datos.altura, origen };
   const enPiezas = datos.reglas === 1;
   // La racha solo se escribe en el oficial de hoy jugado en su día (recién acabado o visto después).
   const racha = modoPartida === "oficial" ? rachaDelDia(datos.dia) : 0;
@@ -527,12 +560,13 @@ function datosTarjeta(datos: DatosFin, modoPartida: Modo, premios: Premios): Dat
   return { modo: "diario", dia: datos.dia, puntos: enPiezas ? datos.piezas : datos.puntos, altura: datos.altura, enPiezas, repeticion, racha, origen };
 }
 
-type Premios = Pick<DatosPantallaFin, "nuevoRecord" | "diario" | "monedas" | "desbloqueo" | "logro" | "nivel">;
+type Premios = Pick<DatosPantallaFin, "nuevoRecord" | "diario" | "monedas" | "desbloqueo" | "logro" | "nivel" | "cofre" | "objeto" | "logros">;
 
 /** Título del fin según el modo. */
 function tituloFin(modoPartida: Modo, dia: number): string {
   if (modoPartida === "libre") return tx("partidaLibre");
   if (modoPartida === "nivel") return tx("nivelN", { nivel: String(flujo.nivel) });
+  if (esExperto(modoPartida)) return tx(modoPartida === "experto" ? "expertoN" : "expertoNoCuenta", { dia: String(dia) });
   return tx(modoPartida === "repeticion" ? "retoDelDiaNoCuenta" : "retoDelDia", { dia: String(dia) });
 }
 
@@ -567,7 +601,7 @@ function celebrarEstrellas(estrellas: number): void {
   }
 }
 
-function mostrarFin(datos: DatosFin, modoPartida: Modo, premios: Premios = {}, objetoNuevo: string | null = null): void {
+function mostrarFin(datos: DatosFin, modoPartida: Modo, premios: Premios = {}): void {
   const libre = modoPartida === "libre";
   const enPiezas = datos.reglas === 1;
   modoFin = modoPartida;
@@ -584,8 +618,6 @@ function mostrarFin(datos: DatosFin, modoPartida: Modo, premios: Premios = {}, o
     principal: textoPrincipal(modoPartida),
     ...premios,
   });
-  // Objeto desbloqueado con esta partida, con su regalo (I3).
-  mostrarTexto(ui.finObjeto(), objetoNuevo);
   const juego = ui.juego();
   juego.dataset.puntos = String(datos.puntos);
   juego.dataset.altura = String(datos.altura);
@@ -605,9 +637,31 @@ function reservarTarjeta(): void {
   lienzo.reservarArriba(ui.fin().getBoundingClientRect().bottom - zona.top);
 }
 
+/** Lo que gana de más una partida que cuenta (E, quinta versión), o `null` si no se ha cobrado. */
+type Extra = PremiosDePartida | null;
+
+/** Misiones, cofre y logros de la partida: va dentro del mismo `cambiar` que la cobra, sobre lo releído `antes`. */
+function premiar(antes: Progreso, cobrada: Progreso, partidaContada: PartidaContada): PremiosDePartida {
+  return premiarPartida(antes, cobrada, diaEmpezada, partidaContada);
+}
+
+/** Las líneas del cofre y de los logros en el fin. Sus monedas no van en las de la partida. */
+function textosExtra(extra: Extra): Pick<Premios, "cofre" | "logros"> {
+  if (!extra) return {};
+  const { cofre, logros, monedasLogros } = extra;
+  return {
+    cofre: cofre ? tx("finCofre", { cofre: textoCofre(cofre, idiomaActual()) }) : null,
+    logros:
+      logros.length === 0 ? null
+      : logros.length === 1 ? tx("finLogro", { logro: textoLogro(logros[0]!, idiomaActual()), n: monedasLogros })
+      : tx("finLogros", { cuantos: logros.length, n: monedasLogros }),
+  };
+}
+
 /**
  * Cobra la partida acabada (C2, D1): la libre suma monedas y récord; la
- * oficial guarda el día con su medalla, racha y premio; la repetición, nada.
+ * oficial guarda el día con su medalla, racha y premio; el reto experto, el suyo
+ * sin racha (E3, quinta versión); las repeticiones, nada.
  * Avisa de los escenarios que se desbloquean y del siguiente objetivo.
  */
 function cobrar(actual: Partida, modo: Modo, dia: number): Premios {
@@ -624,12 +678,15 @@ function cobrar(actual: Partida, modo: Modo, dia: number): Premios {
   };
   const antes = guardado.releer();
   const premios: Premios = {};
+  let ganado: Extra = null;
   if (modo === "libre") {
     // Monedas y récord salen de lo que se ha guardado: si la partida ya se cobró, ni lo uno ni lo otro.
     let libre: LibreCobrada | null = null;
     guardado.cambiar((p) => {
       libre = cobrarLibre(p, partidaAcabada);
-      return libre.progreso;
+      if (!libre.nuevo) return libre.progreso;
+      ganado = premiar(p, libre.progreso, partidaAcabada);
+      return ganado.progreso;
     });
     const hecho = libre as LibreCobrada | null;
     premios.monedas = hecho?.nuevo ? hecho.monedas : null;
@@ -639,7 +696,9 @@ function cobrar(actual: Partida, modo: Modo, dia: number): Premios {
     let oficial: Oficial | null = null;
     guardado.cambiar((p) => {
       oficial = registrarOficial(p, dia, diaEmpezada, { ...partidaAcabada, altura: r.altura, indices: r.indices });
-      return oficial.progreso;
+      if (!oficial.nuevo) return oficial.progreso;
+      ganado = premiar(p, oficial.progreso, partidaAcabada);
+      return ganado.progreso;
     });
     const hecho = oficial as Oficial | null;
     const medalla = medallaDePuntos(r.puntos);
@@ -652,12 +711,25 @@ function cobrar(actual: Partida, modo: Modo, dia: number): Premios {
       premios.monedas = null;
       premios.diario = { medalla: null, texto: tx("yaJugado") };
     }
+  } else if (modo === "experto") {
+    // Como el oficial: con dos pestañas vale el primero que acaba.
+    let experto: ExpertoRegistrado | null = null;
+    guardado.cambiar((p) => {
+      experto = registrarExperto(p, dia, diaEmpezada, { ...partidaAcabada, altura: r.altura });
+      if (!experto.nuevo) return experto.progreso;
+      ganado = premiar(p, experto.progreso, partidaAcabada);
+      return ganado.progreso;
+    });
+    const hecho = experto as ExpertoRegistrado | null;
+    premios.monedas = hecho?.nuevo ? hecho.monedas : null;
+    premios.diario = hecho?.nuevo ? { medalla: hecho.medalla, texto: hecho.medalla ? nombreMedalla(hecho.medalla) : tx("sinMedalla") } : { medalla: null, texto: tx("yaJugado") };
   } else {
     premios.monedas = null;
   }
-  const nuevo = nuevosEscenarios(antes, guardado.actual)[0];
-  premios.desbloqueo = nuevo ? { id: nuevo.id, texto: tx("nuevoEscenario", { nombre: nombreDe(nuevo, idiomaActual()) }) } : null;
-  return premios;
+  // Un escenario por altura o racha, o un tema de racha (E4, quinta versión).
+  const nuevo = [...nuevosEscenarios(antes, guardado.actual), ...nuevosTemas(antes, guardado.actual)][0];
+  premios.desbloqueo = nuevo ? { id: nuevo.id, texto: tx(nuevo.tipo === "tema" ? "nuevoTema" : "nuevoEscenario", { nombre: nombreDe(nuevo, idiomaActual()) }) } : null;
+  return { ...premios, ...textosExtra(ganado) };
 }
 
 /**
@@ -670,17 +742,20 @@ function cobrarNivel(actual: Partida, numero: number): Premios {
   const r = actual.resultado();
   const estrellas = estrellasDe(nivel, r);
   let registro: NivelRegistrado | null = null;
+  let ganado: Extra = null;
   const antes = guardado.releer();
   guardado.cambiar((p) => {
     registro = registrarNivel(p, numero, estrellas);
-    return sumarEstadisticas(registro.progreso, {
+    const acabada: PartidaAcabada = {
       id: idPartida,
       puntos: r.puntos,
       piezas: r.piezas,
       perfectos: r.perfectos,
       comboMax: r.comboMax,
       alturaMax: r.alturaMax,
-    });
+    };
+    ganado = premiar(p, sumarEstadisticas(registro.progreso, acabada), { ...acabada, nivelGanado: r.victoria });
+    return ganado.progreso;
   });
   const hecho = registro as NivelRegistrado | null;
   // Lo que se abre con este nivel (D4). Las misiones y el reto experto quedan vistos; guardar se explica en la primera partida que lo tenga.
@@ -702,6 +777,7 @@ function cobrarNivel(actual: Partida, numero: number): Premios {
     monedas: null,
     nivel: { objetivo: textoObjetivo(nivel, idiomaActual()), estrellas, victoria: r.victoria, haySiguiente: nivelDisponible(guardado.actual, numero + 1) },
     logro: logros.length > 0 ? logros.join(". ") : null,
+    ...textosExtra(ganado),
   };
 }
 
@@ -712,7 +788,7 @@ function terminar(actual: Partida): void {
   const premios = modo === "nivel" ? cobrarNivel(actual, flujo.nivel) : cobrar(actual, modo, dia);
   // «Nuevo objeto: Reloj de arena. Te regalamos 2» (I3).
   const nuevos = objetosNuevos(antes, guardado.actual);
-  const objetoNuevo = nuevos.length > 0 ? nuevos.map((o) => tx("nuevoObjeto", { nombre: nombreObjeto(o.id, idiomaActual()), n: REGALO_DESBLOQUEO })).join(" ") : null;
+  const objeto = nuevos.length > 0 ? nuevos.map((o) => tx("nuevoObjeto", { nombre: nombreObjeto(o.id, idiomaActual()), n: REGALO_DESBLOQUEO })).join(" ") : null;
   // Al acabar, el motivo de fin en el pulso siguiente; con un nivel ganado, la música calla y suena el récord (impacto §5).
   if (premios.nivel?.victoria) {
     musica.poner("silencio");
@@ -735,7 +811,7 @@ function terminar(actual: Partida): void {
   actuar({ tipo: "terminar" });
   ui.contador().textContent = `${formatearPuntos(puntos)} · ${formatearAltura(altura)}`;
   hudPintado = "";
-  mostrarFin({ dia, puntos, altura, piezas, formas, reglas: REGLAS, perfectos, comboMax }, modo, premios, objetoNuevo);
+  mostrarFin({ dia, puntos, altura, piezas, formas, reglas: REGLAS, perfectos, comboMax }, modo, { ...premios, objeto });
 }
 
 /**
@@ -1007,6 +1083,8 @@ const panelRetos = new PanelRetos(
   {
     jugar: (dia) => actuar({ tipo: "jugarDia", dia }),
     repetir: (dia) => actuar({ tipo: "repetirDia", dia }),
+    jugarExperto: (dia) => actuar({ tipo: "jugarExperto", dia }),
+    repetirExperto: (dia) => actuar({ tipo: "repetirExperto", dia }),
     compartir: compartirDia,
     preparar: prepararDia,
     descargar: descargarDia,
@@ -1417,6 +1495,7 @@ const tutorial = new Tutorial({
 });
 ui.notaInicioEntendido().addEventListener("click", () => {
   novedades = [];
+  logrosEnNota = null;
   pintarNovedades();
   ui.botonJugar().focus();
 });

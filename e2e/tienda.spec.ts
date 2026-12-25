@@ -94,7 +94,7 @@ test("en 320 px el texto de cada pestaña cabe en su botón, también «Escenari
   await preparar(page);
   await page.goto("/");
   await abrirTienda(page);
-  const medidas = await page.locator(".pestanas button:not([hidden])").evaluateAll((botones) =>
+  const medidas = await page.locator("#tienda .pestanas button:not([hidden])").evaluateAll((botones) =>
     botones.map((b) => ({ texto: b.textContent, scroll: b.scrollWidth, cliente: b.clientWidth })),
   );
   expect(medidas.map((m) => m.texto)).toEqual(["Objetos", "Piezas", "Escenarios"]);

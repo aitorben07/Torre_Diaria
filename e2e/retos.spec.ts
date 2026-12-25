@@ -2,13 +2,13 @@
 // reto v2. Desde la cuarta versión (C21) los días pasados no se juegan: las
 // pruebas que jugaban un día atrasado pasan a comprobar que no se puede.
 import { expect, test } from "@playwright/test";
-import { abrirRetos, conTactil, DIA, empezarHoy, esperarInicio, juego, jugarHastaElFin, leerProgreso, preparar, sembrarProgreso } from "./ayudas.ts";
+import { abrirCalendario, abrirRetos, conTactil, DIA, empezarHoy, esperarInicio, juego, jugarHastaElFin, leerProgreso, preparar, sembrarProgreso } from "./ayudas.ts";
 
 test("con la fecha en el día 40, el calendario muestra diciembre, deja ir a noviembre de 2026 y no más atrás, y los días futuros no se pulsan (D2)", async ({ page }) => {
   // Día 40: 14 de diciembre de 2026.
   const { errores } = await preparar(page, "2026-12-14T12:00:00Z");
   await page.goto("/");
-  await abrirRetos(page);
+  await abrirCalendario(page);
   await expect(page.locator("#mes-nombre")).toHaveText("diciembre 2026");
   await expect(page.locator("#ficha-titulo")).toHaveText("Reto de hoy #40");
   await expect(page.locator("#dia-41")).toBeDisabled();
@@ -62,7 +62,7 @@ test("un día pasado sin jugar no responde; uno jugado solo se ve; hoy jugado ti
   await sembrarProgreso(page, { diarios: { [DIA - 1]: dia, [DIA]: dia }, racha: { actual: 2, mejor: 2, ultimoDia: DIA, congeladores: 0 } });
   await preparar(page);
   await page.goto("/");
-  await abrirRetos(page);
+  await abrirCalendario(page);
   // Hoy, ya jugado: su resultado y «Jugar otra vez (no cuenta)».
   await expect(page.locator("#ficha-titulo")).toHaveText(`Reto de hoy #${DIA}`);
   await expect(page.getByRole("button", { name: "Jugar otra vez (no cuenta)" })).toBeVisible();
@@ -131,7 +131,7 @@ test("un día jugado con las reglas 2 conserva su medalla y sus puntos en Retos 
   await sembrarProgreso(page, { diarios: { 5: v2 } });
   await preparar(page);
   await page.goto("/");
-  await abrirRetos(page);
+  await abrirCalendario(page);
   await expect(page.locator("#dia-5")).toHaveAttribute("aria-label", /: plata$/);
   await page.locator("#dia-5").click();
   await expect(page.locator("#ficha-texto")).toHaveText("Plata · 2.400 puntos · 23,5 m");

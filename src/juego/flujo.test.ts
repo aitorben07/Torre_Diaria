@@ -334,3 +334,39 @@ describe("tutorial (C24, C26)", () => {
     expect(transicion(enInicio(HOY), { tipo: "verTutorial" }, contexto(0)).orden).toEqual({ tipo: "nada" });
   });
 });
+
+describe("reto experto (E3, quinta versión)", () => {
+  const conExperto = (jugados: number[] = [], abierto = true, hoy = HOY): Contexto => ({ ...contexto(10_000), hoy, experto: { abierto, jugado: (dia) => jugados.includes(dia) } });
+  const retos: Flujo = { ...enInicio(HOY), pantalla: "retos", debajo: "inicio" };
+
+  it("se juega el de hoy si está abierto y sin jugar; jugado, solo su repetición", () => {
+    expect(transicion(retos, { tipo: "jugarExperto", dia: HOY }, conExperto())).toEqual({ flujo: empezar("experto", HOY), orden: { tipo: "jugar", modo: "experto", dia: HOY } });
+    expect(transicion(retos, { tipo: "repetirExperto", dia: HOY }, conExperto()).orden).toEqual({ tipo: "nada" });
+    expect(transicion(retos, { tipo: "jugarExperto", dia: HOY }, conExperto([HOY])).orden).toEqual({ tipo: "nada" });
+    expect(transicion(retos, { tipo: "repetirExperto", dia: HOY }, conExperto([HOY])).orden).toEqual({ tipo: "jugar", modo: "repeticionExperto", dia: HOY });
+  });
+
+  it("cerrado, de otro día o sin datos, nada", () => {
+    expect(transicion(retos, { tipo: "jugarExperto", dia: HOY }, conExperto([], false)).orden).toEqual({ tipo: "nada" });
+    expect(transicion(retos, { tipo: "jugarExperto", dia: HOY }, conExperto([], true, HOY + 1)).orden).toEqual({ tipo: "nada" });
+    expect(transicion(retos, { tipo: "repetirExperto", dia: HOY }, conExperto([HOY], true, HOY + 1)).orden).toEqual({ tipo: "nada" });
+    expect(transicion(retos, { tipo: "jugarExperto", dia: HOY }, contexto(10_000)).orden).toEqual({ tipo: "nada" });
+  });
+
+  it("como el oficial, no se deja a medias: en pausa solo se abren los Ajustes y no hay «Inicio»", () => {
+    for (const modo of ["experto", "repeticionExperto"] as const) {
+      const pausa = transicion(empezar(modo, HOY), { tipo: "pausar" }, conExperto()).flujo;
+      expect(pausa.pantalla).toBe("pausa");
+      expect(transicion(pausa, { tipo: "inicio" }, conExperto()).orden).toEqual({ tipo: "nada" });
+      expect(transicion(pausa, { tipo: "abrir", panel: "tienda" }, conExperto()).orden).toEqual({ tipo: "nada" });
+      expect(transicion(pausa, { tipo: "abrir", panel: "ajustes" }, conExperto()).orden).toEqual({ tipo: "panel", panel: "ajustes" });
+      expect(transicion(empezar(modo, HOY), { tipo: "ofrecerSeguir" }, conExperto()).orden).toEqual({ tipo: "nada" });
+    }
+  });
+
+  it("si cruza la medianoche, acaba en su día y el botón principal lleva a la partida libre", () => {
+    const fin = transicion(empezar("experto", HOY), { tipo: "terminar" }, conExperto([], true, HOY + 1)).flujo;
+    expect(fin).toMatchObject({ pantalla: "fin", modo: "experto", dia: HOY });
+    expect(transicion(fin, { tipo: "libre" }, { ...conExperto([], true, HOY + 1), ahora: 20_000 }).orden).toMatchObject({ tipo: "jugar", modo: "libre" });
+  });
+});

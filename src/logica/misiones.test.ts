@@ -104,6 +104,8 @@ describe("misiones del día (E2)", () => {
     expect(corregido.v5.misiones).toEqual({ ...manana.v5.misiones, dia: DIA });
     expect(corregido.v5.misiones.cofre).toBe(true);
     expect(corregirDiaMisiones(corregido, DIA)).toBe(corregido);
+    // El día de la primera partida tampoco queda en el futuro.
+    expect(corregirDiaMisiones({ ...corregido, v5: { ...corregido.v5, primerDia: DIA + 5 } }, DIA).v5.primerDia).toBe(DIA);
   });
 
   it("cada misión tiene su texto en los dos idiomas", () => {

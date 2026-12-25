@@ -1311,6 +1311,86 @@ button.dia.futuro {
   display: none;
 }
 
+/* Retos por pestañas (E1, quinta versión): cada parte, solo en la suya. */
+.retos-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* Lo que aún no se ha abierto: candado y su condición. */
+.bloqueo {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 700;
+}
+
+.bloqueo svg.candado {
+  flex: none;
+}
+
+/* Misiones (E2) y logros (E4): casilla, texto y lo que se lleva. */
+.misiones-lista,
+.logros {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meta-fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.logros .meta-fila {
+  padding: 0.45rem 0.6rem;
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+}
+
+.logros .meta-fila.hecha {
+  background: var(--estrella);
+}
+
+.meta-fila .lleva {
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.meta-fila .casilla {
+  position: relative;
+  width: 1.3rem;
+  height: 1.3rem;
+  border: 2px solid var(--tinta);
+  border-radius: 6px;
+  background: var(--papel);
+}
+
+.meta-fila.hecha .casilla {
+  background: var(--turquesa);
+}
+
+/* La marca de hecho, dibujada con dos bordes. */
+.meta-fila.hecha .casilla::after {
+  content: "";
+  position: absolute;
+  left: 0.36rem;
+  top: 0.08rem;
+  width: 0.35rem;
+  height: 0.65rem;
+  border-right: 3px solid var(--tinta);
+  border-bottom: 3px solid var(--tinta);
+  transform: rotate(42deg);
+}
+
 /* Tienda (C3): pestañas y tarjetas con muestra. */
 .pestanas {
   display: flex;
