@@ -5,7 +5,7 @@
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { abrirAjustes, CLAVE_PROGRESO, esperarFinListo, jugarNivel, soltarSobreObjetivo, VISTOS_DE_PRUEBA, abrirTienda, abrirNiveles, abrirRetos, esperarInicio, juego, jugarHastaElFin, jugarLibre, pausar, preparar, soltarEnExtremo as soltarLejos } from "./ayudas.ts";
+import { abrirAjustes, CLAVE_PROGRESO, CLAVE_V5, DIA, esperarFinListo, nivelesHasta, jugarNivel, soltarSobreObjetivo, VISTOS_DE_PRUEBA, abrirTienda, abrirNiveles, abrirRetos, esperarInicio, juego, jugarHastaElFin, jugarLibre, pausar, preparar, soltarEnExtremo as soltarLejos } from "./ayudas.ts";
 import { faviconSvg } from "../src/juego/logo.ts";
 
 const CARPETA = new URL("../docs/proceso/segunda-version/capturas/", import.meta.url);
@@ -613,6 +613,95 @@ for (const idioma of ["es", "en"] as const) {
       await esperarFinListo(page);
       await page.waitForFunction(() => document.getElementById("fin-numero")!.textContent!.replace(/\D/g, "") === document.getElementById("juego")!.dataset.puntos);
       await guardar("fin-10-nuevo");
+    });
+  }
+}
+
+// E y F de la quinta versión: Retos (Hoy, Calendario y Logros), el fin del reto experto y los temas nuevos.
+for (const idioma of ["es", "en"] as const) {
+  for (const [ancho, alto] of [
+    [320, 568],
+    [390, 844],
+    [1280, 800],
+  ] as const) {
+    test(`capturas de volver cada día en ${idioma}, ${ancho}x${alto}`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "escritorio", "Una vez por tamaño");
+      test.setTimeout(200_000);
+      mkdirSync(CARPETA_V5, { recursive: true });
+      const guardar = (paso: string) => page.screenshot({ path: fileURLToPath(new URL(`${ancho}x${alto}-${idioma}-${paso}.png`, CARPETA_V5)) });
+      await page.setViewportSize({ width: ancho, height: alto });
+      await preparar(page);
+      await page.goto("/");
+      const jugado = (puntos: number) => ({ puntos, piezas: 40, altura: 21.4, perfectos: 20, colocadas: "0-39", enSuDia: true, reglas: 4 });
+      /** `niveles` completados, las misiones de hoy y si el reto de hoy está jugado; `mejor`, la mejor racha. */
+      const sembrar = async (niveles: number, misiones: object, conHoy: boolean, mejor = 30) => {
+        const diarios = Object.fromEntries([600, 2700, 9000, 100, 3000, ...(conHoy ? [2700] : [])].map((puntos, i) => [DIA - 5 + i, jugado(puntos)]));
+        await page.evaluate(
+          ([clave, principal, claveV5, v5]) => {
+            localStorage.setItem(clave, principal);
+            localStorage.setItem(claveV5, v5);
+          },
+          [
+            CLAVE_PROGRESO,
+            JSON.stringify({
+              version: 3,
+              vistos: VISTOS_DE_PRUEBA,
+              monedas: 9500,
+              ajustes: { idioma, tutorialVisto: true },
+              niveles: nivelesHasta(niveles),
+              diarios,
+              racha: { actual: 5, mejor, ultimoDia: conHoy ? DIA : DIA - 1, congeladores: 1 },
+              estadisticas: { piezas: 4200, perfectos: 1730, comboMax: 14, alturaMax: 47.5, partidas: 90 },
+              objetos: { reloj: 2, cemento: 1, corazon: 0, desbloqueados: ["reloj", "cemento", "corazon"] },
+            }),
+            CLAVE_V5,
+            JSON.stringify({ misiones: { dia: DIA, ...misiones }, cofres: 4, logros: ["piezas-1000", "perfectos-500", "racha-7"] }),
+          ] as const,
+        );
+        await page.goto("/");
+        await esperarInicio(page);
+      };
+      const retos = async () => {
+        await page.locator("#tarjeta-reto").click();
+        await expect(juego(page)).toHaveAttribute("data-estado", "retos");
+      };
+      const pendientes = { partidas: 1, piezas: 26, perfectos: 11, combo: 4, altura: 9 };
+      const abajo = () => page.locator("#experto").scrollIntoViewIfNeeded();
+
+      await sembrar(12, pendientes, false);
+      await guardar("inicio-pendiente");
+      await retos();
+      await guardar("hoy-pendiente");
+      await abajo();
+      await guardar("hoy-experto-bloqueado");
+      await page.locator("#pestana-calendario").click();
+      await guardar("calendario");
+      await page.locator("#pestana-logros").click();
+      await guardar("logros");
+
+      await sembrar(25, { partidas: 4, piezas: 90, perfectos: 22, combo: 5, altura: 13, cofre: true }, true);
+      await retos();
+      await abajo();
+      await guardar("hoy-cofre");
+      await page.locator("#experto-jugar").click();
+      for (let i = 0; i < 6; i++) await soltarSobreObjetivo(page);
+      await guardar("experto");
+      await jugarHastaElFin(page, false);
+      await esperarFinListo(page);
+      await guardar("experto-fin");
+
+      // El fin con dos novedades: el cofre y un logro, o el cofre y lo que quepa.
+      await sembrar(25, { partidas: 1, piezas: 90, perfectos: 22, combo: 5, altura: 13 }, true);
+      await page.locator("#inicio-jugar").click();
+      await jugarHastaElFin(page, false);
+      await esperarFinListo(page);
+      await guardar("fin-cofre");
+
+      await page.locator("#boton-inicio").click();
+      await page.locator("#tarjeta-tienda").click();
+      await page.locator("#pestana-piezas").click();
+      await page.locator('[data-articulo="cometa"]').scrollIntoViewIfNeeded();
+      await guardar("tienda-temas");
     });
   }
 }

@@ -624,8 +624,9 @@ button.objeto[data-cuantos="0"] .cuenta {
   flex-basis: 100%;
 }
 
-/* Ningún texto se corta en el fin: el botón mide al menos lo que su texto y, si no cabe en la fila, baja a otra. */
-#fin .acciones button {
+/* Ningún texto se corta en el fin ni en las fichas de Retos: el botón mide al menos lo que su texto y, si no cabe en la fila, baja a otra. */
+#fin .acciones button,
+.ficha .acciones button {
   min-width: max-content;
 }
 

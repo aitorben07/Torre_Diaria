@@ -41,9 +41,9 @@ export const EN: Record<Clave, Texto> = {
   logroEstrellas: "All stars: {mundo}",
   logroInsignia: "Badge",
   conseguido: "Achieved",
-  finLogro: "Achievement: {logro}, +{n} coins",
-  finLogros: "{cuantos} achievements: +{n} coins",
-  logrosAtrasados: { uno: "{n} achievement: +{monedas} coins", otros: "{n} achievements: +{monedas} coins" },
+  finLogro: "Award: {logro}, +{n} coins",
+  finLogros: "{cuantos} awards: +{n} coins",
+  logrosAtrasados: { uno: "{n} award: +{monedas} coins", otros: "{n} awards: +{monedas} coins" },
   // Ajustes (C4)
   version: "Version {n}",
   // Retos (C21)
@@ -281,7 +281,7 @@ export const EN: Record<Clave, Texto> = {
   secciones: "Sections",
   pestanaHoy: "Today",
   pestanaCalendario: "Calendar",
-  pestanaLogros: "Achievements",
+  pestanaLogros: "Awards",
   mesAnterior: "Previous month",
   mesSiguiente: "Next month",
   volver: "Back",

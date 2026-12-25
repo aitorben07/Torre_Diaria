@@ -165,3 +165,29 @@ test("los temas de racha no se compran: con la mejor racha se pueden usar y, sin
   await page.getByRole("button", { name: "Usar Coral" }).click();
   await expect(page.locator("#lienzo")).toHaveAttribute("data-tema", "coral");
 });
+
+for (const idioma of ["es", "en"] as const) {
+  test(`en 320 y 390 px ningún botón de Retos corta su texto, en ${idioma} (E1)`, async ({ page }, testInfo) => {
+    test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (R17)");
+    await sembrarProgreso(page, { version: 3, niveles: nivelesHasta(25), diarios: { [DIA]: jugado }, ajustes: { idioma, tutorialVisto: true } });
+    await sembrarV5(page, { experto: { [DIA]: { puntos: 2000, altura: 20, piezas: 30, perfectos: 9, reglas: 4 } } });
+    await preparar(page);
+    for (const ancho of [320, 390]) {
+      await page.setViewportSize({ width: ancho, height: 700 });
+      await page.goto("/");
+      await esperarInicio(page);
+      await page.locator("#tarjeta-reto").click();
+      await expect(page.locator("#experto-repetir")).toBeVisible();
+      const cortados = await page.locator("#retos button:visible").evaluateAll((botones) => botones.filter((b) => {
+        // Lo que mide el texto, contra el interior del botón sin sus bordes ni sus márgenes.
+        const rango = document.createRange();
+        rango.selectNodeContents(b);
+        const estilo = getComputedStyle(b);
+        const interior = b.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight);
+        return rango.getBoundingClientRect().width > interior + 1;
+      }).map((b) => b.textContent));
+      expect(cortados, `${ancho} px`).toEqual([]);
+      expect(await page.locator("#retos").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    }
+  });
+}
