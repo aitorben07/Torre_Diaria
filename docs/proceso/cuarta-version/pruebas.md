@@ -107,3 +107,15 @@ Observación (menor, no es de estos tres requisitos): en 320×568, la libre con 
 Sin comprobar: el `NotAllowedError` real de Safari (se simula); Firefox y WebKit (`e2e:motores`, no pedidos); un móvil real (los fines propios se midieron en Chromium de escritorio cambiando el tamaño de la ventana).
 
 Durante la tanda, otra sesión hizo el commit 5b55929, que solo toca README.md, docs/diseno y estado.md; el código probado es el de 8ceffb6. Limpieza: CSS restaurado con `git checkout -- src/estilos.css`, archivo temporal `e2e/zz-probador-temporal.spec.ts` borrado, y sin procesos de pruebas ni escuchas en 4329 y 4330.
+
+## Arreglo del CI (commit 2c3b53e, vía corta)
+
+- **Veredicto:** APROBADO.
+
+| Requisito | Cómo se comprobó | Resultado |
+|---|---|---|
+| 1. El fin de nivel no se desplaza a lo ancho durante las estrellas (320×568, 360×640, 390×844, 768×1024, 1280×800; es y en) | Prueba temporal: animación recorrida de 10 en 10 ms y vigilancia por fotograma de la animación real; escritorio y móvil. Sin la regla nueva (anulada en la página) salen 21 px en 768×1024 y 1280×800 | Pasa: 0 px |
+| 2. `overflow-x: clip` no estropea nada | Capturas a 500, 900, 1250 ms y al acabar (ganado con 3 estrellas) y al acabar (perdido); posiciones en reposo idénticas con y sin la regla. Revisada una muestra de las capturas | Pasa |
+| 3. Pruebas C10 y de pantalla | Diff: C10 solo añade la espera; pantalla comprueba además el primer fotograma y mide igual con las animaciones acabadas | Pasa |
+
+Cifras: `pantalla.spec.ts` 19 pasan y 11 omitidas; `objetos.spec.ts` 19 pasan y 11 omitidas (escritorio y móvil, 1 hilo); propias 8/8. No se repitieron `npm test`, `check` ni la suite completa (la pasa el CI). Sin comprobar: Firefox, WebKit y un móvil real. Prueba temporal borrada; sin escuchas en 4329 y 4330.
