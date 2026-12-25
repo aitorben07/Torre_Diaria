@@ -36,8 +36,12 @@ const ESTADO: EstadoPartida = {
   vidas: 3,
   combo: 0,
   objetivo: 0,
+  viento: 0,
+  punteria: 0,
+  plataforma: 0,
   colgada: null,
   cuerpos: TORRE,
+  guardada: null,
   reloj: { quedan: 0, total: 1, acabando: false },
 };
 

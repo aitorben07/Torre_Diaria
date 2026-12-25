@@ -36,8 +36,12 @@ export function estadoDeInicio(segundos: number, hueco: HuecoInicio): EstadoPart
     vidas: 0,
     combo: 0,
     objetivo: 0,
+    viento: 0,
+    punteria: 0,
+    plataforma: 0,
     colgada: { pieza, x, y, angulo: 0, velocidad: VEL_INICIAL },
     cuerpos: [],
+    guardada: null,
     reloj: { quedan: 0, total: RELOJ_PIEZAS, acabando: false },
   };
 }
