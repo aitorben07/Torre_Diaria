@@ -62,11 +62,11 @@ const PLANOS: Plano[] = [
   { numero: 18, dificultad: "medio", vidas: [2], velocidad: [1.7, 1.8], objetivos: perfectos(16, 18, 20), rasgo: "columnas", viento: 0.4 },
   { numero: 19, dificultad: "dificil", vidas: [2, 3], velocidad: [1.6, 1.7, 1.8], objetivos: alturaEn(8, 9), margen: [1, 2], rasgo: "tablones", viento: 0.4 },
   { numero: 20, dificultad: "facil", vidas: [3], velocidad: [1.1, 1.2], objetivos: altura(8, 9), rasgo: "especiales", viento: 0.55 },
-  { numero: 21, dificultad: "medio", vidas: [2, 3], velocidad: [1.5, 1.7, 1.9], objetivos: combo(9, 10, 12), viento: 0.55 },
+  { numero: 21, dificultad: "medio", vidas: [2, 3], velocidad: [1.2, 1.3], objetivos: combo(8, 9), viento: 0.55 },
   { numero: 22, dificultad: "dificil", vidas: [1], velocidad: [1.8, 2.0, 2.2], objetivos: piezas(16, 18, 20), viento: 0.55 },
   { numero: 23, dificultad: "medio", vidas: [2], velocidad: [1.6, 1.8], objetivos: puntos(1000, 1200, 1400), rasgo: "doradas", viento: 0.55 },
-  { numero: 24, dificultad: "medio", vidas: [3], velocidad: [1.4, 1.5, 1.6], objetivos: alturaEn(12, 13), margen: [2, 3, 4], rasgo: "columnas", viento: 0.55 },
-  { numero: 25, dificultad: "dificil", vidas: [2], velocidad: [1.6, 1.7, 1.8], objetivos: altura(18), viento: 0.55 },
+  { numero: 24, dificultad: "medio", vidas: [3], velocidad: [1.2, 1.3], objetivos: alturaEn(11, 12), margen: [5, 8, 11], rasgo: "columnas", viento: 0.55 },
+  { numero: 25, dificultad: "dificil", vidas: [3], velocidad: [1.1, 1.2], objetivos: altura(15, 16), rasgo: "columnas", viento: 0.55 },
   // Nubes: la plataforma va cada vez más lejos; en 33, 36, 38 y 40, además, viento.
   { numero: 26, dificultad: "facil", vidas: [3], velocidad: [1.4], formas: "faciles", objetivos: altura(6, 7), plataforma: P04 },
   { numero: 27, dificultad: "facil", vidas: [3], velocidad: [1.4], objetivos: piezas(12, 14), plataforma: P04 },
@@ -76,13 +76,13 @@ const PLANOS: Plano[] = [
   { numero: 31, dificultad: "dificil", vidas: [1], velocidad: [1.8, 2.0, 2.2], objetivos: piezas(18, 20, 22), rasgo: "columnas", plataforma: P06 },
   { numero: 32, dificultad: "facil", vidas: [3], velocidad: [1.4], objetivos: combo(9, 10), plataforma: P06 },
   { numero: 33, dificultad: "medio", vidas: [2], velocidad: [1.6, 1.8], objetivos: altura(12, 13, 14), plataforma: P06, viento: 0.25 },
-  { numero: 34, dificultad: "dificil", vidas: [2, 3], velocidad: [1.7, 1.9, 2.1], objetivos: alturaEn(12, 13), margen: [1, 2], plataforma: P06 },
+  { numero: 34, dificultad: "dificil", vidas: [2, 3], velocidad: [1.5, 1.6, 1.7], objetivos: alturaEn(12, 13), margen: [2, 4, 6], plataforma: P06 },
   { numero: 35, dificultad: "medio", vidas: [1, 2], velocidad: [1.7, 1.9], objetivos: perfectos(18, 20, 22), rasgo: "especiales", plataforma: P08 },
   { numero: 36, dificultad: "medio", vidas: [2, 3], velocidad: [1.6, 1.8], formas: "faciles", objetivos: combo(10, 12, 14), plataforma: P08, viento: 0.25 },
   { numero: 37, dificultad: "medio", vidas: [1, 2], velocidad: [1.6, 1.8, 2.0], objetivos: puntos(1300, 1500), rasgo: "doradas", plataforma: P08 },
   { numero: 38, dificultad: "dificil", vidas: [1], velocidad: [1.6, 1.8, 2.0], objetivos: piezas(18, 20, 22), plataforma: P08, viento: 0.4 },
-  { numero: 39, dificultad: "medio", vidas: [3], velocidad: [1.6, 1.8], objetivos: alturaEn(14, 15), margen: [2, 3, 4], rasgo: "columnas", plataforma: P08 },
-  { numero: 40, dificultad: "dificil", vidas: [2], velocidad: [1.6, 1.7, 1.8], objetivos: altura(20), plataforma: P08, viento: 0.4 },
+  { numero: 39, dificultad: "medio", vidas: [3], velocidad: [1.4, 1.5], objetivos: alturaEn(13, 14), margen: [4, 7, 10], rasgo: "columnas", plataforma: P08 },
+  { numero: 40, dificultad: "dificil", vidas: [2, 3], velocidad: [1.4, 1.5], objetivos: altura(16, 18), rasgo: "columnas", plataforma: P08, viento: 0.4 },
 ];
 
 const perfil = (nombre: string) => PERFILES.find((p) => p.nombre === nombre)!;

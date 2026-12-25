@@ -1,5 +1,5 @@
-// Niveles tipo saga (E1, Anexo 1, 6, con el recorte I1 de impacto): 10
-// niveles en un mundo, el Puerto, con semilla fija, objetivo corto y tres
+// Niveles tipo saga (E1, Anexo 1, 6, con el recorte I1 de impacto): los 10
+// primeros, en el Puerto, con semilla fija, objetivo corto y tres
 // estrellas. Los umbrales de estrellas `p2` y `p3` salen de `npm run
 // medir:niveles` (E2; con las reglas 3, L2, el 2026-11-10, y con las 4, C22,
 // el 2026-11-10: cambian los niveles 4, 7, 8 y 9), no a ojo (S26). Todo es puro: la página aplica
@@ -49,6 +49,13 @@ export type Nivel = {
 /** Las filas desde el nivel 11 llevan su semilla escrita. */
 type Fila = Omit<Nivel, "numero" | "mundo" | "semilla" | "jefe"> & { semilla?: string };
 
+// Las tres plataformas móviles (C3). Van y vienen en 8 s, igual que la pieza a
+// 1,3 m/s: ahí las dos se cruzan siempre en el mismo sitio, así que los niveles
+// de las Nubes empiezan más deprisa.
+const P04: OpcionPlataforma = { amplitud: 0.4, velocidad: 0.2 };
+const P06: OpcionPlataforma = { amplitud: 0.6, velocidad: 0.3 };
+const P08: OpcionPlataforma = { amplitud: 0.8, velocidad: 0.4 };
+
 // Parten del Anexo 1, 6: 1) coloca 5; 2) 3 m; 3) 4 perfectos; 4) coloca 12; 5)
 // combo de 4; 6) 8 m con 2 vidas; 7) coloca 12 con 1 vida; 8) 600 puntos; 9) 10
 // m con como mucho 18 piezas; 10) 14 m con 2 vidas (jefe). Los tres primeros,
@@ -76,6 +83,46 @@ const FILAS: Fila[] = [
   { vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 750 }, p2: 750, p3: 900 },
   { vidas: 3, velocidad: 1.7, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 10, piezas: 18 }, p2: 850, p3: 950 },
   { vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "altura", metros: 14 }, p2: 1200, p3: 1250 },
+  // Ciudad (C3): 11 a 13 enseñan el viento, flojo y con objetivos cortos; 14 a 19,
+  // viento medio, con dos subidas (17-19) y un respiro en el 16 y el 20; 20 a 25,
+  // el más fuerte. El 14 y el 21 piden no fallar; el 17 y el 22, no caer; el 15, el
+  // 19 y el 24, gastar pocas piezas, con muchos tablones el 19 y muchas columnas el
+  // 24 (guardar pieza ayuda); el 16 y el 23, doradas. El jefe se queda en 15 m con
+  // 3 vidas: con 18 m y 2, el medio simulado no lo ganaba casi nunca.
+  { semilla: "nivel-11-3", vidas: 3, velocidad: 1.2, formas: "faciles", objetivo: { tipo: "piezas", piezas: 12 }, viento: { fuerza: 0.25 }, p2: 600, p3: 650 },
+  { semilla: "nivel-12-3", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "altura", metros: 7 }, viento: { fuerza: 0.25 }, p2: 550, p3: 600 },
+  { semilla: "nivel-13-5", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 8 }, viento: { fuerza: 0.25 }, p2: 350, p3: 400 },
+  { semilla: "nivel-14-6", vidas: 3, velocidad: 1, formas: "faciles", objetivo: { tipo: "combo", combo: 7 }, viento: { fuerza: 0.4 }, p2: 300, p3: 350 },
+  { semilla: "nivel-15-2", vidas: 2, velocidad: 1.5, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 9, piezas: 18 }, viento: { fuerza: 0.4 }, p2: 750, p3: 900 },
+  { semilla: "nivel-16-198", vidas: 3, velocidad: 1.3, formas: "todas", objetivo: { tipo: "puntos", puntos: 700 }, viento: { fuerza: 0.4 }, p2: 700, p3: 750 },
+  { semilla: "nivel-17-3", vidas: 1, velocidad: 1.5, formas: "todas", objetivo: { tipo: "piezas", piezas: 14 }, viento: { fuerza: 0.4 }, p2: 750, p3: 800 },
+  { semilla: "nivel-18-55", vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 16 }, viento: { fuerza: 0.4 }, p2: 750, p3: 950 },
+  { semilla: "nivel-19-82", vidas: 3, velocidad: 1.7, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 9, piezas: 20 }, viento: { fuerza: 0.4 }, p2: 750, p3: 1150 },
+  { semilla: "nivel-20-61", vidas: 3, velocidad: 1.1, formas: "todas", objetivo: { tipo: "altura", metros: 9 }, viento: { fuerza: 0.55 }, p2: 550, p3: 650 },
+  { semilla: "nivel-21-2", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "combo", combo: 9 }, viento: { fuerza: 0.55 }, p2: 500, p3: 550 },
+  { semilla: "nivel-22-4", vidas: 1, velocidad: 2.2, formas: "todas", objetivo: { tipo: "piezas", piezas: 18 }, viento: { fuerza: 0.55 }, p2: 650, p3: 1050 },
+  { semilla: "nivel-23-299", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 1000 }, viento: { fuerza: 0.55 }, p2: 1000, p3: 1050 },
+  { semilla: "nivel-24-181", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 11, piezas: 24 }, viento: { fuerza: 0.55 }, p2: 850, p3: 950 },
+  { semilla: "nivel-25-31", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "altura", metros: 15 }, viento: { fuerza: 0.55 }, p2: 1200, p3: 1250 },
+  // Nubes (C3): 26 a 28 enseñan la plataforma, corta y sin viento; 29 a 34, media,
+  // con el 32 de respiro tras el difícil; 35 a 40, la más larga. El 33, el 36, el 38
+  // y el 40 suman viento. El 31 y el 38, una sola vida; el 34 y el 39, pocas piezas.
+  // El jefe, 18 m con 3 vidas en lugar de 20 con 2, por lo mismo.
+  { semilla: "nivel-26-2", vidas: 3, velocidad: 1.4, formas: "faciles", objetivo: { tipo: "altura", metros: 7 }, plataforma: P04, p2: 600, p3: 650 },
+  { semilla: "nivel-27-3", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "piezas", piezas: 12 }, plataforma: P04, p2: 650, p3: 700 },
+  { semilla: "nivel-28-219", vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 9 }, plataforma: P04, p2: 450, p3: 500 },
+  { semilla: "nivel-29-5763", vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 11, piezas: 17 }, plataforma: P06, p2: 900, p3: 950 },
+  { semilla: "nivel-30-12", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 1000 }, plataforma: P06, p2: 1000, p3: 1050 },
+  { semilla: "nivel-31-8", vidas: 1, velocidad: 1.8, formas: "todas", objetivo: { tipo: "piezas", piezas: 18 }, plataforma: P06, p2: 800, p3: 1100 },
+  { semilla: "nivel-32-2", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "combo", combo: 9 }, plataforma: P06, p2: 400, p3: 450 },
+  { semilla: "nivel-33-15", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "altura", metros: 12 }, viento: { fuerza: 0.25 }, plataforma: P06, p2: 950, p3: 1000 },
+  { semilla: "nivel-34-6", vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 13, piezas: 27 }, plataforma: P06, p2: 1300, p3: 1400 },
+  { semilla: "nivel-35-942", vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 20 }, plataforma: P08, p2: 1100, p3: 1300 },
+  { semilla: "nivel-36-14", vidas: 3, velocidad: 1.6, formas: "faciles", objetivo: { tipo: "combo", combo: 10 }, viento: { fuerza: 0.25 }, plataforma: P08, p2: 500, p3: 550 },
+  { semilla: "nivel-37-262", vidas: 2, velocidad: 1.8, formas: "todas", objetivo: { tipo: "puntos", puntos: 1300 }, plataforma: P08, p2: 1300, p3: 1350 },
+  { semilla: "nivel-38-23", vidas: 1, velocidad: 1.6, formas: "todas", objetivo: { tipo: "piezas", piezas: 20 }, viento: { fuerza: 0.4 }, plataforma: P08, p2: 1000, p3: 1350 },
+  { semilla: "nivel-39-142", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 13, piezas: 24 }, plataforma: P08, p2: 1000, p3: 1050 },
+  { semilla: "nivel-40-357", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "altura", metros: 18 }, viento: { fuerza: 0.4 }, plataforma: P08, p2: 1600, p3: 1650 },
 ];
 
 export const NIVELES: readonly Nivel[] = FILAS.map((fila, i) => {
