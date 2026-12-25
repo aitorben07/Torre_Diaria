@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALTO_LOGO, ANCHO_LOGO, faviconSvg, LOGO, MUELLE, PARES_LOGO } from "./logo.ts";
+import { ALTO_LOGO, ANCHO_LOGO, faviconSvg, iconoSvg, LOGO, MUELLE, PARES_LOGO } from "./logo.ts";
 import { COLORES, contraste } from "./temas.ts";
 
 describe("logo (G1, Anexo E)", () => {
@@ -46,5 +46,18 @@ describe("logo (G1, Anexo E)", () => {
     for (const color of svg.match(/#[0-9A-Fa-f]{6}/g) ?? []) expect(Object.values(COLORES)).toContain(color);
     expect(svg).toContain(COLORES.turquesa);
     expect(svg).toContain(COLORES.naranja);
+  });
+
+  it("el icono a sangre no lleva esquinas redondeadas y su pieza cabe en el círculo del 80 % que Android no recorta (G1)", () => {
+    const svg = iconoSvg();
+    expect(svg).toContain(`<rect width='32' height='32' fill='${COLORES.papel}'/>`);
+    expect(svg).not.toMatch(/<text|<image|style=|"/);
+    // El gancho, la sombra y el cuerpo de la pieza: los rectángulos de menos de 20 de ancho.
+    const cajas = [...svg.matchAll(/<rect x='([\d.-]+)' y='([\d.]+)' width='([\d.]+)' height='([\d.]+)'/g)].map((m) => m.slice(1).map(Number) as [number, number, number, number]);
+    const dePieza = cajas.filter(([, , ancho]) => ancho < 20);
+    expect(dePieza).toHaveLength(3);
+    for (const [x, y, ancho, alto] of dePieza) {
+      for (const [px, py] of [[x, y], [x + ancho, y], [x, y + alto], [x + ancho, y + alto]] as const) expect(Math.hypot(px - 16, py - 16)).toBeLessThanOrEqual(12.8);
+    }
   });
 });

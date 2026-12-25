@@ -11,11 +11,29 @@ test.beforeEach(({}, testInfo) => {
   test.skip(testInfo.project.name !== "escritorio", "Basta con un proyecto: no depende del navegador");
 });
 
-test("dist/ no contiene imágenes ni audio, y las únicas fuentes son .woff2 de _astro/ (G6, G8, A4)", () => {
+/** Las cinco imágenes de `scripts/generar-imagenes.ts` con su lado en píxeles (G1, quinta versión): ninguna más. */
+const IMAGENES: Readonly<Record<string, [number, number]>> = {
+  "apple-touch-icon.png": [180, 180],
+  "icono-192.png": [192, 192],
+  "icono-512.png": [512, 512],
+  "icono-adaptable-512.png": [512, 512],
+  "og.png": [1200, 630],
+};
+
+test("dist/ no contiene más imágenes que las cinco de la web instalable, ni audio, y las únicas fuentes son .woff2 de _astro/ (G6, G8, A4)", () => {
   const prohibidos = /\.(png|jpe?g|gif|webp|avif|ico|bmp|mp3|ogg|wav|m4a|aac|flac|woff|ttf|otf|eot)$/i;
-  expect(archivos().filter((ruta) => prohibidos.test(ruta))).toEqual([]);
+  expect(archivos().filter((ruta) => prohibidos.test(ruta)).sort()).toEqual(Object.keys(IMAGENES));
   expect(archivos().filter((ruta) => ruta.endsWith(".woff2") && !ruta.startsWith("_astro/"))).toEqual([]);
   expect(html()).toMatch(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,/);
+});
+
+test("las cinco imágenes son PNG de su tamaño y og.png ocupa como mucho 300 KB (G1, quinta versión)", () => {
+  for (const [ruta, lados] of Object.entries(IMAGENES)) {
+    const png = readFileSync(new URL(ruta, DIST));
+    expect(png.subarray(1, 4).toString("latin1"), ruta).toBe("PNG");
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)], ruta).toEqual(lados);
+  }
+  expect(statSync(new URL("og.png", DIST)).size).toBeLessThanOrEqual(300 * 1024);
 });
 
 test("las fuentes de dist/ suman como mucho 80 KB y va la licencia OFL (A1, G8)", () => {

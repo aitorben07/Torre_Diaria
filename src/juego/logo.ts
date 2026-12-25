@@ -134,3 +134,25 @@ export function faviconSvg(): string {
     "</svg>"
   );
 }
+
+/**
+ * Icono de la aplicación instalada a sangre (G1, quinta versión): el del
+ * favicon, sin esquinas redondeadas ni zonas transparentes. Android lo recorta
+ * con su forma y solo asegura un círculo del 80 % del ancho: dentro va la pieza
+ * con su gancho, y el cable y el muelle llegan hasta los bordes.
+ */
+export function iconoSvg(): string {
+  const c = COLORES;
+  return (
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>" +
+    `<rect width='32' height='32' fill='${c.papel}'/>` +
+    `<path d='M16 0v8' stroke='${c.tinta}' stroke-width='1.4'/>` +
+    `<rect x='13' y='6.2' width='6' height='2.6' fill='${c.amarillo}' stroke='${c.tinta}' stroke-width='0.9'/>` +
+    `<rect x='10.7' y='10.9' width='13.6' height='12' rx='1.7' fill='${c.rosa}'/>` +
+    `<rect x='9.2' y='9.4' width='13.6' height='12' rx='1.7' fill='${c.turquesa}' stroke='${c.tinta}' stroke-width='1.4'/>` +
+    `<circle cx='13.4' cy='14.5' r='1.45' fill='${c.tinta}'/><circle cx='18.6' cy='14.5' r='1.45' fill='${c.tinta}'/>` +
+    `<rect x='-2' y='25' width='36' height='3' fill='${c.naranja}' stroke='${c.tinta}' stroke-width='1.1'/>` +
+    `<path d='M7 28.5V33M16 28.5V33M25 28.5V33' stroke='${c.tinta}' stroke-width='1.4'/>` +
+    "</svg>"
+  );
+}
