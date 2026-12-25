@@ -19,6 +19,7 @@ import {
   type Evento,
   type OpcionesPartida,
 } from "./simulacion.ts";
+import { PASOS_DESVIO } from "./viento.ts";
 
 const SEMILLA = "2026-11-05";
 
@@ -815,6 +816,107 @@ describe("cementado de la base (B3)", () => {
   }, 60_000);
 });
 
+/** Redondeo a 6 decimales de las pruebas doradas. */
+const r6 = (valor: number) => Math.round(valor * 1e6) / 1e6;
+
+/** ¿La pieza que cuelga pasa en este paso por la puntería (el objetivo menos el viento), o a `desvio` metros de ella? */
+function sobrePunteria(partida: Partida, desvio = 0): boolean {
+  const { colgada, punteria } = partida.estado();
+  return colgada !== null && Math.abs(colgada.x - punteria - desvio) <= colgada.velocidad / 120 + 1e-9;
+}
+
+describe("viento (A1, quinta versión)", () => {
+  /** Suelta la pieza del turno `turno` con `tocar` (las anteriores, en la puntería) y sigue su caída paso a paso. */
+  function caida(semilla: string, fuerza: number, turno: number, tocar: (partida: Partida) => boolean) {
+    const { partida } = jugarCon((p) => sobrePunteria(p), turno, { viento: { fuerza } }, semilla);
+    while (!(partida.fase === "apuntando" && tocar(partida))) seguir(partida, 1);
+    const { viento, objetivo } = partida.estado();
+    partida.soltar();
+    const soltada = partida.tomarEventos().find((e) => e.tipo === "soltada")!;
+    const pieza = () => partida.estado().cuerpos.at(-1)!;
+    let antes = pieza();
+    let bajada = 0;
+    let contacto: { pasos: number; velocidad: number; x: number } | null = null;
+    for (let n = 1; contacto === null && n <= 60; n++) {
+      partida.paso();
+      const ahora = pieza();
+      const nueva = (antes.y - ahora.y) / PASO;
+      // En caída libre gana 10/60 m/s por paso; en cuanto gana menos, ha tocado.
+      if (nueva < bajada + 10 * PASO - 1e-6) contacto = { pasos: n, velocidad: Math.abs(ahora.x - antes.x) / PASO, x: ahora.x };
+      bajada = nueva;
+      antes = ahora;
+    }
+    return { partida, viento, objetivo, soltada, contacto: contacto! };
+  }
+
+  // Semilla y turno con cada sentido, con el viento entero (`viento.ts`).
+  const CASOS = [0.25, 0.4, 0.55].flatMap((fuerza) => [
+    { fuerza, sentido: 1, turno: 2 },
+    { fuerza, sentido: -1, turno: 8 },
+  ]);
+
+  it.each(CASOS)("un perfecto con fuerza $fuerza y sentido $sentido cae a ≤ 0,02 m del objetivo y toca a ≤ 0,1 m/s de lado", ({ fuerza, sentido, turno }) => {
+    const { partida, viento, objetivo, soltada, contacto } = caida("nivel-11", fuerza, turno, (p) => sobrePunteria(p));
+    expect(viento).toBeCloseTo(sentido * fuerza, 9);
+    expect(soltada).toMatchObject({ calidad: "perfecto", x: objetivo - viento, destino: objetivo });
+    expect(contacto.pasos).toBeGreaterThan(PASOS_DESVIO);
+    expect(contacto.velocidad).toBeLessThanOrEqual(0.1);
+    expect(Math.abs(contacto.x - objetivo)).toBeLessThanOrEqual(0.02);
+    seguir(partida, 200);
+    expect(Math.abs(partida.estado().cuerpos.at(-1)!.x - objetivo)).toBeLessThanOrEqual(0.02);
+  });
+
+  it("soltar sobre el objetivo sin compensar 0,25 m da «bueno»; con 0,55 m, «normal»", () => {
+    expect(caida("nivel-11", 0.25, 2, sobreObjetivo).soltada).toMatchObject({ calidad: "bueno" });
+    const normal = caida("nivel-11", 0.55, 2, sobreObjetivo);
+    expect(normal.soltada).toMatchObject({ calidad: "normal" });
+    // Cae donde dice `destino`, no donde nace.
+    expect(normal.soltada.destino - normal.soltada.x).toBeCloseTo(0.55, 9);
+    expect(Math.abs(normal.contacto.x - normal.soltada.destino)).toBeLessThanOrEqual(0.02);
+  });
+
+  it("sin la opción, viento 0, la puntería es el objetivo y el destino, la x", () => {
+    const { partida, eventos } = jugarCon(sobreObjetivo, 4);
+    const { viento, punteria, objetivo } = partida.estado();
+    expect({ viento, punteria }).toEqual({ viento: 0, punteria: objetivo });
+    for (const e of eventos) if (e.tipo === "soltada") expect(e.destino).toBe(e.x);
+  });
+
+  it("prueba dorada con viento: una partida fija da siempre los mismos valores", () => {
+    const opciones: OpcionesPartida = { viento: { fuerza: 0.4 }, modo: "nivel" };
+    // Todas en la puntería menos la séptima, 0,25 m a la derecha (toques buscados con `jugarCon` y fijados).
+    const toques = [120, 273, 408, 578, 714, 869, 1009, 1177, 1363, 1522];
+    expect(resumen(jugar("nivel-11", toques, opciones))).toEqual({
+      puntos: 415,
+      piezas: 10,
+      perfectos: 9,
+      vidas: 3,
+      pasos: 2123,
+      altura: 7.079405,
+      indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      ultimas: [
+        { x: 0.320187, y: 4.990146, angulo: -0.014909 },
+        { x: 0.336503, y: 5.849539, angulo: -0.015119 },
+        { x: 0.213026, y: 6.701341, angulo: -0.015182 },
+      ],
+    });
+  });
+});
+
+/** Lo que fijan las doradas de la quinta versión. */
+function resumen(r: ReturnType<typeof jugar>) {
+  return {
+    puntos: r.puntos,
+    piezas: r.piezas,
+    perfectos: r.perfectos,
+    vidas: r.vidas,
+    pasos: r.pasos,
+    altura: r6(r.altura),
+    indices: r.indices,
+    ultimas: r.posiciones.slice(-3).map((p) => ({ x: r6(p.x), y: r6(p.y), angulo: r6(p.angulo) })),
+  };
+}
+
 describe("aislamiento de la física", () => {
   const raiz = new URL("../", import.meta.url);
   const archivos = (readdirSync(raiz, { recursive: true }) as string[])
@@ -834,8 +936,8 @@ describe("aislamiento de la física", () => {
     expect(deJuego.filter((ruta) => readFileSync(new URL(ruta, raiz), "utf8").includes("planck"))).toEqual([]);
   });
 
-  it("simulacion.ts, puntuacion.ts, ritmo.ts, especiales.ts e idioma.ts no usan reloj, azar ni trigonometría propia", () => {
-    for (const archivo of ["logica/simulacion.ts", "logica/puntuacion.ts", "logica/ritmo.ts", "logica/especiales.ts", "logica/idioma.ts"]) {
+  it("simulacion.ts, puntuacion.ts, ritmo.ts, especiales.ts, idioma.ts y viento.ts no usan reloj, azar ni trigonometría propia", () => {
+    for (const archivo of ["logica/simulacion.ts", "logica/puntuacion.ts", "logica/ritmo.ts", "logica/especiales.ts", "logica/idioma.ts", "logica/viento.ts"]) {
       const codigo = readFileSync(new URL(archivo, raiz), "utf8");
       for (const prohibido of ["Math.random", "Date.now", "performance.now", "Math.sin", "Math.cos"]) {
         expect(codigo).not.toContain(prohibido);

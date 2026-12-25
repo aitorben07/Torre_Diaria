@@ -14,6 +14,7 @@ import { especialDe, MONEDAS_DORADA, type Especial } from "./especiales.ts";
 import { Secuencia, verticesPieza, type Forma, type FormasSecuencia, type Pieza } from "./piezas.ts";
 import { calidadDeSuelta, Marcador, VIDAS_INICIALES, type Calidad } from "./puntuacion.ts";
 import { siguienteRitmo, velocidadDe, VEL_INICIAL } from "./ritmo.ts";
+import { desvioDe, parteDelDesvio, PASOS_DESVIO, type OpcionViento } from "./viento.ts";
 
 /**
  * Versión de las reglas: se guarda con cada resultado (B1). 1: la v1; 2: la
@@ -100,6 +101,10 @@ export type EstadoPartida = {
   combo: number;
   /** x del objetivo: centro de la pieza en pie más alta, o 0 si no hay ninguna. */
   objetivo: number;
+  /** Desvío del viento, en metros y con signo, de la pieza de este turno (A1, `viento.ts`); 0 sin viento. */
+  viento: number;
+  /** x donde hay que soltar para caer en el objetivo: `objetivo − viento` (A1). */
+  punteria: number;
   /** Pieza que cuelga, con su velocidad de vaivén en m/s (B1), o `null` mientras se espera o al acabar. */
   colgada: (CuerpoVisible & { velocidad: number }) | null;
   /** Piezas que siguen en el mundo; las caídas se retiran al cerrar cada episodio. */
@@ -116,7 +121,8 @@ export type FormaColocada = { forma: Forma; color: number; ancho: number; alto: 
 
 /** Eventos de la partida, en orden, para la pantalla (B1). Solo informan: no cambian la física. */
 export type Evento =
-  | { tipo: "soltada"; paso: number; indice: number; calidad: Calidad; x: number }
+  /** `x`: donde nace; `destino`: donde va a caer, con el desvío del viento (A1; sin viento, la misma). */
+  | { tipo: "soltada"; paso: number; indice: number; calidad: Calidad; x: number; destino: number }
   | { tipo: "colocada"; paso: number; indice: number; calidad: Calidad; combo: number; puntos: number }
   | { tipo: "caida"; paso: number; vidas: number; perdidas: number }
   | { tipo: "vidaExtra"; paso: number; vidas: number }
@@ -184,6 +190,8 @@ export type OpcionesPartida = {
    * objetos ni se sigue (R13); en `"nivel"` se usan objetos pero no se sigue.
    */
   modo?: ModoPartida;
+  /** Viento que desvía las piezas al caer (A1, quinta versión; por defecto, sin viento). */
+  viento?: OpcionViento;
 };
 
 export type ModoPartida = "libre" | "reto" | "nivel";
@@ -319,6 +327,9 @@ export class Partida {
   private readonly cementoUsado = new Set<number>();
   /** Ya se ha seguido una vez en esta partida (I1). */
   private seguida = false;
+  private readonly viento: OpcionViento | undefined;
+  /** Pieza que cae con viento y los metros que se desvía (A1); `null` sin viento o acabado el desvío. */
+  private empujada: { cuerpo: Body; desvio: number } | null = null;
 
   constructor(semilla: string, opciones: OpcionesPartida = {}) {
     this.semilla = semilla;
@@ -328,6 +339,7 @@ export class Partida {
     this.marcador = new Marcador(opciones.vidas ?? VIDAS_INICIALES);
     this.velocidadInicial = opciones.velocidad ?? VEL_INICIAL;
     this.objetivoNivel = opciones.objetivo ?? null;
+    this.viento = opciones.viento;
     const plataforma = this.mundo.createBody({ type: "static", position: new Vec2(0, -PLATAFORMA_ALTO / 2) });
     plataforma.createFixture({ shape: new Box(PLATAFORMA_MEDIO_ANCHO, PLATAFORMA_ALTO / 2), friction: FRICCION });
     this.colgarPieza();
@@ -348,6 +360,8 @@ export class Partida {
   /**
    * Suelta la pieza que cuelga. Devuelve `false` (y no hace nada) si no hay
    * ninguna. En un perfecto, la pieza se crea justo en la x del objetivo (imán, B2).
+   * Con viento (A1), la calidad se mide donde va a caer, y el imán la crea en
+   * la puntería: el desvío la lleva al objetivo.
    */
   soltar(): boolean {
     if (this.faseActual !== "apuntando") return false;
@@ -355,8 +369,10 @@ export class Partida {
     const pieza = this.piezaActual();
     const objetivo = this.objetivo();
     const xColgada = this.xColgada();
-    const calidad = calidadDeSuelta(Math.abs(xColgada - objetivo), this.indice);
-    const x = calidad === "perfecto" ? objetivo : xColgada;
+    const desvio = this.desvioActual();
+    const calidad = calidadDeSuelta(Math.abs(xColgada + desvio - objetivo), this.indice);
+    const x = calidad === "perfecto" ? objetivo - desvio : xColgada;
+    const destino = calidad === "perfecto" ? objetivo : xColgada + desvio;
     const cuerpo = this.mundo.createBody({ type: "dynamic", position: new Vec2(x, this.colgadaY), angle: 0 });
     const fixture = cuerpo.createFixture({
       shape: new Polygon(verticesPieza(pieza).map((v) => new Vec2(v.x, v.y))),
@@ -366,11 +382,12 @@ export class Partida {
     });
     const soltada: Soltada = { pieza, cuerpo, fixture, cementada: false, especial: this.especialActual(), indice: this.indice };
     this.soltadas.push(soltada);
+    this.empujada = desvio !== 0 ? { cuerpo, desvio } : null;
     this.ritmo = siguienteRitmo(this.ritmo, "soltada");
     this.relojAcabado = this.relojPiezas === 1;
     if (this.relojPiezas > 0) this.relojPiezas--;
     this.enEspera = { indice: this.indice, calidad, soltada, tocado: false };
-    this.eventos.push({ tipo: "soltada", paso: this.pasosHechos, indice: this.indice, calidad, x });
+    this.eventos.push({ tipo: "soltada", paso: this.pasosHechos, indice: this.indice, calidad, x, destino });
     this.faseActual = "esperando";
     this.pasoSoltada = this.pasosHechos;
     return true;
@@ -424,6 +441,7 @@ export class Partida {
    */
   paso(): void {
     if (this.faseActual === "fin") return;
+    this.empujar();
     this.mundo.step(PASO, ITERACIONES_VELOCIDAD, ITERACIONES_POSICION);
     this.pasosHechos++;
     if (this.faseActual === "asentando") {
@@ -459,6 +477,8 @@ export class Partida {
 
   estado(): EstadoPartida {
     const pieza = this.piezaActual();
+    const objetivo = this.objetivo();
+    const viento = this.desvioActual();
     return {
       fase: this.faseActual,
       pasos: this.pasosHechos,
@@ -466,7 +486,9 @@ export class Partida {
       altura: this.alturaTorre(this.sobrePlataforma()),
       vidas: this.marcador.vidas,
       combo: this.marcador.combo,
-      objetivo: this.objetivo(),
+      objetivo,
+      viento,
+      punteria: objetivo - viento,
       colgada:
         this.faseActual === "apuntando"
           ? conEspecial({ pieza, x: this.xColgada(), y: this.colgadaY, angulo: 0, velocidad: this.velocidadColgada }, this.especialActual())
@@ -525,6 +547,24 @@ export class Partida {
 
   private xColgada(): number {
     return posicionVaiven(this.distanciaColgada(), this.indice % 2 === 1);
+  }
+
+  /** Desvío del viento de la pieza de este turno (A1). */
+  private desvioActual(): number {
+    return desvioDe(this.semilla, this.indice, this.viento);
+  }
+
+  /**
+   * Empuje del viento en este paso de la caída (A1): se pone la velocidad
+   * horizontal que recorre su parte del desvío, y 0 al acabar. Solo se llama
+   * a planck con viento. La pieza aún no ha tocado nada: cae `HUECO_COLGADA`.
+   */
+  private empujar(): void {
+    if (!this.empujada) return;
+    const { cuerpo, desvio } = this.empujada;
+    const n = this.pasosHechos - this.pasoSoltada;
+    cuerpo.setLinearVelocity(new Vec2((desvio * parteDelDesvio(n)) / PASO, cuerpo.getLinearVelocity().y));
+    if (n >= PASOS_DESVIO) this.empujada = null;
   }
 
   /** Cambia la velocidad de la pieza que cuelga sin moverla: lo recorrido hasta aquí se guarda (I1). */
