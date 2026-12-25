@@ -7,6 +7,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { abrirNiveles, conTactil, juego, jugarLibre, jugarNivel, preparar, sembrarProgreso } from "./ayudas.ts";
 
+// Una detrás de otra: dos medidas a la vez se estorban.
+test.describe.configure({ mode: "default" });
+
 /**
  * Durante `ms` juega sola (suelta cada pieza cerca del objetivo) y mide los
  * intervalos entre fotogramas con `requestAnimationFrame`. Devuelve mediana y p95.
