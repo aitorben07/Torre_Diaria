@@ -34,6 +34,9 @@ export type Medida = {
   piezas: number;
   puntos: number;
   perfectos: number;
+  /** Mejor combo y doradas colocadas, para la economía (F1, quinta versión). */
+  comboMax: number;
+  doradas: number;
   monedas: number;
   alturaMax: number;
   terminada: boolean;
@@ -109,7 +112,7 @@ export function jugarConPerfil(semilla: string, perfil: Perfil, opciones: Opcion
       if (evento.tipo === "colocada" && ++colocadas === 10) pasoDecima = evento.paso;
     }
   }
-  const { puntos, pasos, terminada, piezas, perfectos, monedas, alturaMax, victoria } = partida.resultado();
+  const { puntos, pasos, terminada, piezas, perfectos, comboMax, doradas, monedas, alturaMax, victoria } = partida.resultado();
   const intervalos = pasosSueltas.slice(1).map((paso, i) => (paso - pasosSueltas[i]!) / 60);
   return {
     semilla,
@@ -118,6 +121,8 @@ export function jugarConPerfil(semilla: string, perfil: Perfil, opciones: Opcion
     piezas,
     puntos,
     perfectos,
+    comboMax,
+    doradas,
     monedas,
     alturaMax,
     terminada,
