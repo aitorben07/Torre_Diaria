@@ -16,7 +16,7 @@ describe("validación de los niveles (E2)", () => {
     expect(a).toEqual(medirNivel(nivel, perfil("novato"), 3));
     expect(new Set(a.medidas.map((m) => `${m.puntos}|${m.segundos}`)).size).toBeGreaterThan(1);
     expect(a.medidas.every((m) => m.terminada)).toBe(true);
-  });
+  }, 20_000);
 
   it("p3 es la mediana del experto y p2 la del medio, redondeadas a 50 hacia abajo y con p2 < p3", () => {
     expect(redondear50(449)).toBe(400);

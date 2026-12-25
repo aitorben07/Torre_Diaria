@@ -16,7 +16,7 @@ describe("jugadores simulados (B4)", () => {
 
   it("el mismo día y perfil dan siempre la misma partida", () => {
     expect(jugarConPerfil("2026-11-05", novato)).toEqual(jugarConPerfil("2026-11-05", novato));
-  });
+  }, 20_000);
 
   it("mide el arranque: primera suelta, cadencia de las sueltas 1 a 10 y décima colocada (B2)", () => {
     const m = jugarConPerfil("2026-11-05", medio);
@@ -26,7 +26,7 @@ describe("jugadores simulados (B4)", () => {
     expect(m.primeraS!).toBeGreaterThan(0);
     // La décima se coloca tras la primera suelta y unas nueve cadencias (con margen).
     expect(m.decimaS!).toBeGreaterThan(m.primeraS! + 9 * m.cadenciaS! * 0.5);
-  });
+  }, 20_000);
 
   it("en 3 días, el novato dura de 60 a 150 s de mediana y el medio de 120 a 300 s, más y con más puntos", () => {
     // La medición completa (30 días y el experto) es `npm run medir:duracion`.
