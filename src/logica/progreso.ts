@@ -8,11 +8,19 @@
 // (impacto, 2.4). La v3 solo añade campos: ninguno de la v2 cambia de nombre
 // ni de tipo, así que el código de la v2 aún lee un guardado v3 (Decisión
 // T31), aunque al guardar borra lo nuevo.
+//
+// Lo de la quinta versión va en `Progreso.v5` y se guarda aparte, solo en
+// `torre-diaria:v5` (B1): una pestaña con la v4 no conoce esa clave y no puede
+// borrarla. Depende de la principal: si esta falta o no se entiende, `v5`
+// empieza vacío. Las monedas y los objetos ganados siguen en la principal, así
+// que se escribe antes `v5` (lo ya cobrado): un fallo a medias pierde un
+// premio, pero no lo paga dos veces.
 import { avisosHeredados } from "./avisos.ts";
 import { leerRegistroLibre, leerResultadoV1, type Almacen } from "./registro.ts";
 
 export const CLAVE_PROGRESO = "torre-diaria:progreso";
 export const VERSION_PROGRESO = 3;
+export const CLAVE_V5 = "torre-diaria:v5";
 
 /** Objetos de ayuda (Anexo H): como mucho `MAX_OBJETO` de cada uno. */
 export const OBJETOS = ["reloj", "cemento", "corazon"] as const;
@@ -20,8 +28,12 @@ export type Objeto = (typeof OBJETOS)[number];
 export const MAX_OBJETO = 9;
 /** Compras acreditadas que se recuerdan (las más recientes). */
 export const MAX_TRANSACCIONES = 50;
-/** Avisos ya vistos: hay 10 (`AVISOS`, C23); el tope es contra datos raros. */
+/** Avisos ya vistos: hay 15 (`AVISOS`, C23 y B1 de la quinta versión); no puede subir de 16, el tope de la v4. */
 const MAX_VISTOS = 16;
+/** Logros ya pagados: el tope es contra datos raros. */
+const MAX_LOGROS = 64;
+/** Mayor número de día que se acepta. */
+const DIA_MAXIMO = 999_999;
 /** 2100-01-01 en ms: una fecha mayor no es real (vídeos y compras). */
 const FECHA_MAXIMA = 4_102_444_800_000;
 
@@ -46,6 +58,31 @@ export type DiaJugado = {
   enSuDia: boolean;
   /** 1: jugado con la v1 (sin puntos de la v2, sin medalla); 2 o más: versión de las reglas con que se jugó (`REGLAS` en las nuevas). */
   reglas: number;
+};
+
+/** Un día del reto experto ya jugado (B1, quinta versión): su intento oficial. */
+export type DiaExperto = { puntos: number; altura: number; piezas: number; perfectos: number; reglas: number };
+
+/** Lo que añade la quinta versión (B1): se guarda en `CLAVE_V5`. */
+export type ProgresoV5 = {
+  /** Número del día de la primera partida, o 0 si no se sabe. No sale del navegador. */
+  primerDia: number;
+  /**
+   * Lo hecho en el día `dia`, para las misiones: sumas, salvo `combo` y
+   * `altura`, que son lo mejor en una partida. `niveles`: los ganados, también
+   * repetidos. `cofre`: ya entregado.
+   */
+  misiones: { dia: number; partidas: number; piezas: number; perfectos: number; combo: number; altura: number; niveles: number; cofre: boolean };
+  /** Cofres entregados en total. */
+  cofres: number;
+  /** Logros ya pagados. */
+  logros: string[];
+  /** Por número de día, como `diarios`. */
+  experto: Record<number, DiaExperto>;
+  /** Medición anónima: último día enviado y derrotas en el nivel pendiente desde entonces. */
+  medida: { ultimoDia: number; fallos: number };
+  /** `medicion`: la persona ha encendido las estadísticas anónimas. */
+  ajustes: { medicion: boolean };
 };
 
 export type Progreso = {
@@ -75,7 +112,21 @@ export type Progreso = {
   compras: { transacciones: Transaccion[] };
   /** Avisos ya vistos en este navegador: las especiales (v3), el tutorial y las novedades (C23, `avisos.ts`). */
   vistos: string[];
+  /** Lo de la quinta versión, que se guarda aparte (`CLAVE_V5`). */
+  v5: ProgresoV5;
 };
+
+export function v5Vacio(): ProgresoV5 {
+  return {
+    primerDia: 0,
+    misiones: { dia: 0, partidas: 0, piezas: 0, perfectos: 0, combo: 0, altura: 0, niveles: 0, cofre: false },
+    cofres: 0,
+    logros: [],
+    experto: {},
+    medida: { ultimoDia: 0, fallos: 0 },
+    ajustes: { medicion: false },
+  };
+}
 
 export function progresoVacio(): Progreso {
   return {
@@ -93,6 +144,7 @@ export function progresoVacio(): Progreso {
     recompensas: { ultimoVideoMonedas: 0, diaObjetoVideo: 0, objetosVideo: 0 },
     compras: { transacciones: [] },
     vistos: [],
+    v5: v5Vacio(),
   };
 }
 
@@ -188,7 +240,52 @@ function leerDia(valor: unknown): DiaJugado | null {
   };
 }
 
-/** Lo legible de un valor ya analizado como JSON; `null` si no es un progreso. */
+/** Número de día del reto, o 0 si no es posible. */
+function leerNumeroDia(valor: unknown): number {
+  const dia = entero(valor, 0);
+  return dia <= DIA_MAXIMO ? dia : 0;
+}
+
+function leerDiaExperto(valor: unknown): DiaExperto | null {
+  if (!esObjeto(valor)) return null;
+  const puntos = entero(valor.puntos, -1);
+  const reglas = entero(valor.reglas, -1);
+  if (puntos < 0 || reglas < 1) return null;
+  return { puntos, altura: real(valor.altura, 0), piezas: entero(valor.piezas, 0), perfectos: entero(valor.perfectos, 0), reglas };
+}
+
+/** Lo legible de lo guardado en `CLAVE_V5` (B1), campo a campo; lo demás, vacío. */
+export function normalizarV5(valor: unknown): ProgresoV5 {
+  const v5 = v5Vacio();
+  if (!esObjeto(valor)) return v5;
+  v5.primerDia = leerNumeroDia(valor.primerDia);
+  if (esObjeto(valor.misiones)) {
+    const m = valor.misiones;
+    v5.misiones = {
+      dia: leerNumeroDia(m.dia),
+      partidas: entero(m.partidas, 0),
+      piezas: entero(m.piezas, 0),
+      perfectos: entero(m.perfectos, 0),
+      combo: entero(m.combo, 0),
+      altura: real(m.altura, 0),
+      niveles: entero(m.niveles, 0),
+      cofre: booleano(m.cofre, false),
+    };
+  }
+  v5.cofres = entero(valor.cofres, 0);
+  if (Array.isArray(valor.logros)) v5.logros = [...new Set(valor.logros.filter(esId))].slice(0, MAX_LOGROS);
+  if (esObjeto(valor.experto)) {
+    for (const [clave, dia] of Object.entries(valor.experto)) {
+      const leido = leerDiaExperto(dia);
+      if (/^[1-9]\d{0,5}$/.test(clave) && leido) v5.experto[Number(clave)] = leido;
+    }
+  }
+  if (esObjeto(valor.medida)) v5.medida = { ultimoDia: leerNumeroDia(valor.medida.ultimoDia), fallos: entero(valor.medida.fallos, 0) };
+  if (esObjeto(valor.ajustes)) v5.ajustes.medicion = booleano(valor.ajustes.medicion, false);
+  return v5;
+}
+
+/** Lo legible de un valor ya analizado como JSON (la clave principal, sin `v5`); `null` si no es un progreso. */
 export function normalizar(valor: unknown): Progreso | null {
   if (!esObjeto(valor) || entero(valor.version, 0) < 2) return null;
   const p = progresoVacio();
@@ -270,7 +367,7 @@ export function normalizar(valor: unknown): Progreso | null {
     const dia = entero(r.diaObjetoVideo, 0);
     p.recompensas = {
       ultimoVideoMonedas: ultimo <= FECHA_MAXIMA ? ultimo : 0,
-      diaObjetoVideo: dia <= 999_999 ? dia : 0,
+      diaObjetoVideo: dia <= DIA_MAXIMO ? dia : 0,
       objetosVideo: Math.min(MAX_OBJETO, entero(r.objetosVideo, 0)),
     };
   }
@@ -294,12 +391,24 @@ export function normalizar(valor: unknown): Progreso | null {
 
 // --- Lectura, migración y escritura -----------------------------------------
 
-/** Lo que hay en la clave (v2 o v3): el progreso, `"falta"` si no existe o `"ilegible"` si falla o está corrupta. */
+/** Lo que hay en `CLAVE_V5`; si no existe o está corrupto, vacío. */
+function leerV5(almacen: Almacen): ProgresoV5 {
+  const texto = almacen.getItem(CLAVE_V5);
+  if (texto === null) return v5Vacio();
+  try {
+    return normalizarV5(JSON.parse(texto));
+  } catch {
+    return v5Vacio();
+  }
+}
+
+/** Lo que hay en la clave (v2 o v3), con su `v5`: el progreso, `"falta"` si no existe o `"ilegible"` si falla o está corrupta. */
 function leerClave(almacen: Almacen | null): Progreso | "falta" | "ilegible" {
   try {
     const texto = almacen?.getItem(CLAVE_PROGRESO);
     if (texto === null || texto === undefined) return almacen ? "falta" : "ilegible";
-    return normalizar(JSON.parse(texto)) ?? "ilegible";
+    const p = normalizar(JSON.parse(texto));
+    return p ? { ...p, v5: leerV5(almacen!) } : "ilegible";
   } catch {
     return "ilegible";
   }
@@ -341,11 +450,26 @@ export function leerProgreso(almacen: Almacen | null): Progreso {
   return leido;
 }
 
-/** Un solo `setItem`. Devuelve `false` si no se ha podido. */
+/**
+ * Escribe `v5` en su clave, solo si cambia, y después la principal, sin `v5`
+ * (B1). Si la principal falla, deja `v5` como estaba. Devuelve `false` si no
+ * se ha podido.
+ */
 export function escribirProgreso(almacen: Almacen | null, progreso: Progreso): boolean {
+  if (!almacen) return false;
+  const { v5, ...principal } = progreso;
+  const vacio = JSON.stringify(v5Vacio());
+  const texto = JSON.stringify(v5);
   try {
-    if (!almacen) return false;
-    almacen.setItem(CLAVE_PROGRESO, JSON.stringify({ ...progreso, version: VERSION_PROGRESO }));
+    const antes = almacen.getItem(CLAVE_V5) ?? vacio;
+    // También quita lo que quedase de una principal borrada: `v5` depende de ella.
+    if (texto !== antes) almacen.setItem(CLAVE_V5, texto);
+    try {
+      almacen.setItem(CLAVE_PROGRESO, JSON.stringify({ ...principal, version: VERSION_PROGRESO }));
+    } catch (error) {
+      if (texto !== antes) almacen.setItem(CLAVE_V5, antes);
+      throw error;
+    }
     return true;
   } catch {
     return false;
@@ -356,7 +480,7 @@ export function escribirProgreso(almacen: Almacen | null, progreso: Progreso): b
 export type Cambio = (progreso: Progreso) => Progreso;
 
 /**
- * El progreso de la página. `cambiar` relee la clave, aplica el cambio sobre lo
+ * El progreso de la página. `cambiar` relee las dos claves, aplica el cambio sobre lo
  * leído y lo guarda; si no se puede leer, lo aplica sobre la copia en memoria.
  */
 export class Guardado {

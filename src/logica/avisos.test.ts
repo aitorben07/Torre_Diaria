@@ -26,8 +26,9 @@ describe("textos de la introducción (C24, C25)", () => {
 });
 
 describe("avisos vistos (C23)", () => {
-  it("son 10, con los identificadores de las especiales de la v3, y caben en el tope de 16", () => {
-    expect(AVISOS).toHaveLength(10);
+  it("son 15, con los identificadores de las especiales de la v3, y caben en el tope de 16, que es el de la v4", () => {
+    expect(AVISOS).toHaveLength(15);
+    expect(AVISOS.slice(10)).toEqual(["viento", "plataforma", "guardar", "misiones", "experto"]);
     expect(AVISOS).toEqual(expect.arrayContaining(["tutorial", "dorada", "pegajosa", "cemento"]));
     expect(AVISOS.length).toBeLessThanOrEqual(16);
   });
@@ -39,6 +40,11 @@ describe("avisos vistos (C23)", () => {
     expect(dos.vistos).toEqual(["seccion-tienda"]);
     expect(visto(dos, "seccion-tienda")).toBe(true);
     expect(visto(dos, "seccion-retos")).toBe(false);
+  });
+
+  it("con los 15 vistos, leer no pierde ninguno", () => {
+    const leido = leerProgreso(almacenCon({ version: 3, vistos: [...AVISOS] }));
+    expect(leido.vistos).toEqual([...AVISOS]);
   });
 
   it("olvidarNovedades deja solo «tutorial», si estaba", () => {

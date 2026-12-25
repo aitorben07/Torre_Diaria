@@ -1,6 +1,6 @@
 // Avisos vistos (C23): el tutorial de la primera partida y el aviso corto de
-// cada novedad (las tres especiales, los tres objetos y las tres secciones del
-// inicio) se recuerdan en `Progreso.vistos`, con los mismos identificadores que
+// cada novedad (las tres especiales, los tres objetos, las tres secciones del
+// inicio y, desde la quinta versión, las mecánicas y las funciones) se recuerdan en `Progreso.vistos`, con los mismos identificadores que
 // ya guardaba la v3 para las especiales. Puro: sin DOM ni reloj.
 import type { Progreso } from "./progreso.ts";
 
@@ -15,6 +15,11 @@ export const AVISOS = [
   "seccion-retos",
   "seccion-niveles",
   "seccion-tienda",
+  "viento",
+  "plataforma",
+  "guardar",
+  "misiones",
+  "experto",
 ] as const;
 export type Aviso = (typeof AVISOS)[number];
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { aTramos, CLAVE_PROGRESO, deTramos, escribirProgreso, Guardado, leerProgreso, MAX_OBJETO, MAX_TRANSACCIONES, normalizar, progresoVacio, VERSION_PROGRESO, type Progreso } from "./progreso.ts";
+import { AVISOS } from "./avisos.ts";
+import { aTramos, CLAVE_PROGRESO, CLAVE_V5, deTramos, escribirProgreso, Guardado, leerProgreso, MAX_OBJETO, MAX_TRANSACCIONES, normalizar, progresoVacio, v5Vacio, VERSION_PROGRESO, type Progreso } from "./progreso.ts";
+import { cambiarV4, normalizarV4 } from "./progreso-v4.muestra.ts";
 import { CLAVE, CLAVE_LIBRE, type Almacen } from "./registro.ts";
 
 function almacenEnMemoria(): Almacen & { datos: Map<string, string>; escritas: string[] } {
@@ -44,6 +46,15 @@ function lleno(): Progreso {
   p.compras = { transacciones: [{ id: "tx-1", producto: "monedas-1000", monedas: 1000, fecha: 1_794_000_000_000 }] };
   // Con «tutorial», la migración de los avisos (C23) no añade nada: leer devuelve lo mismo.
   p.vistos = ["tutorial", "dorada"];
+  p.v5 = {
+    primerDia: 3,
+    misiones: { dia: 5, partidas: 2, piezas: 41, perfectos: 12, combo: 6, altura: 18.4, niveles: 1, cofre: true },
+    cofres: 4,
+    logros: ["piezas-1000", "racha-7"],
+    experto: { 5: { puntos: 2310, altura: 21.5, piezas: 52, perfectos: 30, reglas: 4 } },
+    medida: { ultimoDia: 5, fallos: 2 },
+    ajustes: { medicion: true },
+  };
   return p;
 }
 
@@ -226,7 +237,7 @@ describe("guardado v2 (C1)", () => {
     expect(una.releer().monedas).toBe(180);
   });
 
-  it("365 días de experto, el inventario lleno y 50 compras ocupan 100 KB o menos (v3)", () => {
+  it("365 días de experto, también del reto experto, el inventario lleno y 50 compras ocupan 100 KB o menos entre las dos claves", () => {
     const p = progresoVacio();
     for (let dia = 1; dia <= 365; dia++) {
       // Una partida larga de experto: 180 piezas con dos caídas por medio.
@@ -241,15 +252,19 @@ describe("guardado v2 (C1)", () => {
       monedas: 8000,
       fecha: 1_794_000_000_000 + i,
     }));
-    p.vistos = ["dorada", "pegajosa", "cemento"];
+    p.vistos = [...AVISOS];
     p.estadisticas.partidas = 9999;
+    for (let dia = 1; dia <= 365; dia++) p.v5.experto[dia] = { puntos: 12_345, altura: 47.123, piezas: 180, perfectos: 126, reglas: 4 };
+    p.v5.misiones = { dia: 365, partidas: 99, piezas: 9999, perfectos: 9999, combo: 180, altura: 47.123, niveles: 40, cofre: true };
+    p.v5.logros = Array.from({ length: 15 }, (_, i) => `logro-de-nombre-largo-${i}`);
     const almacen = almacenEnMemoria();
     escribirProgreso(almacen, p);
-    const bytes = new TextEncoder().encode(almacen.datos.get(CLAVE_PROGRESO)!).length;
+    const bytes = [CLAVE_PROGRESO, CLAVE_V5].reduce((suma, clave) => suma + new TextEncoder().encode(almacen.datos.get(clave)!).length, 0);
     expect(bytes).toBeLessThanOrEqual(100 * 1024);
     const leido = leerProgreso(almacen);
     expect(Object.keys(leido.diarios)).toHaveLength(365);
     expect(leido.compras.transacciones).toHaveLength(MAX_TRANSACCIONES);
+    expect(leido).toEqual({ ...p, vistos: ["tutorial", ...p.vistos.filter((v) => v !== "tutorial")] });
   });
 });
 
@@ -257,7 +272,7 @@ describe("guardado v3 con migración aditiva (C1, tercera versión)", () => {
   it("un progreso v2 completo se lee como v3 con los mismos valores de la v2 y los nuevos por defecto", () => {
     const p = leerTexto(JSON.stringify(V2));
     expect(p.version).toBe(3);
-    const { objetos, recompensas, compras, vistos, ...resto } = p;
+    const { objetos, recompensas, compras, vistos, v5, ...resto } = p;
     expect(resto).toEqual({
       ...V2,
       version: 3,
@@ -267,6 +282,7 @@ describe("guardado v3 con migración aditiva (C1, tercera versión)", () => {
       // 14 libres + 2 días + 2 niveles con estrellas (el 3, con 0, no cuenta).
       estadisticas: { ...V2.estadisticas, partidas: 18 },
     });
+    expect(v5).toEqual(v5Vacio());
     expect({ objetos, recompensas, compras, vistos }).toEqual({
       objetos: progresoVacio().objetos,
       recompensas: progresoVacio().recompensas,
@@ -380,5 +396,136 @@ describe("guardado v3 con migración aditiva (C1, tercera versión)", () => {
     expect(guardado.actual.objetos.reloj).toBe(2);
     expect(guardado.actual.vistos).toEqual(["dorada"]);
     expect(guardado.actual.ajustes.musica).toBe(true);
+  });
+});
+
+describe("lo de la quinta versión, en torre-diaria:v5 (B1)", () => {
+  /** Un v3 real: lo que hay hoy en el navegador de un jugador, sin `v5`. */
+  const guardadoHoy = () => {
+    const { v5: _v5, ...v3 } = lleno();
+    return JSON.stringify(v3);
+  };
+  /** Almacén que falla al escribir la vez número `n` (desde 1). */
+  const queFalla = (n: number) => {
+    const almacen = almacenEnMemoria();
+    let veces = 0;
+    const setItem = almacen.setItem;
+    const activar = () => {
+      almacen.setItem = (clave, valor) => {
+        if (++veces === n) throw new Error("QuotaExceededError");
+        setItem(clave, valor);
+      };
+    };
+    return { almacen, activar };
+  };
+  /** Como pagarán el cofre y los logros: marca en `v5` y monedas en la principal, una sola vez. */
+  const pagarLogro = (p: Progreso): Progreso =>
+    p.v5.logros.includes("piezas-1000") ? p : { ...p, monedas: p.monedas + 100, v5: { ...p.v5, logros: [...p.v5.logros, "piezas-1000"] } };
+
+  it("un guardado de hoy se lee igual campo a campo, con v5 vacío, y leer no escribe nada", () => {
+    const almacen = almacenEnMemoria();
+    almacen.datos.set(CLAVE_PROGRESO, guardadoHoy());
+    expect(new Guardado(almacen).actual).toEqual({ ...lleno(), v5: v5Vacio() });
+    expect(almacen.escritas).toEqual([]);
+  });
+
+  it("v5 va solo en su clave: la principal no lo lleva, y si no cambia no se vuelve a escribir", () => {
+    const almacen = almacenEnMemoria();
+    escribirProgreso(almacen, lleno());
+    expect(almacen.escritas).toEqual([CLAVE_V5, CLAVE_PROGRESO]);
+    expect(JSON.parse(almacen.datos.get(CLAVE_PROGRESO)!)).not.toHaveProperty("v5");
+    expect(JSON.parse(almacen.datos.get(CLAVE_V5)!)).toEqual(JSON.parse(JSON.stringify(lleno().v5)));
+    new Guardado(almacen).cambiar((p) => ({ ...p, monedas: p.monedas + 1 }));
+    expect(almacen.escritas).toEqual([CLAVE_V5, CLAVE_PROGRESO, CLAVE_PROGRESO]);
+    // Un `v5` metido en la principal no se lee.
+    almacen.datos.delete(CLAVE_V5);
+    almacen.datos.set(CLAVE_PROGRESO, JSON.stringify(lleno()));
+    expect(leerProgreso(almacen).v5).toEqual(v5Vacio());
+  });
+
+  it("si falla la primera escritura (v5), no cambia ninguna de las dos", () => {
+    const { almacen, activar } = queFalla(1);
+    almacen.datos.set(CLAVE_PROGRESO, guardadoHoy());
+    activar();
+    const guardado = new Guardado(almacen);
+    expect(guardado.cambiar(pagarLogro)).toBe(false);
+    expect(leerProgreso(almacen)).toEqual({ ...lleno(), v5: v5Vacio() });
+    // El cambio sigue en memoria, y al repetirlo se paga una vez.
+    expect(guardado.actual.monedas).toBe(1334);
+    expect(guardado.cambiar(pagarLogro)).toBe(true);
+    expect(leerProgreso(almacen).monedas).toBe(1334);
+  });
+
+  it.each([true, false])("si falla la segunda (la principal), v5 vuelve a como estaba (con v5 anterior: %s) y el premio no queda marcado sin pagar", (conAnterior) => {
+    const { almacen, activar } = queFalla(2);
+    almacen.datos.set(CLAVE_PROGRESO, guardadoHoy());
+    const anterior = { ...v5Vacio(), cofres: 3 };
+    if (conAnterior) almacen.datos.set(CLAVE_V5, JSON.stringify(anterior));
+    activar();
+    const guardado = new Guardado(almacen);
+    expect(guardado.cambiar(pagarLogro)).toBe(false);
+    expect(leerProgreso(almacen)).toEqual({ ...lleno(), v5: conAnterior ? anterior : v5Vacio() });
+    expect(guardado.cambiar(pagarLogro)).toBe(true);
+    expect(guardado.cambiar(pagarLogro)).toBe(true);
+    expect(leerProgreso(almacen)).toMatchObject({ monedas: 1334, v5: { logros: ["piezas-1000"] } });
+  });
+
+  it("dos pestañas de la v5 pagan un logro una sola vez y no se pisan", () => {
+    const almacen = almacenEnMemoria();
+    almacen.datos.set(CLAVE_PROGRESO, guardadoHoy());
+    const una = new Guardado(almacen);
+    const otra = new Guardado(almacen);
+    una.cambiar(pagarLogro);
+    otra.cambiar(pagarLogro);
+    otra.cambiar((p) => ({ ...p, v5: { ...p.v5, cofres: p.v5.cofres + 1 } }));
+    una.cambiar((p) => ({ ...p, v5: { ...p.v5, cofres: p.v5.cofres + 1 } }));
+    expect(otra.releer()).toMatchObject({ monedas: 1334, v5: { logros: ["piezas-1000"], cofres: 2 } });
+  });
+
+  it("una pestaña de la v4 que guarda en medio, o volver a la v4, no pierde v5 ni hace pagar dos veces", () => {
+    const almacen = almacenEnMemoria();
+    escribirProgreso(almacen, lleno());
+    const guardado = new Guardado(almacen);
+    guardado.cambiar((p) => ({ ...p, v5: { ...p.v5, logros: [] } }));
+    guardado.cambiar(pagarLogro);
+    const esperado = guardado.actual;
+    cambiarV4(almacen, (p) => ({ ...p, monedas: p.monedas + 7 }));
+    expect(leerProgreso(almacen)).toEqual({ ...esperado, monedas: esperado.monedas + 7 });
+    guardado.cambiar(pagarLogro);
+    expect(guardado.actual.monedas).toBe(1234 + 100 + 7);
+    // La v4 lee todo lo suyo de lo que guarda la v5, también con los 15 avisos.
+    guardado.cambiar((p) => ({ ...p, vistos: [...AVISOS] }));
+    const { v5: _v5, ...suyo } = guardado.actual;
+    expect(normalizarV4(JSON.parse(almacen.datos.get(CLAVE_PROGRESO)!))).toEqual(suyo);
+  });
+
+  it.each([
+    ["falta", null],
+    ["no se entiende", "{no es json"],
+  ])("si la principal %s, v5 empieza vacío, y al guardar se quita el que quedaba", (_caso, principal) => {
+    const almacen = almacenEnMemoria();
+    almacen.datos.set(CLAVE_V5, JSON.stringify(lleno().v5));
+    if (principal !== null) almacen.datos.set(CLAVE_PROGRESO, principal);
+    const guardado = new Guardado(almacen);
+    expect(guardado.actual).toEqual(progresoVacio());
+    guardado.cambiar((p) => ({ ...p, monedas: 5 }));
+    expect(leerProgreso(almacen)).toEqual({ ...progresoVacio(), monedas: 5 });
+  });
+
+  it.each([
+    ["corrupto", "{no es json"],
+    ["de otro tipo", "[1,2]"],
+    [
+      "con campos raros",
+      JSON.stringify({ primerDia: -4, misiones: { dia: "hoy", piezas: 1.5, combo: null, cofre: "sí" }, cofres: "3", logros: ["<b>", "a", "a", 7], experto: { 0: {}, abc: {}, 4: { puntos: "1" }, 6: { puntos: 5, reglas: 4 } }, medida: 3, ajustes: { medicion: 1 } }),
+    ],
+  ])("con v5 %s no hay excepción, el resto del progreso sigue y v5 es válido", (_caso, texto) => {
+    const almacen = almacenEnMemoria();
+    escribirProgreso(almacen, lleno());
+    almacen.datos.set(CLAVE_V5, texto);
+    const p = leerProgreso(almacen);
+    expect(p).toEqual({ ...lleno(), v5: p.v5 });
+    const raro = texto.includes("primerDia");
+    expect(p.v5).toEqual(raro ? { ...v5Vacio(), logros: ["a"], experto: { 6: { puntos: 5, altura: 0, piezas: 0, perfectos: 0, reglas: 4 } } } : v5Vacio());
   });
 });
