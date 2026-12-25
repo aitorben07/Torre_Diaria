@@ -264,6 +264,8 @@ test("perder un nivel deja 3 botones en el fin: Repetir, Mapa y Compartir (C12)"
   expect(await botonesDelFin(page)).toEqual(["Repetir", "Mapa", "Compartir"]);
 });
 
+const TAMANOS = [[320, 568], [360, 640], [390, 844], [768, 1024], [1280, 800]] as const;
+
 for (const [locale, textos] of [
   ["es-ES", ES],
   ["en-US", EN],
@@ -283,6 +285,31 @@ for (const [locale, textos] of [
       await jugarHastaElFin(page, false, { centradas: 10 });
       await expect(page.locator("#boton-otra-vez")).toHaveText(textos.siguienteNivel as string);
       await page.evaluate(() => document.fonts.ready);
+      // Con las estrellas en su primer fotograma, el más grande, el panel tampoco se desplaza a lo ancho.
+      const animadas = await page.evaluate(() => {
+        const estrellas = document.getElementById("fin-estrellas")!;
+        estrellas.classList.remove("aparecen");
+        void estrellas.offsetWidth;
+        estrellas.classList.add("aparecen");
+        const animaciones = estrellas.getAnimations({ subtree: true });
+        for (const animacion of animaciones) {
+          animacion.pause();
+          animacion.currentTime = 0;
+        }
+        return animaciones.length;
+      });
+      expect(animadas).toBe(3);
+      for (const [ancho, alto] of TAMANOS) {
+        await page.setViewportSize({ width: ancho, height: alto });
+        const sobra = await page.locator("#fin").evaluate((fin) => fin.scrollWidth - fin.clientWidth);
+        expect(sobra, `panel con desplazamiento horizontal al caer las estrellas en ${ancho}×${alto}`).toBeLessThanOrEqual(0);
+      }
+      // Lo demás se mide con las animaciones del fin acabadas.
+      await page.locator("#fin").evaluate(async (fin) => {
+        const animaciones = fin.getAnimations({ subtree: true });
+        for (const animacion of animaciones) animacion.play();
+        await Promise.all(animaciones.map((animacion) => animacion.finished));
+      });
       // Los botones de cada fin: el principal y el de volver. El último es «Compartir» o, sin permiso, «Descargar imagen».
       const fines = [
         [textos.siguienteNivel, "boton-mapa"],
@@ -290,7 +317,7 @@ for (const [locale, textos] of [
         [textos.otraVez, "boton-inicio"],
         [textos.partidaLibre, "boton-inicio"],
       ] as Array<[string, string]>;
-      for (const [ancho, alto] of [[320, 568], [360, 640], [390, 844], [768, 1024], [1280, 800]] as const) {
+      for (const [ancho, alto] of TAMANOS) {
         await page.setViewportSize({ width: ancho, height: alto });
         for (const [principal, volver] of fines) {
           for (const ultimo of ["boton-compartir", "boton-descargar"]) {

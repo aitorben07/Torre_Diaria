@@ -21,6 +21,11 @@ function conObjetos(objetos: { reloj?: number; cemento?: number; corazon?: numbe
 
 const velocidad = async (page: Page) => Number(await juego(page).getAttribute("data-velocidad"));
 
+/** La barra se pinta en el fotograma siguiente a `data-estado="jugando"`: se espera a verla antes de medir. */
+async function barraALaVista(page: Page): Promise<void> {
+  for (const id of ["hud", "barra-objetos", "objeto-reloj", "objeto-cemento"]) await expect(page.locator(`#${id}`)).toBeVisible();
+}
+
 /** Espera a que cuelgue una pieza. */
 const apuntando = (page: Page) => page.waitForFunction(() => document.getElementById("juego")!.dataset.fase === "apuntando");
 
@@ -258,8 +263,8 @@ test("en 320×568 la barra de objetos, ahora al lado, no tapa el muelle: queda p
   await sembrarProgreso(page, conObjetos({ reloj: 2, cemento: 1 }));
   await page.goto("/");
   await jugarLibre(page);
+  await barraALaVista(page);
   const barra = page.locator("#barra-objetos");
-  await expect(barra).toBeVisible();
   const caja = (await barra.boundingBox())!;
   // `data-muelle`: fila CSS de la cara del muelle. Sin el atributo, NaN: no pasa.
   const muelle = async () => Number((await page.locator("#lienzo").getAttribute("data-muelle")) ?? Number.NaN);
@@ -286,6 +291,7 @@ test("la barra va en el lateral derecho, el reloj encima del cemento, pegada al 
     await page.setViewportSize({ width: ancho, height: alto });
     await page.goto("/");
     await jugarLibre(page);
+    await barraALaVista(page);
     const reloj = (await page.locator("#objeto-reloj").boundingBox())!;
     const cemento = (await page.locator("#objeto-cemento").boundingBox())!;
     const barra = (await page.locator("#barra-objetos").boundingBox())!;
@@ -316,6 +322,7 @@ test("la barra no se cruza con la pieza que cuelga (piezas 1 y 15, extremos y ce
     await page.setViewportSize({ width: ancho, height: alto });
     await page.goto("/");
     await jugarLibre(page);
+    await barraALaVista(page);
     const barra = await page.locator("#barra-objetos").evaluate((el) => el.getBoundingClientRect().toJSON() as Caja);
     for (const pieza of [1, 15]) {
       while ((await soltadasHastaAhora(page)) < pieza - 1) await soltarSobreObjetivo(page);

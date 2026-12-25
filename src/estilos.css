@@ -1503,7 +1503,11 @@ svg.estrella.llena path {
   }
 }
 
+/* Las estrellas entran a más del doble de su tamaño: recortadas en el borde del panel, sin que este se desplace a lo ancho. */
 .fin-nivel {
+  margin-inline: -1.2rem;
+  padding-inline: 1.2rem;
+  overflow-x: clip;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
