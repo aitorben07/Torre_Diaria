@@ -6,9 +6,10 @@
 import { comprar, CONGELADOR, equipado, equipar, nombreDe, nuevosEscenarios, siguienteObjetivo } from "../logica/catalogo.ts";
 import { actualizarRacha, medallaDe, medallaDePuntos, rachaDeHoy, registrarOficial, type Oficial } from "../logica/diarios.ts";
 import { cobrarLibre, sumarEstadisticas, type LibreCobrada, type Medalla, type PartidaAcabada } from "../logica/economia.ts";
+import { FUNCIONES, funcionAbierta, nombreFuncion, type Funcion } from "../logica/funciones.ts";
 import { marcar, olvidarNovedades, visto, type Aviso } from "../logica/avisos.ts";
 import { avisoEspecial, especialDe, REGLAS_CON_ESPECIALES, type Especial } from "../logica/especiales.ts";
-import { estrellasDe, nivelDisponible, nivelPorNumero, opcionesDeNivel, registrarNivel, textoMeta, textoObjetivo, totalEstrellas, ultimoDisponible, type NivelRegistrado } from "../logica/niveles.ts";
+import { estrellasDe, mundoDe, nivelDisponible, nivelPorNumero, opcionesDeNivel, registrarNivel, textoMeta, textoObjetivo, totalEstrellas, ultimoDisponible, type NivelRegistrado } from "../logica/niveles.ts";
 import { comprarObjeto, gastarObjeto, nombreObjeto, objetoPorId, objetosNuevos, pagarSeguir, pagosSeguir, REGALO_DESBLOQUEO, type PagoSeguir } from "../logica/objetos.ts";
 import { cobrarObjetoVideo, cobrarVideoMonedas, corregirReloj, MONEDAS_VIDEO } from "../logica/recompensas.ts";
 import { leerLibre, leerReto } from "../logica/reto.ts";
@@ -41,7 +42,7 @@ import { compartir, descargar, ImagenCompartida, puedeCompartirArchivos } from "
 import { formasParaImagen, type DatosImagen } from "./imagen.ts";
 import { cambiarEstado, copiar, mostrarTexto, nombreMedalla, ofrecerDescarga, pintarBarraObjetos, pintarFin, pintarHud, pintarInicio, pintarInterruptor, pintarLibreAmigo, pintarPausa, pintarReto, pintarSeguir, ui, type DatosFin as DatosPantallaFin } from "./pantallas.ts";
 import { PanelRetos } from "./retos.ts";
-import { escenarioPorId, temaPorId } from "./temas.ts";
+import { ESPECIALES_DIBUJO, escenarioPorId, temaPorId } from "./temas.ts";
 
 /**
  * Opciones de la partida libre y del reto diario; van en `data-opciones` para
@@ -139,6 +140,12 @@ let pendiente = false;
 let toques: number[] = [];
 /** Ayudas usadas en la partida en marcha, con su paso (I1): van en `data-ayudas` para repetirla con `jugar` (R3). */
 let ayudas: Ayuda[] = [];
+/** ¿La partida en marcha deja guardar una pieza (D2)? */
+let conGuardar = false;
+/** Funciones anunciadas en el fin de su nivel, para no repetirlas en el inicio de esta visita (D4). */
+const anunciadas = new Set<Funcion>();
+/** Las que enseña ahora la nota del inicio (D4). */
+let novedades: Funcion[] = [];
 /** ¿Se ha ofrecido ya «¿Seguir?» en esta partida? Solo una vez (I3). */
 let seguirOfrecido = false;
 /** Lo último pintado en la barra de objetos, para repintarla solo cuando cambia. */
@@ -171,10 +178,24 @@ function actualizarHoy(): boolean {
   return true;
 }
 
-/** Tema y escenario equipados (C3), en el lienzo. */
+/** La libre, con guardar pieza desde que se abre al completar el nivel 10 (D2). */
+function opcionesDeLibre(): OpcionesPartida {
+  return funcionAbierta(guardado.actual, "guardar") ? { ...OPCIONES_LIBRE, guardar: true } : OPCIONES_LIBRE;
+}
+
+/** Escenario que se ve: el equipado (C3) o, en los niveles de la Ciudad y las Nubes, el de su mundo (D1), sin cambiar el equipado. */
+function escenarioALaVista(modo: Modo): string {
+  const mundo = modo === "nivel" ? mundoDe(flujo.nivel).id : "puerto";
+  return mundo === "puerto" ? equipado(guardado.actual).escenario : mundo;
+}
+
+/** Tema y escenario de lo que se ve, en el lienzo: en el inicio, los equipados. */
 function aplicarEquipado(): void {
   const { tema, escenario } = equipado(guardado.actual);
-  lienzo.cambiarTema(temaPorId(tema), escenarioPorId(escenario));
+  const aLaVista = escena ? escenarioALaVista(flujo.modo) : escenario;
+  lienzo.cambiarTema(temaPorId(tema), escenarioPorId(aLaVista));
+  // Para las pruebas (D1).
+  ui.juego().dataset.escenario = aLaVista;
 }
 
 /** Monedas, reto de hoy, niveles y objetivo cercano de la pantalla de inicio (E2). */
@@ -314,9 +335,31 @@ function mostrarReto(): void {
  */
 function mostrarInicio(): void {
   prepararInicio();
+  anunciarNovedades();
   cambiarEstado("inicio");
   hudPintado = "";
   ui.botonJugar().focus();
+}
+
+/**
+ * Quien ya tenía hechos los niveles 5, 10 o 25 ve una vez, en el inicio, lo que
+ * abren (D4). Al verla se da por vista; `guardar` lleva también su explicación.
+ */
+function anunciarNovedades(): void {
+  const p = guardado.actual;
+  novedades = FUNCIONES.map((f) => f.id).filter((id) => funcionAbierta(p, id) && !visto(p, id) && !anunciadas.has(id));
+  if (novedades.length > 0) guardado.cambiar((q) => novedades.reduce((hasta, id) => marcar(hasta, id), q));
+  pintarNovedades();
+}
+
+function pintarNovedades(): void {
+  ui.notaInicio().hidden = novedades.length === 0;
+  // Guardar, la última: detrás va su explicación.
+  const nombres = [...novedades]
+    .sort((a, b) => Number(a === "guardar") - Number(b === "guardar"))
+    .map((id) => nombreFuncion(id, idiomaActual()))
+    .join(", ");
+  ui.notaInicioTexto().textContent = [tx("novedadFuncion", { nombre: nombres }), ...(novedades.includes("guardar") ? [tx("novedadGuardar")] : [])].join(". ");
 }
 
 /** Deja la partida y el fin y pinta el inicio, sin mostrarlo aún (también bajo el mapa abierto desde el fin, C13). */
@@ -330,6 +373,7 @@ function prepararInicio(): void {
   efectos.reiniciar();
   caidas.reiniciar();
   aplicarEquipado();
+  lienzo.ponerSueloMovil(false);
   lienzo.ponerRecord(null);
   lienzo.reiniciarCamara();
   lienzo.reservarArriba(0);
@@ -369,13 +413,14 @@ function verGuardado(dia: number): void {
 function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: string): void {
   const nivel = modo === "nivel" ? nivelPorNumero(numeroNivel) : null;
   const semilla = nivel ? nivel.semilla : modo === "libre" ? semillaLibre(codigo) : fechaDeDia(dia);
-  const opciones = nivel ? opcionesDeNivel(nivel) : modo === "libre" ? OPCIONES_LIBRE : OPCIONES_RETO;
+  const opciones = nivel ? opcionesDeNivel(nivel) : modo === "libre" ? opcionesDeLibre() : OPCIONES_RETO;
   // Si el reto oficial anterior no llegó a acabar, la racha pendiente se revisa ahora.
   if (rachaPendiente) {
     rachaPendiente = false;
     revisarRacha();
   }
   partida = new Partida(semilla, opciones);
+  conGuardar = opciones.guardar ?? false;
   partidasEmpezadas++;
   ui.juego().dataset.partidas = String(partidasEmpezadas);
   idPartida = `${semilla}#${partidasEmpezadas}.${codigoLibre()}`;
@@ -412,6 +457,7 @@ function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: stri
   ocultarAvisoEspecial();
   delete juego.dataset.especial;
   aplicarEquipado();
+  lienzo.ponerSueloMovil(opciones.plataforma !== undefined);
   lienzo.ponerRecord(modo === "libre" ? guardado.actual.libre.alturaRecord : null);
   lienzo.reiniciarCamara();
   lienzo.reservarArriba(0);
@@ -439,7 +485,7 @@ function rachaDelDia(dia: number): number {
 
 /** Datos de la imagen (F1) de lo que muestra el fin o la ficha de un día, con el tema y el escenario equipados. */
 function datosImagen(datos: DatosFin, modoPartida: Modo, premios: Premios): DatosImagen {
-  const { tema, escenario } = equipado(guardado.actual);
+  const { tema } = equipado(guardado.actual);
   const enPiezas = datos.reglas === 1;
   return {
     modo: modoPartida === "nivel" ? "nivel" : modoPartida === "libre" ? "libre" : "diario",
@@ -455,7 +501,7 @@ function datosImagen(datos: DatosFin, modoPartida: Modo, premios: Premios): Dato
     // La imagen pinta las especiales solo con reglas 3 o más (H3, impacto §5).
     formas: formasParaImagen(datos.formas, datos.reglas),
     tema: temaPorId(tema),
-    escenario: escenarioPorId(escenario),
+    escenario: escenarioPorId(escenarioALaVista(modoPartida)),
     host: location.host,
   };
 }
@@ -624,6 +670,7 @@ function cobrarNivel(actual: Partida, numero: number): Premios {
   const r = actual.resultado();
   const estrellas = estrellasDe(nivel, r);
   let registro: NivelRegistrado | null = null;
+  const antes = guardado.releer();
   guardado.cambiar((p) => {
     registro = registrarNivel(p, numero, estrellas);
     return sumarEstadisticas(registro.progreso, {
@@ -636,6 +683,17 @@ function cobrarNivel(actual: Partida, numero: number): Premios {
     });
   });
   const hecho = registro as NivelRegistrado | null;
+  // Lo que se abre con este nivel (D4). Las misiones y el reto experto quedan vistos; guardar se explica en la primera partida que lo tenga.
+  const abiertas = FUNCIONES.map((f) => f.id).filter((id) => !funcionAbierta(antes, id) && funcionAbierta(guardado.actual, id));
+  for (const id of abiertas) {
+    anunciadas.add(id);
+    if (id !== "guardar") guardado.cambiar((p) => marcar(p, id));
+  }
+  const completado = { puerto: "puertoCompletado", ciudad: "ciudadCompletada", nubes: "nubesCompletadas" } as const;
+  const logros = [
+    ...abiertas.map((id) => tx("novedadFuncion", { nombre: nombreFuncion(id, idiomaActual()) })),
+    ...(hecho?.mundoCompletado ? [tx(completado[nivel.mundo])] : []),
+  ];
   const juego = ui.juego();
   juego.dataset.victoria = String(r.victoria);
   juego.dataset.estrellas = String(estrellas);
@@ -643,7 +701,7 @@ function cobrarNivel(actual: Partida, numero: number): Premios {
     // Las monedas de las estrellas nuevas se cobran (registrarNivel), pero el fin de un nivel no las enseña (C14).
     monedas: null,
     nivel: { objetivo: textoObjetivo(nivel, idiomaActual()), estrellas, victoria: r.victoria, haySiguiente: nivelDisponible(guardado.actual, numero + 1) },
-    logro: hecho?.mundoCompletado ? tx("puertoCompletado") : null,
+    logro: logros.length > 0 ? logros.join(". ") : null,
   };
 }
 
@@ -669,7 +727,8 @@ function terminar(actual: Partida): void {
   ui.juego().dataset.toques = JSON.stringify(toques);
   ui.juego().dataset.ayudas = JSON.stringify(ayudas);
   // La última pieza caída sigue cayendo en pantalla aunque la partida ya la haya retirado.
-  caidas.observar(actual.estado().cuerpos, 1, PASO_MS, performance.now());
+  const final = actual.estado();
+  caidas.observar(final.cuerpos, 1, PASO_MS, performance.now(), final.plataforma);
   // En un nivel, la última pieza suma y acaba en el mismo paso: el HUD se pone al día antes de cerrar.
   actualizarHud();
   partida = null;
@@ -751,8 +810,22 @@ function usarObjeto(objeto: "reloj" | "cemento"): void {
   actualizarBarra(actual);
 }
 
+/** Guarda la pieza que cuelga o la cambia por la guardada (D2); se anota en `data-ayudas` con su paso, como los objetos (R3). */
+function guardarPieza(): void {
+  const actual = partida;
+  if (!actual || flujo.pantalla !== "jugando") return;
+  const paso = actual.pasos;
+  if (!actual.guardar()) return;
+  ayudas.push({ paso, tipo: "guardar" });
+  sonido.tic();
+  // Sin foco en el botón: Espacio vuelve a soltar la pieza.
+  (document.activeElement as HTMLElement | null)?.blur();
+  actualizarBarra(actual);
+}
+
 /**
- * Barra de objetos (I3): en la libre y en los niveles; los botones, activos
+ * Barra de objetos (I3): en la libre y en los niveles, y el botón de guardar en
+ * las partidas que lo tienen (D2); los botones, activos
  * solo si usarlos haría algo: con la pieza colgando, sin otro reloj activo y,
  * el cemento, sobre una pieza que no es especial.
  */
@@ -761,13 +834,20 @@ function actualizarBarra(actual: Partida): void {
   const visible = flujo.modo === "libre" || flujo.modo === "nivel";
   const reloj = actual.puedeUsar("reloj");
   const cemento = actual.puedeUsar("cemento");
-  const anillo = actual.estado().reloj;
+  const { reloj: anillo, guardada } = actual.estado();
+  const guardar = actual.puedeGuardar();
   if (visible) avisarObjetos(p);
-  const clave = `${visible}|${reloj}|${cemento}|${p.objetos.reloj}|${p.objetos.cemento}|${p.objetos.desbloqueados.join()}|${anillo.quedan}|${anillo.acabando}`;
+  if (guardar) avisarMecanica("guardar");
+  const clave = `${visible}|${conGuardar}|${guardar}|${guardada ? `${guardada.pieza.forma}${guardada.pieza.ancho}${guardada.pieza.alto}${guardada.pieza.color}${guardada.especial}` : ""}|${reloj}|${cemento}|${p.objetos.reloj}|${p.objetos.cemento}|${p.objetos.desbloqueados.join()}|${anillo.quedan}|${anillo.acabando}`;
   if (clave === barraPintada) return;
   barraPintada = clave;
-  const de = (objeto: "reloj" | "cemento") => ({ desbloqueado: p.objetos.desbloqueados.includes(objeto), cuantos: p.objetos[objeto], activo: objeto === "reloj" ? reloj : cemento });
-  pintarBarraObjetos(visible, { reloj: de("reloj"), cemento: de("cemento") }, anillo);
+  const de = (objeto: "reloj" | "cemento") => ({ desbloqueado: visible && p.objetos.desbloqueados.includes(objeto), cuantos: p.objetos[objeto], activo: objeto === "reloj" ? reloj : cemento });
+  const relleno = guardada && (guardada.especial ? ESPECIALES_DIBUJO[guardada.especial].relleno : temaPorId(equipado(p).tema).piezas[guardada.pieza.color]!);
+  pintarBarraObjetos(
+    { reloj: de("reloj"), cemento: de("cemento") },
+    conGuardar ? { activo: guardar, guardada: guardada && relleno ? { pieza: guardada.pieza, relleno } : null } : null,
+    anillo,
+  );
 }
 
 /**
@@ -979,6 +1059,13 @@ function avanzar(pasos: number): void {
   const { colgada, objetivo } = estado;
   juego.dataset.x = colgada ? colgada.x.toFixed(2) : "";
   juego.dataset.objetivo = objetivo.toFixed(2);
+  // Desvío del viento de esta pieza y sitio de la plataforma móvil (D1), en metros.
+  juego.dataset.viento = estado.viento.toFixed(2);
+  juego.dataset.plataforma = estado.plataforma.toFixed(2);
+  // Dónde hay que soltar para que caiga centrada: sin viento, el objetivo.
+  juego.dataset.punteria = estado.punteria.toFixed(2);
+  if (colgada && estado.viento !== 0) avisarMecanica("viento");
+  if (colgada && estado.plataforma !== 0) avisarMecanica("plataforma");
   // Velocidad de la pieza que cuelga (B1, reglas 3): la calcula la partida con el ritmo.
   juego.dataset.velocidad = colgada ? String(colgada.velocidad) : "";
   // La capa de la música sigue al combo, la altura y la velocidad (D3); cambia al empezar el compás.
@@ -1031,6 +1118,13 @@ function avisarObjetos(p: typeof guardado.actual): void {
   }
 }
 
+/** La primera vez de cada mecánica (D4): el viento, la plataforma móvil y guardar pieza. Como los objetos, espera a que no haya otro aviso. */
+function avisarMecanica(aviso: "viento" | "plataforma" | "guardar"): void {
+  if (avisoVisible() || visto(guardado.actual, aviso)) return;
+  guardado.cambiar((q) => marcar(q, aviso));
+  mostrarAviso(tx(({ viento: "avisoViento", plataforma: "avisoPlataforma", guardar: "avisoGuardar" } as const)[aviso]), aviso, AVISO_NOVEDAD_MS);
+}
+
 /** Aviso de novedad en partida (`#aviso-especial`): `aviso` va a `data-aviso`, sin recoger toques. */
 function mostrarAviso(texto: string, aviso: string, duracion: number): void {
   const nodo = ui.avisoEspecial();
@@ -1069,8 +1163,11 @@ function posicion(estado: EstadoPartida, pieza: Pieza | undefined): { x: number;
 function reaccionar(actual: Partida, eventos: Evento[]): void {
   const ahora = performance.now();
   const estado = actual.estado();
+  efectos.ponerPlataforma(estado.plataforma);
   for (const evento of eventos) {
     if (evento.tipo === "soltada") {
+      // Lo que se va a desviar esta pieza, para las pruebas (D1).
+      ui.juego().dataset.desvio = (evento.destino - evento.x).toFixed(2);
       const pieza = estado.cuerpos.at(-1)?.pieza;
       if (!pieza) continue;
       soltadas.set(evento.indice, pieza);
@@ -1110,11 +1207,11 @@ function reaccionar(actual: Partida, eventos: Evento[]): void {
  */
 function observar(estado: EstadoPartida, pasos: number): void {
   const ahora = performance.now();
-  caidas.observar(estado.cuerpos, pasos, PASO_MS, ahora);
+  caidas.observar(estado.cuerpos, pasos, PASO_MS, ahora, estado.plataforma);
   for (const cuerpo of estado.cuerpos) {
     if (cuerpo.y - cuerpo.pieza.alto / 2 < NIVEL_AGUA && !mojadas.has(cuerpo.pieza)) {
       mojadas.add(cuerpo.pieza);
-      efectos.chapuzon(cuerpo.x, NIVEL_AGUA, ahora);
+      efectos.chapuzon(cuerpo.x + estado.plataforma, NIVEL_AGUA, ahora);
     }
   }
   if (enCaida) {
@@ -1211,7 +1308,8 @@ function escenaInicio(ahora: number): EstadoPartida | null {
   }
   const logo = ui.logo().getBoundingClientRect().bottom;
   const siguiente = ui.inicioSiguiente();
-  const debajo = (siguiente.hidden ? ui.botonJugar() : siguiente).getBoundingClientRect().top;
+  const nota = ui.notaInicio();
+  const debajo = (!nota.hidden ? nota : siguiente.hidden ? ui.botonJugar() : siguiente).getBoundingClientRect().top;
   const hueco = { arriba: lienzo.metrosDeFila(logo), abajo: lienzo.metrosDeFila(debajo) };
   lienzo.ponerCableDesde(hueco.arriba);
   return estadoDeInicio((ahora - inicioDesde) / 1000, hueco);
@@ -1262,6 +1360,7 @@ function pintarIdiomas(): void {
 function aplicarIdioma(): void {
   ponerIdioma(idiomaDeAjuste(guardado.actual.ajustes.idioma, lenguasDelNavegador()));
   escribirTextosFijos();
+  pintarNovedades();
   ui.ajustesVersion().textContent = tx("version", { n: String(REGLAS) });
   pintarInicioActual();
   const debajo = esPanel(flujo.pantalla) ? flujo.debajo : flujo.pantalla;
@@ -1315,6 +1414,11 @@ const tutorial = new Tutorial({
     guardado.cambiar((p) => marcar(p, "tutorial"));
     actuar({ tipo: "acabarTutorial" });
   },
+});
+ui.notaInicioEntendido().addEventListener("click", () => {
+  novedades = [];
+  pintarNovedades();
+  ui.botonJugar().focus();
 });
 for (const nota of NOTAS) {
   document.getElementById(`nota-${nota.panel}-entendido`)?.addEventListener("click", () => {
@@ -1373,6 +1477,11 @@ document.addEventListener("keydown", (evento) => {
     else if (flujo.pantalla === "jugando") actuar({ tipo: "pausar" });
     return;
   }
+  // G guarda la pieza (D2).
+  if ((evento.key === "g" || evento.key === "G") && !evento.repeat && !evento.ctrlKey && !evento.metaKey && !evento.altKey) {
+    guardarPieza();
+    return;
+  }
   if (evento.repeat || !(evento.code === "Space" || evento.key === " " || evento.key === "Enter")) return;
   if (flujo.pantalla === "jugando") {
     // Con el foco en un botón (la pausa, con Tab), la tecla es suya y no suelta la pieza.
@@ -1409,6 +1518,7 @@ ui.pausaInicio().addEventListener("click", () => actuar({ tipo: "inicio" }));
 // Objetos (I3): la barra de la partida y «¿Seguir?».
 ui.objetoReloj().addEventListener("click", () => usarObjeto("reloj"));
 ui.objetoCemento().addEventListener("click", () => usarObjeto("cemento"));
+ui.objetoGuardar().addEventListener("click", guardarPieza);
 ui.seguirCorazon().addEventListener("click", () => seguirCon("corazon"));
 ui.seguirMonedas().addEventListener("click", () => seguirCon("monedas"));
 ui.seguirVideo().addEventListener("click", () => {

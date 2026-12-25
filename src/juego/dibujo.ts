@@ -71,6 +71,12 @@ const LADO_GRANO = 192;
 const ALTURA_CIELO = 110;
 /** Rayas de la línea de récord, en metros (C2). */
 const RAYA_RECORD = 0.22;
+/** Metros bajo la cara de la plataforma que cubre la imagen del suelo móvil (D1): más abajo lo tapa el mar. */
+const FONDO_SUELO_MOVIL = 3.4;
+/** Aire a los lados y encima de esa imagen, para el contorno y la sombra. */
+const MARGEN_SUELO_MOVIL = 0.2;
+/** Rayas de aire que cruzan la vista cuando hay viento (D1). */
+const RAYAS_AIRE = 6;
 
 /**
  * Metros de suelo bajo la cara de la plataforma con `barra` metros tapados
@@ -120,6 +126,18 @@ export function enVista(cuerpo: Pick<CuerpoVisible, "y"> & { pieza: Pick<Pieza, 
  */
 export function alturaEnPantalla(metros: number, sueloY: number, k: number): number {
   return sueloY - metros * k;
+}
+
+/**
+ * Puntas de la flecha del viento (D1) para un desvío de `viento` metros: 1, 2 o
+ * 3, y 0 sin viento. Dentro de un nivel, el viento flojo y el entero siempre
+ * tienen distinto número (0,15 y 0,25; 0,24 y 0,40; 0,33 y 0,55).
+ */
+export function puntasDelViento(viento: number): 0 | 1 | 2 | 3 {
+  const metros = Math.abs(viento);
+  if (metros === 0) return 0;
+  if (metros < 0.2) return 1;
+  return metros < 0.36 ? 2 : 3;
 }
 
 export function ratioPixeles(dispositivo: number, tactil: boolean = false): number {
@@ -357,6 +375,10 @@ export type CapaEfectos = {
   dibujarMundo(ctx: CanvasRenderingContext2D, ahora: number): void;
   /** Se llama con el contexto en píxeles reales. */
   dibujarPantalla(ctx: CanvasRenderingContext2D, ahora: number, aPantalla: (x: number, y: number) => { x: number; y: number }): void;
+  /** Con movimiento reducido no hay rayas de aire (D1). */
+  reducido(): boolean;
+  /** x de la plataforma móvil en este fotograma (D1). */
+  ponerPlataforma(x: number): void;
 };
 
 
@@ -400,6 +422,9 @@ export class Lienzo {
   private ajustado = false;
   /** Altura récord de la partida libre, o `null` si no se dibuja la línea (C2). */
   private alturaRecord: number | null = null;
+  /** La partida tiene plataforma móvil (D1): el suelo no va en el fondo, sino en su imagen. */
+  private sueloMovil = false;
+  private imagenSuelo: HTMLCanvasElement | null = null;
   private readonly anchoVista: number;
   private readonly altoVista: number;
 
@@ -481,6 +506,13 @@ export class Lienzo {
     this.canvas.dataset.tema = tema.id;
     this.canvas.dataset.escenario = escenario.id;
     if (this.ajustado) this.precalcular();
+  }
+
+  /** Con plataforma móvil (D1), lo que sostiene la torre se pinta aparte en cada fotograma, donde esté. */
+  ponerSueloMovil(movil: boolean): void {
+    if (movil === this.sueloMovil) return;
+    this.sueloMovil = movil;
+    this.fondoCamara.y = Number.NaN;
   }
 
   /** Línea de récord a `metros` de altura (partida libre), o ninguna con `null` (C2). */
@@ -574,18 +606,39 @@ export class Lienzo {
     const cx = canvas.width / 2 + sacudida.x;
     const sueloY = canvas.height - (this.suelo - this.camaraY) * k + sacudida.y;
     this.proyeccion = { cx, sueloY, k };
-    ctx.setTransform(k, 0, 0, -k, cx, sueloY);
+    // La torre va en las coordenadas de la plataforma (A2): en pantalla se le suma dónde está. El agua y el fondo no se mueven.
+    const plataforma = estado?.plataforma ?? 0;
+    const enMundo = () => ctx.setTransform(k, 0, 0, -k, cx, sueloY);
+    const enTorre = () => ctx.setTransform(k, 0, 0, -k, cx + plataforma * k, sueloY);
+    this.efectos?.ponerPlataforma(plataforma);
+    if (this.sueloMovil) {
+      enTorre();
+      this.dibujarSueloMovil(ctx);
+    }
+    enMundo();
+    if (estado && estado.viento !== 0 && !this.efectos?.reducido()) this.dibujarAire(ctx, ahora, estado.viento, abajo, arribaVista, izquierda, anchoVista);
     this.dibujarAdornos(ctx, ahora, abajo, arribaVista, izquierda, anchoVista);
     if (this.alturaRecord !== null && this.alturaRecord > abajo && this.alturaRecord < arribaVista) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       this.dibujarRecord(ctx, alturaEnPantalla(this.alturaRecord, sueloY, k), k);
-      ctx.setTransform(k, 0, 0, -k, cx, sueloY);
     }
-    const cuerpos = (estado ? estado.cuerpos.concat(sueltas) : sueltas.slice()).filter((c) => enVista(c, abajo, arribaVista));
-    for (const cuerpo of cuerpos) this.dibujarPieza(cuerpo, ahora, true);
-    for (const cuerpo of cuerpos) this.dibujarPieza(cuerpo, ahora, false);
-    if (estado?.colgada) this.dibujarColgada(estado, arribaVista, ahora);
-    else this.colgadaAntes = null;
+    // Las sueltas ya no están en la partida: caen en el mundo, no con la plataforma.
+    const cuerpos = (estado?.cuerpos ?? []).filter((c) => enVista(c, abajo, arribaVista));
+    const cayendo = sueltas.filter((c) => enVista(c, abajo, arribaVista));
+    for (const sombra of [true, false]) {
+      enTorre();
+      for (const cuerpo of cuerpos) this.dibujarPieza(cuerpo, ahora, sombra);
+      enMundo();
+      for (const cuerpo of cayendo) this.dibujarPieza(cuerpo, ahora, sombra);
+    }
+    if (estado?.colgada) {
+      enTorre();
+      this.dibujarColgada(estado, arribaVista, ahora);
+      enMundo();
+    } else {
+      this.colgadaAntes = null;
+      delete this.canvas.dataset.flecha;
+    }
     this.dibujarAgua(ctx, ahora, abajo, izquierda, anchoVista);
     this.efectos?.dibujarMundo(ctx, ahora);
 
@@ -606,7 +659,7 @@ export class Lienzo {
     c.setTransform(1, 0, 0, 1, 0, 0);
     this.dibujarCapas(c, k, sueloY, (abajo + arriba) / 2);
     mundo();
-    this.dibujarSuelo(c, abajo);
+    if (!this.sueloMovil) this.dibujarSuelo(c, abajo);
     c.setTransform(1, 0, 0, 1, 0, 0);
     this.dibujarMarcas(c, k, sueloY, abajo, arriba);
   }
@@ -623,6 +676,7 @@ export class Lienzo {
     this.lejos = this.crearLejos(escala);
     this.nubes = this.crearNubes(escala);
     this.estrellas = this.crearEstrellas(escala);
+    this.imagenSuelo = null;
   }
 
   private lienzoAparte(ancho: number, alto: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
@@ -1102,6 +1156,85 @@ export class Lienzo {
     if (this.escenario.suelo === "azotea") this.dibujarAzotea(ctx, abajo);
     else if (this.escenario.suelo === "isla") this.dibujarIsla(ctx);
     else this.dibujarMuelle(ctx, abajo);
+  }
+
+  /** El suelo de la plataforma móvil (D1): se pinta una vez en su imagen y por fotograma solo hay un `drawImage`. */
+  private dibujarSueloMovil(ctx: CanvasRenderingContext2D): void {
+    const ancho = 2 * (PLATAFORMA_MEDIO_ANCHO + MARGEN_SUELO_MOVIL);
+    const alto = FONDO_SUELO_MOVIL + MARGEN_SUELO_MOVIL;
+    if (!this.imagenSuelo) {
+      const [imagen, c] = this.lienzoAparte(ancho * this.escala, alto * this.escala);
+      // Con la y hacia abajo en la imagen y girada al dibujarla, como las piezas.
+      c.setTransform(this.escala, 0, 0, this.escala, imagen.width / 2, FONDO_SUELO_MOVIL * this.escala);
+      this.dibujarSuelo(c, -FONDO_SUELO_MOVIL);
+      this.imagenSuelo = imagen;
+    }
+    ctx.drawImage(this.imagenSuelo, -ancho / 2, -FONDO_SUELO_MOVIL, ancho, alto);
+  }
+
+  /** Pocas rayas de aire de papel que cruzan la vista hacia donde sopla (D1), detrás de la torre. */
+  private dibujarAire(ctx: CanvasRenderingContext2D, ahora: number, viento: number, abajo: number, arriba: number, izquierda: number, ancho: number): void {
+    const sentido = Math.sign(viento);
+    const t = (ahora / 1000) * (1.5 + 6 * Math.abs(viento)) * sentido;
+    const recorrido = ancho + 4;
+    ctx.save();
+    ctx.strokeStyle = COLORES.papel;
+    ctx.lineWidth = 0.05;
+    ctx.lineCap = "round";
+    ctx.globalAlpha = 0.75;
+    ctx.beginPath();
+    for (let i = 0; i < RAYAS_AIRE; i++) {
+      // Repartidas a lo alto de la vista y desfasadas a lo ancho, siempre igual.
+      const y = abajo + ((i + 0.7) / RAYAS_AIRE) * (arriba - abajo);
+      const x = izquierda - 2 + ((((i * 0.618 * recorrido + t * (1 + (i % 3) * 0.25)) % recorrido) + recorrido) % recorrido);
+      const largo = 0.7 + (i % 3) * 0.35;
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + largo / 2, y + 0.12, x + largo, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /**
+   * Flecha del viento junto al gancho (D1): apunta hacia donde se irá la pieza,
+   * con 1 a 3 puntas según la fuerza. Va en el lado hacia el que sopla.
+   * `data-flecha` (sentido y puntas) es para las pruebas.
+   */
+  private dibujarFlecha(viento: number, x: number, y: number): void {
+    const puntas = puntasDelViento(viento);
+    if (puntas === 0) {
+      delete this.canvas.dataset.flecha;
+      return;
+    }
+    const { ctx } = this;
+    const sentido = Math.sign(viento);
+    this.canvas.dataset.flecha = `${sentido > 0 ? "derecha" : "izquierda"},${puntas}`;
+    ctx.save();
+    ctx.translate(x + sentido * 0.32, y);
+    ctx.scale(sentido, 1);
+    ctx.lineJoin = "round";
+    const flecha = new Path2D();
+    for (let i = 0; i < puntas; i++) {
+      const desde = i * 0.34;
+      flecha.moveTo(desde, 0.27);
+      flecha.lineTo(desde + 0.16, 0.27);
+      flecha.lineTo(desde + 0.42, 0);
+      flecha.lineTo(desde + 0.16, -0.27);
+      flecha.lineTo(desde, -0.27);
+      flecha.lineTo(desde + 0.26, 0);
+      flecha.closePath();
+    }
+    ctx.save();
+    ctx.translate(0.06, -0.06);
+    ctx.fillStyle = COLORES.tinta;
+    ctx.fill(flecha);
+    ctx.restore();
+    ctx.fillStyle = COLORES.rosa;
+    ctx.fill(flecha);
+    ctx.strokeStyle = COLORES.tinta;
+    ctx.lineWidth = 0.045;
+    ctx.stroke(flecha);
+    ctx.restore();
   }
 
   /** Muelle de madera: tablas, cara frontal con salvavidas y pilotes que bajan al agua. */
@@ -1584,8 +1717,10 @@ export class Lienzo {
     const colgada = estado.colgada!;
     const { pieza, x, y } = colgada;
     const antes = this.colgadaAntes;
-    const dx = antes && antes.pieza === pieza ? x - antes.x : 0;
-    this.colgadaAntes = { pieza, x };
+    // En el mundo, no en la plataforma: el gancho se inclina según se mueve él.
+    const xMundo = x + estado.plataforma;
+    const dx = antes && antes.pieza === pieza ? xMundo - antes.x : 0;
+    this.colgadaAntes = { pieza, x: xMundo };
     const inclinacionObjetivo = dx === 0 ? 0 : -Math.sign(dx) * INCLINACION_GANCHO;
     this.inclinacion += (inclinacionObjetivo - this.inclinacion) * 0.15;
     const ganchoY = y + pieza.alto / 2 + 0.22;
@@ -1610,7 +1745,7 @@ export class Lienzo {
     ctx.moveTo(x, desde);
     ctx.lineTo(x, ganchoY + 0.12);
     ctx.stroke();
-    this.anotarColgada(x, y, pieza, ganchoY + 0.16);
+    this.anotarColgada(xMundo, y, pieza, ganchoY + 0.16);
     const cuerpo: CuerpoVisible = colgada.especial ? { pieza, x, y, angulo: 0, especial: colgada.especial } : { pieza, x, y, angulo: 0 };
     const pivote = ganchoY - y;
     this.dibujarPieza(cuerpo, ahora, true, this.inclinacion, pivote);
@@ -1627,6 +1762,7 @@ export class Lienzo {
     ctx.moveTo(x, ganchoY + 0.02);
     ctx.lineTo(x, ganchoY - 0.2);
     ctx.stroke();
+    this.dibujarFlecha(estado.viento, x, ganchoY + 0.35);
   }
 
   /**

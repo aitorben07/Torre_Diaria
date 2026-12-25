@@ -5,7 +5,7 @@
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { abrirAjustes, abrirTienda, abrirNiveles, abrirRetos, esperarInicio, juego, jugarHastaElFin, jugarLibre, pausar, preparar, soltarEnExtremo as soltarLejos } from "./ayudas.ts";
+import { abrirAjustes, CLAVE_PROGRESO, esperarFinListo, jugarNivel, soltarSobreObjetivo, VISTOS_DE_PRUEBA, abrirTienda, abrirNiveles, abrirRetos, esperarInicio, juego, jugarHastaElFin, jugarLibre, pausar, preparar, soltarEnExtremo as soltarLejos } from "./ayudas.ts";
 import { faviconSvg } from "../src/juego/logo.ts";
 
 const CARPETA = new URL("../docs/proceso/segunda-version/capturas/", import.meta.url);
@@ -525,4 +525,94 @@ for (const [nombre, ancho, alto] of [
     await guardar(pagina, "en-retos");
     await ingles.close();
   });
+}
+
+// D de la quinta versión: mapa de los tres mundos, viento, plataforma, los tres
+// botones de la barra, el fin del nivel 10 y la nota del inicio, en los dos idiomas.
+const CARPETA_V5 = new URL("../docs/proceso/quinta-version/capturas/", import.meta.url);
+
+for (const idioma of ["es", "en"] as const) {
+  for (const [ancho, alto] of [
+    [320, 568],
+    [390, 844],
+    [1280, 800],
+  ] as const) {
+    test(`capturas de los mundos en ${idioma}, ${ancho}x${alto}`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "escritorio", "Una vez por tamaño");
+      test.setTimeout(400_000);
+      mkdirSync(CARPETA_V5, { recursive: true });
+      const guardar = (paso: string) => page.screenshot({ path: fileURLToPath(new URL(`${ancho}x${alto}-${idioma}-${paso}.png`, CARPETA_V5)) });
+      await page.setViewportSize({ width: ancho, height: alto });
+      await preparar(page);
+      const sembrar = async (hechos: number, vistos = VISTOS_DE_PRUEBA) => {
+        await page.evaluate(
+          ([clave, hechos, vistos, idioma]) =>
+            localStorage.setItem(
+              clave,
+              JSON.stringify({
+                version: 3,
+                vistos,
+                ajustes: { idioma, tutorialVisto: true },
+                niveles: Object.fromEntries(Array.from({ length: hechos }, (_, i) => [i + 1, 1 + (i % 3)])),
+                objetos: { reloj: 2, cemento: 1, corazon: 0, desbloqueados: ["reloj", "cemento", "corazon"] },
+              }),
+            ),
+          [CLAVE_PROGRESO, hechos, vistos, idioma] as const,
+        );
+        await page.goto("/");
+        await esperarInicio(page);
+      };
+      const mapa = async () => {
+        await page.locator("#tarjeta-niveles").click();
+        await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
+      };
+      await page.goto("/");
+      for (const [hechos, paso] of [
+        [4, "mapa-puerto"],
+        [10, "mapa-ciudad"],
+        [25, "mapa-nubes"],
+        [39, "mapa-final"],
+      ] as const) {
+        await sembrar(hechos);
+        await mapa();
+        await guardar(paso);
+      }
+      await page.locator("#nivel-33").click();
+      await page.waitForFunction(() => document.getElementById("ventana-nivel")!.getAnimations({ subtree: true }).every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
+      await guardar("ventana-33");
+      await page.locator("#ficha-nivel-jugar").click();
+      for (let i = 0; i < 5; i++) await soltarSobreObjetivo(page);
+      await page.waitForFunction(() => document.getElementById("juego")!.dataset.fase === "apuntando" && Math.abs(Number(document.getElementById("juego")!.dataset.plataforma)) > 0.4);
+      await guardar("nivel-plataforma");
+
+      await sembrar(24, ["tutorial"]);
+      await guardar("inicio-nuevo");
+      await sembrar(24, VISTOS_DE_PRUEBA.filter((id) => id !== "viento"));
+      await mapa();
+      await jugarNivel(page, 24);
+      for (let i = 0; i < 2; i++) await soltarSobreObjetivo(page);
+      await page.waitForFunction(() => document.getElementById("lienzo")!.dataset.flecha !== undefined);
+      await page.locator("#objeto-guardar").click();
+      await expect(page.locator("#aviso-especial")).toHaveAttribute("data-aviso", "viento");
+      await guardar("nivel-viento");
+      await soltarSobreObjetivo(page);
+      await page.waitForFunction(() => document.getElementById("lienzo")!.dataset.flecha !== undefined);
+      await guardar("nivel-viento-2");
+
+      // El fin del 10, con lo que abre: con todo centrado se gana a la primera o a la segunda.
+      await sembrar(9, VISTOS_DE_PRUEBA.filter((id) => id !== "guardar"));
+      await mapa();
+      await jugarNivel(page, 10);
+      for (let i = 0; i < 200 && (await juego(page).getAttribute("data-victoria")) !== "true"; i++) {
+        if ((await juego(page).getAttribute("data-estado")) === "fin") {
+          await esperarFinListo(page);
+          await page.locator("#boton-otra-vez").click();
+        }
+        await soltarSobreObjetivo(page);
+      }
+      await esperarFinListo(page);
+      await page.waitForFunction(() => document.getElementById("fin-numero")!.textContent!.replace(/\D/g, "") === document.getElementById("juego")!.dataset.puntos);
+      await guardar("fin-10-nuevo");
+    });
+  }
 }

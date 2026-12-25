@@ -5,7 +5,7 @@
 // Desde la v3 se mide con la música sonando en un `AudioContext` real (D4), y
 // se anota lo que tarda `programar` en cada fotograma.
 import { expect, test, type Page } from "@playwright/test";
-import { conTactil, juego, jugarLibre, preparar } from "./ayudas.ts";
+import { abrirNiveles, conTactil, juego, jugarLibre, jugarNivel, preparar, sembrarProgreso } from "./ayudas.ts";
 
 /**
  * Durante `ms` juega sola (suelta cada pieza cerca del objetivo) y mide los
@@ -24,7 +24,9 @@ async function medirFotogramas(page: Page, ms: number): Promise<{ mediana: numbe
           antes = ahora;
           const el = document.getElementById("juego")!;
           if (el.dataset.estado === "fin") document.getElementById("boton-otra-vez")!.click();
-          else if (el.dataset.fase === "apuntando" && Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.objetivo || "0")) <= 0.1) {
+          // Con un nivel ganado, «Siguiente nivel» abre el mapa con su ventana.
+          else if (el.dataset.estado === "niveles") document.getElementById("ficha-nivel-jugar")!.click();
+          else if (el.dataset.fase === "apuntando" && Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.punteria || "0")) <= 0.1) {
             document.getElementById("zona")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
             piezas++;
           }
@@ -79,4 +81,28 @@ test("fotogramas en 20 s de partida con música: escritorio mediana ≤ 17,5 ms 
     expect(medida.mediana).toBeLessThanOrEqual(17.5);
     expect(medida.p95).toBeLessThanOrEqual(25);
   }
+});
+
+test("fotogramas en 20 s de un nivel con viento y plataforma móvil: escritorio p95 ≤ 25 ms; móvil con CPU ×4 p95 ≤ 33 ms (D1 de la quinta versión)", async ({ page }, testInfo) => {
+  test.skip(!!process.env.CI, "Depende del equipo: no se mide en CI");
+  test.setTimeout(90_000);
+  await sembrarProgreso(page, { version: 3, niveles: Object.fromEntries(Array.from({ length: 39 }, (_, i) => [i + 1, 1])) });
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  // El 40: el viento y la plataforma más fuertes que van juntos, y el más largo.
+  await jugarNivel(page, 40);
+  await expect(juego(page)).toHaveAttribute("data-fase", "apuntando");
+  if (conTactil(testInfo)) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  }
+  const medida = await medirFotogramas(page, 20_000);
+  testInfo.annotations.push({
+    type: "fotogramas",
+    description: `${testInfo.project.name}, nivel 40: mediana ${medida.mediana.toFixed(1)} ms, p95 ${medida.p95.toFixed(1)} ms, ${medida.fotogramas} fotogramas, ${medida.piezas} piezas`,
+  });
+  console.log(testInfo.annotations.at(-1)!.description);
+  expect(medida.piezas).toBeGreaterThanOrEqual(3);
+  expect(medida.p95).toBeLessThanOrEqual(conTactil(testInfo) ? 33 : 25);
 });

@@ -315,10 +315,10 @@ export async function empezarHoy(page: Page): Promise<void> {
 export const CLAVE_PROGRESO = "torre-diaria:progreso";
 
 /**
- * Avisos que las pruebas dan por vistos (I2): el tutorial, los objetos y las
- * secciones. Las especiales no, porque `especiales.spec.ts` prueba sus avisos.
+ * Avisos que las pruebas dan por vistos (I2): el tutorial, los objetos, las
+ * secciones y lo de la quinta versión. Las especiales no, porque `especiales.spec.ts` prueba sus avisos.
  */
-export const VISTOS_DE_PRUEBA = ["tutorial", "objeto-reloj", "objeto-cemento", "objeto-corazon", "seccion-retos", "seccion-niveles", "seccion-tienda"];
+export const VISTOS_DE_PRUEBA = ["tutorial", "objeto-reloj", "objeto-cemento", "objeto-corazon", "seccion-retos", "seccion-niveles", "seccion-tienda", "viento", "plataforma", "guardar", "misiones", "experto"];
 
 /** Progreso guardado (C1) tal como está en `localStorage`, o `null`. */
 export async function leerProgreso(page: Page): Promise<Progreso | null> {
@@ -346,7 +346,7 @@ export async function esperarFinListo(page: Page): Promise<void> {
 
 /**
  * Toca cada pieza hasta que acaba la partida. Las `centradas` primeras se
- * tocan cuando pasan cerca del objetivo (`data-x` y `data-objetivo`); las
+ * tocan cuando pasan por donde hay que soltarlas (`data-x` y `data-punteria`: el objetivo menos el viento); las
  * `conRetraso` siguientes, `retrasoMs` después de aparecer; las demás, en el
  * extremo (caen y cuestan una vida). Esas últimas se sueltan dentro de la
  * página, salvo con `real`, que usa un toque o clic de Playwright: con carga,
@@ -388,7 +388,7 @@ export async function jugarHastaElFin(
             const mirar = () => {
               const el = document.getElementById("juego")!;
               if (el.dataset.estado === "fin") return listo();
-              if (Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.objetivo || "0")) <= 0.15) {
+              if (Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.punteria || "0")) <= 0.15) {
                 document.getElementById("zona")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
                 return listo();
               }
@@ -454,6 +454,7 @@ async function soltadas(page: Page): Promise<number> {
  * tarde con carga, y para entonces la pieza ya está sobre la torre. Con
  * `AMPLITUD` 2,6 m, el margen de 2,2 a 2,6 m deja unos 0,3 s por lado aunque
  * los fotogramas vayan lentos. Espera a que la pieza deje de colgar.
+ * Con viento cuenta dónde va a caer, no dónde se suelta.
  */
 export async function soltarEnExtremo(page: Page): Promise<void> {
   await page.waitForFunction(() => {
@@ -470,7 +471,7 @@ export async function soltarEnExtremo(page: Page): Promise<void> {
           // Por si el toque se perdiera: si 4 s después la pieza sigue colgando, se
           // vuelve a soltar cuando está lejos de la plataforma.
           const tocaSoltar = soltadaEn === null || performance.now() - soltadaEn > 4000;
-          if (tocaSoltar && el.dataset.fase === "apuntando" && Math.abs(Number(el.dataset.x || "0")) >= 2.2) {
+          if (tocaSoltar && el.dataset.fase === "apuntando" && Math.abs(Number(el.dataset.x || "0") + Number(el.dataset.viento || "0")) >= 2.2) {
             document.getElementById("zona")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
             soltadaEn = performance.now();
           }
@@ -500,7 +501,7 @@ export async function soltarSobreObjetivo(page: Page): Promise<void> {
         const mirar = () => {
           const el = document.getElementById("juego")!;
           if (el.dataset.estado !== "jugando") return listo();
-          if (el.dataset.fase === "apuntando" && Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.objetivo || "0")) <= 0.08) {
+          if (el.dataset.fase === "apuntando" && Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.punteria || "0")) <= 0.08) {
             document.getElementById("zona")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
             return listo();
           }

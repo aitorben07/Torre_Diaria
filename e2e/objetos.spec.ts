@@ -428,3 +428,39 @@ test("con movimiento reducido, el arco del anillo no tiene transición (C11)", a
   await page.goto("/");
   expect(await page.locator("#objeto-reloj .anillo-arco").evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
 });
+
+test("con los tres botones, en 320×568 la barra no tapa el marcador, la pausa ni el muelle, y cada botón mide 44 px o más (D2 de la quinta versión)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Los tamaños los fija la prueba: basta con escritorio (I15)");
+  await preparar(page);
+  await sembrarProgreso(page, conObjetos({ reloj: 2, cemento: 2 }, { niveles: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, 1])) }));
+  for (const [ancho, alto] of [
+    [320, 568],
+    [390, 844],
+    [1280, 800],
+  ] as const) {
+    const caso = `${ancho}×${alto}`;
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto("/");
+    await jugarLibre(page);
+    await barraALaVista(page);
+    await expect(page.locator("#objeto-guardar")).toBeVisible();
+    const cajas = await page.evaluate(() => {
+      const caja = (id: string) => {
+        const { left, right, top, bottom } = document.getElementById(id)!.getBoundingClientRect();
+        return { left, right, top, bottom };
+      };
+      return { hud: caja("hud"), pausa: caja("boton-pausa"), botones: ["objeto-reloj", "objeto-cemento", "objeto-guardar"].map(caja) };
+    });
+    for (const [i, boton] of cajas.botones.entries()) {
+      expect(cruzan(boton, cajas.hud), `${caso}: marcador`).toBe(false);
+      expect(cruzan(boton, cajas.pausa), `${caso}: pausa`).toBe(false);
+      expect(boton.right - boton.left, caso).toBeGreaterThanOrEqual(44);
+      expect(boton.bottom - boton.top, caso).toBeGreaterThanOrEqual(44);
+      expect(boton.right, caso).toBeLessThanOrEqual(ancho);
+      // Uno encima de otro, sin tocarse.
+      if (i > 0) expect(boton.top, caso).toBeGreaterThan(cajas.botones[i - 1]!.bottom);
+    }
+    const muelle = async () => Number((await page.locator("#lienzo").getAttribute("data-muelle")) ?? Number.NaN);
+    await expect.poll(muelle, caso).toBeGreaterThanOrEqual(cajas.botones[2]!.bottom);
+  }
+});

@@ -154,6 +154,8 @@ export class Efectos implements CapaEfectos {
   private destelloColor: string = COLORES.papel;
   private hito: { texto: string; desde: number } | null = null;
   private ultimo = 0;
+  /** x de la plataforma móvil (D1): los textos, los anillos y las olas van con la torre; las partículas nacen en ella y siguen solas. */
+  private plataforma = 0;
   private readonly azar = crearAzarVisual(0xef3c);
   /** Cuántas veces ha saltado cada efecto y la mayor sacudida aplicada (para `data-efectos`). */
   readonly contadores: Partial<Record<TipoEfecto, number>> & { sacudidaMax?: number } = {};
@@ -170,6 +172,14 @@ export class Efectos implements CapaEfectos {
   /** Con movimiento reducido, la mitad de partículas. */
   private cuantas(n: number): number {
     return this.opciones.reducido() ? Math.ceil(n / 2) : n;
+  }
+
+  reducido(): boolean {
+    return this.opciones.reducido();
+  }
+
+  ponerPlataforma(x: number): void {
+    this.plataforma = x;
   }
 
   private emitir(nuevas: Particula[]): void {
@@ -208,7 +218,7 @@ export class Efectos implements CapaEfectos {
       const lado = i % 2 === 0 ? -1 : 1;
       polvo.push({
         tipo: "polvo",
-        x: x + lado * pieza.ancho * entreVisual(azar, 0.3, 0.5),
+        x: this.plataforma + x + lado * pieza.ancho * entreVisual(azar, 0.3, 0.5),
         y: base + 0.04,
         vx: lado * entreVisual(azar, 0.6, 1.6),
         vy: entreVisual(azar, 0.2, 0.9),
@@ -230,7 +240,7 @@ export class Efectos implements CapaEfectos {
         const v = entreVisual(azar, 2.5, 4.2);
         chispas.push({
           tipo: "chispa",
-          x,
+          x: this.plataforma + x,
           y: base,
           vx: Math.cos(angulo) * v,
           vy: Math.sin(angulo) * v,
@@ -260,7 +270,7 @@ export class Efectos implements CapaEfectos {
       for (let i = 0, n = this.cuantas(20); i < n; i++) {
         confeti.push({
           tipo: "confeti",
-          x: x + entreVisual(azar, -0.4, 0.4),
+          x: this.plataforma + x + entreVisual(azar, -0.4, 0.4),
           y: y + 0.6,
           vx: entreVisual(azar, -3, 3),
           vy: entreVisual(azar, 3, 6.5),
@@ -283,7 +293,7 @@ export class Efectos implements CapaEfectos {
     this.contar("caida");
   }
 
-  /** Algo cae al mar (superficie en `y`): gotas. */
+  /** Algo cae al mar (superficie en `y`): gotas. Aquí `x` es la del mundo: el mar no va con la plataforma. */
   chapuzon(x: number, y: number, ahora: number): void {
     const azar = this.azar;
     const gotas: Particula[] = [];
@@ -309,7 +319,7 @@ export class Efectos implements CapaEfectos {
 
   /** Vida extra: el corazón vuela al HUD y un destello rosa. */
   vidaExtra(x: number, y: number, ahora: number): void {
-    this.corazones.push({ x, y, desde: ahora });
+    this.corazones.push({ x: this.plataforma + x, y, desde: ahora });
     if (!this.opciones.reducido()) {
       this.destelloDesde = ahora;
       this.destelloColor = COLORES.rosa;
@@ -338,7 +348,7 @@ export class Efectos implements CapaEfectos {
       for (let i = 0, n = this.cuantas(10); i < n; i++) {
         const angulo = (i / n) * Math.PI * 2 + azar() * 0.4;
         const v = entreVisual(azar, 1.6, 3);
-        chispas.push({ tipo: "chispa", x, y, vx: Math.cos(angulo) * v, vy: Math.sin(angulo) * v, giro: angulo, vgiro: 0, tam: entreVisual(azar, 0.14, 0.24), color: i % 2 === 0 ? COLORES.amarillo : COLORES.papel, desde: ahora, vida: 420 });
+        chispas.push({ tipo: "chispa", x: this.plataforma + x, y, vx: Math.cos(angulo) * v, vy: Math.sin(angulo) * v, giro: angulo, vgiro: 0, tam: entreVisual(azar, 0.14, 0.24), color: i % 2 === 0 ? COLORES.amarillo : COLORES.papel, desde: ahora, vida: 420 });
       }
       this.emitir(chispas);
       // A la izquierda de la pieza: arriba va «PERFECTO» y a la derecha los puntos.
@@ -346,7 +356,7 @@ export class Efectos implements CapaEfectos {
     } else if (especial === "pegajosa") {
       const gotas: Particula[] = [];
       for (let i = 0, n = this.cuantas(8); i < n; i++) {
-        gotas.push({ tipo: "gota", x: x + entreVisual(azar, -0.45, 0.45) * pieza.ancho, y: y - pieza.alto / 2, vx: entreVisual(azar, -0.3, 0.3), vy: entreVisual(azar, -0.4, 0.6), giro: 0, vgiro: 0, tam: entreVisual(azar, 0.05, 0.09), color: ESPECIALES_DIBUJO.pegajosa.adorno, desde: ahora, vida: 650 });
+        gotas.push({ tipo: "gota", x: this.plataforma + x + entreVisual(azar, -0.45, 0.45) * pieza.ancho, y: y - pieza.alto / 2, vx: entreVisual(azar, -0.3, 0.3), vy: entreVisual(azar, -0.4, 0.6), giro: 0, vgiro: 0, tam: entreVisual(azar, 0.05, 0.09), color: ESPECIALES_DIBUJO.pegajosa.adorno, desde: ahora, vida: 650 });
       }
       this.emitir(gotas);
       this.textos.push({ texto: tx("efectoPegada"), x, y: arriba + 0.7, desde: ahora, vida: ESPECIAL_MS, tipo: "especial" });
@@ -388,6 +398,8 @@ export class Efectos implements CapaEfectos {
   dibujarMundo(ctx: CanvasRenderingContext2D, ahora: number): void {
     const dt = Math.min(0.05, Math.max(0, (ahora - this.ultimo) / 1000));
     this.ultimo = ahora;
+    ctx.save();
+    ctx.translate(this.plataforma, 0);
     // Ola de cemento: una banda gris que baja de la pieza a la plataforma, con su borde de tinta.
     this.olas = this.olas.filter((o) => ahora - o.desde < OLA_MS);
     for (const o of this.olas) {
@@ -422,6 +434,7 @@ export class Efectos implements CapaEfectos {
       ctx.ellipse(a.x + 0.06, a.y - 0.05, r, r * 0.45, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
+    ctx.restore();
     this.ondas = this.ondas.filter((o) => ahora - o.desde < 600);
     for (const o of this.ondas) {
       const t = (ahora - o.desde) / 600;
@@ -503,7 +516,7 @@ export class Efectos implements CapaEfectos {
     this.textos = this.textos.filter((t) => ahora - t.desde < t.vida);
     for (const t of this.textos) {
       const ms = ahora - t.desde;
-      const p = aPantalla(t.x, t.y);
+      const p = aPantalla(t.x + this.plataforma, t.y);
       if (t.tipo === "puntos") {
         const f = ms / t.vida;
         ctx.globalAlpha = 1 - f * f;
@@ -636,17 +649,22 @@ export class Caidas {
     this.sueltas = [];
   }
 
-  /** Tras avanzar `pasos` pasos de `pasoMs`: anota velocidades y suelta las piezas que ya no están. */
-  observar(cuerpos: readonly CuerpoVisible[], pasos: number, pasoMs: number, ahora: number): void {
+  /**
+   * Tras avanzar `pasos` pasos de `pasoMs`: anota velocidades y suelta las
+   * piezas que ya no están. Todo en el mundo: a los cuerpos se les suma la x de
+   * la `plataforma` móvil (D1).
+   */
+  observar(cuerpos: readonly CuerpoVisible[], pasos: number, pasoMs: number, ahora: number, plataforma = 0): void {
     const dt = (pasos * pasoMs) / 1000;
     const nuevas = new Map<Pieza, Seguida>();
     for (const c of cuerpos) {
       const antes = this.seguidas.get(c.pieza);
+      const x = c.x + plataforma;
       nuevas.set(c.pieza, {
-        x: c.x,
+        x,
         y: c.y,
         angulo: c.angulo,
-        vx: antes && dt > 0 ? (c.x - antes.x) / dt : 0,
+        vx: antes && dt > 0 ? (x - antes.x) / dt : 0,
         vy: antes && dt > 0 ? (c.y - antes.y) / dt : 0,
         giro: antes && dt > 0 ? (c.angulo - antes.angulo) / dt : 0,
       });

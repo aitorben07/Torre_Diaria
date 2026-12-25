@@ -9,6 +9,7 @@ import {
   MARGEN_SUELO,
   margenSuelo,
   objetivoCamara,
+  puntasDelViento,
   ratioPixeles,
   ZOOM_ALEJAMIENTO,
   ZOOM_DESDE,
@@ -156,5 +157,16 @@ describe("densidad de píxeles del lienzo (A2, impacto)", () => {
     expect(ratioPixeles(2.625, true)).toBe(1.25);
     expect(ratioPixeles(1, true)).toBe(1);
     expect(ratioPixeles(0)).toBe(1);
+  });
+});
+
+describe("flecha del viento (D1 de la quinta versión)", () => {
+  it("de 1 a 3 puntas según el desvío, en los dos sentidos, y ninguna sin viento", () => {
+    expect([0, 0.15, 0.24, 0.25, 0.33, 0.4, 0.55].map(puntasDelViento)).toEqual([0, 1, 2, 2, 2, 3, 3]);
+    expect([-0.15, -0.25, -0.55].map(puntasDelViento)).toEqual([1, 2, 3]);
+  });
+
+  it("en cada nivel, el viento flojo (×0,6) y el entero tienen distinto número de puntas", () => {
+    for (const fuerza of [0.25, 0.4, 0.55]) expect(puntasDelViento(fuerza * 0.6)).toBeLessThan(puntasDelViento(fuerza));
   });
 });

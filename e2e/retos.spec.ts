@@ -210,3 +210,26 @@ test("si falta un día y hay congelador, al abrir se gasta y la racha sigue (D1)
   await expect(juego(page)).toHaveAttribute("data-racha", "4");
   expect((await leerProgreso(page))!.racha).toMatchObject({ actual: 4, congeladores: 0, ultimoDia: DIA - 1 });
 });
+
+test("con guardar pieza abierto, el reto clásico y su repetición no tienen el botón ni responden a la G (D2 de la quinta versión)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
+  test.setTimeout(60_000);
+  await preparar(page);
+  await sembrarProgreso(page, { version: 3, niveles: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, 1])) });
+  await page.goto("/");
+  const sinGuardar = async () => {
+    await expect(juego(page)).toHaveAttribute("data-fase", "apuntando");
+    await expect(page.locator("#objeto-guardar")).toBeHidden();
+    await expect(page.locator("#barra-objetos")).toBeHidden();
+    await page.keyboard.press("g");
+    await expect(page.locator("#objeto-guardar")).toHaveAttribute("data-guardada", "");
+  };
+  await empezarHoy(page);
+  await sinGuardar();
+  await jugarHastaElFin(page, false);
+  expect(JSON.parse((await juego(page).getAttribute("data-ayudas"))!)).toEqual([]);
+  await page.goto(`/?reto=${DIA}.5`);
+  await page.locator("#boton-repetir-reto").click();
+  await expect(juego(page)).toHaveAttribute("data-modo", "repeticion");
+  await sinGuardar();
+});

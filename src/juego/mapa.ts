@@ -1,12 +1,14 @@
-// Pantalla Niveles (F1, Anexo D): el mapa del Puerto ocupa la columna y se lee
-// de abajo arriba: un camino en zigzag con los 10 niveles como pegatinas
-// (número, estrellas o candado). En los márgenes, «Volver», el mundo y las
-// estrellas (sin monedas, C14). Al abrir queda centrado el último disponible.
+// Pantalla Niveles (F1, Anexo D): el mapa ocupa la columna y se lee de abajo
+// arriba: un camino en zigzag con los niveles como pegatinas (número, estrellas
+// o candado), en tres tramos, uno por mundo (D3, quinta versión). En los
+// márgenes, «Volver», el mundo que se ve y las estrellas (sin monedas, C14). Al abrir queda centrado el último disponible.
 // Un nivel solo se empieza desde su ventana (C13): tocarlo la abre (objetivo,
 // umbrales de estrellas si ya se hizo, «Jugar» y «Cerrar»). Todo el DOM se crea con
 // `createElement` y `textContent`; las posiciones van en clases, no en
 // atributos `style` (G6).
-import { ESTRELLAS_POR_NIVEL, estrellasGuardadas, NIVELES, nivelDisponible, nivelPorNumero, textoObjetivo, totalEstrellas, ultimoDisponible } from "../logica/niveles.ts";
+import { FUNCIONES, funcionAbierta, nombreFuncion } from "../logica/funciones.ts";
+import type { Clave } from "../logica/idioma.ts";
+import { ESTRELLAS_POR_NIVEL, estrellasGuardadas, MUNDOS, NIVELES, nivelDisponible, nivelPorNumero, textoObjetivo, totalEstrellas, ultimoDisponible, type Mundo, type Nivel } from "../logica/niveles.ts";
 import type { Progreso } from "../logica/progreso.ts";
 import { idiomaActual, tx } from "./idioma.ts";
 
@@ -64,6 +66,15 @@ const porId = <T extends HTMLElement = HTMLElement>(id: string) => document.getE
 /** Colores de las pegatinas ya superadas, por turno: el camino hecho se ve variado, como una hoja de pegatinas. */
 const TINTAS_HECHO = 4;
 
+/** Nombre de cada mundo, el mismo que el de su escenario. */
+const NOMBRE_MUNDO: Readonly<Record<Mundo, Clave>> = { puerto: "escenarioPuerto", ciudad: "escenarioCiudad", nubes: "escenarioNubes" };
+
+/** «Con viento», «Plataforma móvil» o las dos (D3); `null` en el Puerto. */
+function textoMecanica(nivel: Nivel): string | null {
+  const partes = [nivel.viento ? tx("conViento") : null, nivel.plataforma ? tx("plataformaMovil") : null].filter((parte) => parte !== null);
+  return partes.length > 0 ? partes.join(" · ") : null;
+}
+
 export class PanelNiveles {
   /** Nivel de la ventana abierta (o de la última que se abrió). */
   private elegido = 1;
@@ -89,6 +100,21 @@ export class PanelNiveles {
       return ruta;
     });
     sendero.replaceChildren(...capas);
+    porId("mapa").addEventListener("scroll", () => this.pintarMundo(), { passive: true });
+  }
+
+  /** El título dice el mundo que ocupa el centro del mapa (D3). Con `data-t`, el cambio de idioma lo traduce solo. */
+  private pintarMundo(): void {
+    const caja = porId("mapa").getBoundingClientRect();
+    const centro = caja.top + caja.height / 2;
+    const tramos = MUNDOS.map(({ id }) => ({ id, caja: document.querySelector(`.mapa-tramo.${id}`)!.getBoundingClientRect() }));
+    // Por debajo del Puerto solo está su dibujo: sigue siendo el Puerto.
+    const { id } = tramos.find((tramo) => tramo.caja.top <= centro) ?? tramos.at(-1)!;
+    const titulo = porId("niveles-mundo");
+    porId("niveles").dataset.mundo = id;
+    if (titulo.dataset.t === NOMBRE_MUNDO[id]) return;
+    titulo.dataset.t = NOMBRE_MUNDO[id];
+    titulo.textContent = tx(NOMBRE_MUNDO[id]);
   }
 
   private ventana(): HTMLDialogElement {
@@ -123,6 +149,7 @@ export class PanelNiveles {
     const caja = mapa.getBoundingClientRect();
     const deFicha = ficha.getBoundingClientRect();
     mapa.scrollTop += deFicha.top + deFicha.height / 2 - (caja.top + caja.height / 2);
+    this.pintarMundo();
     if (nivel !== undefined && elegido === nivel) this.abrirVentana(nivel);
   }
 
@@ -161,6 +188,14 @@ export class PanelNiveles {
           pintarEstrellas(caja, estrellas);
           fila.append(caja);
         }
+        // Lo que abre completar este nivel (D3), hasta que se completa.
+        const funcion = FUNCIONES.find((f) => f.nivel === nivel.numero);
+        if (funcion && !funcionAbierta(p, funcion.id)) {
+          const desbloquea = document.createElement("span");
+          desbloquea.className = "desbloquea";
+          desbloquea.textContent = tx("desbloqueaFuncion", { nombre: nombreFuncion(funcion.id, idiomaActual()) });
+          fila.append(desbloquea);
+        }
         // «Estás aquí»: la pieza con ojos espera sobre el último nivel disponible.
         if (nivel.numero === ultimo) {
           fila.classList.add("aqui");
@@ -184,6 +219,9 @@ export class PanelNiveles {
     const estrellas = estrellasGuardadas(p, nivel.numero);
     porId("ficha-nivel-titulo").textContent = tx(nivel.jefe ? "nivelJefe" : "nivelN", { nivel: String(nivel.numero) });
     porId("ficha-nivel-objetivo").textContent = textoObjetivo(nivel, idiomaActual());
+    const mecanica = textoMecanica(nivel);
+    porId("ficha-nivel-mecanica").textContent = mecanica ?? "";
+    porId("ficha-nivel-mecanica").hidden = mecanica === null;
     pintarEstrellas(porId("ficha-nivel-estrellas"), estrellas);
     // Los umbrales, solo con el nivel ya completado alguna vez (C14, V12): antes, solo el objetivo.
     const detalle = estrellas >= ESTRELLAS_POR_NIVEL ? tx("completado3") : estrellas > 0 ? tx("umbralesEstrellas", { p2: nivel.p2, p3: nivel.p3 }) : null;

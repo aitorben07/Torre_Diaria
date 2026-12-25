@@ -3,7 +3,7 @@
 // maquetación va en escritorio (R17).
 import { expect, test, type Page } from "@playwright/test";
 import { jugar } from "../src/logica/simulacion.ts";
-import { abrirNiveles, conTactil, datosFin, empezarHoy, esperarFinListo, juego, jugarHastaElFin, jugarLibre, jugarNivel, leerProgreso, pausar, preparar, sembrarProgreso } from "./ayudas.ts";
+import { abrirNiveles, CLAVE_PROGRESO, conTactil, datosFin, empezarHoy, esperarFinListo, juego, jugarHastaElFin, jugarLibre, jugarNivel, leerProgreso, pausar, preparar, sembrarProgreso, VISTOS_DE_PRUEBA } from "./ayudas.ts";
 
 test("con progreso nuevo solo el nivel 1 se puede pulsar (E3)", async ({ page }) => {
   const vigilancia = await preparar(page);
@@ -116,7 +116,7 @@ test("al abrir el mapa con el nivel 8 disponible, su ficha queda visible sin des
   await expect(page.locator("#niveles-estrellas")).toHaveText("15");
   // Sin monedas en el mapa: solo las estrellas (C14).
   await expect(page.locator("#niveles svg.moneda")).toHaveCount(0);
-  await expect(page.locator("#niveles-estrellas-total")).toHaveText("/30");
+  await expect(page.locator("#niveles-estrellas-total")).toHaveText("/120");
   // La tarjeta del inicio dice las estrellas, y el siguiente nivel en su aria-label (E2, C8).
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /^Niveles/ })).toHaveAttribute("aria-label", "Niveles: nivel 8, 15 estrellas");
@@ -321,7 +321,7 @@ test("en 320×568 sin progreso, ningún nivel queda bajo las fichas de arriba, n
   }
 });
 
-test("en 1280×800 y 1280×600 el mapa ocupa toda la ventana, con los 10 niveles y el camino centrados (C16)", async ({ page }, testInfo) => {
+test("en 1280×800 y 1280×600 el mapa ocupa toda la ventana, con los niveles y el camino centrados (C16)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (I15)");
   await preparar(page);
   for (const tam of [
@@ -402,4 +402,77 @@ test("en 320×568 la pausa del nivel 10, con el objetivo más largo, cabe sin de
   const pausa = await page.locator("#pausa").evaluate((el) => ({ desborda: el.scrollHeight - el.clientHeight, abajo: el.getBoundingClientRect().bottom }));
   expect(pausa.desborda).toBeLessThanOrEqual(1);
   expect(pausa.abajo).toBeLessThanOrEqual(568);
+});
+
+test("al abrir el mapa se ve centrado el nivel actual en los tres mundos, y el título es el de su mundo (D3 de la quinta versión)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (R17)");
+  test.setTimeout(90_000);
+  await preparar(page);
+  await page.goto("/");
+  for (const [n, mundo, tramo] of [
+    [1, "Puerto", "puerto"],
+    [11, "Ciudad", "ciudad"],
+    [26, "Nubes", "nubes"],
+    [40, "Nubes", "nubes"],
+  ] as const) {
+    await page.evaluate(
+      ([clave, n, vistos]) => localStorage.setItem(clave, JSON.stringify({ version: 3, vistos, niveles: Object.fromEntries(Array.from({ length: n - 1 }, (_, i) => [i + 1, 2])) })),
+      [CLAVE_PROGRESO, n, VISTOS_DE_PRUEBA] as const,
+    );
+    for (const tam of [
+      { width: 320, height: 568 },
+      { width: 390, height: 844 },
+      { width: 1280, height: 800 },
+    ]) {
+      const caso = `nivel ${n} en ${tam.width}×${tam.height}`;
+      await page.setViewportSize(tam);
+      await page.goto("/");
+      await abrirNiveles(page);
+      await comprobarCentrado(page, n, caso);
+      await expect(page.locator("#niveles-mundo"), caso).toHaveText(mundo);
+      await expect(page.locator("#niveles"), caso).toHaveAttribute("data-mundo", tramo);
+      expect((await medirMapa(page, n)).ancho, caso).toBeLessThanOrEqual(tam.width);
+    }
+  }
+  // Al bajar hasta el pie, el título vuelve a ser el del Puerto.
+  await page.locator("#mapa").evaluate((mapa) => mapa.scrollTo(0, mapa.scrollHeight));
+  await expect(page.locator("#niveles-mundo")).toHaveText("Puerto");
+});
+
+test("los niveles 5, 10 y 25 dicen lo que desbloquean hasta completarlos, y la ventana, la mecánica del nivel (D3)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
+  await sembrarProgreso(page, { version: 3, niveles: Object.fromEntries(Array.from({ length: 32 }, (_, i) => [i + 1, 1])) }, false);
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  await expect(page.locator(".desbloquea")).toHaveCount(0);
+  for (const [n, texto] of [
+    [11, "Con viento"],
+    [26, "Plataforma móvil"],
+    [33, "Con viento · Plataforma móvil"],
+  ] as const) {
+    await page.locator(`#nivel-${n}`).click();
+    await expect(page.locator("#ficha-nivel-mecanica")).toHaveText(texto);
+    await page.keyboard.press("Escape");
+  }
+  await page.locator("#nivel-3").click();
+  await expect(page.locator("#ficha-nivel-mecanica")).toBeHidden();
+});
+
+test("sin progreso, el mapa anuncia las tres funciones y ninguna etiqueta tapa otro nivel ni se sale en 320×568 (D3)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (R17)");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  await expect(page.locator(".desbloquea")).toHaveText(["Desbloquea: Misiones diarias", "Desbloquea: Guardar pieza", "Desbloquea: Reto experto"]);
+  const cajas = await page.evaluate(() => {
+    const caja = (el: Element) => el.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number };
+    return { etiquetas: [...document.querySelectorAll(".desbloquea")].map(caja), niveles: [...document.querySelectorAll(".nivel-boton")].map(caja) };
+  });
+  for (const etiqueta of cajas.etiquetas) {
+    expect(etiqueta.x).toBeGreaterThanOrEqual(0);
+    expect(etiqueta.x + etiqueta.width).toBeLessThanOrEqual(320);
+    for (const nivel of cajas.niveles) expect(SE_CRUZAN(etiqueta, nivel)).toBe(false);
+  }
 });

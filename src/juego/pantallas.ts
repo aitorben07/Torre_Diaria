@@ -2,6 +2,7 @@
 // (compartir y descargar la imagen, en `compartir.ts`). Todo texto que viene del enlace o del almacenamiento se escribe
 // con `textContent`, nunca como HTML.
 import { textoDesbloqueo, type Desbloqueo } from "../logica/catalogo.ts";
+import { verticesPieza, type Pieza } from "../logica/piezas.ts";
 import type { Medalla } from "../logica/economia.ts";
 import { nombreObjeto } from "../logica/objetos.ts";
 import type { Clave } from "../logica/idioma.ts";
@@ -35,6 +36,10 @@ export const ui = {
   inicioMonedasNumero: () => elemento("inicio-monedas-numero"),
   inicioAjustes: () => elemento<HTMLButtonElement>("inicio-ajustes"),
   inicioSiguiente: () => elemento("inicio-siguiente"),
+  /** Funciones nuevas para quien ya tenía hechos sus niveles (D4, quinta versión). */
+  notaInicio: () => elemento("nota-inicio"),
+  notaInicioTexto: () => elemento("nota-inicio-texto"),
+  notaInicioEntendido: () => elemento<HTMLButtonElement>("nota-inicio-entendido"),
   logo: () => document.querySelector<HTMLElement>("#inicio .logo")!,
   botonJugar: () => elemento<HTMLButtonElement>("inicio-jugar"),
   tarjetaReto: () => elemento<HTMLButtonElement>("tarjeta-reto"),
@@ -57,6 +62,8 @@ export const ui = {
   barraObjetos: () => elemento("barra-objetos"),
   objetoReloj: () => elemento<HTMLButtonElement>("objeto-reloj"),
   objetoCemento: () => elemento<HTMLButtonElement>("objeto-cemento"),
+  /** Guardar pieza (D2, quinta versión). */
+  objetoGuardar: () => elemento<HTMLButtonElement>("objeto-guardar"),
   seguir: () => elemento("seguir"),
   seguirTitulo: () => elemento("seguir-titulo"),
   seguirTexto: () => elemento("seguir-texto"),
@@ -313,14 +320,37 @@ export function pintarPausa({ titulo, sinSalida, objetivo = null }: { titulo: st
 /** Cómo se ve un objeto en la barra: oculto si aún está bloqueado; con 0, «+». */
 export type ObjetoEnBarra = { desbloqueado: boolean; cuantos: number; activo: boolean };
 
+/** El botón de guardar (D2): activo si guardar haría algo ahora, y la pieza guardada, con su color. */
+export type GuardarEnBarra = { activo: boolean; guardada: { pieza: Pieza; relleno: string } | null };
+
+/** Botón de guardar (D2): vacío, su icono; con una pieza dentro, la pieza a escala. `null`: esta partida no tiene. */
+function pintarGuardar(guardar: GuardarEnBarra | null): void {
+  const boton = ui.objetoGuardar();
+  boton.hidden = !guardar;
+  if (!guardar) return;
+  const { activo, guardada } = guardar;
+  boton.disabled = !activo;
+  boton.setAttribute("aria-label", tx(guardada ? "cambiarPorGuardada" : "guardarPieza"));
+  boton.dataset.guardada = guardada?.pieza.forma ?? "";
+  const dibujo = boton.querySelector<SVGPolygonElement>(".guardada polygon")!;
+  if (!guardada) return;
+  const { pieza, relleno } = guardada;
+  // Cuadro de 24 con 2 de margen; la y del mundo va hacia arriba y la del SVG, hacia abajo.
+  const escala = 20 / Math.max(pieza.ancho, pieza.alto);
+  dibujo.setAttribute("points", verticesPieza(pieza).map(({ x, y }) => `${(12 + x * escala).toFixed(1)},${(12 - y * escala).toFixed(1)}`).join(" "));
+  dibujo.setAttribute("fill", relleno);
+}
+
 /**
  * Barra de objetos (I3): solo con algún objeto desbloqueado, y solo los
- * desbloqueados. Con unidades, el número y activo solo si usarlo hace algo;
+ * desbloqueados; debajo, guardar la pieza en las partidas que lo tienen (D2).
+ * Con unidades, el número y activo solo si usarlo hace algo;
  * con 0, «+» (abre la Tienda encima de la partida).
  */
-export function pintarBarraObjetos(visible: boolean, objetos: { reloj: ObjetoEnBarra; cemento: ObjetoEnBarra }, reloj: { quedan: number; total: number; acabando?: boolean } = { quedan: 0, total: 1 }): void {
+export function pintarBarraObjetos(objetos: { reloj: ObjetoEnBarra; cemento: ObjetoEnBarra }, guardar: GuardarEnBarra | null, reloj: { quedan: number; total: number; acabando?: boolean } = { quedan: 0, total: 1 }): void {
   pintarAnillo(reloj);
-  ui.barraObjetos().hidden = !visible || (!objetos.reloj.desbloqueado && !objetos.cemento.desbloqueado);
+  ui.barraObjetos().hidden = !objetos.reloj.desbloqueado && !objetos.cemento.desbloqueado && !guardar;
+  pintarGuardar(guardar);
   for (const [boton, { desbloqueado, cuantos, activo }, nombre] of [
     [ui.objetoReloj(), objetos.reloj, nombreObjeto("reloj", idiomaActual())],
     [ui.objetoCemento(), objetos.cemento, nombreObjeto("cemento", idiomaActual())],

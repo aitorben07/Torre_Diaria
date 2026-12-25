@@ -469,6 +469,32 @@ button.objeto[data-objeto="cemento"] {
   background: var(--plata);
 }
 
+/* Guardar pieza (D2): la bandeja si está vacío; si no, la pieza guardada. */
+button.objeto[data-objeto="guardar"] {
+  background: var(--turquesa);
+}
+
+button.objeto[data-objeto="guardar"][data-guardada=""] .guardada,
+button.objeto[data-objeto="guardar"]:not([data-guardada=""]) .bandeja {
+  display: none;
+}
+
+button.objeto[data-objeto="guardar"]:not([data-guardada=""]) {
+  background: var(--papel);
+}
+
+button.objeto .bandeja .flecha {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+button.objeto .bandeja .caja,
+button.objeto .guardada polygon {
+  stroke-linejoin: round;
+}
+
 button.objeto:disabled {
   opacity: 0.55;
   box-shadow: 0 2px 0 var(--tinta);
@@ -1087,6 +1113,11 @@ button.con-icono {
   margin: 0.5rem 0.75rem 0;
 }
 
+/* En el inicio, la nota ocupa el sitio del próximo desbloqueo (D4). */
+.inicio .nota-novedad:not([hidden]) ~ .siguiente {
+  display: none;
+}
+
 .cabecera {
   display: flex;
   align-items: center;
@@ -1631,8 +1662,223 @@ svg.estrella.llena path {
   overscroll-behavior: contain;
   touch-action: pan-y;
   scrollbar-width: none;
-  /* Cielo del Puerto (Anexo 1, 1.2): tarde arriba y amanecer abajo; se desplaza con el camino. */
-  background: linear-gradient(to bottom, var(--tarde), var(--amanecer) 75%, var(--papel)) local;
+  /* Detrás del dibujo del Puerto, al pie: el cielo de cada tramo va en `.mapa-tramo`. */
+  background: var(--papel);
+}
+
+/* Tramos del mapa (D3): uno por mundo, de 10, 15 y 15 filas de 6.5rem. El cielo
+   de cada uno empieza con el color en que acaba el de debajo. */
+.mapa-tramo {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+}
+
+/* Puerto (Anexo 1, 1.2): tarde arriba y amanecer abajo. */
+.mapa-tramo.puerto {
+  bottom: 0;
+  height: 65rem;
+  background: linear-gradient(to bottom, var(--tarde), var(--amanecer) 75%, var(--papel));
+}
+
+/* Ciudad: el atardecer sobre las azoteas. */
+.mapa-tramo.ciudad {
+  bottom: 65rem;
+  height: 97.5rem;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--violeta) 45%, var(--papel)), color-mix(in srgb, var(--rosa) 30%, var(--papel)) 60%, var(--tarde));
+}
+
+/* Nubes: de la tarde lila al azul claro. */
+.mapa-tramo.nubes {
+  top: 0;
+  bottom: 162.5rem;
+  background: linear-gradient(to bottom, var(--tarde), color-mix(in srgb, var(--turquesa) 22%, var(--papel)) 55%, color-mix(in srgb, var(--violeta) 45%, var(--papel)));
+}
+
+/* El nombre del mundo, donde empieza su tramo y a un lado del camino. */
+.nombre-tramo {
+  position: absolute;
+  bottom: 0.9rem;
+  left: 0.75rem;
+  margin: 0;
+  padding: 0.2rem 0.75rem;
+  border: var(--borde) solid var(--tinta);
+  border-radius: 6px;
+  background: var(--papel);
+  box-shadow: 3px 3px 0 var(--tinta);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  rotate: -3deg;
+}
+
+.mapa-tramo.puerto .nombre-tramo {
+  bottom: 6.6rem;
+}
+
+.mapa-tramo.ciudad .nombre-tramo {
+  background: var(--naranja);
+}
+
+.mapa-tramo.nubes .nombre-tramo {
+  background: var(--amarillo);
+}
+
+.mapa-tramo > svg {
+  position: absolute;
+  fill: var(--papel);
+  stroke: var(--tinta);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.mapa-tramo > .nube {
+  width: 4.2rem;
+  filter: drop-shadow(3px 3px 0 color-mix(in srgb, var(--rosa) 35%, transparent));
+}
+
+.mapa-tramo.ciudad .nube:nth-of-type(1) {
+  top: 9%;
+  left: 3%;
+}
+
+.mapa-tramo.ciudad .nube:nth-of-type(2) {
+  top: 36%;
+  right: 3%;
+  width: 3.4rem;
+}
+
+.mapa-tramo.ciudad .nube:nth-of-type(3) {
+  top: 62%;
+  left: 2%;
+  width: 3.6rem;
+}
+
+.mapa-tramo.nubes .nube:nth-of-type(1) {
+  top: 9%;
+  left: 2%;
+}
+
+.mapa-tramo.nubes .nube:nth-of-type(2) {
+  top: 24%;
+  right: 2%;
+  width: 5rem;
+}
+
+.mapa-tramo.nubes .nube:nth-of-type(3) {
+  top: 45%;
+  left: 3%;
+  width: 3.4rem;
+}
+
+.mapa-tramo.nubes .nube:nth-of-type(4) {
+  top: 68%;
+  right: 3%;
+}
+
+.mapa-tramo.nubes .nube:nth-of-type(5) {
+  top: 88%;
+  left: 2%;
+  width: 4.8rem;
+}
+
+.mapa-tramo .manga {
+  width: 2.6rem;
+}
+
+.mapa-tramo .manga .poste,
+.mapa-tramo .cometa .cruz,
+.mapa-tramo .cometa .cola {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.mapa-tramo .manga .poste {
+  stroke-width: 2.5;
+}
+
+.mapa-tramo .manga .franja {
+  fill: var(--naranja);
+}
+
+.mapa-tramo.ciudad .manga:nth-of-type(4) {
+  top: 48%;
+  left: 5%;
+}
+
+.mapa-tramo.ciudad .manga:nth-of-type(5) {
+  top: 78%;
+  right: 5%;
+}
+
+.mapa-tramo.ciudad .cometa {
+  top: 21%;
+  left: 7%;
+  width: 2.1rem;
+}
+
+.mapa-tramo .cometa .tela {
+  fill: var(--turquesa);
+}
+
+.mapa-tramo .isla {
+  width: 4.4rem;
+}
+
+.mapa-tramo .isla .tierra {
+  fill: var(--naranja);
+}
+
+.mapa-tramo .isla .hierba,
+.mapa-tramo .isla .copa {
+  fill: var(--verde);
+}
+
+.mapa-tramo .isla .tronco {
+  fill: var(--papel-oscuro);
+}
+
+.mapa-tramo.nubes .isla:nth-of-type(6) {
+  top: 16%;
+  left: 4%;
+}
+
+.mapa-tramo.nubes .isla:nth-of-type(7) {
+  top: 54%;
+  right: 3%;
+}
+
+.mapa-tramo.nubes .isla:nth-of-type(8) {
+  top: 76%;
+  left: 5%;
+  width: 3.2rem;
+}
+
+.mapa-tramo .azoteas {
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 11rem;
+  stroke-width: 0.7;
+}
+
+.azoteas .lejos {
+  fill: color-mix(in srgb, var(--violeta) 35%, var(--papel));
+  stroke: none;
+}
+
+.azoteas .cerca {
+  fill: color-mix(in srgb, var(--violeta) 60%, var(--papel));
+}
+
+.azoteas .ventanas {
+  fill: var(--amarillo);
+  stroke: none;
+}
+
+.azoteas .deposito {
+  fill: var(--naranja);
 }
 
 .mapa-camino {
@@ -1972,6 +2218,24 @@ svg.corona {
 
 .fila:has(.jefe) .estrellas {
   top: 5.9rem;
+}
+
+/* «Desbloquea: …» (D3): etiqueta de papel a la izquierda de la pegatina. */
+.fila .desbloquea {
+  top: 1.7rem;
+  width: max-content;
+  max-width: 6.7rem;
+  margin-left: -2.6rem;
+  padding: 0.15rem 0.45rem;
+  border: 2px solid var(--tinta);
+  border-radius: 6px;
+  background: var(--amarillo);
+  box-shadow: 2px 2px 0 var(--tinta);
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  translate: -100% 0;
 }
 
 /* «Estás aquí»: la pieza con ojos del juego asoma junto al último nivel disponible y da saltitos. */
