@@ -11,6 +11,24 @@ Petición en [`peticion.md`](peticion.md); motivos, datos y fuentes en [`../esca
 - Textos en `es.ts` y `en.ts`; iconos en SVG; sin `style="` (CSP). Lo exige `src/proyecto.test.ts`.
 - Una sola batería de pruebas a la vez. Un commit por tarea terminada.
 
+
+## Cambios tras el análisis de impacto (mandan sobre los bloques)
+
+Motivos y comprobaciones en [`impacto.md`](impacto.md).
+
+1. **B1:** `v5` vive **solo** en la clave `torre-diaria:v5`, sin copia ni recuperación. Se escribe `v5` y luego la principal; si esta falla, se restaura el `v5` anterior. Si la principal falta o no se entiende, `v5` empieza vacío. Los objetos y monedas ganados siguen en la principal.
+2. **B1:** `MAX_VISTOS` se queda en 16 (10 avisos + 5).
+3. **A1 y A3:** viento, lado de salida y tolerancia van por turno, no por índice de la secuencia. Dorada nueva con viento y guardar a la vez.
+4. **A1:** el requisito es ≤ 0,1 m/s de velocidad lateral en el primer contacto. El evento `soltada` lleva también la x de destino. Comprobar que el punto de suelta siempre es alcanzable (viento 0,40, plataforma 0,8 y torre inclinada).
+5. **E3:** modo experto propio en `DatosImagen`, `etiquetaModo`, `nombreImagen`, `datosTarjeta` y `cobrar`.
+6. **F1:** contar los logros atrasados (hasta 2.100 monedas de golpe).
+7. **G3, caché:** se llena solo al instalar, entera o nada, nunca al navegar. Se rechaza lo que no sea 200, venga redirigido o sea `text/html` (salvo `/`).
+8. **G3, actualización:** `skipWaiting()` al instalar, sin `clients.claim()`; `updateViaCache: "none"` en lugar de la cabecera; `registration.update()` al volver a la vista; una sola recarga, solo en el inicio y sin `?reto=` ni `?libre=`. Una página vieja abierta no debe quedarse sin sus archivos.
+9. **G3, emergencia:** `scripts/sw-baja.js`, probado con una e2e y explicado en el README.
+10. **H:** se programa y se prueba, pero **no se despliega con la v5**. Servidor, `_routes.json` y `wrangler.jsonc` van en `medicion/`, no en la raíz ni en `public/`. `MEDICION_ACTIVA` apagada.
+11. **H4:** interruptor apagado por defecto; solo se envía con permiso. Con la medición inactiva no se ve el interruptor y el texto de privacidad no cambia.
+12. **H2:** sin base o con error de D1, 204. Antes de activarla, seguir los pasos de `impacto.md`.
+
 ## Bloque A. Mecánicas en la simulación (`src/logica/simulacion.ts`)
 
 **A1. Viento.** Opción `viento?: { fuerza: number }`, en metros que se desvía la pieza al caer: 0,25, 0,40 o 0,55.
