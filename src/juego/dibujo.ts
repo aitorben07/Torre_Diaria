@@ -71,10 +71,16 @@ const LADO_GRANO = 192;
 const ALTURA_CIELO = 110;
 /** Rayas de la línea de récord, en metros (C2). */
 const RAYA_RECORD = 0.22;
-/** Metros bajo la cara de la plataforma que cubre la imagen del suelo móvil (D1): más abajo lo tapa el mar. */
-const FONDO_SUELO_MOVIL = 3.4;
-/** Aire a los lados y encima de esa imagen, para el contorno y la sombra. */
+/** Metros bajo la cara de la plataforma móvil que se pintan (D1): más abajo la tapa el mar (`NIVEL_AGUA`). */
+const FONDO_SUELO_MOVIL = 1;
+/** Aire a los lados y encima de la imagen del suelo móvil, para el contorno y la sombra. */
 const MARGEN_SUELO_MOVIL = 0.2;
+/** Separación de las lomas del mar de nubes, en metros. */
+const PASO_LOMAS = 0.7;
+/** Alturas entre las que va la imagen de las lomas: de la cima de la fila de atrás a la base de la de delante. */
+const CIMA_TIRA = NIVEL_AGUA + 0.3;
+const BASE_TIRA = NIVEL_AGUA - 0.62;
+type TiraDeNubes = { imagen: HTMLCanvasElement; desde: number; metros: number };
 /** Rayas de aire que cruzan la vista cuando hay viento (D1). */
 const RAYAS_AIRE = 6;
 
@@ -138,6 +144,22 @@ export function puntasDelViento(viento: number): 0 | 1 | 2 | 3 {
   if (metros === 0) return 0;
   if (metros < 0.2) return 1;
   return metros < 0.36 ? 2 : 3;
+}
+
+/** Flecha de `puntas` puntas hacia la derecha, en metros desde su cola. */
+function rutaFlecha(puntas: number): Path2D {
+  const flecha = new Path2D();
+  for (let i = 0; i < puntas; i++) {
+    const desde = i * 0.34;
+    flecha.moveTo(desde, 0.27);
+    flecha.lineTo(desde + 0.16, 0.27);
+    flecha.lineTo(desde + 0.42, 0);
+    flecha.lineTo(desde + 0.16, -0.27);
+    flecha.lineTo(desde, -0.27);
+    flecha.lineTo(desde + 0.26, 0);
+    flecha.closePath();
+  }
+  return flecha;
 }
 
 export function ratioPixeles(dispositivo: number, tactil: boolean = false): number {
@@ -424,7 +446,10 @@ export class Lienzo {
   private alturaRecord: number | null = null;
   /** La partida tiene plataforma móvil (D1): el suelo no va en el fondo, sino en su imagen. */
   private sueloMovil = false;
+  /** El suelo móvil y el mar de nubes, ya pintados a la escala actual. */
   private imagenSuelo: HTMLCanvasElement | null = null;
+  private tira: TiraDeNubes | null = null;
+  private readonly flechas = [1, 2, 3].map(rutaFlecha);
   private readonly anchoVista: number;
   private readonly altoVista: number;
 
@@ -677,6 +702,7 @@ export class Lienzo {
     this.nubes = this.crearNubes(escala);
     this.estrellas = this.crearEstrellas(escala);
     this.imagenSuelo = null;
+    this.tira = null;
   }
 
   private lienzoAparte(ancho: number, alto: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
@@ -1158,7 +1184,7 @@ export class Lienzo {
     else this.dibujarMuelle(ctx, abajo);
   }
 
-  /** El suelo de la plataforma móvil (D1): se pinta una vez en su imagen y por fotograma solo hay un `drawImage`. */
+  /** El suelo de la plataforma móvil (D1): se pinta una vez en su imagen, sin lo que tapa el mar, y por fotograma solo hay un `drawImage`. */
   private dibujarSueloMovil(ctx: CanvasRenderingContext2D): void {
     const ancho = 2 * (PLATAFORMA_MEDIO_ANCHO + MARGEN_SUELO_MOVIL);
     const alto = FONDO_SUELO_MOVIL + MARGEN_SUELO_MOVIL;
@@ -1177,22 +1203,16 @@ export class Lienzo {
     const sentido = Math.sign(viento);
     const t = (ahora / 1000) * (1.5 + 6 * Math.abs(viento)) * sentido;
     const recorrido = ancho + 4;
-    ctx.save();
-    ctx.strokeStyle = COLORES.papel;
-    ctx.lineWidth = 0.05;
-    ctx.lineCap = "round";
+    // Rectángulos finos y no trazos: es lo más barato de pintar.
+    ctx.fillStyle = COLORES.papel;
     ctx.globalAlpha = 0.75;
-    ctx.beginPath();
     for (let i = 0; i < RAYAS_AIRE; i++) {
       // Repartidas a lo alto de la vista y desfasadas a lo ancho, siempre igual.
       const y = abajo + ((i + 0.7) / RAYAS_AIRE) * (arriba - abajo);
       const x = izquierda - 2 + ((((i * 0.618 * recorrido + t * (1 + (i % 3) * 0.25)) % recorrido) + recorrido) % recorrido);
-      const largo = 0.7 + (i % 3) * 0.35;
-      ctx.moveTo(x, y);
-      ctx.quadraticCurveTo(x + largo / 2, y + 0.12, x + largo, y);
+      ctx.fillRect(x, y, 0.7 + (i % 3) * 0.35, 0.05);
     }
-    ctx.stroke();
-    ctx.restore();
+    ctx.globalAlpha = 1;
   }
 
   /**
@@ -1213,17 +1233,7 @@ export class Lienzo {
     ctx.translate(x + sentido * 0.32, y);
     ctx.scale(sentido, 1);
     ctx.lineJoin = "round";
-    const flecha = new Path2D();
-    for (let i = 0; i < puntas; i++) {
-      const desde = i * 0.34;
-      flecha.moveTo(desde, 0.27);
-      flecha.lineTo(desde + 0.16, 0.27);
-      flecha.lineTo(desde + 0.42, 0);
-      flecha.lineTo(desde + 0.16, -0.27);
-      flecha.lineTo(desde, -0.27);
-      flecha.lineTo(desde + 0.26, 0);
-      flecha.closePath();
-    }
+    const flecha = this.flechas[puntas - 1]!;
     ctx.save();
     ctx.translate(0.06, -0.06);
     ctx.fillStyle = COLORES.tinta;
@@ -1830,26 +1840,49 @@ export class Lienzo {
 
   /** Mar de nubes (escenario Nubes): lomas de papel que se mueven despacio, con sombra. */
   private dibujarMarDeNubes(ctx: CanvasRenderingContext2D, ahora: number, abajo: number, izquierda: number, ancho: number): void {
-    const t = ahora / 1000;
-    const paso = 0.7;
-    const lomas = (desfase: number, y: number, radio: number) => {
-      ctx.beginPath();
-      ctx.rect(izquierda, abajo, ancho, y - abajo);
-      const deriva = (t * 0.12 + desfase) % paso;
-      for (let x = Math.floor(izquierda / paso) * paso - paso; x < izquierda + ancho + paso; x += paso) {
+    const { imagen, desde, metros } = this.tiraDeNubes(izquierda, ancho);
+    // Por debajo de la tira ya solo hay color liso.
+    ctx.fillStyle = this.colorNubes();
+    ctx.fillRect(izquierda, abajo, ancho, BASE_TIRA + 0.02 - abajo);
+    ctx.drawImage(imagen, desde + (((ahora / 1000) * 0.12) % PASO_LOMAS), BASE_TIRA, metros, CIMA_TIRA - BASE_TIRA);
+  }
+
+  /** La fila de delante va al 45 % sobre la anterior, que es opaca: su color, ya mezclado. */
+  private colorNubes(): string {
+    return mezclar(this.escenario.agua, this.escenario.espuma, 0.45);
+  }
+
+  /**
+   * Las tres filas de lomas en una imagen: pintar tantos arcos en cada fotograma
+   * se nota en móviles, y ahora todos los niveles de las Nubes los tienen. Se
+   * rehace solo si la vista se ensancha más de lo que cubre.
+   */
+  private tiraDeNubes(izquierda: number, ancho: number): TiraDeNubes {
+    const hecha = this.tira;
+    if (hecha && hecha.desde + PASO_LOMAS <= izquierda && hecha.desde + hecha.metros - PASO_LOMAS >= izquierda + ancho) return hecha;
+    const { agua, espuma } = this.escenario;
+    const desde = Math.floor((izquierda - 0.1 * ancho) / PASO_LOMAS - 2) * PASO_LOMAS;
+    const metros = 1.2 * ancho + 5 * PASO_LOMAS;
+    const alto = CIMA_TIRA - BASE_TIRA;
+    const [imagen, c] = this.lienzoAparte(metros * this.escala, alto * this.escala);
+    // Con la y hacia abajo en la imagen y girada al dibujarla, como las piezas.
+    c.setTransform(imagen.width / metros, 0, 0, imagen.height / alto, 0, 0);
+    c.translate(-desde, -BASE_TIRA);
+    const lomas = (color: string, desfase: number, y: number, radio: number) => {
+      c.fillStyle = color;
+      c.beginPath();
+      c.rect(desde, BASE_TIRA, metros, y - BASE_TIRA);
+      for (let x = desde - PASO_LOMAS; x < desde + metros + PASO_LOMAS; x += PASO_LOMAS) {
         const r = radio * (0.8 + 0.2 * Math.sin(x * 1.7 + desfase * 5));
-        ctx.moveTo(x + deriva + r, y);
-        ctx.arc(x + deriva, y, r, 0, Math.PI * 2);
+        c.moveTo(x + desfase + r, y);
+        c.arc(x + desfase, y, r, 0, Math.PI * 2);
       }
-      ctx.fill();
+      c.fill();
     };
-    ctx.fillStyle = this.escenario.espuma;
-    lomas(0.35, NIVEL_AGUA + 0.02 - 0.08, 0.34);
-    ctx.fillStyle = this.escenario.agua;
-    lomas(0, NIVEL_AGUA - 0.08, 0.3);
-    ctx.globalAlpha = 0.45;
-    ctx.fillStyle = this.escenario.espuma;
-    lomas(0.2, NIVEL_AGUA - 0.6, 0.22);
-    ctx.globalAlpha = 1;
+    lomas(espuma, 0.35, NIVEL_AGUA - 0.06, 0.34);
+    lomas(agua, 0, NIVEL_AGUA - 0.08, 0.3);
+    lomas(this.colorNubes(), 0.2, NIVEL_AGUA - 0.6, 0.22);
+    this.tira = { imagen, desde, metros };
+    return this.tira;
   }
 }
