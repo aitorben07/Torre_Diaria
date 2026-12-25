@@ -1,8 +1,8 @@
 Estado: en curso
-Actualizado: 2026-12-25T23:05:59+01:00
+Actualizado: 2026-12-26T00:30:01+01:00
 Rama: quinta-version
-Paso actual: probador (bloque I, suite completa, en marcha); revisor terminado
-Siguiente paso: desarrollador con los hallazgos del revisor y los de probador en una sola vuelta; luego documentador y revisión final
+Paso actual: desarrollador, vuelta 1 de correcciones (en marcha), con los hallazgos de probador y revisor
+Siguiente paso: probador repite solo lo afectado; luego documentador y revisión final
 Decisiones tomadas:
 - Alcance: fila «5. Más juego» del estudio, apartado 9 (../escalado/estudio.md)
 - Las funciones nuevas no entran en el reto diario clásico: van al reto experto
@@ -32,3 +32,7 @@ Revisor: APROBADO, commit revisado 95e8b92. Hallazgos abiertos, los tres menores
 - scripts/sw.js: la copia sin conexión puede mezclar la página de una versión con el JavaScript de otra durante un despliegue. Arreglo: rechazar `/` si no lleva VERSION, con una e2e. Corregir antes de publicar
 - principal.ts y misiones.ts: si el reloj se corrige con la página abierta, las misiones se paran hasta recargar. Arreglo: corregirDiaMisiones cuando actualizarHoy() cambie el día
 - scripts/retencion.sql: la orden con --file quizá no enseñe las filas; usar --command y comprobarlo al activar la medición
+Probador: FALLA sobre 95e8b92, solo por fotogramas (detalle en pruebas.md y mediciones.md):
+- Móvil emulado, p95 con límite de 33 ms: nivel 40, 1 de 6; experto con viento y plataforma, 2 de 6; libre, 5 de 6. Escritorio, 18 ms
+- Menor: misiones.spec.ts:61 y :96 agotan el tiempo con carga; el CI no tiene reintentos
+- Menor: a 320 px el botón de guardar tapa el final de «PERFECTO ×2»
