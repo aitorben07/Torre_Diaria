@@ -21,3 +21,21 @@
 - El inicio ya anuncia «Misiones diarias» y «Guardar pieza»: no publicar la rama antes de D y E.
 - En el choque con piezas inclinadas el primer contacto puede superar 1 m/s de lado, con o sin viento.
 - Un `v5` corrupto se lee vacío y volvería a pagar los logros (caso aceptado).
+
+## Hecho: C y D (86093b3 en adelante)
+
+**Niveles (`src/logica/niveles.ts`)**
+- `MUNDOS`, `mundoDe(numero)`, `nivelesDe(mundo)` y `NIVEL_GUARDAR` (11). `Nivel` lleva `mundo`, `viento?` y `plataforma?`; `mundoCompleto(p, mundo)` pide el mundo.
+- Los niveles nuevos salen de `node scripts/generar-niveles.ts --mundo=ciudad|nubes`, que escribe los válidos en un archivo temporal según salen; se eligen y se copian a mano. Cambiar la física o los objetos de la secuencia obliga a repetir `npm run medir:niveles -- --mundo=…` (Ciudad, 93 s; Nubes, 117 s; Puerto, 24 s).
+- Los mundos nuevos se miden con 20 intentos y el Puerto con 10. El medio gana entre el 45 y el 55 % de los difíciles (19, 22, 25, 31, 34, 38 y 40), y el novato simulado casi ninguno desde el 14: **para F1**, no suponer que todos los perfiles completan niveles nuevos cada día; las victorias medidas están en la salida de `medir:niveles`.
+
+**Pantalla**
+- El botón de guardar sale en cualquier partida con `opciones.guardar`, también en un modo nuevo: **para el reto experto (E)** basta con pasar `guardar: true`; el reloj y el cemento siguen solo en la libre y los niveles. Se anota en `data-ayudas` y funciona con la G.
+- La flecha, las rayas de aire y la plataforma salen solas de `estado()`. Para otra partida con plataforma, `empezar` ya llama a `lienzo.ponerSueloMovil(opciones.plataforma !== undefined)`.
+- `escenarioALaVista(modo)` decide el escenario de la partida y de su imagen: en los niveles desde el 11, el de su mundo; en lo demás, el equipado. Si el experto lleva uno propio, va ahí.
+- Atributos para las pruebas en `#juego`: `data-viento`, `data-punteria` (dónde soltar), `data-desvio` (el de la última soltada), `data-plataforma` y `data-escenario`; en `#lienzo`, `data-flecha` (`derecha,2`). Las ayudas de e2e apuntan a `data-punteria`.
+
+**Avisos**
+- `misiones` y `experto` se marcan vistos al anunciarlos, en el fin de su nivel o en la nota del inicio (`#nota-inicio`). **Si E quiere una nota propia en Retos, no puede fiarse de esos dos**: queda un identificador libre hasta el tope de 16.
+- `guardar` se marca al explicarlo: en la primera partida con el botón o en la nota del inicio.
+- La nota del inicio y el fin de los niveles 5 y 25 ya anuncian «Misiones diarias» y «Reto experto»: no publicar antes de E.

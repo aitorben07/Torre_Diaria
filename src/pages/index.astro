@@ -350,12 +350,15 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
                 <svg class="manga" aria-hidden="true" viewBox="0 0 40 34"><path class="poste" d="M5 33V3" /><path class="tela" d="M5 5l30 4v6L5 19z" /><path class="franja" d="M13 6v12l8-1.3V7.1zM27 8v8l8-1V9z" /></svg>
                 <svg class="manga" aria-hidden="true" viewBox="0 0 40 34"><path class="poste" d="M5 33V3" /><path class="tela" d="M5 5l30 4v6L5 19z" /><path class="franja" d="M13 6v12l8-1.3V7.1zM27 8v8l8-1V9z" /></svg>
                 <svg class="cometa" aria-hidden="true" viewBox="0 0 30 40"><path class="tela" d="M17 2l10 12-14 12L5 11z" /><path class="cruz" d="M17 2l-4 24M5 11l22 3" /><path class="cola" d="M13 26q-7 3-3 6t-4 6" /></svg>
-                {/* Azoteas con sus depósitos de agua, al pie del tramo. */}
-                <svg class="azoteas" aria-hidden="true" viewBox="0 0 120 50" preserveAspectRatio="xMidYMax slice">
-                  <path class="lejos" d="M0 50V22h9v-6h11v10h8V12h12v14h9v-8h12v9h8V10h11v15h9v-9h12v8h8v-7h11v33z" />
-                  <path class="cerca" d="M0 50V34h16v-5h15v10h13v-7h17v9h14v-11h16v8h13v-6h16v18z" />
-                  <path class="ventanas" d="M4 38h3v3H4zM10 38h3v3h-3zM19 33h3v3h-3zM25 33h3v3h-3zM19 40h3v3h-3zM48 36h3v3h-3zM54 36h3v3h-3zM79 34h3v3h-3zM85 34h3v3h-3zM79 41h3v3h-3zM108 36h3v3h-3zM114 36h3v3h-3z" />
-                  <path class="deposito" d="M20 22h8v6h-8zM19 22l5-4 5 4zM80 23h8v6h-8zM79 23l5-4 5 4z" />
+                {/* Azoteas con sus depósitos de agua, al pie del tramo; se repiten a lo ancho. */}
+                <svg class="azoteas" aria-hidden="true">
+                  <pattern id="patron-azoteas" patternUnits="userSpaceOnUse" width="422.4" height="176" viewBox="0 0 120 50">
+                    <path class="lejos" d="M0 50V22h9v-6h11v10h8V12h12v14h9v-8h12v9h8V10h11v15h9v-9h12v8h8v-7h11v33z" />
+                    <path class="cerca" d="M0 50V34h16v-5h15v10h13v-7h17v9h14v-11h16v8h13v-6h16v18z" />
+                    <path class="ventanas" d="M4 38h3v3H4zM10 38h3v3h-3zM19 33h3v3h-3zM25 33h3v3h-3zM19 40h3v3h-3zM48 36h3v3h-3zM54 36h3v3h-3zM79 34h3v3h-3zM85 34h3v3h-3zM79 41h3v3h-3zM108 36h3v3h-3zM114 36h3v3h-3z" />
+                    <path class="deposito" d="M20 22h8v6h-8zM19 22l5-4 5 4zM80 23h8v6h-8zM79 23l5-4 5 4z" />
+                  </pattern>
+                  <rect width="100%" height="176" fill="url(#patron-azoteas)" />
                 </svg>
                 <p class="nombre-tramo" data-t="escenarioCiudad">Ciudad</p>
               </div>
