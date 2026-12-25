@@ -20,8 +20,8 @@ export const MAX_PIEZAS_IMAGEN = 40;
 
 
 export type DatosImagen = {
-  modo: "libre" | "diario" | "nivel";
-  /** Día del reto diario. */
+  modo: "libre" | "diario" | "nivel" | "experto";
+  /** Día del reto diario o del experto (E3, quinta versión). */
   dia?: number;
   /** Nivel y estrellas de esta partida. */
   nivel?: number;
@@ -51,13 +51,13 @@ export function formasParaImagen<T extends { especial?: Especial }>(formas: read
   return formas.map(({ especial: _especial, ...forma }) => forma);
 }
 
-/** «RETO #16 · 20 NOV», «PARTIDA LIBRE» o «NIVEL 3» (las estrellas van dibujadas al lado); en inglés, «CHALLENGE #16 · NOV 20»… */
+/** «RETO #16 · 20 NOV», «RETO EXPERTO #16 · 20 NOV», «PARTIDA LIBRE» o «NIVEL 3» (las estrellas van dibujadas al lado); en inglés, «CHALLENGE #16 · NOV 20»… */
 export function etiquetaModo(datos: Pick<DatosImagen, "modo" | "dia" | "nivel">, idioma: Idioma = idiomaActual()): string {
   if (datos.modo === "libre") return t(idioma, "imagenLibre");
   if (datos.modo === "nivel") return t(idioma, "imagenNivel", { nivel: String(datos.nivel ?? 0) });
   const fecha = fechaDeDia(datos.dia ?? 1);
   const mes = t(idioma, "mesesCortos").split(",")[Number(fecha.slice(5, 7)) - 1] ?? "";
-  return t(idioma, "imagenReto", { dia: String(datos.dia ?? 1), fecha: t(idioma, "fechaCorta", { dia: String(Number(fecha.slice(8, 10))), mes }) });
+  return t(idioma, datos.modo === "experto" ? "imagenExperto" : "imagenReto", { dia: String(datos.dia ?? 1), fecha: t(idioma, "fechaCorta", { dia: String(Number(fecha.slice(8, 10))), mes }) });
 }
 
 /** Fila de datos: altura, perfectos, mejor combo y racha, los que haya. */

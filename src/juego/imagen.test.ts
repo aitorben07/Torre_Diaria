@@ -8,6 +8,7 @@ describe("imagen para compartir (F1)", () => {
     expect(etiquetaModo({ modo: "diario", dia: 16 })).toBe("RETO #16 · 20 NOV");
     expect(etiquetaModo({ modo: "diario", dia: 2 })).toBe("RETO #2 · 6 NOV");
     expect(etiquetaModo({ modo: "nivel", nivel: 3 })).toBe("NIVEL 3");
+    expect(etiquetaModo({ modo: "experto", dia: 16 })).toBe("RETO EXPERTO #16 · 20 NOV");
   });
 
   it("la fila de datos lleva altura, perfectos, mejor combo y racha, los que haya", () => {
@@ -22,12 +23,14 @@ describe("imagen para compartir (F1)", () => {
       textosImagen({ modo: "diario", dia: 16, puntos: 1, altura: 3, perfectos: 1, comboMax: 0, racha: 5 }, "en"),
       textosImagen({ modo: "nivel", nivel: 3, estrellas: 2, puntos: 1240, altura: 12.5, perfectos: null }, "en"),
       textosImagen({ modo: "diario", dia: 2, puntos: 14, enPiezas: true, altura: 4.1 }, "en"),
+      textosImagen({ modo: "experto", dia: 16, puntos: 5400, altura: 40 }, "en"),
     ];
     expect(casos[0]).toEqual({ etiqueta: "FREE PLAY", numero: "2,310", unidad: "points", fila: "27.1 m · 6 perfects · combo ×5", pie: "Can you beat me?" });
     expect(casos[1]).toEqual({ etiqueta: "CHALLENGE #16 · NOV 20", numero: "1", unidad: "point", fila: "3.0 m · 1 perfect · 5-day streak", pie: "Can you beat me?" });
     expect(casos[2]!.etiqueta).toBe("LEVEL 3");
     expect(casos[2]!.numero).toBe("1,240");
     expect(casos[3]!.unidad).toBe("pieces");
+    expect(casos[4]!.etiqueta).toBe("EXPERT CHALLENGE #16 · NOV 20");
     for (const textos of casos) {
       for (const texto of Object.values(textos)) {
         expect(texto).not.toMatch(/[ñ¿¡áéíóú]/i);

@@ -170,6 +170,54 @@ export const TEMA_ORO: Tema = {
   filo: COLORES.estrella,
 };
 
+/** Medianoche (F2, quinta versión): azules y violetas de noche con un filo de luna. */
+export const TEMA_MEDIANOCHE: Tema = {
+  id: "medianoche",
+  nombre: "Medianoche",
+  piezas: ["#4B4FA8", "#6A5BC4", "#3A6EA5", "#7F74D6", "#34579B", "#5A8AC9", "#8E6FC0"],
+  contorno: "#0E0C24",
+  trama: "#C9D4FF",
+  piedra: "#7D7F9E",
+  ojos: true,
+  filo: "#FFF1B8",
+};
+
+/** Coral (E4, racha de 30): corales vivos y agua clara. */
+export const TEMA_CORAL: Tema = {
+  id: "coral",
+  nombre: "Coral",
+  piezas: ["#FF6F61", "#FFB199", "#2EC4B6", "#FF8C69", "#F9C6B5", "#7FDCD0", "#E8505B"],
+  contorno: "#4A1C2A",
+  trama: COLORES.papel,
+  piedra: "#D9C2B0",
+  ojos: true,
+};
+
+/** Aurora (E4, racha de 100): verdes y violetas de aurora boreal, con luz. */
+export const TEMA_AURORA: Tema = {
+  id: "aurora",
+  nombre: "Aurora",
+  piezas: ["#3DDC97", "#8CF5C5", "#4CC9D9", "#9B7BFF", "#C39BFF", "#5FE0B7", "#6F8CFF"],
+  contorno: "#14213D",
+  trama: "#FFFFFF",
+  piedra: "#8FA3B0",
+  ojos: true,
+  filo: "#E9FFF6",
+};
+
+/** Cometa (E4, racha de 365): hielo y fuego con estelas doradas. */
+export const TEMA_COMETA: Tema = {
+  id: "cometa",
+  nombre: "Cometa",
+  piezas: ["#FFB627", "#A9D6F5", "#FF7B54", "#6FA8DC", "#FFD56B", "#D3ECFA", "#F0564A"],
+  contorno: "#1B2A49",
+  trama: "#FFFFFF",
+  piedra: "#93A1B5",
+  ojos: true,
+  textura: { tipo: "rayas", color: "#FFF6DA" },
+  filo: "#FFF6DA",
+};
+
 /** Temas de piezas por id, en el orden del catálogo (C3). */
 /**
  * Aspecto de las piezas especiales (H3, Anexo G), igual en todos los temas:
@@ -182,7 +230,7 @@ export const ESPECIALES_DIBUJO: Record<Especial, { relleno: string; sombra: stri
   cemento: { relleno: mezclar(COLORES.plata, COLORES.papel, 0.3), sombra: oscurecer(COLORES.plata, 0.4), adorno: COLORES.papelOscuro, contorno: COLORES.tinta },
 };
 
-export const TEMAS_DIBUJO: readonly Tema[] = [TEMA_RISO, TEMA_MADERA, TEMA_CARAMELO, TEMA_NEON, TEMA_MARMOL, TEMA_ORO];
+export const TEMAS_DIBUJO: readonly Tema[] = [TEMA_RISO, TEMA_MADERA, TEMA_CARAMELO, TEMA_NEON, TEMA_MARMOL, TEMA_ORO, TEMA_MEDIANOCHE, TEMA_CORAL, TEMA_AURORA, TEMA_COMETA];
 
 export function temaPorId(id: string): Tema {
   return TEMAS_DIBUJO.find((t) => t.id === id) ?? TEMA_RISO;

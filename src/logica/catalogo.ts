@@ -3,14 +3,24 @@
 // desbloquean por altura en la partida libre o por racha, y el congelador de
 // racha. Precios de los temas ×1,5 sobre los de la v2 (revisión final de la
 // v3), y el Oro de 6.300 a 7.000 con las reglas 4 (C22: el experto simulado
-// completaba el catálogo el día 6). `comprar` y `equipar` son puras: devuelven el mismo progreso si no se
+// completaba el catálogo el día 6). La quinta versión añade Medianoche (F2) y tres
+// temas que no se venden: se ganan con la racha (E4). `comprar` y `equipar`
+// son puras: devuelven el mismo progreso si no se
 // puede.
 import { MAX_CONGELADORES } from "./diarios.ts";
 import { condicionFuncion, nombreFuncion, siguienteFuncion } from "./funciones.ts";
 import type { Progreso } from "./progreso.ts";
 import { t, type Clave, type Idioma } from "./idioma.ts";
 
-export type Tema = { tipo: "tema"; id: string; nombre: string; precio: number };
+export type Tema = {
+  tipo: "tema";
+  id: string;
+  nombre: string;
+  /** En monedas; 0, gratis, salvo con `racha`. */
+  precio: number;
+  /** Mejor racha que lo desbloquea (E4, quinta versión): no se compra. */
+  racha?: number;
+};
 export type EscenarioArticulo = {
   tipo: "escenario";
   id: string;
@@ -34,6 +44,10 @@ export const TEMAS: readonly Tema[] = [
   { tipo: "tema", id: "neon", nombre: "Neón", precio: 2520 },
   { tipo: "tema", id: "marmol", nombre: "Mármol", precio: 3780 },
   { tipo: "tema", id: "oro", nombre: "Oro", precio: 7000 },
+  { tipo: "tema", id: "medianoche", nombre: "Medianoche", precio: 9000 },
+  { tipo: "tema", id: "coral", nombre: "Coral", precio: 0, racha: 30 },
+  { tipo: "tema", id: "aurora", nombre: "Aurora", precio: 0, racha: 100 },
+  { tipo: "tema", id: "cometa", nombre: "Cometa", precio: 0, racha: 365 },
 ];
 
 export const ESCENARIOS: readonly EscenarioArticulo[] = [
@@ -58,10 +72,11 @@ export function desbloqueado(p: Progreso, escenario: EscenarioArticulo): boolean
   return escenario.altura === 0 || p.libre.alturaRecord >= escenario.altura || p.racha.mejor >= escenario.racha;
 }
 
-/** ¿Se puede equipar? Temas gratis o comprados; escenarios desbloqueados. */
+/** ¿Se puede equipar? Temas gratis, comprados o ganados con la racha; escenarios desbloqueados. */
 export function loTiene(p: Progreso, id: string): boolean {
   const a = articulo(id);
   if (!a) return false;
+  if (a.tipo === "tema" && a.racha) return p.racha.mejor >= a.racha;
   if (a.tipo === "tema") return a.precio === 0 || p.catalogo.comprados.includes(id);
   if (a.tipo === "escenario") return desbloqueado(p, a);
   return p.racha.congeladores > 0;
@@ -69,7 +84,8 @@ export function loTiene(p: Progreso, id: string): boolean {
 
 /**
  * Compra un tema o un congelador. Sin monedas suficientes, si ya se tiene (o
- * hay `maximo` congeladores) o si es un escenario, devuelve el mismo progreso.
+ * hay `maximo` congeladores) o si es un escenario o un tema de racha, devuelve
+ * el mismo progreso.
  */
 export function comprar(p: Progreso, id: string): Progreso {
   const a = articulo(id);
@@ -78,7 +94,7 @@ export function comprar(p: Progreso, id: string): Progreso {
     if (p.racha.congeladores >= a.maximo) return p;
     return { ...p, monedas: p.monedas - a.precio, racha: { ...p.racha, congeladores: p.racha.congeladores + 1 } };
   }
-  if (loTiene(p, id)) return p;
+  if (a.racha || loTiene(p, id)) return p;
   return { ...p, monedas: p.monedas - a.precio, catalogo: { ...p.catalogo, comprados: [...p.catalogo.comprados, id] } };
 }
 
@@ -102,6 +118,11 @@ export function equipado(p: Progreso): { tema: string; escenario: string } {
 /** Escenarios desbloqueados en `despues` que no lo estaban en `antes` (aviso en el fin). */
 export function nuevosEscenarios(antes: Progreso, despues: Progreso): EscenarioArticulo[] {
   return ESCENARIOS.filter((e) => !desbloqueado(antes, e) && desbloqueado(despues, e));
+}
+
+/** Temas de racha ganados en `despues` que no lo estaban en `antes` (E4), también para el aviso del fin. */
+export function nuevosTemas(antes: Progreso, despues: Progreso): Tema[] {
+  return TEMAS.filter((a) => a.racha && !loTiene(antes, a.id) && loTiene(despues, a.id));
 }
 
 /** Siguiente escenario que se desbloquea por racha («Racha de 3: Ciudad»), o `null` si ya están todos. */
@@ -168,6 +189,10 @@ const NOMBRES: Readonly<Record<string, Clave>> = {
   neon: "temaNeon",
   marmol: "temaMarmol",
   oro: "temaOro",
+  medianoche: "temaMedianoche",
+  coral: "temaCoral",
+  aurora: "temaAurora",
+  cometa: "temaCometa",
   puerto: "escenarioPuerto",
   ciudad: "escenarioCiudad",
   nubes: "escenarioNubes",

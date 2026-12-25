@@ -7,6 +7,7 @@ import {
   ESCENARIOS,
   loTiene,
   nuevosEscenarios,
+  nuevosTemas,
   PRECIO_CONGELADOR,
   siguienteDesbloqueoRacha,
   desbloqueoPorRacha,
@@ -27,16 +28,32 @@ const conRacha = (mejor: number): Progreso => {
 };
 
 describe("catálogo (C3 con el recorte I1)", () => {
-  it("tiene 6 temas, 3 escenarios y el congelador, sin ids repetidos", () => {
-    expect(TEMAS).toHaveLength(6);
+  it("tiene 10 temas, 3 escenarios y el congelador, sin ids repetidos", () => {
+    expect(TEMAS).toHaveLength(10);
     expect(ESCENARIOS.map((e) => e.id)).toEqual(["puerto", "ciudad", "nubes"]);
     const ids = CATALOGO.map((a) => a.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("precios ×1,5 sobre los de la v2, con el Oro a 7.000 (C22): 15.220 monedas comprables en temas", () => {
-    expect(TEMAS.map((t) => t.precio)).toEqual([0, 450, 1470, 2520, 3780, 7000]);
-    expect(TEMAS.reduce((suma, t) => suma + t.precio, 0)).toBe(15220);
+  it("precios ×1,5 sobre los de la v2, con el Oro a 7.000 (C22), y Medianoche a 9.000 (F2, v5): 24.220 monedas comprables en temas", () => {
+    expect(TEMAS.filter((t) => !t.racha).map((t) => t.precio)).toEqual([0, 450, 1470, 2520, 3780, 7000, 9000]);
+    expect(TEMAS.reduce((suma, t) => suma + t.precio, 0)).toBe(24220);
+  });
+
+  it("Coral, Aurora y Cometa se ganan con la mejor racha (30, 100 y 365) y no se compran (E4, v5)", () => {
+    expect(TEMAS.filter((t) => t.racha).map((t) => [t.id, t.racha, t.precio])).toEqual([["coral", 30, 0], ["aurora", 100, 0], ["cometa", 365, 0]]);
+    expect(loTiene(conRacha(29), "coral")).toBe(false);
+    expect(loTiene(conRacha(30), "coral")).toBe(true);
+    expect(loTiene(conRacha(364), "cometa")).toBe(false);
+    const rico = conMonedas(99_999);
+    expect(comprar(rico, "coral")).toBe(rico);
+    expect(equipar(rico, "coral")).toBe(rico);
+    expect(equipado(equipar(conRacha(100), "aurora")).tema).toBe("aurora");
+    expect(nuevosTemas(conRacha(29), conRacha(30)).map((t) => t.id)).toEqual(["coral"]);
+    expect(nuevosTemas(conRacha(30), conRacha(31))).toEqual([]);
+    // Nunca es «lo siguiente» por monedas.
+    const todoComprado = { ...conAltura(60), catalogo: { comprados: TEMAS.filter((t) => t.precio > 0).map((t) => t.id), equipado: { tema: "riso", escenario: "puerto" } } };
+    expect(siguienteObjetivo(todoComprado)).toBeNull();
   });
 
   it("quien compró temas a los precios de antes los conserva: el guardado lleva la posesión, no el precio", () => {

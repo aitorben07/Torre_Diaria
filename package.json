@@ -16,7 +16,8 @@
     "medir": "node scripts/medir-jugar.ts",
     "medir:duracion": "node scripts/medir-duracion.ts",
     "medir:economia": "node scripts/medir-economia.ts",
-    "medir:niveles": "node scripts/medir-niveles.ts"
+    "medir:niveles": "node scripts/medir-niveles.ts",
+    "medir:experto": "node scripts/medir-experto.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "5.3.0",

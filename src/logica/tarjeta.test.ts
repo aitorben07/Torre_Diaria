@@ -52,6 +52,12 @@ describe("generarTarjeta (F2)", () => {
     expect(leerReto(texto.split(" ").at(-1)!, 16)).toBeNull();
   });
 
+  it("la del reto experto dice cuál es y enlaza la página principal, nunca con ?reto= (E3, v5)", () => {
+    const experto: DatosTarjeta = { modo: "experto", dia: 16, puntos: 5400, altura: 40.25, origen: ORIGEN };
+    expect(generarTarjeta(experto)).toBe(`Torre Diaria, reto experto #16: 5.400 puntos y 40,3 m.\n¿Me superas? ${ORIGEN}/`);
+    expect(generarTarjeta(experto, "en")).toContain("expert challenge #16: 5,400 points and 40.3 m.");
+  });
+
   it("la de partida libre enlaza su código con ?libre=", () => {
     const texto = generarTarjeta(libre());
     expect(texto).toBe(`Torre Diaria: 2.310 puntos y 27,1 m en partida libre.\n¿Me superas? ${ORIGEN}/?libre=a1b2c3.2310`);

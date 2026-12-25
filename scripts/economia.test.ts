@@ -11,7 +11,7 @@ describe("ritmo de la economía (C5)", () => {
   });
 
   it("compra en cuanto llega al precio: Madera (450) con los minutos de juego que hagan falta", () => {
-    const ritmo = simular([partida], 10, 45);
+    const ritmo = simular([partida], 10, 90);
     // Día 1: 60 (reto) + 9 libres × 35 = 375 en 10 min. Día 2: reto (35 + 15 + 20 de racha) = 445
     // y una libre más = 480 ≥ 450: la compra llega a los 12 min.
     expect(ritmo.primeraCompraMin).toBe(12);
@@ -40,6 +40,6 @@ describe("ritmo de la economía (C5)", () => {
     // Muchos días: como mucho hasta 9 de cada uno (27 menos los 6 regalados).
     expect(simular([partida], 10, 60, { objetosAlDia: 2 }).objetosComprados).toBe(21);
     // Los objetos retrasan los temas.
-    expect(simular([partida], 10, 45, { objetosAlDia: 1 }).catalogoCompletoDia!).toBeGreaterThan(simular([partida], 10, 45).catalogoCompletoDia!);
+    expect(simular([partida], 10, 90, { objetosAlDia: 1 }).catalogoCompletoDia!).toBeGreaterThan(simular([partida], 10, 90).catalogoCompletoDia!);
   });
 });
