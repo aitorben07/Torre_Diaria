@@ -278,6 +278,9 @@ test.describe("en un iPhone", () => {
     await expect(instalar).toHaveAttribute("aria-expanded", "true");
     await expect(page.locator("#instalar-iphone")).toContainText("Añadir a pantalla de inicio");
     await expect(page.locator("#instalar-iphone")).toContainText("La aplicación empieza de cero");
+    // En 320 px, ningún botón de Ajustes corta su texto.
+    await page.setViewportSize({ width: 320, height: 568 });
+    expect(await page.locator("#ajustes button:visible").evaluateAll((botones) => botones.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.id))).toEqual([]);
     await instalar.click();
     await expect(page.locator("#instalar-iphone")).toBeHidden();
     await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));

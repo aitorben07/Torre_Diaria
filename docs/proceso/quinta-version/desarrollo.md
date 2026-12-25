@@ -65,3 +65,32 @@
 **Economía**
 - `simular` usa un `Progreso` real y las funciones del juego. El novato simulado se queda en el nivel 7 (0 de 10 victorias) y no abre el experto. Por logros atrasados se cobran entre 300 y 1.500 monedas en los casos simulados; el tope es 2.100.
 - `medir:niveles` y `medir:experto` juegan en dos hilos (`scripts/reparto.ts`). En este equipo, de 2 núcleos: Ciudad 70 s (antes 87), Nubes 81 (antes 118), Puerto 18, experto 39.
+
+## Hecho: G y H (266b321 en adelante)
+
+**Imágenes y metadatos**
+- `node scripts/generar-imagenes.ts` dibuja los cinco PNG de `public/` desde `logo.ts`; se ejecuta a mano si cambia el logo. La única dirección fija es `imagenEnlace`, en `index.astro`.
+
+**Service worker**
+- `scripts/service-worker.ts` escribe `dist/sw.js` (plantilla: `scripts/sw.js`) y `<meta name="version-web">`, solo en la compilación normal. Guarda `/` y `_astro/`; los iconos, el manifiesto y `/api/` no pasan por él.
+- Al activarse conserva su copia y la de la versión anterior, para las páginas viejas abiertas. En la primera visita la página aún no pasa por el service worker (sin `clients.claim()`), pero ya tiene cargado lo que necesita.
+- `src/juego/instalacion.ts` recarga solo si la versión activada no es la de la página, con el inicio a la vista, sin nota del inicio y una vez por versión (`torre-diaria:recarga`, en `sessionStorage`).
+- Todas las e2e van con `serviceWorkers: "block"`; `instalable` y una de `csp` lo permiten y usan `e2e/servidor.ts`, que imita a Pages (cabeceras, y la página con un 200 en lo que no existe). La «otra versión» es una copia de `dist/` con otro JavaScript, no una segunda compilación de Astro.
+
+**Medición: apagada y sin publicar**
+- `MEDICION_ACTIVA` (`src/juego/medicion.ts`) solo es cierta con `astro build --mode medicion`, la compilación de `medicion.spec.ts` (`dist-medicion/`, puerto 4331, tercer servidor de Playwright). En `dist/` no queda ni el interruptor ni la petición.
+- Qué se envía, en `src/logica/medida.ts`. Usa `primerDiaDe` (`premios.ts`): si da 0, no se envía. En alguien nuevo fija `primerDia` al empezar la partida.
+- Las derrotas solo se cuentan con permiso.
+- Probado en local el 2026-12-25 con wrangler 4.177.0 y D1 local: 204 y suma lo válido; 405, 403, 400 y 413 en lo demás.
+
+**Para activar la medición más adelante** (con la aprobación del usuario y las dudas de `impacto.md` resueltas)
+1. `npx wrangler pages download config torre-diaria` en una carpeta aparte y comparar con `medicion/wrangler.jsonc`: una vez en la raíz, manda sobre el panel.
+2. `npx wrangler d1 create torre-diaria-medidas`.
+3. Copiar `medicion/functions/`, `medicion/migraciones/` y `medicion/wrangler.jsonc` a la raíz, y `medicion/_routes.json` a `public/`. Poner el identificador de la base en `wrangler.jsonc`.
+4. `npx wrangler d1 execute torre-diaria-medidas --remote --file=migraciones/0001.sql`.
+5. Poner `MEDICION_ACTIVA` en `true`. Así aparecen el interruptor y el nuevo texto de privacidad.
+6. Ajustar las pruebas que exigen lo contrario: la última de `medicion/medida.test.ts`, la de `compilacion.spec.ts`, la primera de `medicion.spec.ts` y la de `inicio.spec.ts` sobre la privacidad y los interruptores. Las demás e2e deben responder 204 a `/api/medida`.
+7. Compilar, desplegar y comprobar que `/api/medida` responde 204, que `/` no invoca Functions y que una vista previa no escribe en la base.
+8. Para apagarla: `MEDICION_ACTIVA` en `false` y desplegar sin `functions/` ni `_routes.json`.
+
+Consulta: `scripts/retencion.sql`.

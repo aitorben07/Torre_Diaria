@@ -2976,6 +2976,18 @@ button.interruptor[aria-checked="true"] .pildora::after {
   padding-inline: 0.35rem;
 }
 
+/* En 320 px los tres nombres no caben a su tamaño y se salían de su botón. */
+@media (max-width: 359px) {
+  .idiomas-botones {
+    gap: 0.35rem;
+  }
+
+  .idiomas-botones button {
+    padding-inline: 0.2rem;
+    font-size: 0.9rem;
+  }
+}
+
 .idiomas button[aria-pressed="true"] {
   background: var(--turquesa);
 }

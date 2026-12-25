@@ -705,3 +705,39 @@ for (const idioma of ["es", "en"] as const) {
     });
   }
 }
+
+// G y H de la quinta versión: Ajustes con «Instalar el juego» (el botón, y en un iPhone sus instrucciones) y con las estadísticas anónimas.
+for (const idioma of ["es", "en"] as const) {
+  for (const [ancho, alto] of [
+    [320, 568],
+    [390, 844],
+    [1280, 800],
+  ] as const) {
+    test(`capturas de instalar en ${idioma}, ${ancho}x${alto}`, async ({ browser }, testInfo) => {
+      test.skip(testInfo.project.name !== "escritorio", "Una vez por tamaño");
+      test.setTimeout(120_000);
+      mkdirSync(CARPETA_V5, { recursive: true });
+      const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+      for (const [paso, userAgent, direccion] of [
+        ["ajustes-instalar", undefined, "/"],
+        ["ajustes-iphone", iphone, "/"],
+        ["ajustes-medicion", undefined, "http://localhost:4331/"],
+      ] as const) {
+        const contexto = await browser.newContext({ viewport: { width: ancho, height: alto }, locale: idioma === "es" ? "es-ES" : "en-US", ...(userAgent ? { userAgent } : {}) });
+        const page = await contexto.newPage();
+        await preparar(page);
+        await page.goto(direccion);
+        await page.locator("#inicio-ajustes").click();
+        await expect(juego(page)).toHaveAttribute("data-estado", "ajustes");
+        if (paso === "ajustes-instalar") await page.evaluate(() => window.dispatchEvent(new Event("beforeinstallprompt", { cancelable: true })));
+        if (paso === "ajustes-iphone") await page.locator("#ajustes-instalar").click();
+        if (paso === "ajustes-medicion") await page.locator("#boton-creditos").click();
+        else await page.locator(paso === "ajustes-iphone" ? "#instalar-iphone" : "#ajustes-instalar").scrollIntoViewIfNeeded();
+        await page.screenshot({ path: fileURLToPath(new URL(`${ancho}x${alto}-${idioma}-${paso}.png`, CARPETA_V5)) });
+        // Ningún texto cortado: ni en los botones ni fuera del panel.
+        expect(await page.locator("#ajustes :is(button, p, span):visible").evaluateAll((nodos) => nodos.filter((n) => n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== "inline").map((n) => n.textContent))).toEqual([]);
+        await contexto.close();
+      }
+    });
+  }
+}
