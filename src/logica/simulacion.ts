@@ -105,6 +105,12 @@ export type EstadoPartida = {
   viento: number;
   /** x donde hay que soltar para caer en el objetivo: `objetivo − viento` (A1). */
   punteria: number;
+  /**
+   * x de la plataforma móvil en metros (A2); 0 sin ella. Las demás x del
+   * estado, de los eventos y del resultado van en su sistema: para verlas en
+   * el mundo, la pantalla les suma esta.
+   */
+  plataforma: number;
   /** Pieza que cuelga, con su velocidad de vaivén en m/s (B1), o `null` mientras se espera o al acabar. */
   colgada: (CuerpoVisible & { velocidad: number }) | null;
   /** Piezas que siguen en el mundo; las caídas se retiran al cerrar cada episodio. */
@@ -192,7 +198,12 @@ export type OpcionesPartida = {
   modo?: ModoPartida;
   /** Viento que desvía las piezas al caer (A1, quinta versión; por defecto, sin viento). */
   viento?: OpcionViento;
+  /** Plataforma que va y viene (A2, quinta versión; por defecto, quieta). */
+  plataforma?: OpcionPlataforma;
 };
+
+/** `amplitud`: metros que se aparta del centro a cada lado; `velocidad`, en m/s. */
+export type OpcionPlataforma = { amplitud: number; velocidad: number };
 
 export type ModoPartida = "libre" | "reto" | "nivel";
 
@@ -249,6 +260,19 @@ export function posicionVaiven(recorrida: number, desdeDerecha: boolean): number
   const distancia = recorrida % recorrido;
   const x = distancia < 2 * AMPLITUD ? -AMPLITUD + distancia : 3 * AMPLITUD - distancia;
   return desdeDerecha ? -x : x;
+}
+
+/**
+ * x de la plataforma móvil en el paso `paso` (A2): onda triangular que sale
+ * del centro hacia la derecha. Ningún cuerpo de planck se mueve: la física va
+ * en el sistema de la plataforma, y lo que se mueve es la pieza que cuelga.
+ */
+export function posicionPlataforma(paso: number, plataforma: OpcionPlataforma | undefined): number {
+  if (!plataforma) return 0;
+  const { amplitud, velocidad } = plataforma;
+  const distancia = (paso * PASO * velocidad) % (4 * amplitud);
+  if (distancia < amplitud) return distancia;
+  return distancia < 3 * amplitud ? 2 * amplitud - distancia : distancia - 4 * amplitud;
 }
 
 /**
@@ -328,6 +352,7 @@ export class Partida {
   /** Ya se ha seguido una vez en esta partida (I1). */
   private seguida = false;
   private readonly viento: OpcionViento | undefined;
+  private readonly plataforma: OpcionPlataforma | undefined;
   /** Pieza que cae con viento y los metros que se desvía (A1); `null` sin viento o acabado el desvío. */
   private empujada: { cuerpo: Body; desvio: number } | null = null;
 
@@ -340,6 +365,7 @@ export class Partida {
     this.velocidadInicial = opciones.velocidad ?? VEL_INICIAL;
     this.objetivoNivel = opciones.objetivo ?? null;
     this.viento = opciones.viento;
+    this.plataforma = opciones.plataforma;
     const plataforma = this.mundo.createBody({ type: "static", position: new Vec2(0, -PLATAFORMA_ALTO / 2) });
     plataforma.createFixture({ shape: new Box(PLATAFORMA_MEDIO_ANCHO, PLATAFORMA_ALTO / 2), friction: FRICCION });
     this.colgarPieza();
@@ -489,6 +515,7 @@ export class Partida {
       objetivo,
       viento,
       punteria: objetivo - viento,
+      plataforma: posicionPlataforma(this.pasosHechos, this.plataforma),
       colgada:
         this.faseActual === "apuntando"
           ? conEspecial({ pieza, x: this.xColgada(), y: this.colgadaY, angulo: 0, velocidad: this.velocidadColgada }, this.especialActual())
@@ -545,8 +572,9 @@ export class Partida {
     return this.distanciaTramo + (this.pasosHechos - this.pasoTramo) * this.velocidadColgada * PASO;
   }
 
+  /** x de la pieza que cuelga, en el sistema de la plataforma (A2). */
   private xColgada(): number {
-    return posicionVaiven(this.distanciaColgada(), this.indice % 2 === 1);
+    return posicionVaiven(this.distanciaColgada(), this.indice % 2 === 1) - posicionPlataforma(this.pasosHechos, this.plataforma);
   }
 
   /** Desvío del viento de la pieza de este turno (A1). */

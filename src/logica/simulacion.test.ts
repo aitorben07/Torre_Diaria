@@ -12,6 +12,7 @@ import {
   PASO,
   Partida,
   PLATAFORMA_MEDIO_ANCHO,
+  posicionPlataforma,
   posicionVaiven,
   REGLAS,
   RELOJ_PIEZAS,
@@ -821,8 +822,9 @@ const r6 = (valor: number) => Math.round(valor * 1e6) / 1e6;
 
 /** ¿La pieza que cuelga pasa en este paso por la puntería (el objetivo menos el viento), o a `desvio` metros de ella? */
 function sobrePunteria(partida: Partida, desvio = 0): boolean {
-  const { colgada, punteria } = partida.estado();
-  return colgada !== null && Math.abs(colgada.x - punteria - desvio) <= colgada.velocidad / 120 + 1e-9;
+  const { colgada, punteria, plataforma } = partida.estado();
+  // Con plataforma, las dos velocidades pueden sumarse (0,4 m/s como mucho).
+  return colgada !== null && Math.abs(colgada.x - punteria - desvio) <= (colgada.velocidad + (plataforma === 0 ? 0 : 0.4)) / 120 + 1e-9;
 }
 
 describe("viento (A1, quinta versión)", () => {
@@ -898,6 +900,129 @@ describe("viento (A1, quinta versión)", () => {
         { x: 0.320187, y: 4.990146, angulo: -0.014909 },
         { x: 0.336503, y: 5.849539, angulo: -0.015119 },
         { x: 0.213026, y: 6.701341, angulo: -0.015182 },
+      ],
+    });
+  });
+});
+
+describe("plataforma móvil (A2, quinta versión)", () => {
+  const LARGA = { amplitud: 0.8, velocidad: 0.4 };
+
+  it("es una onda triangular que sale del centro: +A, centro, −A y centro", () => {
+    for (const plataforma of [{ amplitud: 0.4, velocidad: 0.2 }, { amplitud: 0.6, velocidad: 0.3 }, LARGA]) {
+      // De un extremo al centro, 2 s = 120 pasos en las tres.
+      const en = (paso: number) => posicionPlataforma(paso, plataforma);
+      expect(en(0)).toBe(0);
+      expect(en(120)).toBeCloseTo(plataforma.amplitud, 9);
+      expect(en(240)).toBeCloseTo(0, 9);
+      expect(en(360)).toBeCloseTo(-plataforma.amplitud, 9);
+      expect(en(480)).toBeCloseTo(0, 9);
+      for (let paso = 0; paso < 1000; paso++) expect(Math.abs(en(paso + 1) - en(paso))).toBeLessThanOrEqual(plataforma.velocidad * PASO + 1e-9);
+    }
+    expect(posicionPlataforma(77, undefined)).toBe(0);
+  });
+
+  it("la pieza que cuelga va y viene en el mundo como siempre: su x más la de la plataforma", () => {
+    const quieta = new Partida(SEMILLA);
+    const movil = new Partida(SEMILLA, { plataforma: LARGA });
+    for (let n = 0; n < 700; n++) {
+      const { colgada, plataforma } = movil.estado();
+      expect(plataforma).toBe(posicionPlataforma(n, LARGA));
+      expect(colgada!.x + plataforma).toBeCloseTo(quieta.estado().colgada!.x, 9);
+      quieta.paso();
+      movil.paso();
+    }
+  });
+
+  it("la torre y las cementadas siguen a la plataforma sin deslizar: la misma posición relativa tras 600 pasos", () => {
+    const { partida } = jugarCon((p) => sobrePunteria(p), MAX_DINAMICAS + 3, { plataforma: LARGA });
+    // A que se duerma la torre; después, 600 pasos con la plataforma en marcha.
+    seguir(partida, 300);
+    const antes = partida.estado();
+    expect(antes.cuerpos.filter((c) => c.cementada).length).toBeGreaterThan(0);
+    const vistas = new Set<number>();
+    for (let n = 0; n < 600; n++) {
+      partida.paso();
+      vistas.add(Math.round(partida.estado().plataforma * 10));
+    }
+    expect(vistas.size).toBe(17);
+    for (const [i, c] of partida.estado().cuerpos.entries()) {
+      expect(Math.abs(c.x - antes.cuerpos[i]!.x)).toBeLessThan(0.001);
+      expect(Math.abs(c.y - antes.cuerpos[i]!.y)).toBeLessThan(0.001);
+    }
+  });
+
+  it("con plataforma de 0,8 m, la pieza pasa en cada ida y vuelta por toda puntería de hasta 1,8 m, en cualquier fase", () => {
+    // La plataforma tarda 8 s en ir y volver, justo lo que la pieza a 1,3 m/s:
+    // a esa velocidad la fase no cambia y no basta con esperar otra vuelta.
+    for (const velocidad of [1.0, 1.3, 1.7, 2.2, 3]) {
+      const vuelta = Math.ceil((4 * AMPLITUD) / (velocidad * PASO));
+      const margen = (velocidad + LARGA.velocidad) / 120 + 1e-9;
+      for (let fase = 0; fase < 480; fase += 5) {
+        const xs = Array.from({ length: vuelta + 1 }, (_, n) => posicionVaiven(n * velocidad * PASO, false) - posicionPlataforma(fase + n, LARGA));
+        for (let x = -1.8; x <= 1.8; x += 0.2) expect(xs.some((v) => Math.abs(v - x) <= margen), `${velocidad} m/s, fase ${fase}, x ${x}`).toBe(true);
+      }
+    }
+  });
+
+  it("con viento 0,40, plataforma 0,8 m y la torre inclinada hasta cerca de 1,4 m, siempre se llega a la puntería en una vuelta", () => {
+    const opciones: OpcionesPartida = { viento: { fuerza: 0.4 }, plataforma: LARGA, vidas: 3 };
+    for (const lado of [-1, 1]) {
+      const partida = new Partida("nivel-11", opciones);
+      let maximo = 0;
+      for (let n = 0; n < 12; n++) {
+        while (partida.fase !== "apuntando" && !partida.terminada) seguir(partida, 1);
+        expect(partida.terminada).toBe(false);
+        // La primera, a 1,35 m del centro; las demás, encima.
+        const desvio = n === 0 ? 1.35 * lado : 0;
+        const vuelta = Math.ceil((4 * AMPLITUD) / (partida.estado().colgada!.velocidad * PASO));
+        let pasos = 0;
+        while (!sobrePunteria(partida, desvio)) {
+          partida.paso();
+          expect(++pasos).toBeLessThanOrEqual(vuelta);
+        }
+        partida.soltar();
+        maximo = Math.max(maximo, Math.abs(partida.estado().objetivo));
+        partida.paso();
+      }
+      expect(maximo).toBeGreaterThan(1.3);
+    }
+  });
+
+  it("prueba dorada con plataforma: una partida fija da siempre los mismos valores", () => {
+    const opciones: OpcionesPartida = { plataforma: { amplitud: 0.6, velocidad: 0.3 }, modo: "nivel" };
+    const toques = [142, 311, 459, 588, 738, 894, 1060, 1252, 1635, 1817];
+    expect(resumen(jugar("nivel-26", toques, opciones))).toEqual({
+      puntos: 395,
+      piezas: 10,
+      perfectos: 9,
+      vidas: 2,
+      pasos: 2418,
+      altura: 6.082897,
+      indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      ultimas: [
+        { x: -0.039434, y: 4.637182, angulo: 0.001557 },
+        { x: -0.040564, y: 5.401216, angulo: 0.001812 },
+        { x: -0.041536, y: 5.930782, angulo: 0.001941 },
+      ],
+    });
+  });
+
+  it("prueba dorada con viento y plataforma: una partida fija da siempre los mismos valores", () => {
+    const opciones: OpcionesPartida = { viento: { fuerza: 0.4 }, plataforma: LARGA, modo: "nivel" };
+    const toques = [148, 327, 464, 594, 735, 899, 1077, 1255, 1428, 1558];
+    expect(resumen(jugar("nivel-38", toques, opciones))).toEqual({
+      puntos: 415,
+      piezas: 10,
+      perfectos: 9,
+      vidas: 3,
+      pasos: 2159,
+      altura: 8.227157,
+      indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      ultimas: [
+        { x: 0.36001, y: 5.935703, angulo: -0.014166 },
+        { x: 0.331696, y: 6.861003, angulo: -0.014339 },
+        { x: 0.314274, y: 7.796205, angulo: -0.014446 },
       ],
     });
   });
