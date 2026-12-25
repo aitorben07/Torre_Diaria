@@ -3,20 +3,23 @@
 // centro de la pieza más alta), la primera vez que pasa, con un error de tiempo
 // aleatorio fijado por semilla: a más velocidad, el mismo error de tiempo aleja
 // más la pieza del objetivo. Es orientativo: un jugador real también espera,
-// duda o apunta a otro sitio.
+// duda o apunta a otro sitio. Con viento o plataforma (quinta versión, A4)
+// apunta a la puntería, compensando el viento solo en parte.
 import { crearGenerador, fechaDeDia } from "../src/logica/semilla.ts";
-import { AMPLITUD, PASO, Partida, type OpcionesPartida } from "../src/logica/simulacion.ts";
+import { AMPLITUD, PASO, Partida, posicionPlataforma, posicionVaiven, type OpcionesPartida, type OpcionPlataforma } from "../src/logica/simulacion.ts";
 
 export type Perfil = {
   nombre: string;
   /** El toque llega con un error uniforme entre -errorMs y +errorMs. */
   errorMs: number;
+  /** Parte del desvío del viento que compensa al apuntar (A4; supuesto, sin medir en personas). */
+  compensa: number;
 };
 
 export const PERFILES: Perfil[] = [
-  { nombre: "novato", errorMs: 180 },
-  { nombre: "medio", errorMs: 90 },
-  { nombre: "experto", errorMs: 40 },
+  { nombre: "novato", errorMs: 180, compensa: 0.6 },
+  { nombre: "medio", errorMs: 90, compensa: 0.85 },
+  { nombre: "experto", errorMs: 40, compensa: 0.95 },
 ];
 
 /** Tope de seguridad: 30 minutos de partida. */
@@ -56,6 +59,23 @@ export function pasosHastaObjetivo(objetivo: number, velocidad: number, desdeDer
 }
 
 /**
+ * Como `pasosHastaObjetivo`, con la plataforma en marcha desde el paso
+ * `desde` (A4): el primer paso en que la pieza cruza `x`, en el sistema de la
+ * plataforma. Si en dos idas y vueltas no pasa por ahí, el más cercano.
+ */
+export function pasosConPlataforma(x: number, velocidad: number, desdeDerecha: boolean, desde: number, plataforma: OpcionPlataforma): number {
+  const distancia = (n: number) => posicionVaiven(n * velocidad * PASO, desdeDerecha) - posicionPlataforma(desde + n, plataforma) - x;
+  const limite = Math.ceil((8 * AMPLITUD) / (velocidad * PASO));
+  let cercano = 0;
+  for (let n = 0; n < limite; n++) {
+    const [ahora, luego] = [distancia(n), distancia(n + 1)];
+    if (ahora === 0 || ahora * luego < 0) return Math.abs(ahora) <= Math.abs(luego) ? n : n + 1;
+    if (Math.abs(luego) < Math.abs(distancia(cercano))) cercano = n + 1;
+  }
+  return cercano;
+}
+
+/**
  * Juega una partida con el perfil dado. El azar del error depende solo de la
  * semilla, del perfil y del `intento` (E2 repite cada nivel con errores distintos).
  */
@@ -69,12 +89,15 @@ export function jugarConPerfil(semilla: string, perfil: Perfil, opciones: Opcion
   let pasoDecima: number | null = null;
   let especiales = 0;
   while (!partida.terminada && partida.pasos < MAX_PASOS) {
-    const { colgada, objetivo } = partida.estado();
+    const { colgada, objetivo, viento } = partida.estado();
     if (!colgada) {
       pasoToque = null;
     } else if (pasoToque === null) {
       // La pieza aparece en un extremo: el de la derecha si está en x > 0.
-      const alObjetivo = pasosHastaObjetivo(objetivo, colgada.velocidad, colgada.x > 0);
+      const apunta = objetivo - viento * perfil.compensa;
+      const alObjetivo = opciones.plataforma
+        ? pasosConPlataforma(apunta, colgada.velocidad, colgada.x > 0, partida.pasos, opciones.plataforma)
+        : pasosHastaObjetivo(apunta, colgada.velocidad, colgada.x > 0);
       const error = Math.round(((azar() * 2 - 1) * perfil.errorMs) / (PASO * 1000));
       pasoToque = partida.pasos + Math.max(1, alObjetivo + error);
       if (colgada.especial) especiales++;
