@@ -3,11 +3,13 @@
 // medido y los umbrales `p2` y `p3` que propone (mediana del medio y del
 // experto al ganar, redondeadas a 50) junto a los de la tabla, y al final los
 // fallos y el tiempo. Sale con código 1 si hay alguno o si la tabla no coincide
-// con lo propuesto. Un mundo nuevo tarda alrededor de un minuto.
+// con lo propuesto. Juega en dos hilos (`reparto.ts`): la Ciudad tarda
+// unos 70 s y las Nubes, 80 (en un equipo de 2 núcleos).
 // Uso: npm run medir:niveles [-- --mundo=puerto|ciudad|nubes]
-import { MUNDOS, nivelesDe } from "../src/logica/niveles.ts";
+import { MUNDOS, nivelesDe, opcionesDeNivel } from "../src/logica/niveles.ts";
 import { mediana, PERFILES } from "./duracion.ts";
-import { dificultadDe, fallos, fallosDeMundo, intentosDe, medirNivel, umbrales, type MedidaNivel } from "./niveles.ts";
+import { dificultadDe, fallos, fallosDeMundo, intentosDe, resumir, umbrales, type MedidaNivel } from "./niveles.ts";
+import { jugarRepartido, type Tarea } from "./reparto.ts";
 
 const pedido = process.argv.find((a) => a.startsWith("--mundo="))?.slice("--mundo=".length);
 const mundos = MUNDOS.filter((m) => !pedido || m.id === pedido);
@@ -20,8 +22,14 @@ for (const { id: mundo } of mundos) {
   const inicio = performance.now();
   const medidas: MedidaNivel[] = [];
   let distintos = 0;
+  // Las partidas del mundo entero, repartidas en dos hilos; después, cada nivel recoge las suyas.
+  const tareas = nivelesDe(mundo).flatMap((nivel) =>
+    PERFILES.flatMap((perfil) => Array.from({ length: intentosDe(nivel) }, (_, i): Tarea => ({ semilla: nivel.semilla, perfil: perfil.nombre, opciones: opcionesDeNivel(nivel), intento: i + 1 }))),
+  );
+  const jugadas = await jugarRepartido(tareas);
+  let recogidas = 0;
   for (const nivel of nivelesDe(mundo)) {
-    const delNivel = PERFILES.map((perfil) => medirNivel(nivel, perfil, intentosDe(nivel)));
+    const delNivel = PERFILES.map((perfil) => resumir(nivel, perfil, jugadas.slice(recogidas, (recogidas += intentosDe(nivel)))));
     medidas.push(...delNivel);
     const de = (perfil: string) => delNivel.find((m) => m.perfil === perfil)!;
     const propuestos = umbrales(de("medio"), de("experto"));
