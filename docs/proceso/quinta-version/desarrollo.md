@@ -39,3 +39,6 @@
 - `misiones` y `experto` se marcan vistos al anunciarlos, en el fin de su nivel o en la nota del inicio (`#nota-inicio`). **Si E quiere una nota propia en Retos, no puede fiarse de esos dos**: queda un identificador libre hasta el tope de 16.
 - `guardar` se marca al explicarlo: en la primera partida con el botón o en la nota del inicio.
 - La nota del inicio y el fin de los niveles 5 y 25 ya anuncian «Misiones diarias» y «Reto experto»: no publicar antes de E.
+
+**Rendimiento**
+- En móvil emulado el nivel 40 está justo en el límite de 33 ms: en seis medidas seguidas del código final, el p95 dio 31, 31, 33, 34, 34 y 41 (tres dentro y tres fuera). La libre, con el mismo equipo, da 29-33. **Para E y F**: no añadir nada que se pinte en cada fotograma; lo fijo va a una imagen, como `dibujarSueloMovil` y `tiraDeNubes`.
