@@ -84,3 +84,26 @@ Observación (menor, ya anotada): en la captura móvil el rótulo «Récord» qu
 No repetido: suite e2e completa, proyectos demo, rendimiento, firefox y webkit.
 
 Limpieza: no quedan procesos ni puertos míos; las e2e usan el servidor de Playwright, que se cierra solo. Rama en 49e5f8a al empezar; el árbol quedó limpio tras restaurar la mutación.
+
+## Vuelta 3 (commit 8ceffb6, retoques del fin, y suite e2e completa)
+
+**Veredicto: APROBADO** (los tres requisitos comprobados en Chromium; sin fallos).
+
+| Requisito | Cómo se comprobó | Resultado |
+|---|---|---|
+| 1. Fin con 3 botones como mucho («Usar» no cuenta); nunca «Compartir» y «Descargar imagen» a la vez; con sinPermiso la sustituye y conserva el foco; en el siguiente fin vuelve «Compartir» | e2e completa (compartir.spec, pantalla.spec, pantallas.spec, libre.spec). Además, fines reales en un archivo temporal, en español e inglés y en los cinco tamaños: libre, reto, nivel ganado y nivel perdido, antes y después del sinPermiso activando «Compartir» con el teclado. En reto y nivel (ganado y perdido), siguiente fin jugado de verdad; el de la libre lo cubre compartir.spec (escritorio) | Pasa: 3 botones en todos, foco en «Descargar imagen», tras descargar el foco vuelve al principal y en el siguiente fin sale «Compartir» |
+| 2. Ningún texto de botón del fin cortado (es y en; 320×568, 360×640, 390×844, 768×1024, 1280×800) | pantalla.spec y los fines reales de arriba (sin recorte ni desplazamiento horizontal o vertical del panel). Mutación local: quité `min-width: max-content` de `#fin .acciones button` | Pasa. Sin el arreglo fallan las dos pruebas: es-ES, «Compartir» cortado 2 px en 1280×800; en-US, panel con 21 px de desplazamiento horizontal en 768×1024. La prueba en inglés sí detecta el fallo |
+| 3. El rótulo «Récord»/«Best» no se cruza con la barra lateral ni con las marcas de metros | marcador.spec en es-ES y en-US, cinco tamaños; capturas propias en 320×568 y 390×844 con el récord a la altura de la barra (español) | Pasa |
+
+Cifras:
+
+- `npm run check`: 0 errores, 0 avisos, 3 hints (126 archivos).
+- `npm test`: 531/531 en 39 archivos (51,33 s).
+- `npm run e2e` completo, una vez, 2 hilos, sin otra tanda de Playwright a la vez: 445 pruebas, 320 pasan, 125 omitidas, 0 fallan, 22,7 min. No hizo falta repetir ninguna.
+- Fotogramas: escritorio mediana 16,0 ms y p95 18,0 ms; móvil con CPU ×4 mediana 18,0 ms y p95 29,0 ms.
+
+Observación (menor, no es de estos tres requisitos): en 320×568, la libre con récord nuevo y objeto nuevo deja bajo el panel 85 px con «Compartir» y 31 px con «Descargar imagen» (en inglés, 118 y 64), y en la captura en español la torre queda tapada. Solo ocurre en esa pantalla tan baja.
+
+Sin comprobar: el `NotAllowedError` real de Safari (se simula); Firefox y WebKit (`e2e:motores`, no pedidos); un móvil real (los fines propios se midieron en Chromium de escritorio cambiando el tamaño de la ventana).
+
+Durante la tanda, otra sesión hizo el commit 5b55929, que solo toca README.md, docs/diseno y estado.md; el código probado es el de 8ceffb6. Limpieza: CSS restaurado con `git checkout -- src/estilos.css`, archivo temporal `e2e/zz-probador-temporal.spec.ts` borrado, y sin procesos de pruebas ni escuchas en 4329 y 4330.
