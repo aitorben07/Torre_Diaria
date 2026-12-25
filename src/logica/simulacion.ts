@@ -107,7 +107,7 @@ export type EstadoPartida = {
   punteria: number;
   /**
    * x de la plataforma móvil en metros (A2); 0 sin ella. Las demás x del
-   * estado, de los eventos y del resultado van en su sistema: para verlas en
+   * estado, de los eventos y del resultado van en sus coordenadas: para verlas en
    * el mundo, la pantalla les suma esta.
    */
   plataforma: number;
@@ -273,7 +273,7 @@ export function posicionVaiven(recorrida: number, desdeDerecha: boolean): number
 /**
  * x de la plataforma móvil en el paso `paso` (A2): onda triangular que sale
  * del centro hacia la derecha. Ningún cuerpo de planck se mueve: la física va
- * en el sistema de la plataforma, y lo que se mueve es la pieza que cuelga.
+ * en las coordenadas de la plataforma, y lo que se mueve es la pieza que cuelga.
  */
 export function posicionPlataforma(paso: number, plataforma: OpcionPlataforma | undefined): number {
   if (!plataforma) return 0;
@@ -628,7 +628,7 @@ export class Partida {
     return this.distanciaTramo + (this.pasosHechos - this.pasoTramo) * this.velocidadColgada * PASO;
   }
 
-  /** x de la pieza que cuelga, en el sistema de la plataforma (A2). */
+  /** x de la pieza que cuelga, en las coordenadas de la plataforma (A2). */
   private xColgada(): number {
     return posicionVaiven(this.distanciaColgada(), this.turno % 2 === 1) - posicionPlataforma(this.pasosHechos, this.plataforma);
   }
