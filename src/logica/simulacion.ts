@@ -115,6 +115,8 @@ export type EstadoPartida = {
   colgada: (CuerpoVisible & { velocidad: number }) | null;
   /** Piezas que siguen en el mundo; las caídas se retiran al cerrar cada episodio. */
   cuerpos: CuerpoVisible[];
+  /** Pieza apartada con `guardar()` (A3), o `null`. */
+  guardada: { pieza: Pieza; especial?: Especial } | null;
   /**
    * Reloj de arena (C11): piezas que aún frena, contando la que cuelga, de
    * `total` (= `RELOJ_PIEZAS`). Sin reloj activo, `quedan` es 0. `acabando`:
@@ -200,6 +202,8 @@ export type OpcionesPartida = {
   viento?: OpcionViento;
   /** Plataforma que va y viene (A2, quinta versión; por defecto, quieta). */
   plataforma?: OpcionPlataforma;
+  /** Se puede guardar una pieza para después (A3, quinta versión; por defecto, no). */
+  guardar?: boolean;
 };
 
 /** `amplitud`: metros que se aparta del centro a cada lado; `velocidad`, en m/s. */
@@ -210,8 +214,8 @@ export type ModoPartida = "libre" | "reto" | "nivel";
 /** Objetos de ayuda que se usan con una pieza colgando (I1, Anexo H). */
 export type Objeto = "reloj" | "cemento";
 
-/** Una ayuda usada en el paso `paso`: un objeto, o seguir tras perder la última vida (I1). */
-export type Ayuda = { paso: number; tipo: Objeto | "seguir" };
+/** Una ayuda usada en el paso `paso`: un objeto, seguir tras perder la última vida (I1) o guardar la pieza (A3). */
+export type Ayuda = { paso: number; tipo: Objeto | "seguir" | "guardar" };
 
 /** Piezas que frena el reloj de arena, contando la que cuelga (I1). */
 export const RELOJ_PIEZAS = 5;
@@ -231,7 +235,11 @@ export type Resultado = {
   alturaMax: number;
   /** Piezas colocadas (las que puntuaron), en orden. */
   formas: FormaColocada[];
-  /** Índice en la secuencia de cada pieza de `formas`: con la semilla basta para rehacerlas (C1). */
+  /**
+   * Índice en la secuencia de cada pieza de `formas`: con la semilla basta para
+   * rehacerlas (C1). Si se ha guardado alguna pieza (A3), no son crecientes:
+   * `aTramos` no vale para ellos.
+   */
   indices: number[];
   piezas: number;
   perfectos: number;
@@ -317,7 +325,20 @@ export class Partida {
   private eventos: Evento[] = [];
   private faseActual: Fase = "apuntando";
   private pasosHechos = 0;
+  /**
+   * Índice en la secuencia de la pieza que cuelga: da su forma, su especial y
+   * el de los eventos. Sin guardar piezas (A3), es igual a `turno`.
+   */
   private indice = 0;
+  /** Piezas ya resueltas (A3): da el lado de salida, la tolerancia y el viento, que no cambian al guardar. */
+  private turno = 0;
+  /** Primer índice de la secuencia que aún no ha salido. */
+  private indiceNuevo = 1;
+  /** Índice de la pieza guardada (A3), o `null`. */
+  private indiceGuardado: number | null = null;
+  /** Ya se ha guardado desde la última suelta. */
+  private yaGuardada = false;
+  private readonly conGuardar: boolean;
   /**
    * Distancia recorrida por la pieza que cuelga hasta `pasoTramo`, el paso en
    * que cambió su velocidad por última vez (al colgarla o con el reloj, I1).
@@ -366,6 +387,7 @@ export class Partida {
     this.objetivoNivel = opciones.objetivo ?? null;
     this.viento = opciones.viento;
     this.plataforma = opciones.plataforma;
+    this.conGuardar = opciones.guardar ?? false;
     const plataforma = this.mundo.createBody({ type: "static", position: new Vec2(0, -PLATAFORMA_ALTO / 2) });
     plataforma.createFixture({ shape: new Box(PLATAFORMA_MEDIO_ANCHO, PLATAFORMA_ALTO / 2), friction: FRICCION });
     this.colgarPieza();
@@ -396,7 +418,7 @@ export class Partida {
     const objetivo = this.objetivo();
     const xColgada = this.xColgada();
     const desvio = this.desvioActual();
-    const calidad = calidadDeSuelta(Math.abs(xColgada + desvio - objetivo), this.indice);
+    const calidad = calidadDeSuelta(Math.abs(xColgada + desvio - objetivo), this.turno);
     const x = calidad === "perfecto" ? objetivo - desvio : xColgada;
     const destino = calidad === "perfecto" ? objetivo : xColgada + desvio;
     const cuerpo = this.mundo.createBody({ type: "dynamic", position: new Vec2(x, this.colgadaY), angle: 0 });
@@ -409,6 +431,7 @@ export class Partida {
     const soltada: Soltada = { pieza, cuerpo, fixture, cementada: false, especial: this.especialActual(), indice: this.indice };
     this.soltadas.push(soltada);
     this.empujada = desvio !== 0 ? { cuerpo, desvio } : null;
+    this.yaGuardada = false;
     this.ritmo = siguienteRitmo(this.ritmo, "soltada");
     this.relojAcabado = this.relojPiezas === 1;
     if (this.relojPiezas > 0) this.relojPiezas--;
@@ -443,6 +466,27 @@ export class Partida {
   puedeUsar(objeto: Objeto): boolean {
     if (this.modo === "reto" || this.faseActual !== "apuntando") return false;
     return objeto === "reloj" ? this.relojPiezas <= 0 : this.especialActual() === null;
+  }
+
+  /**
+   * Guarda la pieza que cuelga (A3): con el hueco vacío sale la siguiente de la
+   * secuencia; con una ya guardada, se intercambian. La que sale empieza desde
+   * el borde. Devuelve `false` (y no cambia nada) sin la opción, sin pieza
+   * colgando o si ya se ha guardado desde la última suelta.
+   */
+  guardar(): boolean {
+    if (!this.puedeGuardar()) return false;
+    const sale = this.indiceGuardado ?? this.indiceNuevo++;
+    this.indiceGuardado = this.indice;
+    this.indice = sale;
+    this.yaGuardada = true;
+    this.colgarPieza();
+    return true;
+  }
+
+  /** ¿Haría algo `guardar()` ahora? */
+  puedeGuardar(): boolean {
+    return this.conGuardar && this.faseActual === "apuntando" && !this.yaGuardada;
   }
 
   /**
@@ -488,7 +532,7 @@ export class Partida {
       const espera = this.pasosHechos - this.pasoSoltada;
       if ((espera >= ESPERA_MIN && this.quieta(this.soltadas.at(-1)!)) || espera >= ESPERA_MAX || yaDePiedra) {
         this.colocarEnEspera();
-        this.indice++;
+        this.siguienteTurno();
         if (!this.revisarObjetivo()) this.colgarPieza();
       }
     }
@@ -524,6 +568,7 @@ export class Partida {
         const p = cuerpo.getPosition();
         return conEspecial({ pieza, x: p.x, y: p.y, angulo: cuerpo.getAngle(), cementada }, especial);
       }),
+      guardada: this.indiceGuardado === null ? null : conEspecial({ pieza: this.secuencia.pieza(this.indiceGuardado) }, this.especialEn(this.indiceGuardado)),
       reloj: { quedan: this.relojPiezas, total: RELOJ_PIEZAS, acabando: this.relojAcabado && this.faseActual !== "apuntando" },
     };
   }
@@ -561,10 +606,21 @@ export class Partida {
     return this.secuencia.pieza(this.indice);
   }
 
+  /** La pieza que estaba en espera ya está resuelta: toca la siguiente de la secuencia. */
+  private siguienteTurno(): void {
+    this.turno++;
+    this.indice = this.indiceNuevo++;
+  }
+
   /** Especial de la pieza que cuelga (H1). */
   private especialActual(): Especial | null {
-    if (this.cementoUsado.has(this.indice)) return "cemento";
-    return especialDe(this.semilla, this.indice, { especiales: this.conEspeciales, reglas: REGLAS });
+    return this.especialEn(this.indice);
+  }
+
+  /** Especial de la pieza `indice` de la secuencia (H1), también si es de cemento por el objeto (I1). */
+  private especialEn(indice: number): Especial | null {
+    if (this.cementoUsado.has(indice)) return "cemento";
+    return especialDe(this.semilla, indice, { especiales: this.conEspeciales, reglas: REGLAS });
   }
 
   /** Distancia recorrida por la pieza que cuelga hasta este paso. */
@@ -574,12 +630,12 @@ export class Partida {
 
   /** x de la pieza que cuelga, en el sistema de la plataforma (A2). */
   private xColgada(): number {
-    return posicionVaiven(this.distanciaColgada(), this.indice % 2 === 1) - posicionPlataforma(this.pasosHechos, this.plataforma);
+    return posicionVaiven(this.distanciaColgada(), this.turno % 2 === 1) - posicionPlataforma(this.pasosHechos, this.plataforma);
   }
 
   /** Desvío del viento de la pieza de este turno (A1). */
   private desvioActual(): number {
-    return desvioDe(this.semilla, this.indice, this.viento);
+    return desvioDe(this.semilla, this.turno, this.viento);
   }
 
   /**
@@ -785,7 +841,7 @@ export class Partida {
     this.eventos.push({ tipo: "caida", paso: this.pasosHechos, vidas, perdidas: retirar.length });
     if (this.enEspera) {
       this.enEspera = null;
-      this.indice++;
+      this.siguienteTurno();
     }
     if (vidas <= 0) {
       this.acabar(false);
@@ -889,6 +945,7 @@ export function jugar(semilla: string, toques: number[], opciones: OpcionesJugar
       const { paso, tipo } = porPaso[siguiente]!;
       if (paso < partida.pasos) continue;
       if (tipo === "seguir") partida.seguir();
+      else if (tipo === "guardar") partida.guardar();
       else partida.usar(tipo);
     }
     if (partida.terminada || !(partida.pasos < limite || partida.fase === "asentando")) break;

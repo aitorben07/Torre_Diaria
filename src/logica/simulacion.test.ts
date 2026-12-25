@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { especialDe, MONEDAS_DORADA } from "./especiales.ts";
+import { Secuencia } from "./piezas.ts";
 import { puntosDeColocada, TOLERANCIA_PERFECTO } from "./puntuacion.ts";
 import { RELOJ_MULT } from "./ritmo.ts";
 import {
@@ -692,7 +693,7 @@ describe("objetos de ayuda en la simulación (I1)", () => {
     const ayudas: Ayuda[] = [];
     const usar = (tipo: Ayuda["tipo"]) => {
       const paso = partida.pasos;
-      if (tipo === "seguir" ? partida.seguir() : partida.usar(tipo)) ayudas.push({ paso, tipo });
+      if (tipo === "seguir" ? partida.seguir() : tipo !== "guardar" && partida.usar(tipo)) ayudas.push({ paso, tipo });
     };
     let soltadas = 0;
     let apuntando = 0;
@@ -1023,6 +1024,159 @@ describe("plataforma móvil (A2, quinta versión)", () => {
         { x: 0.36001, y: 5.935703, angulo: -0.014166 },
         { x: 0.331696, y: 6.861003, angulo: -0.014339 },
         { x: 0.314274, y: 7.796205, angulo: -0.014446 },
+      ],
+    });
+  });
+});
+
+describe("guardar pieza (A3, quinta versión)", () => {
+  const GUARDAR: OpcionesPartida = { guardar: true };
+  const forma = (partida: Partida) => partida.estado().colgada!.pieza;
+  const deLaSecuencia = (semilla: string, n: number) => {
+    const secuencia = new Secuencia(semilla);
+    return Array.from({ length: n }, (_, i) => secuencia.pieza(i));
+  };
+
+  it("con el hueco vacío sale la siguiente; con el hueco ocupado se intercambian; la nueva sale desde el mismo borde", () => {
+    const [p0, p1, p2, p3] = deLaSecuencia(SEMILLA, 4);
+    const partida = new Partida(SEMILLA, GUARDAR);
+    expect(partida.estado().guardada).toBeNull();
+    seguir(partida, 50);
+    expect(partida.puedeGuardar()).toBe(true);
+    expect(partida.guardar()).toBe(true);
+    expect(partida.estado().guardada).toEqual({ pieza: p0 });
+    expect(partida.estado().colgada).toMatchObject({ pieza: p1, x: -AMPLITUD });
+    jugarConPartida(partida, sobreObjetivo, 1);
+    while (partida.fase !== "apuntando") seguir(partida, 1);
+    // La siguiente es la tercera de la secuencia y sale del otro lado, como siempre.
+    expect(partida.estado().colgada).toMatchObject({ pieza: p2, x: AMPLITUD });
+    seguir(partida, 30);
+    expect(partida.guardar()).toBe(true);
+    expect(partida.estado().guardada).toEqual({ pieza: p2 });
+    expect(partida.estado().colgada).toMatchObject({ pieza: p0, x: AMPLITUD });
+    jugarConPartida(partida, sobreObjetivo, 1);
+    while (partida.fase !== "apuntando") seguir(partida, 1);
+    expect(forma(partida)).toEqual(p3);
+    expect(partida.resultado().indices).toEqual([1, 0]);
+  });
+
+  it("devuelve false dos veces seguidas, sin la opción y sin pieza colgando, y no cambia nada", () => {
+    const partida = new Partida(SEMILLA, GUARDAR);
+    expect(partida.guardar()).toBe(true);
+    const antes = partida.estado();
+    expect(partida.puedeGuardar()).toBe(false);
+    expect(partida.guardar()).toBe(false);
+    expect(partida.estado()).toEqual(antes);
+    partida.soltar();
+    expect(partida.fase).toBe("esperando");
+    expect(partida.guardar()).toBe(false);
+    while (partida.fase !== "apuntando") seguir(partida, 1);
+    expect(partida.puedeGuardar()).toBe(true);
+    const sin = new Partida(SEMILLA);
+    expect(sin.puedeGuardar()).toBe(false);
+    expect(sin.guardar()).toBe(false);
+    expect(perderTodo(GUARDAR).guardar()).toBe(false);
+  });
+
+  it("tras una caída, el hueco conserva la pieza guardada y se puede volver a guardar", () => {
+    const partida = new Partida(SEMILLA, GUARDAR);
+    const eventos: Evento[] = [];
+    partida.guardar();
+    jugarConPartida(partida, enElExtremo, 1, eventos);
+    while (partida.fase !== "apuntando") seguir(partida, 1, eventos);
+    expect(eventos.filter((e) => e.tipo === "caida")).toHaveLength(1);
+    expect(partida.puedeGuardar()).toBe(true);
+    expect(partida.estado().guardada).toEqual({ pieza: deLaSecuencia(SEMILLA, 1)[0] });
+  });
+
+  it("una especial guardada sigue siendo especial al recuperarla, y también la de cemento por objeto", () => {
+    // Día 2: la 14 es dorada.
+    const partida = new Partida("2026-11-06", GUARDAR);
+    const eventos = jugarConPartida(partida, sobreObjetivo, 14);
+    while (partida.fase !== "apuntando") seguir(partida, 1, eventos);
+    expect(partida.estado().colgada).toMatchObject({ especial: "dorada" });
+    expect(partida.guardar()).toBe(true);
+    expect(partida.estado().guardada).toMatchObject({ especial: "dorada" });
+    expect(partida.estado().colgada).not.toHaveProperty("especial");
+    jugarConPartida(partida, sobreObjetivo, 1, eventos);
+    while (partida.fase !== "apuntando") seguir(partida, 1, eventos);
+    expect(partida.usar("cemento")).toBe(true);
+    expect(partida.guardar()).toBe(true);
+    expect(partida.estado()).toMatchObject({ colgada: { especial: "dorada" }, guardada: { especial: "cemento" } });
+    jugarConPartida(partida, sobreObjetivo, 1, eventos);
+    while (partida.fase !== "apuntando") seguir(partida, 1, eventos);
+    expect(eventos.filter((e) => e.tipo === "especial")).toEqual([expect.objectContaining({ especial: "dorada", indice: 14, efecto: MONEDAS_DORADA })]);
+    expect(partida.resultado().doradas).toBe(1);
+    expect(partida.guardar()).toBe(true);
+    expect(partida.estado().colgada).toMatchObject({ especial: "cemento" });
+  });
+
+  it("guardar no cambia el viento ni el lado de salida de ningún turno", () => {
+    const opciones: OpcionesPartida = { guardar: true, viento: { fuerza: 0.4 } };
+    const turnos = (cada: number) => {
+      const partida = new Partida("nivel-11", opciones);
+      const vistos: Array<{ viento: number; lado: number }> = [];
+      for (let n = 0; n < 14; n++) {
+        while (partida.fase !== "apuntando") seguir(partida, 1);
+        if (cada > 0 && n % cada === 0) partida.guardar();
+        vistos.push({ viento: partida.estado().viento, lado: Math.sign(partida.estado().colgada!.x) });
+        jugarConPartida(partida, (p) => sobrePunteria(p), 1);
+      }
+      return vistos;
+    };
+    expect(turnos(1)).toEqual(turnos(0));
+    expect(turnos(3)).toEqual(turnos(0));
+  });
+
+  it("la tolerancia se estrecha en la pieza soltada 100, no en la 100 de la secuencia", () => {
+    // Con una guardada al empezar, la pieza soltada n es la n + 1 de la secuencia.
+    const partida = new Partida("2026-11-09", GUARDAR);
+    partida.guardar();
+    const eventos = jugarConPartida(partida, sobreObjetivo, 99);
+    jugarConPartida(partida, (p) => sobrePunteria(p, 0.12), 2, eventos);
+    const ultimas = eventos.filter((e) => e.tipo === "soltada").slice(-2);
+    expect(ultimas.map((e) => [e.indice, e.calidad])).toEqual([[100, "perfecto"], [101, "bueno"]]);
+  }, 60_000);
+
+  it("jugar repite los guardados desde `ayudas`", () => {
+    const opciones: OpcionesPartida = { guardar: true };
+    const partida = new Partida(SEMILLA, opciones);
+    const toques: number[] = [];
+    const ayudas: Ayuda[] = [];
+    for (let n = 0; n < 8; n++) {
+      while (partida.fase !== "apuntando") seguir(partida, 1);
+      seguir(partida, 10);
+      if (n % 2 === 0 && partida.guardar()) ayudas.push({ paso: partida.pasos, tipo: "guardar" });
+      while (!sobreObjetivo(partida)) seguir(partida, 1);
+      toques.push(partida.pasos);
+      partida.soltar();
+      seguir(partida, 1);
+    }
+    seguir(partida, 200);
+    const enPartida = partida.resultado();
+    expect(ayudas).toHaveLength(4);
+    expect(jugar(SEMILLA, toques, { ...opciones, ayudas, maxPasos: enPartida.pasos })).toEqual(enPartida);
+    // Sin la opción, los guardados de la lista no hacen nada.
+    expect(jugar(SEMILLA, toques, { ayudas })).toEqual(jugar(SEMILLA, toques));
+  });
+
+  it("prueba dorada con viento y guardar: una partida fija da siempre los mismos valores", () => {
+    const opciones: OpcionesPartida = { viento: { fuerza: 0.4 }, guardar: true, modo: "nivel" };
+    // Guarda al colgar la cuarta y, con el hueco ocupado, la octava.
+    const toques = [120, 273, 408, 578, 714, 876, 1019, 1184, 1384, 1540];
+    const ayudas: Ayuda[] = [{ paso: 448, tipo: "guardar" }, { paso: 1073, tipo: "guardar" }];
+    expect(resumen(jugar("nivel-11", toques, { ...opciones, ayudas }))).toEqual({
+      puntos: 415,
+      piezas: 10,
+      perfectos: 9,
+      vidas: 3,
+      pasos: 2141,
+      altura: 6.765894,
+      indices: [0, 1, 2, 4, 5, 6, 7, 3, 9, 10],
+      ultimas: [
+        { x: 0.324986, y: 5.164444, angulo: -0.012348 },
+        { x: 0.351398, y: 5.733744, angulo: -0.012405 },
+        { x: 0.247731, y: 6.42985, angulo: -0.012454 },
       ],
     });
   });

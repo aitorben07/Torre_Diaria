@@ -106,7 +106,7 @@ describe("textos de la pantalla en los diccionarios (C28)", () => {
 describe("medidas sin objetos (I4)", () => {
   it("scripts/niveles.ts y scripts/duracion.ts no usan ayudas: los umbrales se miden sin objetos", () => {
     for (const script of ["niveles.ts", "duracion.ts"]) {
-      expect(readFileSync(new URL(`../scripts/${script}`, import.meta.url), "utf8"), script).not.toMatch(/ayudas|usar\(|seguir\(/);
+      expect(readFileSync(new URL(`../scripts/${script}`, import.meta.url), "utf8"), script).not.toMatch(/ayudas|usar\(|seguir\(|guardar\(/);
     }
   });
 });
