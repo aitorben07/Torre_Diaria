@@ -14,6 +14,11 @@ export const ES = {
   condicionAltura: "llega a {n} m",
   condicionRacha: "racha de {n}",
   condicionTemaListo: "tema de piezas",
+  condicionNivel: "completa el nivel {nivel}",
+  // Funciones que se abren al avanzar (B2, quinta versión)
+  funcionMisiones: "Misiones diarias",
+  funcionGuardar: "Guardar pieza",
+  funcionExperto: "Reto experto",
   // Ajustes (C4)
   version: "Versión {n}",
   // Retos (C21)

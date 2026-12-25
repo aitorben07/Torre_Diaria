@@ -6,6 +6,7 @@
 // completaba el catálogo el día 6). `comprar` y `equipar` son puras: devuelven el mismo progreso si no se
 // puede.
 import { MAX_CONGELADORES } from "./diarios.ts";
+import { condicionFuncion, nombreFuncion, siguienteFuncion } from "./funciones.ts";
 import type { Progreso } from "./progreso.ts";
 import { t, type Clave, type Idioma } from "./idioma.ts";
 
@@ -109,19 +110,27 @@ export function siguienteDesbloqueoRacha(p: Progreso): EscenarioArticulo | null 
 }
 
 /**
- * Un próximo desbloqueo (C9): qué es (tema o escenario), su nombre, la
+ * Un próximo desbloqueo (C9): qué es (tema, escenario o función, B2 de la quinta versión), su nombre, la
  * condición que falta y si ya se puede (un tema que ya se puede comprar). La
  * pantalla lo pinta siempre igual: «Próximo desbloqueo» (o «Ya puedes
  * comprar») y debajo «Nombre: condición».
  */
-export type Desbloqueo = { tipo: "tema" | "escenario"; nombre: string; condicion: string; listo: boolean };
+export type Desbloqueo = { tipo: "tema" | "escenario" | "funcion"; nombre: string; condicion: string; listo: boolean };
+
+/** Niveles que faltan, como mucho, para que el siguiente objetivo sea una función (B2). */
+export const CERCA_FUNCION = 3;
 
 /**
- * El siguiente objetivo más cercano (Anexo 1, 2.6): un tema que ya se puede
+ * El siguiente objetivo más cercano (Anexo 1, 2.6): una función a la que le
+ * falten `CERCA_FUNCION` niveles o menos (B2); si no, un tema que ya se puede
  * comprar, o el que esté más cerca entre el tema más barato que falta y el
  * siguiente escenario por altura. `null` si no queda nada.
  */
 export function siguienteObjetivo(p: Progreso, idioma: Idioma = "es"): Desbloqueo | null {
+  const funcion = siguienteFuncion(p);
+  if (funcion && funcion.faltan <= CERCA_FUNCION) {
+    return { tipo: "funcion", nombre: nombreFuncion(funcion.id, idioma), condicion: condicionFuncion(funcion.id, idioma), listo: false };
+  }
   const tema = TEMAS.find((a) => a.precio > 0 && !loTiene(p, a.id));
   const escenario = ESCENARIOS.find((e) => !desbloqueado(p, e));
   if (tema && p.monedas >= tema.precio) return { tipo: "tema", nombre: nombreDe(tema, idioma), condicion: t(idioma, "condicionTemaListo"), listo: true };

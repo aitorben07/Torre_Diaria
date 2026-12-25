@@ -12,6 +12,10 @@ export const EN: Record<Clave, Texto> = {
   condicionAltura: "reach {n} m",
   condicionRacha: "{n}-day streak",
   condicionTemaListo: "piece theme",
+  condicionNivel: "complete level {nivel}",
+  funcionMisiones: "Daily missions",
+  funcionGuardar: "Hold piece",
+  funcionExperto: "Expert challenge",
   // Ajustes (C4)
   version: "Version {n}",
   // Retos (C21)
