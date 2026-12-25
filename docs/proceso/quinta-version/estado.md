@@ -1,8 +1,8 @@
 Estado: en curso
-Actualizado: 2026-12-25T22:59:45+01:00
+Actualizado: 2026-12-25T23:05:59+01:00
 Rama: quinta-version
-Paso actual: probador (bloque I, suite completa) y revisor en paralelo (en marcha); A a H terminados
-Siguiente paso: juntar los hallazgos de ambos para desarrollador en una sola vuelta; luego documentador y revisión final
+Paso actual: probador (bloque I, suite completa, en marcha); revisor terminado
+Siguiente paso: desarrollador con los hallazgos del revisor y los de probador en una sola vuelta; luego documentador y revisión final
 Decisiones tomadas:
 - Alcance: fila «5. Más juego» del estudio, apartado 9 (../escalado/estudio.md)
 - Las funciones nuevas no entran en el reto diario clásico: van al reto experto
@@ -28,3 +28,7 @@ Pendiente para probador y documentador:
 - medir:niveles: Ciudad 70 s y Nubes 81 s, algo más del minuto buscado
 - README y docs/diseno/ describen aún el catálogo anterior
 - README: aún dice que dist/ no lleva imágenes, que no hay og:image y que no hay dirección fija en el código
+Revisor: APROBADO, commit revisado 95e8b92. Hallazgos abiertos, los tres menores:
+- scripts/sw.js: la copia sin conexión puede mezclar la página de una versión con el JavaScript de otra durante un despliegue. Arreglo: rechazar `/` si no lleva VERSION, con una e2e. Corregir antes de publicar
+- principal.ts y misiones.ts: si el reloj se corrige con la página abierta, las misiones se paran hasta recargar. Arreglo: corregirDiaMisiones cuando actualizarHoy() cambie el día
+- scripts/retencion.sql: la orden con --file quizá no enseñe las filas; usar --command y comprobarlo al activar la medición
