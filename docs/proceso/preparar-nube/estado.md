@@ -1,8 +1,8 @@
 Estado: en curso
-Actualizado: 2026-12-27T18:48:59+01:00
+Actualizado: 2026-12-27T19:04:24+01:00
 Rama: preparar-nube
-Paso actual: desarrollador (vía corta, en marcha)
-Siguiente paso: revisar que no haya datos personales, subir la rama y probarla con una sesión pequeña en la nube, que hace de probador
+Paso actual: probador, sesión de prueba en la nube (en marcha), sobre 74bd2d9
+Siguiente paso: con el resultado, corregir si hace falta y pedir al usuario permiso para fusionar en main
 Decisiones tomadas:
 - Petición del usuario: «Sí, prepara Torre Diaria para la nube»
 - Vía corta: solo configuración y textos; sin analista-impacto, porque no cambia datos, juego ni servicios
