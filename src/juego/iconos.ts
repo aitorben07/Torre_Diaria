@@ -1,5 +1,6 @@
 // Trazados SVG que se usan en más de un sitio. Solo datos: lo importa también
 // `index.astro` al compilar.
+import type { IconoVentaja } from "../logica/ventajas.ts";
 
 /** Candado de 24 × 24 de lo que aún no se ha abierto. */
 export const RUTA_CANDADO = "M7 10.5V8a5 5 0 0 1 10 0v2.5M5.5 10.5h13v10h-13z";
@@ -61,3 +62,36 @@ export const ICONOS_META = {
   estrella: [["cuerpo", "M12 2.6l2.8 5.9 6.5.8-4.8 4.5 1.2 6.4L12 17l-5.7 3.2 1.2-6.4-4.8-4.5 6.5-.8z"]],
 } as const satisfies Record<string, ReadonlyArray<readonly [string, string]>>;
 export type IconoMeta = keyof typeof ICONOS_META;
+
+/** Iconos de 24 × 24 de las ventajas de temas y lugares en la Tienda (sexta versión), con las clases de los símbolos. */
+export const ICONOS_VENTAJA = {
+  agarre: [
+    ["cuerpo", "M6 3.5h12V10H6zM6 14h12v6.5H6z"],
+    ["linea", "M2.5 12h2l1.5-1 2 2 2-2 2 2 2-2 2 2 2-2 1.5 1h2"],
+  ],
+  puntos: ICONOS_META.estrella,
+  velocidad: [
+    ["cuerpo", "M3 18.5a9.5 9.5 0 1 1 18 0z"],
+    ["linea", "M12 15.5 7.8 10M12 6v1.5M18 15h-1.5M6 15h1.5"],
+  ],
+  calma: [
+    ["cuerpo", "M3 11a9 8 0 0 1 18 0z"],
+    ["linea", "M3 11l7 6.5M21 11l-7 6.5M12 11v6"],
+    ["franja", "M9.5 16.5h5v4.5h-5z"],
+  ],
+  moneda: [
+    ["cuerpo", "M12 3a9 9 0 1 0 .01 0z"],
+    ["linea", "M12 7a5 5 0 1 0 .01 0z"],
+  ],
+  diana: [
+    ["cuerpo", "M12 3a9 9 0 1 0 .01 0z"],
+    ["franja", "M12 7.5a4.5 4.5 0 1 0 .01 0z"],
+  ],
+  vida: [["franja", RUTA_CORAZON]],
+  reloj: [
+    ["cuerpo", "M7 3.5c0 4.5 4 6 4 8.5s-4 4-4 8.5h10c0-4.5-4-6-4-8.5s4-4 4-8.5z"],
+    ["linea", "M5.5 3.5h13M5.5 20.5h13"],
+  ],
+  altura: ICONOS_META.altura,
+  viento: SIMBOLOS.viento,
+} as const satisfies Record<IconoVentaja, ReadonlyArray<readonly [string, string]>>;

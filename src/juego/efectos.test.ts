@@ -151,6 +151,16 @@ describe("efectos de las piezas especiales (H3)", () => {
     expect(e.vivas).toBeLessThanOrEqual(MAX_PARTICULAS);
   });
 
+  it("la dorada enseña sus 10 monedas, o las que le digan con la ventaja del Oro (J11)", () => {
+    const textoDe = (...monedas: [] | [number]) => {
+      const e = efectos();
+      e.especial("dorada", pieza, 0, 1, 0, ...monedas);
+      return (e as unknown as { textos: Array<{ texto: string }> }).textos.map((t) => t.texto);
+    };
+    expect(textoDe()).toEqual(["+10"]);
+    expect(textoDe(15)).toEqual(["+15"]);
+  });
+
   it("la dorada suelta chispas, la pegajosa gotas y la de cemento ninguna (su efecto es la ola)", () => {
     for (const [especial, conParticulas] of [["dorada", true], ["pegajosa", true], ["cemento", false]] as const) {
       const e = efectos();

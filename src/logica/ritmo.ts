@@ -26,13 +26,13 @@ export const RELOJ_MULT = 0.6;
 /** Lo que mueve el ritmo. */
 export type EventoRitmo = "soltada" | "caida" | "seguir";
 
-/** Ritmo tras `evento`. Nunca baja de 0, así que la velocidad base nunca baja de la inicial. */
-export function siguienteRitmo(ritmo: number, evento: EventoRitmo): number {
+/** Ritmo tras `evento`; `respiro` es lo que quita una caída. Nunca baja de 0, así que la velocidad base nunca baja de la inicial. */
+export function siguienteRitmo(ritmo: number, evento: EventoRitmo, respiro: number = RESPIRO_CAIDA): number {
   switch (evento) {
     case "soltada":
       return ritmo + 1;
     case "caida":
-      return Math.max(0, ritmo - RESPIRO_CAIDA);
+      return Math.max(0, ritmo - respiro);
     case "seguir":
       return Math.max(0, ritmo - RESPIRO_SEGUIR);
   }
@@ -54,6 +54,10 @@ export type OpcionesVelocidad = {
   reloj?: boolean;
   /** Con plataforma móvil: solo cuenta con el reloj. */
   plataforma?: boolean;
+  /** Lo que multiplica ir en racha (por defecto `RACHA_MULT`). */
+  racha?: number;
+  /** Velocidad máxima (por defecto `VEL_TOPE`). */
+  tope?: number;
 };
 
 function centesimas(valor: number): number {
@@ -67,9 +71,9 @@ function centesimas(valor: number): number {
  * inicial, y el reloj multiplica después sin redondear, para que frene
  * exactamente `RELOJ_MULT`, salvo para no ir a la par de la plataforma (`PAREJAS`).
  */
-export function velocidadDe(ritmo: number, { inicial = VEL_INICIAL, combo = 0, reloj = false, plataforma = false }: OpcionesVelocidad = {}): number {
-  const racha = combo >= RACHA_COMBO ? RACHA_MULT : 1;
-  const base = Math.min(VEL_TOPE, centesimas((inicial + VEL_INCREMENTO * Math.max(0, ritmo)) * racha));
+export function velocidadDe(ritmo: number, { inicial = VEL_INICIAL, combo = 0, reloj = false, plataforma = false, racha: enRacha = RACHA_MULT, tope = VEL_TOPE }: OpcionesVelocidad = {}): number {
+  const racha = combo >= RACHA_COMBO ? enRacha : 1;
+  const base = Math.min(tope, centesimas((inicial + VEL_INCREMENTO * Math.max(0, ritmo)) * racha));
   if (!reloj) return base;
   const frenada = base * RELOJ_MULT;
   return plataforma && frenada > PAREJAS.desde && frenada < PAREJAS.hasta ? PAREJAS.desde : frenada;

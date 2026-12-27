@@ -54,6 +54,8 @@ export type PartidaAcabada = {
    * estrellas, no dan monedas.
    */
   doradas?: number;
+  /** Monedas de más por el tema y el lugar equipados (D3, `monedasDeVentaja`): solo en la libre. Sin el campo, 0. */
+  extra?: number;
 };
 
 /**
@@ -93,7 +95,7 @@ export type LibreCobrada = {
  */
 export function cobrarLibre(p: Progreso, partida: PartidaAcabada): LibreCobrada {
   if (p.ultimaCobrada === partida.id) return { progreso: p, monedas: 0, nuevoRecord: false, nuevo: false };
-  const monedas = monedasDePartida({ ...partida, hitos: hitosDeAltura(partida.alturaMax) });
+  const monedas = monedasDePartida({ ...partida, hitos: hitosDeAltura(partida.alturaMax) }) + (partida.extra ?? 0);
   const progreso = sumarEstadisticas(
     {
       ...p,

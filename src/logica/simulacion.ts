@@ -14,6 +14,7 @@ import { especialDe, MONEDAS_DORADA, type Especial } from "./especiales.ts";
 import { Secuencia, verticesPieza, type Forma, type FormasSecuencia, type Pieza } from "./piezas.ts";
 import { calidadDeSuelta, Marcador, VIDAS_INICIALES, type Calidad } from "./puntuacion.ts";
 import { siguienteRitmo, velocidadDe, VEL_INICIAL } from "./ritmo.ts";
+import type { Ventajas } from "./ventajas.ts";
 import { desvioDe, parteDelDesvio, PASOS_DESVIO, type OpcionViento } from "./viento.ts";
 
 /**
@@ -119,7 +120,7 @@ export type EstadoPartida = {
   guardada: { pieza: Pieza; especial?: Especial } | null;
   /**
    * Reloj de arena (C11): piezas que aún frena, contando la que cuelga, de
-   * `total` (= `RELOJ_PIEZAS`). Sin reloj activo, `quedan` es 0. `acabando`:
+   * `total` (`RELOJ_PIEZAS`, salvo con su ventaja). Sin reloj activo, `quedan` es 0. `acabando`:
    * la última pieza del reloj ya está soltada y aún no cuelga la siguiente.
    */
   reloj: { quedan: number; total: number; acabando: boolean };
@@ -204,6 +205,8 @@ export type OpcionesPartida = {
   plataforma?: OpcionPlataforma;
   /** Se puede guardar una pieza para después (A3, quinta versión; por defecto, no). */
   guardar?: boolean;
+  /** Reglas que cambia lo equipado (D3, sexta versión): solo en la libre y en los niveles; por defecto, nada. */
+  ventajas?: Ventajas;
 };
 
 /** `amplitud`: metros que se aparta del centro a cada lado; `velocidad`, en m/s. */
@@ -372,6 +375,8 @@ export class Partida {
   private readonly cementoUsado = new Set<number>();
   /** Ya se ha seguido una vez en esta partida (I1). */
   private seguida = false;
+  private readonly ventajas: Ventajas;
+  private readonly relojTotal: number;
   private readonly viento: OpcionViento | undefined;
   private readonly plataforma: OpcionPlataforma | undefined;
   /** Pieza que cae con viento y los metros que se desvía (A1); `null` sin viento o acabado el desvío. */
@@ -382,10 +387,14 @@ export class Partida {
     this.conEspeciales = opciones.especiales ?? true;
     this.modo = opciones.modo ?? "libre";
     this.secuencia = new Secuencia(semilla, { formas: opciones.formas });
-    this.marcador = new Marcador(opciones.vidas ?? VIDAS_INICIALES);
+    this.ventajas = opciones.ventajas ?? {};
+    this.relojTotal = this.ventajas.relojPiezas ?? RELOJ_PIEZAS;
+    this.marcador = new Marcador(opciones.vidas ?? VIDAS_INICIALES, this.ventajas);
     this.velocidadInicial = opciones.velocidad ?? VEL_INICIAL;
     this.objetivoNivel = opciones.objetivo ?? null;
-    this.viento = opciones.viento;
+    // Sin su ventaja, el viento es el de las opciones, sin recalcular nada (J10).
+    const { viento } = opciones;
+    this.viento = viento && this.ventajas.viento !== undefined ? { fuerza: viento.fuerza * this.ventajas.viento } : viento;
     this.plataforma = opciones.plataforma;
     this.conGuardar = opciones.guardar ?? false;
     const plataforma = this.mundo.createBody({ type: "static", position: new Vec2(0, -PLATAFORMA_ALTO / 2) });
@@ -418,14 +427,14 @@ export class Partida {
     const objetivo = this.objetivo();
     const xColgada = this.xColgada();
     const desvio = this.desvioActual();
-    const calidad = calidadDeSuelta(Math.abs(xColgada + desvio - objetivo), this.turno);
+    const calidad = calidadDeSuelta(Math.abs(xColgada + desvio - objetivo), this.turno, this.ventajas);
     const x = calidad === "perfecto" ? objetivo - desvio : xColgada;
     const destino = calidad === "perfecto" ? objetivo : xColgada + desvio;
     const cuerpo = this.mundo.createBody({ type: "dynamic", position: new Vec2(x, this.colgadaY), angle: 0 });
     const fixture = cuerpo.createFixture({
       shape: new Polygon(verticesPieza(pieza).map((v) => new Vec2(v.x, v.y))),
       density: DENSIDAD,
-      friction: FRICCION,
+      friction: this.ventajas.rozamiento ?? FRICCION,
       restitution: 0,
     });
     const soltada: Soltada = { pieza, cuerpo, fixture, cementada: false, especial: this.especialActual(), indice: this.indice };
@@ -446,14 +455,14 @@ export class Partida {
    * Usa un objeto con la pieza que cuelga (I1, Anexo H). Devuelve `false` (y
    * no cambia nada) si no se puede: sin pieza colgando, en el reto diario
    * (R13), el reloj con otro activo o el cemento sobre una especial.
-   * - Reloj: la pieza que cuelga y las `RELOJ_PIEZAS - 1` siguientes van a la
+   * - Reloj: la pieza que cuelga y las siguientes, `relojTotal` en todo, van a la
    *   velocidad × `RELOJ_MULT` (con plataforma móvil, algo menos si irían a la par). La que cuelga sigue desde donde está.
    * - Cemento: la pieza que cuelga pasa a ser de cemento (H2).
    */
   usar(objeto: Objeto): boolean {
     if (!this.puedeUsar(objeto)) return false;
     if (objeto === "reloj") {
-      this.relojPiezas = RELOJ_PIEZAS;
+      this.relojPiezas = this.relojTotal;
       this.relojAcabado = false;
       this.cambiarVelocidad(this.velocidadDeColgar());
       return true;
@@ -569,7 +578,7 @@ export class Partida {
         return conEspecial({ pieza, x: p.x, y: p.y, angulo: cuerpo.getAngle(), cementada }, especial);
       }),
       guardada: this.indiceGuardado === null ? null : conEspecial({ pieza: this.secuencia.pieza(this.indiceGuardado) }, this.especialEn(this.indiceGuardado)),
-      reloj: { quedan: this.relojPiezas, total: RELOJ_PIEZAS, acabando: this.relojAcabado && this.faseActual !== "apuntando" },
+      reloj: { quedan: this.relojPiezas, total: this.relojTotal, acabando: this.relojAcabado && this.faseActual !== "apuntando" },
     };
   }
 
@@ -660,7 +669,7 @@ export class Partida {
 
   /** Velocidad de la pieza que se cuelga con el ritmo, el combo y el reloj de ahora (B1, I1). */
   private velocidadDeColgar(): number {
-    return velocidadDe(this.ritmo, { inicial: this.velocidadInicial, combo: this.marcador.combo, reloj: this.relojPiezas > 0, plataforma: this.plataforma !== undefined });
+    return velocidadDe(this.ritmo, { inicial: this.velocidadInicial, combo: this.marcador.combo, reloj: this.relojPiezas > 0, plataforma: this.plataforma !== undefined, racha: this.ventajas.racha, tope: this.ventajas.tope });
   }
 
   private objetivo(): number {
@@ -837,7 +846,7 @@ export class Partida {
     for (const s of retirar) this.mundo.destroyBody(s.cuerpo);
     this.soltadas = this.soltadas.filter((s) => !retirar.includes(s));
     const vidas = this.marcador.caer();
-    this.ritmo = siguienteRitmo(this.ritmo, "caida");
+    this.ritmo = siguienteRitmo(this.ritmo, "caida", this.ventajas.respiro);
     this.eventos.push({ tipo: "caida", paso: this.pasosHechos, vidas, perdidas: retirar.length });
     if (this.enEspera) {
       this.enEspera = null;

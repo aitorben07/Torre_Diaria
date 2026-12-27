@@ -4,7 +4,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { jugar } from "../src/logica/simulacion.ts";
 import { PASO_MS } from "../src/juego/bucle.ts";
-import { conTactil, datosFin, DIA, empezarHoy, esperarFinListo, juego, jugarHastaElFin, jugarLibre, pausar, preparar, SEMILLA } from "./ayudas.ts";
+import { abrirNiveles, abrirRetos, conTactil, datosFin, DIA, empezarHoy, esperarFinListo, irAlInicio, juego, jugarHastaElFin, jugarLibre, jugarNivel, nivelesHasta, pausar, preparar, SEMILLA, sembrarProgreso } from "./ayudas.ts";
 
 /**
  * Segundos de juego de la partida, por sus pasos (60 por segundo). Se mide así
@@ -87,4 +87,66 @@ test("tocando sobre el objetivo, la partida libre con una pausa en medio equival
   expect(await page.locator("#juego").getAttribute("data-semilla")).toMatch(/^libre-[0-9a-z]+$/);
   expect(vigilancia.errores).toEqual([]);
   expect(vigilancia.ajenas).toEqual([]);
+});
+
+/** Con Madera y la Ciudad puestas, y todo lo de los niveles 1 a 25 abierto. */
+const CON_VENTAJAS = { version: 3, niveles: nivelesHasta(25), racha: { actual: 0, mejor: 7, ultimoDia: 0, congeladores: 0 }, catalogo: { comprados: ["madera"], equipado: { tema: "madera", escenario: "ciudad" } } };
+const VENTAJAS = { rozamiento: 0.9, viento: 0.85 };
+
+test("la libre lleva las ventajas de lo equipado y se repite en Node con sus opciones (D3)", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await sembrarProgreso(page, CON_VENTAJAS);
+  const vigilancia = await preparar(page);
+  await page.goto("/");
+  await jugarLibre(page);
+  await jugarHastaElFin(page, conTactil(testInfo), { centradas: 4 });
+  const fin = await datosFin(page);
+  expect(fin.opciones).toEqual({ vidas: 3, modo: "libre", guardar: true, ventajas: VENTAJAS });
+  const enNode = jugar(fin.semilla, fin.toques, { ...fin.opciones, ayudas: fin.ayudas });
+  expect(enNode.puntos).toBe(fin.puntos);
+  expect(enNode.altura).toBeCloseTo(fin.altura, 9);
+  expect(vigilancia.errores).toEqual([]);
+});
+
+test("los niveles llevan las ventajas; el reto de hoy, su repetición y el experto, nunca (D3)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo opciones de la partida: basta con escritorio (R17)");
+  test.setTimeout(120_000);
+  await sembrarProgreso(page, CON_VENTAJAS);
+  await preparar(page);
+  const opciones = async () => JSON.parse((await juego(page).getAttribute("data-opciones"))!) as Record<string, unknown>;
+  await page.goto("/");
+  await abrirNiveles(page);
+  await jugarNivel(page, 11);
+  expect(await opciones()).toMatchObject({ modo: "nivel", ventajas: VENTAJAS });
+
+  await page.goto("/");
+  await empezarHoy(page);
+  expect(await opciones()).toEqual({ vidas: 3, modo: "reto" });
+  await jugarHastaElFin(page, false);
+  await esperarFinListo(page);
+  await irAlInicio(page);
+  await abrirRetos(page);
+  await page.locator("#hoy-repetir").click();
+  await expect(juego(page)).toHaveAttribute("data-modo", "repeticion");
+  expect(await opciones()).toEqual({ vidas: 3, modo: "reto" });
+
+  await page.goto("/");
+  await abrirRetos(page);
+  await page.getByRole("button", { name: "Jugar el reto experto" }).click();
+  await expect(juego(page)).toHaveAttribute("data-modo", "experto");
+  expect(await opciones()).not.toHaveProperty("ventajas");
+});
+
+test("con 10 piezas, el Puerto paga 3 monedas más en la libre, y el fin las enseña ya sumadas (J12)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo monedas: basta con escritorio (R17)");
+  test.setTimeout(120_000);
+  await preparar(page);
+  await page.goto("/");
+  await jugarLibre(page);
+  await jugarHastaElFin(page, false, { centradas: 12 });
+  const fin = await datosFin(page);
+  expect(fin.opciones).toEqual({ vidas: 3, modo: "libre" });
+  const enNode = jugar(fin.semilla, fin.toques, { ...fin.opciones, ayudas: fin.ayudas });
+  expect(enNode.piezas).toBeGreaterThanOrEqual(10);
+  expect(Number(await juego(page).getAttribute("data-ganadas"))).toBe(enNode.monedas + 3);
 });

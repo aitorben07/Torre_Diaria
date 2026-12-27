@@ -351,11 +351,11 @@ export class Efectos implements CapaEfectos {
 
   /**
    * Una especial actúa (H3), con el centro de su pieza en (`x`, `y`): la dorada
-   * brilla y suelta «+10» con una moneda; la pegajosa gotea miel y dice
+   * brilla y suelta «+10» con una moneda (`monedas`; más con la ventaja del Oro en la libre); la pegajosa gotea miel y dice
    * «¡PEGADA!»; la de cemento lanza una ola gris que baja por la torre (sin ola
    * con movimiento reducido) y dice «¡A PIEDRA!».
    */
-  especial(especial: Especial, pieza: Pick<Pieza, "ancho" | "alto">, x: number, y: number, ahora: number): void {
+  especial(especial: Especial, pieza: Pick<Pieza, "ancho" | "alto">, x: number, y: number, ahora: number, monedas: number = MONEDAS_DORADA): void {
     const azar = this.azar;
     const arriba = y + pieza.alto / 2;
     if (especial === "dorada") {
@@ -368,7 +368,7 @@ export class Efectos implements CapaEfectos {
       }
       this.emitir(chispas);
       // A la izquierda de la pieza: arriba va «PERFECTO» y a la derecha los puntos.
-      this.textos.push({ texto: `+${MONEDAS_DORADA}`, x: x - pieza.ancho / 2 - 1.1, y, desde: ahora, vida: ESPECIAL_MS, tipo: "moneda" });
+      this.textos.push({ texto: `+${monedas}`, x: x - pieza.ancho / 2 - 1.1, y, desde: ahora, vida: ESPECIAL_MS, tipo: "moneda" });
     } else if (especial === "pegajosa") {
       const gotas: Particula[] = [];
       for (let i = 0, n = this.cuantas(8); i < n; i++) {

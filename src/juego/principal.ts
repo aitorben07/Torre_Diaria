@@ -9,7 +9,7 @@ import { cobrarLibre, sumarEstadisticas, type LibreCobrada, type Medalla, type P
 import { opcionesExperto, registrarExperto, semillaExperto, type ExpertoRegistrado } from "../logica/experto.ts";
 import { FUNCIONES, funcionAbierta, nombreFuncion } from "../logica/funciones.ts";
 import { marcar, olvidarNovedades, visto, type Aviso } from "../logica/avisos.ts";
-import { avisoEspecial, especialDe, REGLAS_CON_ESPECIALES, type Especial } from "../logica/especiales.ts";
+import { avisoEspecial, especialDe, MONEDAS_DORADA, REGLAS_CON_ESPECIALES, type Especial } from "../logica/especiales.ts";
 import { cobrarLogros, textoLogro } from "../logica/logros.ts";
 import { corregirDiaMisiones, quedanMisiones, textoCofre, type PartidaContada } from "../logica/misiones.ts";
 import { premiarPartida, type PremiosDePartida } from "../logica/premios.ts";
@@ -26,6 +26,7 @@ import { codigoDeSemilla, codigoLibre, fechaDeDia, fechaUTC, numeroDia, semillaL
 import type { Pieza } from "../logica/piezas.ts";
 import type { Calidad } from "../logica/puntuacion.ts";
 import { Partida, REGLAS, type Ayuda, type EstadoPartida, type Evento, type OpcionesPartida } from "../logica/simulacion.ts";
+import { monedasDeVentaja, ventajaMonedasDe, ventajasDe, type VentajaMonedas } from "../logica/ventajas.ts";
 import { generarTarjeta, type DatosTarjeta } from "../logica/tarjeta.ts";
 import type { Clave } from "../logica/textos/es.ts";
 import { escribirTextosFijos, formatearAltura, formatearPuntos, idiomaActual, idiomaDeAjuste, lenguasDelNavegador, ponerIdioma, tx } from "./idioma.ts";
@@ -173,6 +174,8 @@ let modoFin: Modo = "libre";
 let finNivel: { victoria: boolean; haySiguiente: boolean } | null = null;
 /** Vidas con las que empezó el nivel: la ayuda por derrotas da alguna más que las de la tabla, y el objetivo las dice. */
 let vidasNivel = 0;
+/** Las monedas de más de la partida en curso (D3): las del tema y el lugar equipados al empezarla. */
+let ventajaMonedas: VentajaMonedas = {};
 /** Imagen del fin y de la ficha del día en Retos, generadas de antemano (F3). */
 const imagenFin = new ImagenCompartida();
 const imagenDia = new ImagenCompartida();
@@ -206,6 +209,13 @@ function corregirMisiones(): void {
 /** La libre, con guardar pieza desde que se abre al completar el nivel 10 (D2). */
 function opcionesDeLibre(): OpcionesPartida {
   return funcionAbierta(guardado.actual, "guardar") ? { ...OPCIONES_LIBRE, guardar: true } : OPCIONES_LIBRE;
+}
+
+/** Con las ventajas del tema y del lugar equipados (D3): solo la libre y los niveles. Sin ninguna, las opciones quedan como estaban. */
+function conVentajas(opciones: OpcionesPartida): OpcionesPartida {
+  const { tema, escenario } = equipado(guardado.actual);
+  const ventajas = ventajasDe(tema, escenario);
+  return ventajas ? { ...opciones, ventajas } : opciones;
 }
 
 /** ¿Es el reto experto o su repetición (E3, quinta versión)? */
@@ -423,7 +433,7 @@ function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: stri
   const nivel = modo === "nivel" ? nivelPorNumero(numeroNivel) : null;
   const experto = esExperto(modo);
   const semilla = nivel ? nivel.semilla : modo === "libre" ? semillaLibre(codigo) : experto ? semillaExperto(dia) : fechaDeDia(dia);
-  const opciones = nivel ? opcionesDeNivel(nivel, derrotasSeguidas(guardado.actual, nivel.numero)) : modo === "libre" ? opcionesDeLibre() : experto ? opcionesExperto(dia) : OPCIONES_RETO;
+  const opciones = nivel ? conVentajas(opcionesDeNivel(nivel, derrotasSeguidas(guardado.actual, nivel.numero))) : modo === "libre" ? conVentajas(opcionesDeLibre()) : experto ? opcionesExperto(dia) : OPCIONES_RETO;
   // Si el reto oficial anterior no llegó a acabar, la racha pendiente se revisa ahora.
   if (rachaPendiente) {
     rachaPendiente = false;
@@ -432,6 +442,8 @@ function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: stri
   // Una vez al día y solo con permiso (H1, quinta versión).
   if (MEDICION_ACTIVA) enviarMedida(guardado, hoy);
   partida = new Partida(semilla, opciones);
+  const { tema, escenario } = equipado(guardado.actual);
+  ventajaMonedas = modo === "libre" ? ventajaMonedasDe(tema, escenario) : {};
   vidasNivel = opciones.vidas ?? nivel?.vidas ?? 0;
   conGuardar = opciones.guardar ?? false;
   partidasEmpezadas++;
@@ -668,6 +680,8 @@ function cobrar(actual: Partida, modo: Modo, dia: number): Premios {
     alturaMax: r.alturaMax,
     // Las monedas de las doradas (H2) llegan al saldo por aquí; en los niveles no se cobran.
     doradas: r.doradas,
+    // Las de la ventaja (D3), solo en la libre: en los demás modos `ventajaMonedas` va vacía.
+    extra: monedasDeVentaja(ventajaMonedas, r),
   };
   const antes = guardado.releer();
   const premios: Premios = {};
@@ -1278,7 +1292,7 @@ function reaccionar(actual: Partida, eventos: Evento[]): void {
     } else if (evento.tipo === "especial") {
       const pieza = soltadas.get(evento.indice);
       const cuerpo = pieza && estado.cuerpos.find((c) => c.pieza === pieza);
-      if (pieza && cuerpo) efectos.especial(evento.especial, pieza, cuerpo.x, cuerpo.y, ahora);
+      if (pieza && cuerpo) efectos.especial(evento.especial, pieza, cuerpo.x, cuerpo.y, ahora, MONEDAS_DORADA + (ventajaMonedas.porDorada ?? 0));
     }
   }
 }

@@ -4,7 +4,8 @@
 // pagos, cada precio en monedas lleva su «≈ X,XX €» y, con vídeos, cada objeto
 // su «Gratis con vídeo» (uno al día). Cada
 // objeto con su dibujo, qué hace, «Tienes N», precio y botón; cada tema o
-// escenario, con su muestra dibujada, su estado y un botón. Comprar un tema
+// escenario, con su muestra dibujada, su ventaja (icono y pocas palabras), su
+// estado y un botón. Comprar un tema
 // lo pone en uso al momento. Los escenarios no se compran: se desbloquean por
 // altura o racha, como algunos temas de piezas (E4, quinta versión). Las
 // pestañas responden a Tab y a las flechas (`pestanas.ts`).
@@ -13,11 +14,13 @@ import { CONGELADOR, desbloqueado, ESCENARIOS, equipado, loTiene, nombreDe, TEMA
 import { CATALOGO_OBJETOS, estaDesbloqueado, MAX_OBJETO, nombreObjeto, sePuedeComprar, textoObjeto, type Objeto } from "../logica/objetos.ts";
 import type { Progreso } from "../logica/progreso.ts";
 import { esperaVideoMonedas, HORAS_VIDEO, MONEDAS_VIDEO, objetoVideoDisponible, textoEspera } from "../logica/recompensas.ts";
+import { ventajaVisible } from "../logica/ventajas.ts";
 import { centimosPorMoneda, productoDisponible, textoEuros, UNIDADES_PACK } from "../logica/tienda.ts";
 import type { ProductoPago } from "./pagos.ts";
 import { formatearNumero, idiomaActual, tx } from "./idioma.ts";
 import { RUTA_CORAZON } from "./iconos.ts";
 import { pintarMuestra } from "./muestras.ts";
+import { iconoVentaja } from "./pantallas.ts";
 import { conectarPestanas, marcarPestana, type Pestanas } from "./pestanas.ts";
 import { escenarioPorId, temaPorId } from "./temas.ts";
 
@@ -258,7 +261,10 @@ export class PanelTienda {
         }
         boton.id = `articulo-${a.id}`;
         const euros = estado === "precio" && a.tipo === "tema" ? equivalente(a.precio, ofertas) : [];
-        item.append(muestra, nodo("p", "nombre", nombreDe(a, idiomaActual())), nodo("p", "estado", texto), ...euros, boton);
+        const ventaja = ventajaVisible(a.id, idiomaActual());
+        const lineaVentaja = nodo("p", "ventaja");
+        if (ventaja) lineaVentaja.append(iconoVentaja(ventaja.icono), nodo("span", "", ventaja.texto));
+        item.append(muestra, nodo("p", "nombre", nombreDe(a, idiomaActual())), ...(ventaja ? [lineaVentaja] : []), nodo("p", "estado", texto), ...euros, boton);
         return item;
       }),
     );

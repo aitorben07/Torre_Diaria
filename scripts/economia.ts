@@ -18,7 +18,9 @@ import { contarDerrota, derrotasSeguidas, ESTRELLAS_POR_NIVEL, estrellasDe, estr
 import { CATALOGO_OBJETOS, comprarObjeto, estaDesbloqueado, MAX_OBJETO } from "../src/logica/objetos.ts";
 import { premiarPartida } from "../src/logica/premios.ts";
 import { progresoVacio, v5Vacio, type Progreso } from "../src/logica/progreso.ts";
+import { monedasDeVentaja, ventajaMonedasDe, ventajasDe } from "../src/logica/ventajas.ts";
 import { MONEDAS_VIDEO } from "../src/logica/recompensas.ts";
+import type { OpcionesPartida } from "../src/logica/simulacion.ts";
 import { jugarConPerfil, mediana, type Medida, type Perfil } from "./duracion.ts";
 
 /** Minutos de juego al día de cada perfil (Anexo 1, 4.4). */
@@ -34,7 +36,7 @@ const INTENTOS_NIVEL = 20;
 const DIAS_EXPERTO = 12;
 
 /** Lo que importa de una partida para la economía. Sin `comboMax` o `doradas`, 0. */
-export type PartidaMuestra = Pick<Medida, "segundos" | "puntos" | "piezas" | "perfectos" | "alturaMax"> & { comboMax?: number; doradas?: number };
+export type PartidaMuestra = Pick<Medida, "segundos" | "puntos" | "piezas" | "perfectos" | "alturaMax"> & { comboMax?: number; doradas?: number; /** Monedas de más de la libre por lo equipado (D3, sexta versión). */ extra?: number };
 
 /** Las partidas de nivel y del experto de un perfil, jugadas de verdad (F1). Sin ellas, solo reto y libres, como hasta la v4. */
 export type Jugadas = {
@@ -177,13 +179,29 @@ export function logrosAtrasados(muestra: readonly PartidaMuestra[], minutosAlDia
 /** Tope de los logros atrasados: todos a la vez. */
 export const TOPE_LOGROS = LOGROS.reduce((suma, l) => suma + l.monedas, 0);
 
-/** Muestra de partidas libres del perfil, siempre la misma. */
-export function muestraDe(perfil: Perfil, n: number = MUESTRA): PartidaMuestra[] {
-  return Array.from({ length: n }, (_, i) => jugarConPerfil(`economia-${i + 1}`, perfil));
+/** Lo equipado al jugar: sus ventajas cuentan en las libres y en los niveles (D3, sexta versión). */
+export type Equipo = { tema: string; escenario: string };
+/** Lo que lleva todo el mundo al empezar: el Puerto ya da sus monedas. */
+export const EQUIPO_INICIAL: Equipo = { tema: "riso", escenario: "puerto" };
+
+/** Opciones con las ventajas del equipo, como las pone la página. */
+export function conEquipo(opciones: OpcionesPartida, { tema, escenario }: Equipo): OpcionesPartida {
+  const ventajas = ventajasDe(tema, escenario);
+  return ventajas ? { ...opciones, ventajas } : opciones;
+}
+
+/** La partida libre con las monedas de más del equipo. */
+export function conExtra<T extends PartidaMuestra>(medida: T, { tema, escenario }: Equipo): T & { extra: number } {
+  return { ...medida, extra: monedasDeVentaja(ventajaMonedasDe(tema, escenario), medida) };
+}
+
+/** Muestra de partidas libres del perfil, siempre la misma con el mismo equipo. */
+export function muestraDe(perfil: Perfil, n: number = MUESTRA, equipo: Equipo = EQUIPO_INICIAL): PartidaMuestra[] {
+  return Array.from({ length: n }, (_, i) => conExtra(jugarConPerfil(`economia-${i + 1}`, perfil, conEquipo({}, equipo)), equipo));
 }
 
 /** Niveles y reto experto jugados por el perfil; cada partida se juega una vez y se guarda para los demás planes. */
-export function jugadasDe(perfil: Perfil): Jugadas {
+export function jugadasDe(perfil: Perfil, equipo: Equipo = EQUIPO_INICIAL): Jugadas {
   const guardadas = new Map<string, Medida>();
   const recordar = (clave: string, jugar: () => Medida): Medida => {
     const medida = guardadas.get(clave) ?? jugar();
@@ -194,7 +212,7 @@ export function jugadasDe(perfil: Perfil): Jugadas {
     nivel(numero, intento, derrotas) {
       const nivel = nivelPorNumero(numero)!;
       const i = ((intento - 1) % INTENTOS_NIVEL) + 1;
-      const opciones = opcionesDeNivel(nivel, derrotas);
+      const opciones = conEquipo(opcionesDeNivel(nivel, derrotas), equipo);
       return recordar(`${numero}|${i}|${JSON.stringify(opciones)}`, () => jugarConPerfil(nivel.semilla, perfil, opciones, i));
     },
     experto(dia) {

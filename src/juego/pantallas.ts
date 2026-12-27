@@ -6,7 +6,8 @@ import type { Medalla } from "../logica/economia.ts";
 import { nombreObjeto } from "../logica/objetos.ts";
 import type { Clave } from "../logica/idioma.ts";
 import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos, idiomaActual, mayuscula, tx } from "./idioma.ts";
-import { RUTA_CANDADO, RUTA_CORAZON, ICONOS_META, SIMBOLOS, type IconoMeta, type Simbolo } from "./iconos.ts";
+import { RUTA_CANDADO, RUTA_CORAZON, ICONOS_META, ICONOS_VENTAJA, SIMBOLOS, type IconoMeta, type Simbolo } from "./iconos.ts";
+import type { IconoVentaja } from "../logica/ventajas.ts";
 import type { Reto } from "../logica/reto.ts";
 import type { Pantalla } from "./flujo.ts";
 import { pintarRequisitos, type RequisitosEstrellas } from "./mapa.ts";
@@ -309,6 +310,11 @@ export function iconoSimbolo(id: Simbolo): SVGSVGElement {
 /** Icono de una misión, de un logro o del cofre, sobre su color. */
 export function iconoMeta(id: IconoMeta): SVGSVGElement {
   return iconoCompuesto(["icono-meta", `meta-${id}`], ICONOS_META[id]);
+}
+
+/** Icono de la ventaja de un tema o de un lugar (Tienda). */
+export function iconoVentaja(id: IconoVentaja): SVGSVGElement {
+  return iconoCompuesto(["simbolo", `ventaja-${id}`], ICONOS_VENTAJA[id]);
 }
 
 /** Icono de 24 × 24 con varios trazados, cada uno con su clase. */

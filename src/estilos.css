@@ -1830,6 +1830,28 @@ svg.objeto-dibujo .hielo {
   overflow-wrap: anywhere;
 }
 
+/* La ventaja de un tema o de un lugar (sexta versión): su símbolo y pocas palabras. */
+.articulo .ventaja {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  line-height: 1.15;
+}
+
+.articulo .ventaja .simbolo {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.simbolo:is(.ventaja-puntos, .ventaja-moneda, .ventaja-reloj) .cuerpo {
+  fill: var(--amarillo);
+}
+
+.simbolo:is(.ventaja-agarre, .ventaja-calma) .cuerpo {
+  fill: var(--turquesa);
+}
+
 .articulo .estado {
   min-height: 1.2em;
   font-size: 0.85rem;
@@ -1842,6 +1864,11 @@ svg.objeto-dibujo .hielo {
   justify-content: center;
   gap: 0.3rem;
   padding: 0.45rem 0.5rem;
+}
+
+/* En las dos tarjetas de una fila, los botones a la misma altura. */
+.articulo[data-estado-articulo] button {
+  margin-top: auto;
 }
 
 .articulo button.principal {

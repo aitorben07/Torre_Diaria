@@ -189,3 +189,18 @@ test("el dibujo del congelador mide lo mismo que el del reloj y se ve el hielo; 
   expect(Math.round(caja.height)).toBe(40);
   expect(await casilla.evaluate((el) => getComputedStyle(el).borderStyle)).toBe("dashed");
 });
+
+test("cada tema y cada lugar enseña su ventaja con un símbolo y pocas palabras; Riso no tiene (D3)", async ({ page }) => {
+  await preparar(page);
+  await page.goto("/");
+  await abrirTienda(page);
+  const ventaja = (id: string) => page.locator(`[data-articulo="${id}"] .ventaja`);
+  await page.getByRole("tab", { name: "Piezas" }).click();
+  await expect(ventaja("riso")).toHaveCount(0);
+  await expect(ventaja("oro")).toHaveText("Dorada: +5 monedas");
+  await expect(ventaja("oro").locator("svg")).toBeVisible();
+  await expect(page.locator("#articulos .ventaja svg")).toHaveCount((await page.locator("#articulos .articulo").count()) - 1);
+  await page.getByRole("tab", { name: "Escenarios" }).click();
+  await expect(ventaja("puerto")).toHaveText("10 piezas: +3 monedas");
+  await expect(ventaja("ciudad")).toHaveText("Menos viento");
+});

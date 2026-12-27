@@ -146,13 +146,14 @@ export function alturaEnPantalla(metros: number, sueloY: number, k: number): num
 /**
  * Puntas de la flecha del viento (D1) para un desvío de `viento` metros: 1, 2 o
  * 3, y 0 sin viento. Dentro de un nivel, el viento flojo y el entero siempre
- * tienen distinto número (0,15 y 0,25; 0,24 y 0,40; 0,33 y 0,55).
+ * tienen distinto número (0,15 y 0,25; 0,24 y 0,40; 0,33 y 0,55), también un
+ * 15 % más flojo con la ventaja de la Ciudad (0,20 y 0,34 el del medio).
  */
 export function puntasDelViento(viento: number): 0 | 1 | 2 | 3 {
   const metros = Math.abs(viento);
   if (metros === 0) return 0;
   if (metros < 0.2) return 1;
-  return metros < 0.36 ? 2 : 3;
+  return metros < 0.335 ? 2 : 3;
 }
 
 /** Flecha de `puntas` puntas hacia la derecha, en metros desde su cola. */
