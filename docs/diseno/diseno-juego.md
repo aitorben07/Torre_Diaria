@@ -2,9 +2,13 @@
 
 Principio que manda sobre todo lo demás (punto 6 del usuario): **un toque, se entiende al instante, y siempre hay un siguiente objetivo cerca** (un perfecto más, el récord, la misión, la medalla, la estrella, el siguiente desbloqueo).
 
+## Quinta versión
+
+Véase el apartado 12 al final de este documento: cambia niveles, modos, economía y desbloqueos.
+
 ## Cuarta versión
 
-Véase el apartado 11 al final de este documento.
+Véase el apartado 11.
 
 ## Tercera versión (plan del 2026-11-09)
 
@@ -164,9 +168,9 @@ Línea de récord en el escenario, «¡Nuevo récord!», medallas del día, estr
 
 ## 3. Modos
 
-- **Libre (por defecto):** se abre la web y se juega. Sin límite de partidas. Cuenta para récord, monedas y desbloqueos por altura (misiones: no implementadas).
+- **Libre (por defecto):** se abre la web y se juega. Sin límite de partidas. Cuenta para récord, monedas y desbloqueos por altura (misiones: desde la quinta versión, 12).
 - **Retos diarios:** calendario con todos los días desde el día 1; un intento oficial por día (el de hoy suma racha; los atrasados solo medalla). Medallas bronce, plata y oro por puntos (*implementado:* 550, 2.400 y 4.000, medianas del novato y del medio y percentil 25 del experto, redondeadas hacia abajo). Racha con congeladores.
-- **Niveles:** mapa de saga con 30 niveles, objetivos cortos y 3 estrellas. *Implementado:* 10 niveles del Puerto (I1); el siguiente se abre al completar el anterior.
+- **Niveles:** mapa de saga con 30 niveles, objetivos cortos y 3 estrellas. *Implementado:* 10 niveles del Puerto (I1) y, desde la quinta versión, 40 en tres mundos (12); el siguiente se abre al completar el anterior.
 
 ## 4. Economía
 
@@ -182,14 +186,14 @@ Línea de récord en el escenario, «¡Nuevo récord!», medallas del día, estr
 | Perfecto | +1 |
 | Hito de 5 m | +5 |
 | Reto diario oficial | sin medalla 15, bronce 30, plata 60, oro 100, más 10 × min(racha, 7) |
-| Misión diaria (no implementada, I1) | 30, 40 o 50; las tres: +50 |
-| Estrella nueva de nivel | 20; mundo completo con 3 estrellas en todo: +200 (*implementado:* los 10 niveles con 3 estrellas, una vez) |
+| Misión diaria (no implementada, I1; en la quinta versión, con cofre, 12) | 30, 40 o 50; las tres: +50 |
+| Estrella nueva de nivel | 20; mundo completo con 3 estrellas en todo: +200 (*implementado:* cada mundo completo con 3 estrellas, una vez; hasta la quinta versión, solo el Puerto) |
 
 Partidas tipo: novato 35 piezas, 4 perfectos, 3 hitos = 35 + 4 + 15 = **54**; medio 70, 25, 6 = 70 + 25 + 30 = **125**; experto 180, 126, 16 = 180 + 126 + 80 = **386**. Unas 36 a 48 monedas por minuto en todos los perfiles: el tiempo jugado se premia parecido.
 
 ### 4.3. Misiones diarias (repertorio)
 
-*No implementadas en la segunda versión (recorte I1, aplazadas).*
+*No implementadas en la segunda versión (recorte I1, aplazadas). Hechas en la quinta, con otro repertorio y un cofre (12).*
 
 Haz N perfectos (5, 10, 15) · Combo de N (3, 5) · Llega a N m en una partida (10, 20, 30) · Coloca N piezas en total (50, 100) · Juega el reto de hoy · Gana un nivel · Consigue una estrella nueva · Supera tu récord. Tres al día, distintas, por semilla de la fecha.
 
@@ -212,7 +216,7 @@ Haz N perfectos (5, 10, 15) · Combo de N (3, 5) · Llega a N m en una partida (
 | Espacio | escenario | 100 m o mundo 3 (no implementado) |
 | Congelador de racha | consumible | 200 (máx. 2) |
 
-Total comprable en el diseño: 8.500. *Implementado:* temas por 14.520 en total más el congelador. Plan de juego simulado (C5): novato 10 min al día (libre y reto), medio 15 min (libre, reto, misiones, niveles), experto 25 min. Objetivo: el novato compra Madera en ≤ 12 min de juego; el medio tiene 3 a 6 artículos el día 7 y todo entre los días 10 y 30. Ejemplo medio: 4 libres (500) + reto plata con racha 3 (90) + misiones (170) ≈ 760 al día → 8.500 en unos 11 días.
+Total comprable en el diseño: 8.500. *Implementado:* temas por 14.520 en total más el congelador (24.220 desde la quinta versión, 12). Plan de juego simulado (C5): novato 10 min al día (libre y reto), medio 15 min (libre, reto, misiones, niveles), experto 25 min. Objetivo: el novato compra Madera en ≤ 12 min de juego; el medio tiene 3 a 6 artículos el día 7 y todo entre los días 10 y 30. Ejemplo medio: 4 libres (500) + reto plata con racha 3 (90) + misiones (170) ≈ 760 al día → 8.500 en unos 11 días.
 
 ## 5. Desbloqueos
 
@@ -222,7 +226,7 @@ Total comprable en el diseño: 8.500. *Implementado:* temas por 14.520 en total 
 
 ## 6. Niveles tipo saga
 
-*Implementado:* solo el mundo 1, Puerto (10 niveles, el 10 es el jefe); los mundos 2 y 3 quedan para más adelante. Valores en `src/logica/niveles.ts`.
+*Implementado:* en la segunda versión, solo el mundo 1, Puerto (10 niveles); en la quinta, también Ciudad y Nubes, con otro diseño (12). Valores en `src/logica/niveles.ts`.
 
 Diseño original: 30 niveles en 3 mundos de 10: **Puerto** (1-10, aprendizaje, lento), **Ciudad** (11-20, más rápido, columnas y trapecios), **Nubes** (21-30, rápido, piezas estrechas, retos de 1 vida). Nivel 10, 20 y 30: «jefe», más largo.
 
@@ -262,11 +266,11 @@ Abrir → partida libre en marcha → fin (puntos, monedas, récord, siguiente d
 | Desbloqueos por hitos | **Sí, ahora** | «Llegar a cierto punto desbloquea cosas» |
 | Niveles tipo saga con estrellas | **Sí, ahora** (30; implementados 10) | Objetivos cortos y claros |
 | Reto diario con calendario y racha | **Sí, ahora** | Hábito diario; ya existía la base |
-| Misiones diarias | **Sí, ahora** (3 al día; aplazadas en la implementación) | Baratas, sin servidor, dan objetivos a corto plazo |
+| Misiones diarias | **Sí, ahora** (3 al día; aplazadas hasta la quinta versión) | Baratas, sin servidor, dan objetivos a corto plazo |
 | Protección de racha | **Sí, ahora** | Evita perder el hábito por un día |
 | Tutorial en partida | **Sí, ahora** (un aviso) | Entender al instante sin menús |
 | Recompensa por entrar cada día (calendario de 7 días) | **No** | La racha del reto diario ya cumple ese papel; dos calendarios confunden |
-| Logros | Más adelante | Útiles, pero amplían mucho el alcance; con las estadísticas guardadas son fáciles de añadir |
+| Logros | Más adelante (hechos en la quinta versión, 12) | Útiles, pero amplían mucho el alcance; con las estadísticas guardadas son fáciles de añadir |
 | Eventos temporales | Más adelante | Necesitan contenido y calendario de publicación |
 | Ranking | Más adelante | Necesita servidor y antitrampas (D3 de la v1) |
 | Amigos | Más adelante | Necesita cuentas; el enlace de reto cubre lo básico |
@@ -517,3 +521,19 @@ Rama `cuarta-version`, a 2026-11-26 sin desplegar. Pide el usuario (`docs/proces
 - **Introducción:** tutorial de tres pantallas la primera vez, avisos cortos por novedad y notas de sección, registrados en `progreso.vistos` (`src/logica/avisos.ts`, 10 identificadores); se repiten desde Ajustes.
 - **Idioma:** español e inglés en `src/logica/textos/`; `ajustes.idioma` es `auto`, `es` o `en`; el guardado sigue en la versión 3.
 - **Decisiones que se tomaron sin el usuario** (a revisar): el Oro a 7.000. Otras dos quedaron superadas el 2026-12-25: «Descargar imagen» no contaba en el tope de tres botones del fin (ahora solo sustituye a «Compartir» si compartir no tiene permiso, y nunca salen los dos, porque se pidieron menos opciones; la ficha de Retos no cambia) y el rótulo «Récord» podía quedar tapado por el reloj en móvil (ahora va a la izquierda de la línea).
+
+## 12. Quinta versión
+
+Rama `quinta-version`, a 2026-12-27 sin publicar. Petición, plan e impacto en `docs/proceso/quinta-version/` (los cambios del impacto prevalecen sobre el plan). Las reglas de juego, cifras y premios, en el `README.md`; aquí, lo que cambia en el diseño y por qué.
+
+- **No cambian** las reglas 4 (`REGLAS`), el reto diario clásico, los niveles 1 a 10 ni los precios anteriores.
+- **Viento como desvío fijo y conocido,** no como fuerza continua: se aprende, admite un perfecto y no tumba la torre. Va por turno, para que guardar pieza no lo cambie.
+- **Plataforma por cambio de referencia:** la física no se mueve; se mueve la pieza que cuelga y la pantalla desplaza la torre. Así cementado, quietud y límites no cambian.
+- **40 niveles en tres mundos** (Puerto, Ciudad con viento, Nubes con plataforma), de 10, 15 y 15, en lugar de los 30 en tres de 10 del apartado 6. Jefes más suaves que el plan (15 m y 18 m, con 3 vidas): con menos vidas, el medio simulado casi no ganaba.
+- **Funciones que se abren con los niveles** 5 (misiones), 10 (guardar pieza) y 25 (reto experto). Se deducen del progreso, sin guardar nada.
+- **Lo nuevo no entra en el reto diario:** va al reto experto, con sus medallas y sin racha.
+- **Cofre y logros se entregan solos:** nadie pierde un premio por olvido.
+- **Logros y misiones dentro de Retos,** en pestañas: el inicio no gana fichas.
+- **Tema Medianoche (9.000)** en lugar de subir precios, porque los ingresos nuevos adelantaban el catálogo; Coral, Aurora y Cometa solo por racha.
+- **Web instalable y sin conexión,** con service worker propio y sin dependencias (red primero).
+- **Medición anónima** programada, apagada y solo con permiso.
