@@ -2,7 +2,7 @@
 // guarda nada: se deducen de `progreso.niveles`, así que quien ya había
 // completado el nivel las tiene al abrir. Puro.
 import { t, type Clave, type Idioma } from "./idioma.ts";
-import { estrellasGuardadas } from "./niveles.ts";
+import { nivelPasado } from "./niveles.ts";
 import type { Progreso } from "./progreso.ts";
 
 export type Funcion = "misiones" | "guardar" | "experto";
@@ -17,7 +17,7 @@ export const FUNCIONES: ReadonlyArray<{ id: Funcion; nivel: number }> = [
 const NOMBRES: Readonly<Record<Funcion, Clave>> = { misiones: "funcionMisiones", guardar: "funcionGuardar", experto: "funcionExperto" };
 
 export function funcionAbierta(p: Progreso, id: Funcion): boolean {
-  return FUNCIONES.some((f) => f.id === id && estrellasGuardadas(p, f.nivel) >= 1);
+  return FUNCIONES.some((f) => f.id === id && nivelPasado(p, f.nivel));
 }
 
 /** La primera función sin abrir y los niveles que faltan por completar, o `null` si están todas. */
@@ -25,7 +25,7 @@ export function siguienteFuncion(p: Progreso): { id: Funcion; nivel: number; fal
   const funcion = FUNCIONES.find((f) => !funcionAbierta(p, f.id));
   if (!funcion) return null;
   let completados = 0;
-  while (completados < funcion.nivel && estrellasGuardadas(p, completados + 1) >= 1) completados++;
+  while (completados < funcion.nivel && nivelPasado(p, completados + 1)) completados++;
   return { ...funcion, faltan: funcion.nivel - completados };
 }
 

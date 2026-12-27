@@ -5,7 +5,7 @@
 // ya da sus 200 monedas. Puro.
 import { medallaDe } from "./diarios.ts";
 import { t, type Clave, type Idioma } from "./idioma.ts";
-import { ESTRELLAS_POR_NIVEL, estrellasGuardadas, NIVELES, nivelesDe, type Mundo } from "./niveles.ts";
+import { ESTRELLAS_POR_NIVEL, estrellasGuardadas, NIVELES, nivelesDe, nivelPasado, type Mundo } from "./niveles.ts";
 import type { Progreso } from "./progreso.ts";
 
 export type Logro = {
@@ -47,7 +47,7 @@ export const LOGROS: readonly Logro[] = [
   { id: "altura-100", monedas: MONEDAS_LOGRO_GRANDE, meta: 100, valor: altura, texto: "misionAltura" },
   { id: "retos-100", monedas: MONEDAS_LOGRO_GRANDE, meta: 100, valor: (p) => Object.keys(p.diarios).length, texto: "logroRetos" },
   { id: "oros-10", monedas: MONEDAS_LOGRO_GRANDE, meta: 10, valor: (p) => Object.values(p.diarios).filter((d) => medallaDe(d) === "oro").length, texto: "logroOros" },
-  { id: "niveles-40", monedas: MONEDAS_LOGRO_GRANDE, meta: 40, valor: (p) => NIVELES.filter((n) => estrellasGuardadas(p, n.numero) >= 1).length, texto: "logroNiveles" },
+  { id: "niveles-40", monedas: MONEDAS_LOGRO_GRANDE, meta: 40, valor: (p) => NIVELES.filter((n) => n.numero <= 40 && nivelPasado(p, n.numero)).length, texto: "logroNiveles" },
   estrellas("estrellas-puerto", "puerto", "escenarioPuerto"),
   estrellas("estrellas-ciudad", "ciudad", "escenarioCiudad"),
   estrellas("estrellas-nubes", "nubes", "escenarioNubes"),

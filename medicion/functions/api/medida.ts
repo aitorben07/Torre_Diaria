@@ -13,7 +13,7 @@ type Contexto = { request: Request; env: { MEDIDAS?: Base } };
 
 const BYTES_MAX = 256;
 /** Mayor valor de cada campo; el menor es 0, salvo en `nivel`, que es 1. */
-export const TOPES = { vida: 400, nivel: 41, fallos: 50 } as const;
+export const TOPES = { vida: 400, nivel: 56, fallos: 50 } as const;
 
 const responder = (estado: number) => new Response(null, { status: estado, headers: { "cache-control": "no-store" } });
 

@@ -8,7 +8,7 @@
 // atributos `style` (G6).
 import { FUNCIONES, funcionAbierta, nombreFuncion } from "../logica/funciones.ts";
 import type { Clave } from "../logica/idioma.ts";
-import { ESTRELLAS_POR_NIVEL, estrellasGuardadas, MUNDOS, NIVELES, nivelDisponible, nivelPorNumero, textoObjetivo, totalEstrellas, ultimoDisponible, type Mundo, type Nivel } from "../logica/niveles.ts";
+import { ESTRELLAS_POR_NIVEL, estrellasGuardadas, MUNDOS, NIVELES, nivelDisponible, nivelPasado, nivelPorNumero, textoObjetivo, totalEstrellas, ultimoDisponible, type Mundo, type Nivel } from "../logica/niveles.ts";
 import type { Progreso } from "../logica/progreso.ts";
 import { idiomaActual, tx } from "./idioma.ts";
 
@@ -161,18 +161,19 @@ export class PanelNiveles {
     porId("mapa-niveles").replaceChildren(
       ...NIVELES.map((nivel) => {
         const estrellas = estrellasGuardadas(p, nivel.numero);
+        const pasado = nivelPasado(p, nivel.numero);
         const abierto = nivelDisponible(p, nivel.numero);
         const fila = document.createElement("li");
         fila.className = `fila x${(nivel.numero - 1) % COLUMNAS.length}`;
         const boton = document.createElement("button");
         boton.type = "button";
         boton.id = `nivel-${nivel.numero}`;
-        const estado = !abierto ? "bloqueado" : estrellas > 0 ? `hecho t${(nivel.numero - 1) % TINTAS_HECHO}` : "actual";
+        const estado = !abierto ? "bloqueado" : pasado ? `hecho t${(nivel.numero - 1) % TINTAS_HECHO}` : "actual";
         boton.className = `nivel-boton ${estado}${nivel.jefe ? " jefe" : ""}`;
         boton.dataset.estrellas = String(estrellas);
         boton.disabled = !abierto;
         if (abierto) boton.setAttribute("aria-haspopup", "dialog");
-        const etiqueta = !abierto ? tx("bloqueado").toLowerCase() : estrellas > 0 ? tx("estrellas", { n: estrellas }) : tx("sinCompletar");
+        const etiqueta = !abierto ? tx("bloqueado").toLowerCase() : pasado ? tx("estrellas", { n: estrellas }) : tx("sinCompletar");
         boton.setAttribute("aria-label", tx(nivel.jefe ? "nivelJefeEtiqueta" : "nivelEtiqueta", { nivel: String(nivel.numero), estado: etiqueta }));
         const numero = document.createElement("span");
         numero.className = "numero";
@@ -217,20 +218,21 @@ export class PanelNiveles {
     this.elegido = numero;
     const nivel = nivelPorNumero(numero) ?? NIVELES[0]!;
     const estrellas = estrellasGuardadas(p, nivel.numero);
+    const pasado = nivelPasado(p, nivel.numero);
     porId("ficha-nivel-titulo").textContent = tx(nivel.jefe ? "nivelJefe" : "nivelN", { nivel: String(nivel.numero) });
     porId("ficha-nivel-objetivo").textContent = textoObjetivo(nivel, idiomaActual());
     const mecanica = textoMecanica(nivel);
     porId("ficha-nivel-mecanica").textContent = mecanica ?? "";
     porId("ficha-nivel-mecanica").hidden = mecanica === null;
     pintarEstrellas(porId("ficha-nivel-estrellas"), estrellas);
-    // Los umbrales, solo con el nivel ya completado alguna vez (C14, V12): antes, solo el objetivo.
-    const detalle = estrellas >= ESTRELLAS_POR_NIVEL ? tx("completado3") : estrellas > 0 ? tx("umbralesEstrellas", { p2: nivel.p2, p3: nivel.p3 }) : null;
+    // Los umbrales, solo con el nivel ya pasado alguna vez (C14, V12): antes, solo el objetivo.
+    const detalle = estrellas >= ESTRELLAS_POR_NIVEL ? tx("completado3") : pasado ? tx("umbralesEstrellas", { p2: nivel.p2, p3: nivel.p3 }) : null;
     const caja = porId("ficha-nivel-detalle");
     caja.textContent = detalle ?? "";
     caja.hidden = detalle === null;
     const jugar = porId<HTMLButtonElement>("ficha-nivel-jugar");
-    jugar.textContent = tx(estrellas > 0 ? "repetir" : "jugar");
-    jugar.setAttribute("aria-label", tx(estrellas > 0 ? "repetirNivel" : "jugarNivel", { nivel: String(nivel.numero) }));
+    jugar.textContent = tx(pasado ? "repetir" : "jugar");
+    jugar.setAttribute("aria-label", tx(pasado ? "repetirNivel" : "jugarNivel", { nivel: String(nivel.numero) }));
     this.ventana().showModal();
   }
 }

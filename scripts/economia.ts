@@ -14,7 +14,7 @@ import { cobrarLibre, hitosDeAltura, monedasDePartida, sumarEstadisticas, type P
 import { opcionesExperto, registrarExperto, semillaExperto } from "../src/logica/experto.ts";
 import { funcionAbierta } from "../src/logica/funciones.ts";
 import { cobrarLogros, LOGROS } from "../src/logica/logros.ts";
-import { estrellasDe, nivelPorNumero, NIVELES, opcionesDeNivel, registrarNivel, estrellasGuardadas } from "../src/logica/niveles.ts";
+import { estrellasDe, nivelPasado, nivelPorNumero, NIVELES, opcionesDeNivel, registrarNivel } from "../src/logica/niveles.ts";
 import { CATALOGO_OBJETOS, comprarObjeto, estaDesbloqueado, MAX_OBJETO } from "../src/logica/objetos.ts";
 import { premiarPartida } from "../src/logica/premios.ts";
 import { progresoVacio, v5Vacio, type Progreso } from "../src/logica/progreso.ts";
@@ -134,19 +134,19 @@ export function simular(muestra: readonly PartidaMuestra[], minutosAlDia: number
       restante -= jugar(dia, jugadas.experto(dia), (q, partida) => registrarExperto(q, dia, dia, { ...partida, altura: partida.alturaMax }).progreso);
     }
     for (let i = 0; jugadas && i < NIVELES_AL_DIA && restante > 0; i++) {
-      const nivel = NIVELES.find((n) => estrellasGuardadas(p, n.numero) === 0);
+      const nivel = NIVELES.find((n) => !nivelPasado(p, n.numero));
       if (!nivel) break;
       const intento = (intentos.get(nivel.numero) ?? 0) + 1;
       intentos.set(nivel.numero, intento);
       const medida = jugadas.nivel(nivel.numero, intento);
-      restante -= jugar(dia, medida, (q, partida) => sumarEstadisticas(registrarNivel(q, nivel.numero, estrellasDe(nivel, medida)).progreso, partida), medida.victoria);
+      restante -= jugar(dia, medida, (q, partida) => sumarEstadisticas(registrarNivel(q, nivel.numero, estrellasDe(nivel, medida), medida.victoria).progreso, partida), medida.victoria);
       if (ritmo.diaExperto === null && funcionAbierta(p, "experto")) ritmo.diaExperto = dia;
     }
     while (restante > 0) restante -= jugar(dia, muestra[siguiente++ % muestra.length]!, (q, partida) => cobrarLibre(q, partida).progreso);
     if (dia === 7) ritmo.articulosDia7 = p.catalogo.comprados.length;
   }
   ritmo.monedasAlDia = Math.round((p.monedas + gastadas) / dias);
-  ritmo.niveles = NIVELES.filter((n) => estrellasGuardadas(p, n.numero) > 0).length;
+  ritmo.niveles = NIVELES.filter((n) => nivelPasado(p, n.numero)).length;
   ritmo.cofres = p.v5.cofres;
   return { ...ritmo, final: p };
 }

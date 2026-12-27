@@ -767,7 +767,7 @@ function cobrarNivel(actual: Partida, numero: number): Premios {
   let ganado: Extra = null;
   const antes = guardado.releer();
   guardado.cambiar((p) => {
-    registro = registrarNivel(p, numero, estrellas);
+    registro = registrarNivel(p, numero, estrellas, r.victoria);
     const acabada: PartidaAcabada = {
       id: idPartida,
       puntos: r.puntos,

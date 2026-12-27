@@ -43,6 +43,14 @@ describe("logros (E4)", () => {
     expect(progreso.v5.logros).toHaveLength(12);
   });
 
+  it("«niveles-40» cuenta los pasados del 1 al 40, también con 0 estrellas", () => {
+    const logro = LOGROS.find((l) => l.id === "niveles-40")!;
+    const niveles = Object.fromEntries(Array.from({ length: 45 }, (_, i) => [i + 1, i % 2]));
+    expect(logro.valor({ ...progresoVacio(), niveles })).toBe(40);
+    const { 7: _siete, ...sinEl7 } = niveles;
+    expect(logro.valor({ ...progresoVacio(), niveles: sinEl7 })).toBe(39);
+  });
+
   it("uno pagado sigue conseguido aunque los datos ya no lleguen", () => {
     const p = { ...progresoVacio(), v5: { ...progresoVacio().v5, logros: ["racha-7"] } };
     expect(logroConseguido(p, LOGROS.find((l) => l.id === "racha-7")!)).toBe(true);

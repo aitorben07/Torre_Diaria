@@ -168,7 +168,12 @@ export function estrellasDe(nivel: Nivel, { victoria, puntos }: { victoria: bool
   return 1;
 }
 
-/** Mejores estrellas guardadas del nivel (0 si no se ha completado). */
+/** ¿Se ha superado alguna vez? También con 0 estrellas: basta con que el nivel esté guardado (D4 de la sexta versión). */
+export function nivelPasado(p: Progreso, numero: number): boolean {
+  return p.niveles[numero] !== undefined;
+}
+
+/** Mejores estrellas guardadas del nivel (0 si no se ha pasado, o si se pasó sin ninguna: `nivelPasado`). */
 export function estrellasGuardadas(p: Progreso, numero: number): number {
   return p.niveles[numero] ?? 0;
 }
@@ -177,10 +182,10 @@ export function totalEstrellas(p: Progreso): number {
   return NIVELES.reduce((suma, n) => suma + estrellasGuardadas(p, n.numero), 0);
 }
 
-/** El nivel 1 siempre; el n+1, al completar el n (impacto: sin condiciones de estrellas por mundo). */
+/** El nivel 1 siempre; el n+1, al pasar el n (impacto: sin condiciones de estrellas por mundo). */
 export function nivelDisponible(p: Progreso, numero: number): boolean {
   if (!nivelPorNumero(numero)) return false;
-  return numero === 1 || estrellasGuardadas(p, numero - 1) >= 1;
+  return numero === 1 || nivelPasado(p, numero - 1);
 }
 
 /** El último nivel que se puede jugar: el que se centra al abrir el mapa (E3). */
@@ -206,13 +211,14 @@ export type NivelRegistrado = {
 
 /**
  * Guarda la mejor marca de estrellas del nivel y cobra las nuevas (20 cada una)
- * y el mundo completo (Anexo 1, 4.2). Repetir sin mejorar no da nada.
+ * y el mundo completo (Anexo 1, 4.2). Repetir sin mejorar no da nada. Una
+ * victoria sin estrellas guarda un 0, que abre el siguiente; una derrota, nada.
  */
-export function registrarNivel(p: Progreso, numero: number, estrellas: number): NivelRegistrado {
+export function registrarNivel(p: Progreso, numero: number, estrellas: number, victoria: boolean): NivelRegistrado {
   const antes = estrellasGuardadas(p, numero);
   const mejor = Math.max(antes, Math.min(ESTRELLAS_POR_NIVEL, Math.max(0, Math.trunc(estrellas))));
   const nivel = nivelPorNumero(numero);
-  if (!nivel || mejor === antes) return { progreso: p, nuevas: 0, monedas: 0, mundoCompletado: false };
+  if (!nivel || !victoria || (mejor === antes && nivelPasado(p, numero))) return { progreso: p, nuevas: 0, monedas: 0, mundoCompletado: false };
   const nuevas = mejor - antes;
   const conNivel: Progreso = { ...p, niveles: { ...p.niveles, [numero]: mejor } };
   const mundoCompletado = !mundoCompleto(p, nivel.mundo) && mundoCompleto(conNivel, nivel.mundo);

@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PREMIO_ESTRELLA, PREMIO_MUNDO } from "./economia.ts";
 import {
@@ -7,6 +8,7 @@ import {
   NIVELES,
   nivelesDe,
   nivelDisponible,
+  nivelPasado,
   nivelPorNumero,
   opcionesDeNivel,
   registrarNivel,
@@ -223,35 +225,61 @@ describe("estrellas, desbloqueo y premios (E1)", () => {
   });
 
   it("mejorar de 1 a 3 estrellas da el premio de 2 estrellas nuevas, y repetir con 3 no da nada", () => {
-    const primera = registrarNivel({ ...progresoVacio(), monedas: 10 }, 4, 1);
+    const primera = registrarNivel({ ...progresoVacio(), monedas: 10 }, 4, 1, true);
     expect(primera).toMatchObject({ nuevas: 1, monedas: PREMIO_ESTRELLA });
     expect(primera.progreso.monedas).toBe(10 + PREMIO_ESTRELLA);
-    const mejor = registrarNivel(primera.progreso, 4, 3);
+    const mejor = registrarNivel(primera.progreso, 4, 3, true);
     expect(mejor).toMatchObject({ nuevas: 2, monedas: 2 * PREMIO_ESTRELLA });
     expect(mejor.progreso.niveles[4]).toBe(3);
-    const repetir = registrarNivel(mejor.progreso, 4, 3);
+    const repetir = registrarNivel(mejor.progreso, 4, 3, true);
     expect(repetir).toMatchObject({ nuevas: 0, monedas: 0 });
     expect(repetir.progreso).toBe(mejor.progreso);
     // Peor que la mejor marca: tampoco cambia nada.
-    expect(registrarNivel(mejor.progreso, 4, 1).progreso).toBe(mejor.progreso);
+    expect(registrarNivel(mejor.progreso, 4, 1, true).progreso).toBe(mejor.progreso);
+  });
+
+  it("ganar con 0 estrellas pasa el nivel, abre el siguiente y no paga; repetir con 2 paga 2 y un peor resultado no baja la marca (D4 de la sexta versión)", () => {
+    const cero = registrarNivel(progresoVacio(), 1, 0, true);
+    expect(cero).toMatchObject({ nuevas: 0, monedas: 0, mundoCompletado: false });
+    expect(cero.progreso.niveles).toEqual({ 1: 0 });
+    expect(nivelPasado(cero.progreso, 1)).toBe(true);
+    expect(ultimoDisponible(cero.progreso)).toBe(2);
+    // Repetir con 0 no cambia nada.
+    expect(registrarNivel(cero.progreso, 1, 0, true).progreso).toBe(cero.progreso);
+    const dos = registrarNivel(cero.progreso, 1, 2, true);
+    expect(dos).toMatchObject({ nuevas: 2, monedas: 2 * PREMIO_ESTRELLA });
+    expect(registrarNivel(dos.progreso, 1, 0, true).progreso).toBe(dos.progreso);
+  });
+
+  it("una derrota no guarda nada", () => {
+    const p = progresoVacio();
+    expect(registrarNivel(p, 1, 0, false).progreso).toBe(p);
+    expect(nivelDisponible(p, 2)).toBe(false);
+  });
+
+  it("ningún código toma las estrellas guardadas como «pasado»", () => {
+    const raiz = new URL("../../", import.meta.url);
+    const archivos = ["src", "scripts"].flatMap((carpeta) => (readdirSync(new URL(`${carpeta}/`, raiz), { recursive: true }) as string[]).map((ruta) => `${carpeta}/${ruta.replaceAll("\\", "/")}`)).filter((ruta) => ruta.endsWith(".ts") && !ruta.endsWith(".test.ts"));
+    const raros = archivos.filter((ruta) => /estrellasGuardadas\([^)]*\)\s*(>=\s*1|>\s*0|===\s*0)/.test(readFileSync(new URL(ruta, raiz), "utf8")));
+    expect(raros).toEqual([]);
   });
 
   it("cada mundo con 3 estrellas en todos sus niveles da +200 una sola vez, sin esperar a los demás", () => {
     for (const { id, hasta } of MUNDOS) {
       const casi = conEstrellas(Object.fromEntries(nivelesDe(id).map((n) => [n.numero, n.numero === hasta ? 2 : 3])));
-      const completo = registrarNivel(casi, hasta, 3);
+      const completo = registrarNivel(casi, hasta, 3, true);
       expect(completo, id).toMatchObject({ nuevas: 1, mundoCompletado: true, monedas: PREMIO_ESTRELLA + PREMIO_MUNDO });
       expect(totalEstrellas(completo.progreso), id).toBe(3 * nivelesDe(id).length);
-      expect(registrarNivel(completo.progreso, hasta, 3).monedas, id).toBe(0);
+      expect(registrarNivel(completo.progreso, hasta, 3, true).monedas, id).toBe(0);
       // Las estrellas de otro mundo no lo completan otra vez.
       const otro = id === "puerto" ? 11 : 1;
-      expect(registrarNivel(completo.progreso, otro, 3).mundoCompletado, id).toBe(false);
+      expect(registrarNivel(completo.progreso, otro, 3, true).mundoCompletado, id).toBe(false);
     }
   });
 
   it("no guarda niveles que no existen", () => {
     const p = progresoVacio();
-    expect(registrarNivel(p, 41, 3).progreso).toBe(p);
-    expect(registrarNivel(p, 0, 3).progreso).toBe(p);
+    expect(registrarNivel(p, 41, 3, true).progreso).toBe(p);
+    expect(registrarNivel(p, 0, 3, true).progreso).toBe(p);
   });
 });

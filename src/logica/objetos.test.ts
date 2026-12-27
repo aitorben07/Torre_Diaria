@@ -67,13 +67,13 @@ describe("desbloqueos y regalos (I2)", () => {
     const repetido = registrarOficial(p, 10, 10, { ...partida("repeticion"), altura: 2, indices: [0, 1, 2] });
     expect(repetido.nuevo).toBe(false);
     expect(repetido.progreso.estadisticas.partidas).toBe(2);
-    p = sumarEstadisticas(registrarNivel(p, 1, 2).progreso, partida("nivel"));
+    p = sumarEstadisticas(registrarNivel(p, 1, 2, true).progreso, partida("nivel"));
     expect(p.estadisticas.partidas).toBe(3);
   });
 
   it("ganar el nivel 3 (o el 6 o el 9) por primera vez no regala objetos (impacto R-5)", () => {
     const p = progresoVacio();
-    for (const nivel of [3, 6, 9]) expect(registrarNivel(p, nivel, 3).progreso.objetos).toEqual(p.objetos);
+    for (const nivel of [3, 6, 9]) expect(registrarNivel(p, nivel, 3, true).progreso.objetos).toEqual(p.objetos);
   });
 
   it("objetosNuevos dice los desbloqueados entre dos progresos, con su nombre", () => {

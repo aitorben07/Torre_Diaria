@@ -76,7 +76,7 @@ describe("POST /api/medida", () => {
   });
 
   it("acepta los extremos de cada rango", async () => {
-    for (const medida of [{ v: 1, vida: 400, nivel: 41, fallos: 50 }, { v: 1, vida: 0, nivel: 1, fallos: 0 }]) expect((await pedir(medida)).status).toBe(204);
+    for (const medida of [{ v: 1, vida: 400, nivel: 56, fallos: 50 }, { v: 1, vida: 0, nivel: 1, fallos: 0 }]) expect((await pedir(medida)).status).toBe(204);
     expect(filas("SELECT vida FROM retencion ORDER BY vida")).toEqual([{ vida: 0 }, { vida: 400 }]);
   });
 
@@ -92,7 +92,7 @@ describe("POST /api/medida", () => {
     const malas: unknown[] = [
       "", "{", "null", "[]", "3",
       { ...BUENA, v: 2 }, { ...BUENA, vida: -1 }, { ...BUENA, vida: 401 }, { ...BUENA, vida: 1.5 }, { ...BUENA, vida: "3" },
-      { ...BUENA, nivel: 0 }, { ...BUENA, nivel: 42 }, { ...BUENA, fallos: -1 }, { ...BUENA, fallos: 51 }, { ...BUENA, fallos: null },
+      { ...BUENA, nivel: 0 }, { ...BUENA, nivel: 57 }, { ...BUENA, fallos: -1 }, { ...BUENA, fallos: 51 }, { ...BUENA, fallos: null },
       { v: 1, vida: 3, nivel: 12 }, { ...BUENA, id: "abc" },
     ];
     for (const mala of malas) expect((await pedir(mala)).status, JSON.stringify(mala)).toBe(400);
@@ -109,7 +109,10 @@ describe("POST /api/medida", () => {
   });
 
   it("sus topes son los del juego", () => {
-    expect(TOPES).toEqual({ vida: VIDA_MAX, nivel: NIVELES.length + 1, fallos: FALLOS_MAX });
+    expect(TOPES).toMatchObject({ vida: VIDA_MAX, fallos: FALLOS_MAX });
+    // Con sitio para los 55 niveles de la sexta versión.
+    expect(TOPES.nivel).toBe(56);
+    expect(NIVELES.length + 1).toBeLessThanOrEqual(TOPES.nivel);
   });
 });
 

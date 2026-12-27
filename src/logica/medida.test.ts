@@ -65,6 +65,8 @@ describe("nivel pendiente y sus derrotas", () => {
     expect(nivelPendiente(p)).toBe(1);
     p.niveles = completados(11);
     expect(nivelPendiente(p)).toBe(12);
+    p.niveles = { ...completados(11), 12: 0 };
+    expect(nivelPendiente(p)).toBe(13);
     p.niveles = completados(NIVELES.length);
     expect(nivelPendiente(p)).toBe(41);
   });

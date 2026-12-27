@@ -2,7 +2,7 @@
 // permiso (`v5.ajustes.medicion`). Funciones puras; la petición la hace
 // `src/juego/medicion.ts` y la recibe `medicion/functions/api/medida.ts`, con
 // los mismos topes.
-import { estrellasGuardadas, ultimoDisponible } from "./niveles.ts";
+import { nivelPasado, ultimoDisponible } from "./niveles.ts";
 import { primerDiaDe } from "./premios.ts";
 import type { Progreso } from "./progreso.ts";
 
@@ -19,7 +19,7 @@ export type Medida = { v: 1; vida: number; nivel: number; fallos: number };
 /** El nivel que toca superar: el último disponible o, si ya está completado, el siguiente (el 41 no existe). */
 export function nivelPendiente(p: Progreso): number {
   const ultimo = ultimoDisponible(p);
-  return estrellasGuardadas(p, ultimo) > 0 ? ultimo + 1 : ultimo;
+  return nivelPasado(p, ultimo) ? ultimo + 1 : ultimo;
 }
 
 /**

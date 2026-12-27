@@ -20,8 +20,8 @@ describe("funciones por nivel (B2, quinta versión)", () => {
     expect(abiertas(conNiveles(10))).toEqual(["misiones", "guardar"]);
     expect(abiertas(conNiveles(24))).toEqual(["misiones", "guardar"]);
     expect(abiertas(conNiveles(25))).toEqual(["misiones", "guardar", "experto"]);
-    // Jugado sin superar (0 estrellas) no cuenta.
-    expect(abiertas({ ...conNiveles(4), niveles: { ...conNiveles(4).niveles, 5: 0 } })).toEqual([]);
+    // Pasar el 5, el 10 y el 25 sin estrellas también las abre (sexta versión, D4).
+    expect(abiertas({ ...progresoVacio(), niveles: { 5: 0, 10: 0, 25: 0 } })).toEqual(["misiones", "guardar", "experto"]);
   });
 
   it("con un guardado de la v4 con los niveles 5 o 10 ya hechos, la función está abierta al leerlo", () => {

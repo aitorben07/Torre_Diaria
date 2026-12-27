@@ -280,12 +280,14 @@ test("tocar un nivel abre su ventana, que cierran Escape y «Cerrar», y su «Ju
   expect(vigilancia.errores).toEqual([]);
 });
 
-test("«Jugar» en la ventana de un nivel ya superado lo repite (F1)", async ({ page }, testInfo) => {
+test("«Jugar» en la ventana de un nivel ya superado, también con 0 estrellas, lo repite (F1; D4 de la sexta versión)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
-  await sembrarProgreso(page, { niveles: { 1: 3, 2: 3, 3: 2 } });
+  await sembrarProgreso(page, { niveles: { 1: 3, 2: 0 } });
   await preparar(page);
   await page.goto("/");
   await abrirNiveles(page);
+  await expect(page.locator("#nivel-3")).toBeEnabled();
+  await expect(page.locator("#nivel-2")).toHaveClass(/hecho/);
   await page.locator("#nivel-2").click();
   await page.getByRole("button", { name: "Repetir el nivel 2" }).click();
   await expect(juego(page)).toHaveAttribute("data-estado", "jugando");
