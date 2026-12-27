@@ -1,8 +1,8 @@
 Estado: en curso
-Actualizado: 2026-12-27T15:56:16+01:00
+Actualizado: 2026-12-27T16:53:22+01:00
 Rama: quinta-version
-Paso actual: probador repite lo afectado por la vuelta 1 (en marcha), sobre 2410286
-Siguiente paso: documentador y revisión final. Si algo grave falla, vuelta 2 de desarrollador
+Paso actual: desarrollador, vuelta 2 y última, solo fotogramas del nivel 40 (en marcha)
+Siguiente paso: probador mide fotogramas y repite arte y mundos; luego documentador y revisión final, cumpla o no el nivel 40
 Decisiones tomadas:
 - Alcance: fila «5. Más juego» del estudio, apartado 9 (../escalado/estudio.md)
 - Las funciones nuevas no entran en el reto diario clásico: van al reto experto
@@ -38,3 +38,5 @@ Probador: FALLA sobre 95e8b92, solo por fotogramas (detalle en pruebas.md y medi
 - Menor: a 320 px el botón de guardar tapa el final de «PERFECTO ×2»
 Vuelta 1 de correcciones, terminada (574cf53 a 2410286): los tres hallazgos del revisor y los tres del probador, corregidos
 - Fotogramas en móvil emulado: libre 6 de 6, nivel 40 5 de 6, experto 5 de 6. Margen justo: puede fallar alguna vez en este equipo
+Probador sobre la vuelta 1 (2410286): todo pasa (652 unitarias, 385 e2e, 0 fallos) salvo el nivel 40 en móvil emulado, 4 de 6 medidas (criterio, 5 de 6). Libre 6 de 6 y experto 6 de 6
+- Menor, sin ejecutar: adelantar el reloj un día, jugar y volver permite cobrar otra vez el cofre del día y pierde lo que llevaban las misiones. Se anota para la revisión final
