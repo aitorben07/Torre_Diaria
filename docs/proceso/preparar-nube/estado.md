@@ -1,8 +1,8 @@
 Estado: terminado
-Actualizado: 2026-12-27T19:41:06+01:00
+Actualizado: 2026-12-27T19:47:28+01:00
 Rama: preparar-nube
 Paso actual: ninguno; fusionada en main (7b7e860) el 2026-12-27, y el hook de inicio salta al abrir una sesión nueva en la nube
-Siguiente paso: ninguno en este cambio; al cerrarlo, las e2e del CI de 7b7e860 seguían en marcha
+Siguiente paso: ninguno en este cambio; el CI de 7b7e860 en main acabó en verde, con las e2e completas
 Decisiones tomadas:
 - Petición del usuario: «Sí, prepara Torre Diaria para la nube»
 - Vía corta: solo configuración y textos; sin analista-impacto, porque no cambia datos, juego ni servicios

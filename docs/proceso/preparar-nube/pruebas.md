@@ -36,6 +36,6 @@ Arreglo: el primer servidor lleva también `--ignore-lock`. La suite completa se
 
 ## Sin comprobar
 
-- La suite completa tras el arreglo: solo se han repetido `csp` y `demo`.
+- La suite completa tras el arreglo, en la nube: solo se han repetido `csp` y `demo`. En el CI de `main` (7b7e860) pasa entera.
 - El funcionamiento de los agentes: no se han lanzado.
 - Las pruebas de rendimiento, Firefox y WebKit.
