@@ -1,8 +1,8 @@
-Estado: en curso
-Actualizado: 2026-12-27T16:53:22+01:00
+Estado: bloqueado
+Actualizado: 2026-12-27T18:14:33+01:00
 Rama: quinta-version
-Paso actual: desarrollador, vuelta 2 y última, solo fotogramas del nivel 40 (en marcha)
-Siguiente paso: probador mide fotogramas y repite arte y mundos; luego documentador y revisión final, cumpla o no el nivel 40
+Paso actual: esperando al usuario: aceptar los fotogramas del nivel 40 o seguir reduciendo el dibujo. Dos vueltas agotadas
+Siguiente paso: si acepta, documentador y revisión final; si no, nuevo cambio para reducir el dibujo de todas las partidas
 Decisiones tomadas:
 - Alcance: fila «5. Más juego» del estudio, apartado 9 (../escalado/estudio.md)
 - Las funciones nuevas no entran en el reto diario clásico: van al reto experto
@@ -40,3 +40,7 @@ Vuelta 1 de correcciones, terminada (574cf53 a 2410286): los tres hallazgos del 
 - Fotogramas en móvil emulado: libre 6 de 6, nivel 40 5 de 6, experto 5 de 6. Margen justo: puede fallar alguna vez en este equipo
 Probador sobre la vuelta 1 (2410286): todo pasa (652 unitarias, 385 e2e, 0 fallos) salvo el nivel 40 en móvil emulado, 4 de 6 medidas (criterio, 5 de 6). Libre 6 de 6 y experto 6 de 6
 - Menor, sin ejecutar: adelantar el reloj un día, jugar y volver permite cobrar otra vez el cofre del día y pierde lo que llevaban las misiones. Se anota para la revisión final
+Vuelta 2 (6a8c987, f3f5044): nivel 40 en móvil emulado, 4 de 6 (30, 28, 37, 39, 29, 29 ms); media hora antes, 6 de 6 con el mismo código. Libre 6 de 6 y experto 6 de 6; escritorio, 18-19 ms
+- El escenario Nubes no es la causa; hay partidas lentas enteras sin causa conocida
+- Cambio visible: «Toca para soltar» se queda quieto
+- Tras 6a8c987: check, 652 unitarias, arte y mundos (28) y objetos, partida e introducción (51), sin fallos. La suite completa es de la vuelta 1
