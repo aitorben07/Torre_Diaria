@@ -17,6 +17,7 @@ El juego se puede probar entero en la nube y se pueden subir cambios. Los dos pr
 | `git push`, con la aplicación instalada | Correcto | – |
 | `csp` en escritorio, tras el arreglo y sin la variable | 2 pasan | 18,8 s |
 | `demo`, tras el arreglo y sin la variable | 7 pasan | 21,2 s |
+| Hook de inicio en una sesión nueva, ya en `main` | Salta sin «FALLO»: Node 22.24.0 y Chrome 159.0.8154.112 | – |
 
 ## Entorno
 
@@ -36,6 +37,5 @@ Arreglo: el primer servidor lleva también `--ignore-lock`. La suite completa se
 ## Sin comprobar
 
 - La suite completa tras el arreglo: solo se han repetido `csp` y `demo`.
-- El hook de inicio al abrir la sesión: no está en `main`, así que el script se lanzó a mano.
 - El funcionamiento de los agentes: no se han lanzado.
 - Las pruebas de rendimiento, Firefox y WebKit.

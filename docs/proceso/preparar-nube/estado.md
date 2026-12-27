@@ -1,8 +1,8 @@
-Estado: esperando revisión
-Actualizado: 2026-12-27T19:27:23+01:00
+Estado: terminado
+Actualizado: 2026-12-27T19:41:06+01:00
 Rama: preparar-nube
-Paso actual: prueba en la nube terminada; resultados en `pruebas.md`
-Siguiente paso: pedir permiso al usuario para fusionar en main; después, abrir una sesión nueva en la nube y comprobar que salta el hook de inicio
+Paso actual: ninguno; fusionada en main (7b7e860) el 2026-12-27, y el hook de inicio salta al abrir una sesión nueva en la nube
+Siguiente paso: ninguno en este cambio; al cerrarlo, las e2e del CI de 7b7e860 seguían en marcha
 Decisiones tomadas:
 - Petición del usuario: «Sí, prepara Torre Diaria para la nube»
 - Vía corta: solo configuración y textos; sin analista-impacto, porque no cambia datos, juego ni servicios
