@@ -1,8 +1,8 @@
-Estado: bloqueado
-Actualizado: 2026-12-27T18:14:33+01:00
+Estado: en curso
+Actualizado: 2026-12-27T18:15:02+01:00
 Rama: quinta-version
-Paso actual: esperando al usuario: aceptar los fotogramas del nivel 40 o seguir reduciendo el dibujo. Dos vueltas agotadas
-Siguiente paso: si acepta, documentador y revisión final; si no, nuevo cambio para reducir el dibujo de todas las partidas
+Paso actual: documentador (en marcha)
+Siguiente paso: pedir la revisión final al usuario; tras su respuesta, mejorador-agentes
 Decisiones tomadas:
 - Alcance: fila «5. Más juego» del estudio, apartado 9 (../escalado/estudio.md)
 - Las funciones nuevas no entran en el reto diario clásico: van al reto experto
@@ -12,6 +12,7 @@ Decisiones tomadas:
 - La medición se programa, pero no se publica con la v5 y solo enviaría datos con permiso
 - Jefes más suaves que el plan: nivel 25 de 15 m y nivel 40 de 18 m, los dos con 3 vidas
 - Medallas del experto por mecánica, medidas; tema Medianoche a 9.000 monedas
+- El usuario acepta la fluidez actual del nivel 40 en móvil emulado (2026-12-27); conviene probarlo en su móvil antes de publicar
 Pendiente para la revisión final:
 - Rendimiento del nivel 40 en móvil emulado: 3 de 6 medidas dentro de 33 ms de p95. Falta un móvil real
 - El novato simulado casi no gana desde el nivel 14 (sin contar objetos ni guardar pieza)
