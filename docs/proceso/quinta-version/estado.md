@@ -1,7 +1,7 @@
 Estado: en curso
-Actualizado: 2026-12-26T00:30:01+01:00
+Actualizado: 2026-12-27T13:21:40+01:00
 Rama: quinta-version
-Paso actual: desarrollador, vuelta 1 de correcciones (en marcha), con los hallazgos de probador y revisor
+Paso actual: desarrollador, vuelta 1 de correcciones (retomada tras un corte de conexión; en marcha)
 Siguiente paso: probador repite solo lo afectado; luego documentador y revisión final
 Decisiones tomadas:
 - Alcance: fila «5. Más juego» del estudio, apartado 9 (../escalado/estudio.md)
