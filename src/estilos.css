@@ -2189,8 +2189,8 @@ svg.estrella.llena path {
   height: 100%;
   opacity: 0.22;
   mask:
-    linear-gradient(to bottom, #000 25%, transparent) 0 100% / 100% 26rem,
-    linear-gradient(to bottom, transparent, #000 12rem);
+    linear-gradient(to bottom, var(--tinta) 25%, transparent) 0 100% / 100% 26rem,
+    linear-gradient(to bottom, transparent, var(--tinta) 12rem);
   mask-composite: intersect;
 }
 
