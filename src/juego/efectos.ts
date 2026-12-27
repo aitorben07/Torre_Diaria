@@ -510,9 +510,6 @@ export class Efectos implements CapaEfectos {
       this.hito = null;
       return;
     }
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.lineJoin = "round";
     this.textos = this.textos.filter((t) => ahora - t.desde < t.vida);
     for (const t of this.textos) {
       const ms = ahora - t.desde;
@@ -520,27 +517,28 @@ export class Efectos implements CapaEfectos {
       if (t.tipo === "puntos") {
         const f = ms / t.vida;
         ctx.globalAlpha = 1 - f * f;
-        textoImpreso(ctx, t.texto, p.x, p.y - f * 40 * ratio, 22 * ratio, COLORES.tinta, COLORES.papel);
+        textoImpreso(ctx, t.texto, p.x, p.y - f * 40 * ratio, 22 * ratio, 1, COLORES.tinta, COLORES.papel);
       } else if (t.tipo === "bien") {
         ctx.globalAlpha = 1 - ms / t.vida;
-        textoImpreso(ctx, t.texto, p.x, p.y - (ms / t.vida) * 14 * ratio, 20 * ratio, COLORES.papel, COLORES.tinta);
+        textoImpreso(ctx, t.texto, p.x, p.y - (ms / t.vida) * 14 * ratio, 20 * ratio, 1, COLORES.papel, COLORES.tinta);
       } else if (t.tipo === "moneda") {
         // «+10» de la dorada con una moneda dibujada a la izquierda.
         const f = ms / t.vida;
         const y = p.y - f * 50 * ratio;
         ctx.globalAlpha = Math.min(1, (1 - f) * 2.5);
-        const px = 26 * ratio * escalaTexto(ms);
+        const escala = escalaTexto(ms);
+        const px = 26 * ratio * escala;
         dibujarMoneda(ctx, p.x - px * 1.15, y, px * 0.42);
-        textoImpreso(ctx, t.texto, p.x + px * 0.35, y, px, COLORES.amarillo, COLORES.tinta);
+        textoImpreso(ctx, t.texto, p.x + px * 0.35, y, 26 * ratio, escala, COLORES.amarillo, COLORES.tinta);
       } else if (t.tipo === "especial") {
         const salida = Math.max(0, (ms - (t.vida - 200)) / 200);
         ctx.globalAlpha = 1 - salida;
-        textoImpreso(ctx, t.texto, p.x, p.y - salida * 16 * ratio, 26 * ratio * escalaTexto(ms), COLORES.papel, COLORES.tinta);
+        textoImpreso(ctx, t.texto, p.x, p.y - salida * 16 * ratio, 26 * ratio, escalaTexto(ms), COLORES.papel, COLORES.tinta);
       } else {
         const salida = Math.max(0, (ms - (t.vida - 200)) / 200);
         ctx.globalAlpha = 1 - salida;
-        const tam = (t.tipo === "record" ? 40 : 34) * ratio * escalaTexto(ms);
-        textoImpreso(ctx, t.texto, p.x, p.y - salida * 20 * ratio, tam, t.tipo === "record" ? COLORES.rosa : COLORES.amarillo, COLORES.tinta);
+        const tam = (t.tipo === "record" ? 40 : 34) * ratio;
+        textoImpreso(ctx, t.texto, p.x, p.y - salida * 20 * ratio, tam, escalaTexto(ms), t.tipo === "record" ? COLORES.rosa : COLORES.amarillo, COLORES.tinta);
       }
     }
     ctx.globalAlpha = 1;
@@ -562,26 +560,58 @@ export class Efectos implements CapaEfectos {
         ctx.strokeStyle = COLORES.tinta;
         ctx.lineWidth = 3 * ratio;
         ctx.strokeRect(x, y - alto / 2, ancho, alto);
-        textoImpreso(ctx, this.hito.texto, x + ancho / 2, y, 34 * ratio, COLORES.papel, COLORES.tinta);
+        textoImpreso(ctx, this.hito.texto, x + ancho / 2, y, 34 * ratio, 1, COLORES.papel, COLORES.tinta);
       }
     }
   }
 }
 
+/** Imagen de cada texto ya impreso, por su clave. */
+const textosImpresos = new Map<string, HTMLCanvasElement>();
+/** Al llegar a este número se vacía: los puntos y combos distintos no se acumulan. */
+const MAX_TEXTOS_IMPRESOS = 40;
+
 /**
- * Texto «impreso»: borde grueso de `borde`, una copia en rosa algo desplazada
- * (fuera de registro) y el relleno encima.
+ * Texto «impreso» de `px` píxeles: borde grueso de `borde`, una copia en rosa
+ * algo desplazada (fuera de registro) y el relleno encima. Se pinta una vez en
+ * su imagen: trazar las letras en cada fotograma se notaba en móviles justo al
+ * caer la pieza.
  */
-function textoImpreso(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number, px: number, relleno: string, borde: string): void {
-  ctx.font = `800 ${Math.round(px)}px ${FAMILIA}`;
+function imagenTexto(texto: string, px: number, relleno: string, borde: string): HTMLCanvasElement {
+  const clave = `${texto}|${px}|${relleno}|${borde}`;
+  const hecha = textosImpresos.get(clave);
+  if (hecha) return hecha;
+  const imagen = document.createElement("canvas");
+  const c = imagen.getContext("2d")!;
+  const fuente = `800 ${Math.round(px)}px ${FAMILIA}`;
+  c.font = fuente;
+  imagen.width = Math.ceil(c.measureText(texto).width + px * 0.5);
+  imagen.height = Math.ceil(px * 1.6);
+  // Al cambiar de tamaño, el contexto vuelve a empezar.
+  c.font = fuente;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.lineJoin = "round";
+  c.translate(imagen.width / 2, imagen.height / 2);
   const desfase = Math.max(1, px * 0.06);
-  ctx.lineWidth = Math.max(2, px * 0.16);
-  ctx.strokeStyle = borde;
-  ctx.strokeText(texto, x, y);
-  ctx.fillStyle = relleno === COLORES.rosa ? COLORES.amarillo : COLORES.rosa;
-  ctx.fillText(texto, x + desfase, y + desfase);
-  ctx.fillStyle = relleno;
-  ctx.fillText(texto, x, y);
+  c.lineWidth = Math.max(2, px * 0.16);
+  c.strokeStyle = borde;
+  c.strokeText(texto, 0, 0);
+  c.fillStyle = relleno === COLORES.rosa ? COLORES.amarillo : COLORES.rosa;
+  c.fillText(texto, desfase, desfase);
+  c.fillStyle = relleno;
+  c.fillText(texto, 0, 0);
+  if (textosImpresos.size >= MAX_TEXTOS_IMPRESOS) textosImpresos.clear();
+  textosImpresos.set(clave, imagen);
+  return imagen;
+}
+
+/** Pinta el texto impreso con el centro en (`x`, `y`), en píxeles enteros para que salga nítido. */
+function textoImpreso(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number, px: number, escala: number, relleno: string, borde: string): void {
+  const imagen = imagenTexto(texto, px, relleno, borde);
+  const ancho = Math.round(imagen.width * escala);
+  const alto = Math.round(imagen.height * escala);
+  ctx.drawImage(imagen, Math.round(x - ancho / 2), Math.round(y - alto / 2), ancho, alto);
 }
 
 /** Moneda: círculo amarillo con sombra, contorno de tinta y un brillo, en píxeles. */
