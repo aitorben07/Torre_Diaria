@@ -94,7 +94,7 @@ escribirTextosFijos();
 // Con el reloj del equipo atrasado, la espera de los vídeos no acabaría nunca (K2).
 if (corregirReloj(guardado.actual, Date.now()) !== guardado.actual) guardado.cambiar((p) => corregirReloj(p, Date.now()));
 // Lo mismo con las misiones si estaba adelantado (E2, quinta versión).
-if (corregirDiaMisiones(guardado.actual, hoy) !== guardado.actual) guardado.cambiar((p) => corregirDiaMisiones(p, hoy));
+corregirMisiones();
 /** Logros que ya se tenían al llegar la quinta versión, pagados al abrir (E4): los dice una vez la nota del inicio. */
 let logrosAtrasados: { n: number; monedas: number } | null = null;
 if (cobrarLogros(guardado.actual).nuevos.length > 0) {
@@ -190,12 +190,22 @@ let inicioVisto = false;
 /** Botón que abrió el panel o la pausa: al cerrarlos, el foco vuelve a él. */
 let abridor: HTMLElement | null = null;
 
-/** Recalcula `hoy`, por si ha pasado la medianoche UTC. Devuelve si ha cambiado. */
+/**
+ * Recalcula `hoy`, por si ha pasado la medianoche UTC o se ha corregido el
+ * reloj; si estaba adelantado, las misiones vuelven a hoy sin esperar a recargar.
+ * Devuelve si ha cambiado.
+ */
 function actualizarHoy(): boolean {
   const ahora = numeroDia(fechaUTC(new Date()));
   if (ahora === hoy) return false;
   hoy = ahora;
+  corregirMisiones();
   return true;
+}
+
+/** Con el reloj adelantado, las misiones y `primerDia` pasan a hoy (E2). Solo guarda si cambia algo. */
+function corregirMisiones(): void {
+  if (corregirDiaMisiones(guardado.actual, hoy) !== guardado.actual) guardado.cambiar((p) => corregirDiaMisiones(p, hoy));
 }
 
 /** La libre, con guardar pieza desde que se abre al completar el nivel 10 (D2). */
@@ -645,9 +655,12 @@ function reservarTarjeta(): void {
 /** Lo que gana de más una partida que cuenta (E, quinta versión), o `null` si no se ha cobrado. */
 type Extra = PremiosDePartida | null;
 
-/** Misiones, cofre y logros de la partida: va dentro del mismo `cambiar` que la cobra, sobre lo releído `antes`. */
+/**
+ * Misiones, cofre y logros de la partida: va dentro del mismo `cambiar` que la cobra, sobre lo releído `antes`.
+ * Si el reloj se ha corregido a media partida, cuenta en hoy y no en un día futuro, que volvería a parar las misiones.
+ */
 function premiar(antes: Progreso, cobrada: Progreso, partidaContada: PartidaContada): PremiosDePartida {
-  return premiarPartida(antes, cobrada, diaEmpezada, partidaContada);
+  return premiarPartida(antes, cobrada, Math.min(diaEmpezada, hoy), partidaContada);
 }
 
 /** Las líneas del cofre y de los logros en el fin. Sus monedas no van en las de la partida. */

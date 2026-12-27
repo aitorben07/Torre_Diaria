@@ -8,6 +8,8 @@ import {
   conTactil,
   DIA,
   esperarInicio,
+  FECHA,
+  irAlInicio,
   juego,
   jugarHastaElFin,
   jugarLibre,
@@ -124,6 +126,27 @@ test("con dos pestañas abiertas, el cofre se entrega una sola vez (E2)", async 
   expect(p.objetos.cemento).toBe(3);
   expect(p.monedas).toBe(trasUna.monedas + Number(await juego(page).getAttribute("data-ganadas")));
   expect(await leerV5(page)).toMatchObject({ cofres: 1, misiones: { partidas: 3 } });
+});
+
+test("si se corrige un reloj adelantado con la página abierta, las misiones vuelven a hoy y siguen contando sin recargar (E2)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo guardado: basta con escritorio (R17)");
+  await sembrarProgreso(page, { version: 3, niveles: nivelesHasta(5), objetos: { reloj: 0, cemento: 0, corazon: 0, desbloqueados } });
+  await sembrarV5(page, { primerDia: DIA + 3, misiones: { ...CASI, dia: DIA + 3, partidas: 0, perfectos: 0 } });
+  // Tres días adelantado al abrir, y con una partida a medias.
+  await preparar(page, "2026-11-23T12:00:00Z");
+  await acelerar(page);
+  await page.goto("/");
+  await jugarLibre(page);
+  await page.clock.setFixedTime(new Date(FECHA));
+  await page.evaluate(() => void document.dispatchEvent(new Event("visibilitychange")));
+  await expect.poll(async () => (await leerV5(page))!).toMatchObject({ primerDia: DIA, misiones: { dia: DIA, partidas: 0, piezas: 45 } });
+  // La partida que empezó con el reloj adelantado cuenta hoy, sin borrar lo hecho.
+  await jugarHastaElFin(page, false);
+  await expect.poll(async () => (await leerV5(page))!.misiones).toMatchObject({ dia: DIA, partidas: 1, combo: 4 });
+  expect((await leerV5(page))!.misiones.piezas).toBeGreaterThanOrEqual(45);
+  await irAlInicio(page);
+  await abrirRetos(page);
+  await expect(fila(page, "Termina 2 partidas").locator(".lleva")).toHaveText("1 de 2");
 });
 
 test("los logros de antes se pagan una vez al abrir, con su nota, y se ven en su pestaña (E4)", async ({ page }, testInfo) => {
