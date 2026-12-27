@@ -4,8 +4,9 @@
 // carga del equipo falsea la medida. No se mide en CI (máquinas compartidas).
 // Desde la v3 se mide con la música sonando en un `AudioContext` real (D4), y
 // se anota lo que tarda `programar` en cada fotograma.
-import { expect, test, type Page } from "@playwright/test";
-import { abrirNiveles, conTactil, juego, jugarLibre, jugarNivel, preparar, sembrarProgreso } from "./ayudas.ts";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import type { OpcionesPartida } from "../src/logica/simulacion.ts";
+import { abrirNiveles, abrirRetos, conTactil, juego, jugarLibre, jugarNivel, nivelesHasta, preparar, sembrarProgreso } from "./ayudas.ts";
 
 // Una detrás de otra: dos medidas a la vez se estorban.
 test.describe.configure({ mode: "default" });
@@ -86,16 +87,12 @@ test("fotogramas en 20 s de partida con música: escritorio mediana ≤ 17,5 ms 
   }
 });
 
-test("fotogramas en 20 s de un nivel con viento y plataforma móvil: escritorio p95 ≤ 25 ms; móvil con CPU ×4 p95 ≤ 33 ms (D1 de la quinta versión)", async ({ page }, testInfo) => {
-  test.skip(!!process.env.CI, "Depende del equipo: no se mide en CI");
-  test.setTimeout(90_000);
-  await sembrarProgreso(page, { version: 3, niveles: Object.fromEntries(Array.from({ length: 39 }, (_, i) => [i + 1, 1])) });
-  await preparar(page);
-  await page.goto("/");
-  await abrirNiveles(page);
-  // El 40: el viento y la plataforma más fuertes que van juntos, y el más largo.
-  await jugarNivel(page, 40);
+/** Juega 20 s, con la CPU 4 veces más lenta en el móvil, y comprueba el límite de cada pantalla (D1, quinta versión). */
+async function comprobarConMecanicas(page: Page, testInfo: TestInfo, nombre: string): Promise<void> {
   await expect(juego(page)).toHaveAttribute("data-fase", "apuntando");
+  // Las dos mecánicas en marcha: sin ellas la medida no diría nada.
+  const opciones = JSON.parse((await juego(page).getAttribute("data-opciones"))!) as OpcionesPartida;
+  expect(opciones.viento && opciones.plataforma).toBeTruthy();
   if (conTactil(testInfo)) {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
@@ -103,9 +100,34 @@ test("fotogramas en 20 s de un nivel con viento y plataforma móvil: escritorio 
   const medida = await medirFotogramas(page, 20_000);
   testInfo.annotations.push({
     type: "fotogramas",
-    description: `${testInfo.project.name}, nivel 40: mediana ${medida.mediana.toFixed(1)} ms, p95 ${medida.p95.toFixed(1)} ms, ${medida.fotogramas} fotogramas, ${medida.piezas} piezas`,
+    description: `${testInfo.project.name}, ${nombre}: mediana ${medida.mediana.toFixed(1)} ms, p95 ${medida.p95.toFixed(1)} ms, ${medida.fotogramas} fotogramas, ${medida.piezas} piezas`,
   });
   console.log(testInfo.annotations.at(-1)!.description);
   expect(medida.piezas).toBeGreaterThanOrEqual(3);
   expect(medida.p95).toBeLessThanOrEqual(conTactil(testInfo) ? 33 : 25);
+}
+
+test("fotogramas en 20 s de un nivel con viento y plataforma móvil: escritorio p95 ≤ 25 ms; móvil con CPU ×4 p95 ≤ 33 ms (D1 de la quinta versión)", async ({ page }, testInfo) => {
+  test.skip(!!process.env.CI, "Depende del equipo: no se mide en CI");
+  test.setTimeout(90_000);
+  await sembrarProgreso(page, { version: 3, niveles: nivelesHasta(39) });
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  // El 40: el viento y la plataforma más fuertes que van juntos, y el más largo.
+  await jugarNivel(page, 40);
+  await comprobarConMecanicas(page, testInfo, "nivel 40");
+});
+
+test("fotogramas en 20 s del reto experto con viento y plataforma móvil: los mismos límites (D1 y E3 de la quinta versión)", async ({ page }, testInfo) => {
+  test.skip(!!process.env.CI, "Depende del equipo: no se mide en CI");
+  test.setTimeout(90_000);
+  await sembrarProgreso(page, { version: 3, niveles: nivelesHasta(25) });
+  // El día 18: toca «ambas».
+  await preparar(page, "2026-11-22T12:00:00Z");
+  await page.goto("/");
+  await abrirRetos(page);
+  await page.locator("#experto-jugar").click();
+  await expect(juego(page)).toHaveAttribute("data-modo", "experto");
+  await comprobarConMecanicas(page, testInfo, "experto");
 });
