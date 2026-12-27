@@ -1,8 +1,8 @@
-Estado: esperando revisión
-Actualizado: 2026-12-27T18:22:33+01:00
+Estado: terminado
+Actualizado: 2026-12-27T18:25:46+01:00
 Rama: quinta-version
-Paso actual: revisión final del usuario
-Siguiente paso: si aprueba, fusionar en main y desplegar lo que él autorice; después, mejorador-agentes
+Paso actual: ninguno; el usuario aprobó la revisión final y pidió publicar (2026-12-27)
+Siguiente paso: subir main, desplegar dist/ en Cloudflare Pages cuando pase el CI y lanzar mejorador-agentes
 Decisiones tomadas:
 - Alcance: fila «5. Más juego» del estudio, apartado 9 (../escalado/estudio.md)
 - Las funciones nuevas no entran en el reto diario clásico: van al reto experto
