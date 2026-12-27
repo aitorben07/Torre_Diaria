@@ -985,7 +985,13 @@ function cambiarTienda(cambio: (p: typeof guardado.actual) => typeof guardado.ac
   if (flujo.pantalla === "retos") panelRetos.pintar();
 }
 
-const panelNiveles = new PanelNiveles({ jugar: (nivel) => actuar({ tipo: "jugarNivel", nivel }) }, () => guardado.actual);
+const panelNiveles = new PanelNiveles(
+  {
+    jugar: (nivel) => actuar({ tipo: "jugarNivel", nivel }),
+    verMundos: (mundos) => guardado.cambiar((p) => ({ ...p, v6: { ...p.v6, mundos: [...new Set([...p.v6.mundos, ...mundos])] } })),
+  },
+  () => guardado.actual,
+);
 
 const panelTienda = new PanelTienda(
   {

@@ -2111,39 +2111,78 @@ svg.estrella.llena path {
   background: var(--papel);
 }
 
-/* Tramos del mapa (D3): uno por mundo, de 10, 15 y 15 filas de 6.5rem. El cielo
-   de cada uno empieza con el color en que acaba el de debajo. */
-.mapa-tramo {
+/*
+ * El fondo del mapa (sexta versión): un tramo por mundo, uno encima de otro,
+ * de 10, 15 y 15 filas de 6.5rem. El color en que acaba el cielo de cada uno es
+ * la misma variable con la que empieza el siguiente.
+ */
+.mapa {
+  --cielo-puerto: var(--papel);
+  --cielo-ciudad: var(--tarde);
+  --cielo-nubes: color-mix(in srgb, var(--violeta) 45%, var(--papel));
+  --cielo-final: color-mix(in srgb, var(--tarde) 45%, var(--papel));
+  /* Lo que hay encima de la última fila: aire o, con la del mundo siguiente cerrada, su puerta. */
+  --cabeza: 6.5rem;
+}
+
+.mapa-camino {
+  position: relative;
+  padding-top: var(--cabeza);
+}
+
+.mapa-camino.con-puerta {
+  --cabeza: 13rem;
+}
+
+.mapa-fondo {
   position: absolute;
-  inset-inline: 0;
+  inset: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: var(--cielo-siguiente);
   pointer-events: none;
 }
 
-/* Puerto (Anexo 1, 1.2): tarde arriba y amanecer abajo. */
+.mapa-camino:has(.mapa-tramo.puerto) {
+  --cielo-siguiente: var(--cielo-ciudad);
+}
+
+.mapa-camino:has(.mapa-tramo.ciudad) {
+  --cielo-siguiente: var(--cielo-nubes);
+}
+
+.mapa-camino:has(.mapa-tramo.nubes) {
+  --cielo-siguiente: var(--cielo-final);
+}
+
+.mapa-tramo {
+  position: relative;
+  flex: none;
+  height: 97.5rem;
+}
+
+/* Puerto (Anexo 1, 1.2): amanecer abajo y tarde arriba. */
 .mapa-tramo.puerto {
-  bottom: 0;
   height: 65rem;
-  background: linear-gradient(to bottom, var(--tarde), var(--amanecer) 75%, var(--papel));
+  background: linear-gradient(to top, var(--cielo-puerto), var(--amanecer) 30%, var(--cielo-ciudad));
 }
 
 /* Ciudad: el atardecer sobre las azoteas. */
 .mapa-tramo.ciudad {
-  bottom: 65rem;
-  height: 97.5rem;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--violeta) 45%, var(--papel)), color-mix(in srgb, var(--rosa) 30%, var(--papel)) 60%, var(--tarde));
+  background: linear-gradient(to top, var(--cielo-ciudad), color-mix(in srgb, var(--rosa) 30%, var(--papel)) 45%, var(--cielo-nubes));
 }
 
 /* Nubes: de la tarde lila al azul claro. */
 .mapa-tramo.nubes {
-  top: 0;
-  bottom: 162.5rem;
-  background: linear-gradient(to bottom, var(--tarde), color-mix(in srgb, var(--turquesa) 22%, var(--papel)) 55%, color-mix(in srgb, var(--violeta) 45%, var(--papel)));
+  background: linear-gradient(to top, var(--cielo-nubes), color-mix(in srgb, var(--turquesa) 22%, var(--papel)) 45%, var(--cielo-final));
 }
 
 /* El nombre del mundo, donde empieza su tramo y a un lado del camino. */
 .nombre-tramo {
   position: absolute;
-  bottom: 0.9rem;
+  bottom: 0;
   left: 0.75rem;
   margin: 0;
   padding: 0.2rem 0.75rem;
@@ -2156,6 +2195,7 @@ svg.estrella.llena path {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   rotate: -3deg;
+  translate: 0 50%;
 }
 
 .mapa-tramo.puerto .nombre-tramo {
@@ -2170,176 +2210,98 @@ svg.estrella.llena path {
   background: var(--amarillo);
 }
 
-.mapa-tramo > svg {
+.mapa-dibujos {
   position: absolute;
+}
+
+.m-nube {
   fill: var(--papel);
   stroke: var(--tinta);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-
-.mapa-tramo > .nube {
-  width: 4.2rem;
-  filter: drop-shadow(3px 3px 0 color-mix(in srgb, var(--rosa) 35%, transparent));
-}
-
-.mapa-tramo.ciudad .nube:nth-of-type(1) {
-  top: 9%;
-  left: 3%;
-}
-
-.mapa-tramo.ciudad .nube:nth-of-type(2) {
-  top: 36%;
-  right: 3%;
-  width: 3.4rem;
-}
-
-.mapa-tramo.ciudad .nube:nth-of-type(3) {
-  top: 62%;
-  left: 2%;
-  width: 3.6rem;
-}
-
-.mapa-tramo.nubes .nube:nth-of-type(1) {
-  top: 9%;
-  left: 2%;
-}
-
-.mapa-tramo.nubes .nube:nth-of-type(2) {
-  top: 24%;
-  right: 2%;
-  width: 5rem;
-}
-
-.mapa-tramo.nubes .nube:nth-of-type(3) {
-  top: 45%;
-  left: 3%;
-  width: 3.4rem;
-}
-
-.mapa-tramo.nubes .nube:nth-of-type(4) {
-  top: 68%;
-  right: 3%;
-}
-
-.mapa-tramo.nubes .nube:nth-of-type(5) {
-  top: 88%;
-  left: 2%;
-  width: 4.8rem;
-}
-
-.mapa-tramo .manga {
-  width: 2.6rem;
-}
-
-.mapa-tramo .manga .poste,
-.mapa-tramo .cometa .cruz,
-.mapa-tramo .cometa .cola {
-  fill: none;
-  stroke-linecap: round;
-}
-
-.mapa-tramo .manga .poste {
   stroke-width: 2.5;
 }
 
-.mapa-tramo .manga .franja {
-  fill: var(--naranja);
+/* La puerta de un mundo cerrado: nubes de lado a lado sobre el final del camino y su cartel. No se pulsa ni hay nada detrás. */
+.mapa-puerta {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 13rem;
+  display: grid;
+  place-items: center;
 }
 
-.mapa-tramo.ciudad .manga:nth-of-type(4) {
-  top: 48%;
-  left: 5%;
-}
-
-.mapa-tramo.ciudad .manga:nth-of-type(5) {
-  top: 78%;
-  right: 5%;
-}
-
-.mapa-tramo.ciudad .cometa {
-  top: 21%;
-  left: 7%;
-  width: 2.1rem;
-}
-
-.mapa-tramo .cometa .tela {
-  fill: var(--turquesa);
-}
-
-.mapa-tramo .isla {
-  width: 4.4rem;
-}
-
-.mapa-tramo .isla .tierra {
-  fill: var(--naranja);
-}
-
-.mapa-tramo .isla .hierba,
-.mapa-tramo .isla .copa {
-  fill: var(--verde);
-}
-
-.mapa-tramo .isla .tronco {
-  fill: var(--papel-oscuro);
-}
-
-.mapa-tramo.nubes .isla:nth-of-type(6) {
-  top: 16%;
-  left: 4%;
-}
-
-.mapa-tramo.nubes .isla:nth-of-type(7) {
-  top: 54%;
-  right: 3%;
-}
-
-.mapa-tramo.nubes .isla:nth-of-type(8) {
-  top: 76%;
-  left: 5%;
-  width: 3.2rem;
-}
-
-.mapa-tramo .azoteas {
-  bottom: 0;
-  left: 0;
+.nubes {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: 176px;
-  stroke-width: 0.7;
+  height: 100%;
 }
 
-.azoteas rect {
-  stroke: none;
+/* Tres filas a distinta altura y sin que coincidan sus bultos; las de detrás, azuladas. */
+.m-fila.atras {
+  transform: translate(0, -38px);
+  filter: hue-rotate(175deg) saturate(2.6) brightness(0.86);
 }
 
-.azoteas .lejos {
-  fill: color-mix(in srgb, var(--violeta) 35%, var(--papel));
-  stroke: none;
+.m-fila.medio {
+  transform: translate(130px, 22px);
+  filter: hue-rotate(175deg) saturate(1.7) brightness(0.96);
 }
 
-.azoteas .cerca {
-  fill: color-mix(in srgb, var(--violeta) 60%, var(--papel));
+.m-fila.cerca {
+  transform: translate(50px, 84px);
 }
 
-.azoteas .ventanas {
-  fill: var(--amarillo);
-  stroke: none;
-}
-
-.azoteas .deposito {
-  fill: var(--naranja);
-}
-
-.mapa-camino {
+.mapa-puerta .cartel {
   position: relative;
-  padding-top: 6.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.4rem 1rem;
+  border: var(--borde) solid var(--tinta);
+  border-radius: 10px;
+  background: var(--papel);
+  box-shadow: 4px 4px 0 var(--rosa);
+  font-size: 1.4rem;
+  font-weight: 800;
+  rotate: -2deg;
+}
+
+/* Al abrirse un mundo, sus nubes se apartan una vez: dos mitades, cada una hacia su lado. */
+.fila > .apertura {
+  z-index: 3;
+  bottom: -1.5rem;
+  width: 100vw;
+  height: 14.5rem;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.apertura .nubes {
+  width: 54%;
+  height: 14rem;
+  border-radius: 0 6rem 6rem 0;
+  animation: aparta 1s ease-in both;
+}
+
+.apertura .nubes + .nubes {
+  left: 46%;
+  border-radius: 6rem 0 0 6rem;
+  --lado: 100%;
+}
+
+@keyframes aparta {
+  to {
+    translate: var(--lado, -100%) 0;
+  }
 }
 
 .sendero {
   position: absolute;
-  inset: 6.5rem 0 0;
+  inset: var(--cabeza) 0 0;
   width: 100%;
-  height: calc(100% - 6.5rem);
+  height: calc(100% - var(--cabeza));
   overflow: visible;
   /* Doble impresión: la cinta entera, repetida en azul y algo desplazada. */
   filter: drop-shadow(4px 5px 0 color-mix(in srgb, var(--azul) 40%, transparent));
@@ -2366,122 +2328,6 @@ svg.estrella.llena path {
   stroke: var(--rosa);
   stroke-width: 5;
   stroke-dasharray: 1 11;
-}
-
-/* Cielo del mapa: nubes de papel, gaviotas, globos y el faro (Anexo 1, 1.4), solo adorno. */
-.mapa-cielo {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.mapa-cielo svg {
-  position: absolute;
-  fill: var(--papel);
-  stroke: var(--tinta);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-
-.mapa-cielo .nube {
-  width: 4.5rem;
-  filter: drop-shadow(3px 3px 0 color-mix(in srgb, var(--rosa) 35%, transparent));
-}
-
-.mapa-cielo .gaviota {
-  width: 1.6rem;
-  fill: none;
-  stroke-linecap: round;
-}
-
-.mapa-cielo .globo {
-  width: 2.4rem;
-}
-
-.mapa-cielo .globo .tela {
-  fill: var(--rosa);
-}
-
-.mapa-cielo .globo .franja {
-  fill: var(--amarillo);
-}
-
-.mapa-cielo .n1 {
-  top: 7%;
-  left: 3%;
-}
-
-.mapa-cielo .n2 {
-  top: 27%;
-  right: 3%;
-}
-
-.mapa-cielo .n3 {
-  top: 50%;
-  left: 2%;
-  width: 3.6rem;
-}
-
-.mapa-cielo .n4 {
-  top: 70%;
-  right: 4%;
-  width: 3.8rem;
-}
-
-.mapa-cielo .g1 {
-  top: 61%;
-  left: 33%;
-}
-
-.mapa-cielo .g2 {
-  top: 63%;
-  left: 41%;
-  width: 1.1rem;
-}
-
-.mapa-cielo .g3 {
-  top: 17%;
-  left: 62%;
-}
-
-.mapa-cielo .b1 {
-  top: 15%;
-  left: 6%;
-}
-
-.mapa-cielo .b2 {
-  top: 40%;
-  right: 5%;
-  width: 1.9rem;
-}
-
-/* Faro sobre su roca, junto al primer tramo del camino. */
-.mapa-cielo .faro {
-  bottom: 0.4rem;
-  left: 4%;
-  width: 2.6rem;
-}
-
-.faro .luz {
-  fill: color-mix(in srgb, var(--amarillo) 55%, transparent);
-  stroke: none;
-}
-
-.faro .roca {
-  fill: color-mix(in srgb, var(--azul) 40%, var(--papel));
-}
-
-.faro .rayas {
-  fill: var(--rosa);
-  stroke: none;
-}
-
-.faro .linterna {
-  fill: var(--amarillo);
-}
-
-.faro .tejado {
-  fill: var(--rosa);
 }
 
 .mapa-niveles {

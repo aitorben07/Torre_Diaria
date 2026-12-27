@@ -1,7 +1,8 @@
 ---
 import "../estilos.css";
 import { ALTO_LOGO, ALTO_MAYUSCULA, ANCHO_LOGO, faviconSvg, LOGO, MUELLE, type LetraLogo, type PiezaLogo } from "../juego/logo.ts";
-import { RUTA_CORAZON, SIMBOLOS } from "../juego/iconos.ts";
+import DibujosMapa from "../componentes/DibujosMapa.astro";
+import { RUTA_CANDADO, RUTA_CORAZON, SIMBOLOS } from "../juego/iconos.ts";
 import { MEDICION_ACTIVA } from "../juego/medicion.ts";
 import { COLORES } from "../juego/temas.ts";
 
@@ -370,7 +371,7 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
         </section>
 
         {/* Niveles (F1, Anexo D): el mapa del Puerto ocupa la columna y se lee de abajo arriba; en los márgenes,
-            «Volver», el nombre del mundo, las estrellas y las monedas, y abajo «Jugar nivel N». Cada nivel abre su ventana. */}
+            «Volver», el nombre del mundo y las estrellas. Cada nivel abre su ventana. */}
         <section id="niveles" class="niveles columna" aria-labelledby="niveles-titulo" hidden>
           <div class="niveles-arriba">
             <button id="cerrar-niveles" type="button" class="icono" data-t-aria="volver" aria-label="Volver">
@@ -384,66 +385,22 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               </p>
             </div>
           </div>
+          <DibujosMapa />
           <div id="mapa" class="mapa">
-            <div class="mapa-camino">
-              {/* Tres tramos (D3), de arriba abajo, cada uno con su cielo, su dibujo y su nombre. */}
-              <div class="mapa-tramo nubes" data-mundo="nubes">
-                <svg class="nube" aria-hidden="true" viewBox="0 0 48 24"><path d="M10 21a6 6 0 0 1 0-12 9 9 0 0 1 17-3 7 7 0 0 1 12 4 5.5 5.5 0 0 1 0 11z" /></svg>
-                <svg class="nube" aria-hidden="true" viewBox="0 0 48 24"><path d="M10 21a6 6 0 0 1 0-12 9 9 0 0 1 17-3 7 7 0 0 1 12 4 5.5 5.5 0 0 1 0 11z" /></svg>
-                <svg class="nube" aria-hidden="true" viewBox="0 0 48 24"><path d="M10 21a6 6 0 0 1 0-12 9 9 0 0 1 17-3 7 7 0 0 1 12 4 5.5 5.5 0 0 1 0 11z" /></svg>
-                <svg class="nube" aria-hidden="true" viewBox="0 0 48 24"><path d="M10 21a6 6 0 0 1 0-12 9 9 0 0 1 17-3 7 7 0 0 1 12 4 5.5 5.5 0 0 1 0 11z" /></svg>
-                <svg class="nube" aria-hidden="true" viewBox="0 0 48 24"><path d="M10 21a6 6 0 0 1 0-12 9 9 0 0 1 17-3 7 7 0 0 1 12 4 5.5 5.5 0 0 1 0 11z" /></svg>
-                {/* Islas que flotan: hierba, tierra y un árbol. */}
-                <svg class="isla" aria-hidden="true" viewBox="0 0 48 40"><path class="tierra" d="M5 20h38l-7 9-6 2-5 8-6-7-7-2z" /><path class="hierba" d="M3 20c0-5 8-5 11-4 4-3 14-3 18 0 5-1 13 0 13 4-1 3-6 2-8 1-4 3-9 2-12 0-4 3-10 2-13 0-4 2-9 2-9-1z" /><path class="tronco" d="M23 16V9h3v7z" /><circle class="copa" cx="24.5" cy="6.5" r="5" /></svg>
-                <svg class="isla" aria-hidden="true" viewBox="0 0 48 40"><path class="tierra" d="M5 20h38l-7 9-6 2-5 8-6-7-7-2z" /><path class="hierba" d="M3 20c0-5 8-5 11-4 4-3 14-3 18 0 5-1 13 0 13 4-1 3-6 2-8 1-4 3-9 2-12 0-4 3-10 2-13 0-4 2-9 2-9-1z" /><path class="tronco" d="M23 16V9h3v7z" /><circle class="copa" cx="24.5" cy="6.5" r="5" /></svg>
-                <svg class="isla" aria-hidden="true" viewBox="0 0 48 40"><path class="tierra" d="M5 20h38l-7 9-6 2-5 8-6-7-7-2z" /><path class="hierba" d="M3 20c0-5 8-5 11-4 4-3 14-3 18 0 5-1 13 0 13 4-1 3-6 2-8 1-4 3-9 2-12 0-4 3-10 2-13 0-4 2-9 2-9-1z" /></svg>
-                <p class="nombre-tramo" data-t="escenarioNubes">Nubes</p>
-              </div>
-              <div class="mapa-tramo ciudad" data-mundo="ciudad">
-                <svg class="nube" aria-hidden="true" viewBox="0 0 48 24"><path d="M10 21a6 6 0 0 1 0-12 9 9 0 0 1 17-3 7 7 0 0 1 12 4 5.5 5.5 0 0 1 0 11z" /></svg>
-                <svg class="nube" aria-hidden="true" viewBox="0 0 48 24"><path d="M10 21a6 6 0 0 1 0-12 9 9 0 0 1 17-3 7 7 0 0 1 12 4 5.5 5.5 0 0 1 0 11z" /></svg>
-                <svg class="nube" aria-hidden="true" viewBox="0 0 48 24"><path d="M10 21a6 6 0 0 1 0-12 9 9 0 0 1 17-3 7 7 0 0 1 12 4 5.5 5.5 0 0 1 0 11z" /></svg>
-                {/* Mangas de viento y cometas: aquí sopla. */}
-                <svg class="manga" aria-hidden="true" viewBox="0 0 40 34"><path class="poste" d="M5 33V3" /><path class="tela" d="M5 5l30 4v6L5 19z" /><path class="franja" d="M13 6v12l8-1.3V7.1zM27 8v8l8-1V9z" /></svg>
-                <svg class="manga" aria-hidden="true" viewBox="0 0 40 34"><path class="poste" d="M5 33V3" /><path class="tela" d="M5 5l30 4v6L5 19z" /><path class="franja" d="M13 6v12l8-1.3V7.1zM27 8v8l8-1V9z" /></svg>
-                <svg class="cometa" aria-hidden="true" viewBox="0 0 30 40"><path class="tela" d="M17 2l10 12-14 12L5 11z" /><path class="cruz" d="M17 2l-4 24M5 11l22 3" /><path class="cola" d="M13 26q-7 3-3 6t-4 6" /></svg>
-                {/* Azoteas con sus depósitos de agua, al pie del tramo; se repiten a lo ancho. */}
-                <svg class="azoteas" aria-hidden="true">
-                  <pattern id="patron-azoteas" patternUnits="userSpaceOnUse" width="422.4" height="176" viewBox="0 0 120 50">
-                    <path class="lejos" d="M0 50V22h9v-6h11v10h8V12h12v14h9v-8h12v9h8V10h11v15h9v-9h12v8h8v-7h11v33z" />
-                    <path class="cerca" d="M0 50V34h16v-5h15v10h13v-7h17v9h14v-11h16v8h13v-6h16v18z" />
-                    <path class="ventanas" d="M4 38h3v3H4zM10 38h3v3h-3zM19 33h3v3h-3zM25 33h3v3h-3zM19 40h3v3h-3zM48 36h3v3h-3zM54 36h3v3h-3zM79 34h3v3h-3zM85 34h3v3h-3zM79 41h3v3h-3zM108 36h3v3h-3zM114 36h3v3h-3z" />
-                    <path class="deposito" d="M20 22h8v6h-8zM19 22l5-4 5 4zM80 23h8v6h-8zM79 23l5-4 5 4z" />
-                  </pattern>
-                  <rect width="100%" height="176" fill="url(#patron-azoteas)" />
-                </svg>
-                <p class="nombre-tramo" data-t="escenarioCiudad">Ciudad</p>
-              </div>
-              <div class="mapa-tramo puerto" data-mundo="puerto">
-              <div class="mapa-cielo" aria-hidden="true">
-                <svg class="nube n1" aria-hidden="true" viewBox="0 0 48 24"><path d="M10 21a6 6 0 0 1 0-12 9 9 0 0 1 17-3 7 7 0 0 1 12 4 5.5 5.5 0 0 1 0 11z" /></svg>
-                <svg class="nube n2" aria-hidden="true" viewBox="0 0 48 24"><path d="M10 21a6 6 0 0 1 0-12 9 9 0 0 1 17-3 7 7 0 0 1 12 4 5.5 5.5 0 0 1 0 11z" /></svg>
-                <svg class="nube n3" aria-hidden="true" viewBox="0 0 48 24"><path d="M10 21a6 6 0 0 1 0-12 9 9 0 0 1 17-3 7 7 0 0 1 12 4 5.5 5.5 0 0 1 0 11z" /></svg>
-                <svg class="nube n4" aria-hidden="true" viewBox="0 0 48 24"><path d="M10 21a6 6 0 0 1 0-12 9 9 0 0 1 17-3 7 7 0 0 1 12 4 5.5 5.5 0 0 1 0 11z" /></svg>
-                <svg class="gaviota g1" aria-hidden="true" viewBox="0 0 24 10"><path d="M2 7q5-6 10 0q5-6 10 0" /></svg>
-                <svg class="gaviota g2" aria-hidden="true" viewBox="0 0 24 10"><path d="M2 7q5-6 10 0q5-6 10 0" /></svg>
-                <svg class="gaviota g3" aria-hidden="true" viewBox="0 0 24 10"><path d="M2 7q5-6 10 0q5-6 10 0" /></svg>
-                <svg class="globo b1" aria-hidden="true" viewBox="0 0 24 34"><path class="tela" d="M12 2a10 10 0 0 0-10 10c0 6 6 10 8 14h4c2-4 8-8 8-14A10 10 0 0 0 12 2z" /><path class="franja" d="M12 2c-3 3-4 7-4 10s1 9 2 14h4c1-5 2-11 2-14s-1-7-4-10z" /><path d="M10 27h4v5h-4z" /></svg>
-                <svg class="globo b2" aria-hidden="true" viewBox="0 0 24 34"><path class="tela" d="M12 2a10 10 0 0 0-10 10c0 6 6 10 8 14h4c2-4 8-8 8-14A10 10 0 0 0 12 2z" /><path class="franja" d="M12 2c-3 3-4 7-4 10s1 9 2 14h4c1-5 2-11 2-14s-1-7-4-10z" /><path d="M10 27h4v5h-4z" /></svg>
-                {/* Faro sobre su roca, a media altura: rayas rosas impresas fuera de registro. */}
-                <svg class="faro" aria-hidden="true" viewBox="0 0 32 64">
-                  <path class="luz" d="M16 9L1 3v12zM16 9l15-6v12z" />
-                  <path class="roca" d="M2 63c1-6 5-9 9-9h10c4 0 8 3 9 9z" />
-                  <path class="torre-faro" d="M10 55l2.5-38h7L22 55z" />
-                  <path class="rayas" d="M11.2 44h9.6l.5 6H10.7zM12 30.5h8l.4 6h-8.8z" />
-                  <path class="linterna" d="M11.5 10h9v7h-9z" />
-                  <path class="tejado" d="M10 10l6-6 6 6z" />
-                </svg>
-              </div>
-                <p class="nombre-tramo" data-t="escenarioPuerto">Puerto</p>
-              </div>
+            {/* El camino por mundos abiertos (sexta versión): `mapa.ts` pone el fondo, los niveles y, si queda alguno
+                cerrado, su puerta de nubes arriba del todo. */}
+            <div id="mapa-camino" class="mapa-camino">
+              <div id="mapa-fondo" class="mapa-fondo"></div>
               <svg id="mapa-sendero" class="sendero" aria-hidden="true" preserveAspectRatio="none"></svg>
               <ol id="mapa-niveles" class="mapa-niveles" data-t-aria="mapaNiveles" aria-label="Mapa de niveles"></ol>
+              <div id="mapa-puerta" class="mapa-puerta" role="img" hidden>
+                <svg class="nubes" aria-hidden="true"><use href="#banco-de-nubes" /></svg>
+                <p class="cartel" aria-hidden="true">
+                  <svg class="candado" viewBox="0 0 24 24"><path d={RUTA_CANDADO} /></svg>
+                  <span id="mapa-puerta-estrellas"></span>
+                  <svg class="estrella llena" viewBox="0 0 24 24"><path d="M12 2.6l2.8 5.9 6.5.8-4.8 4.5 1.2 6.4L12 17l-5.7 3.2 1.2-6.4-4.8-4.5 6.5-.8z" /></svg>
+                </p>
+              </div>
             </div>
             {/* El Puerto al pie del mapa, dibujado en SVG: muelle, barco y agua. */}
             <svg class="mapa-puerto" viewBox="0 0 120 60" preserveAspectRatio="xMidYMax slice" aria-hidden="true">

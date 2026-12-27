@@ -294,6 +294,9 @@ export const ES = {
   nivelesDosPuntos: "Niveles: ",
   sufijoEstrellas: " estrellas",
   mapaNiveles: "Mapa de niveles",
+  // La puerta de cada mundo, para lectores.
+  puertaCiudad: "Ciudad, cerrada: {n} de {total} estrellas",
+  puertaNubes: "Nubes, cerradas: {n} de {total} estrellas",
   sufijoMonedas: " monedas",
   tipo: "Tipo",
   pestanaObjetos: "Objetos",

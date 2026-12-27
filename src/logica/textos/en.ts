@@ -283,6 +283,9 @@ export const EN: Record<Clave, Texto> = {
   nivelesDosPuntos: "Levels: ",
   sufijoEstrellas: " stars",
   mapaNiveles: "Level map",
+  // La puerta de cada mundo, para lectores.
+  puertaCiudad: "City, locked: {n} of {total} stars",
+  puertaNubes: "Clouds, locked: {n} of {total} stars",
   sufijoMonedas: " coins",
   tipo: "Type",
   pestanaObjetos: "Items",

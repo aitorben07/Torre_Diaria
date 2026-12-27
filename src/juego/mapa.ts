@@ -1,14 +1,17 @@
 // Pantalla Niveles (F1, Anexo D): el mapa ocupa la columna y se lee de abajo
 // arriba: un camino en zigzag con los niveles como pegatinas (número, estrellas
-// o candado), en tres tramos, uno por mundo (D3, quinta versión). En los
-// márgenes, «Volver», el mundo que se ve y las estrellas (sin monedas, C14). Al abrir queda centrado el último disponible.
+// o candado), en un tramo por mundo (D3, quinta versión). Solo están los mundos
+// abiertos; encima, si queda alguno, la puerta del siguiente: un banco de nubes
+// con su candado y las estrellas que pide (sexta versión). En los márgenes,
+// «Volver», el mundo que se ve y las estrellas (sin monedas, C14). Al abrir
+// queda centrado el último disponible.
 // Un nivel solo se empieza desde su ventana (C13): tocarlo la abre (objetivo,
 // requisitos de las estrellas si ya se pasó, «Jugar» y «Cerrar»). Todo el DOM se crea con
 // `createElement` y `textContent`; las posiciones van en clases, no en
 // atributos `style` (G6).
 import { FUNCIONES, funcionAbierta, nombreFuncion } from "../logica/funciones.ts";
 import type { Clave } from "../logica/idioma.ts";
-import { derrotasSeguidas, ESTRELLAS_POR_NIVEL, estrellasGuardadas, MUNDOS, NIVELES, nivelDisponible, nivelPasado, nivelPorNumero, opcionesDeNivel, textoObjetivo, totalEstrellas, ultimoDisponible, type Mundo, type Nivel } from "../logica/niveles.ts";
+import { derrotasSeguidas, ESTRELLAS_POR_NIVEL, estrellasGuardadas, mundoAbierto, MUNDOS, NIVELES, nivelDisponible, nivelPasado, nivelPorNumero, opcionesDeNivel, textoObjetivo, totalEstrellas, ultimoDisponible, type Mundo, type Nivel } from "../logica/niveles.ts";
 import type { Progreso } from "../logica/progreso.ts";
 import { formatearPuntos, idiomaActual, tx } from "./idioma.ts";
 import { iconoSimbolo } from "./pantallas.ts";
@@ -74,12 +77,13 @@ export function pintarRequisitos(lista: HTMLElement, { estrellasPor, p1, p2, p3 
 /**
  * Sendero del mapa: curvas entre los centros de las fichas, de abajo arriba,
  * en un `viewBox` de 100 de ancho y `FILA` de alto por nivel. Con `hasta`, solo
- * el tramo del muelle a la ficha `hasta` (el camino ya abierto).
+ * el tramo del muelle a la ficha `hasta` (el camino ya abierto). Con `sigue`,
+ * pasa de la última y se mete en las nubes de la puerta.
  */
-export function rutaSendero(niveles: number, hasta: number = niveles): string {
+export function rutaSendero(niveles: number, hasta: number = niveles, sigue = false): string {
   const punto = (i: number) => ({ x: COLUMNAS[i % COLUMNAS.length]!, y: (niveles - i - 0.5) * FILA });
   let d = "";
-  for (let i = 0; i < Math.min(niveles, hasta); i++) {
+  for (let i = 0; i < Math.min(niveles, hasta) + (sigue ? 1 : 0); i++) {
     const { x, y } = punto(i);
     if (i === 0) {
       d += `M${x} ${y + FILA / 2}L${x} ${y}`;
@@ -91,19 +95,36 @@ export function rutaSendero(niveles: number, hasta: number = niveles): string {
   return d;
 }
 
-export type AccionesNiveles = { jugar(nivel: number): void };
+export type AccionesNiveles = {
+  jugar(nivel: number): void;
+  /** Los mundos abiertos que se acaban de ver: se apuntan para no volver a apartar sus nubes. */
+  verMundos(mundos: Mundo[]): void;
+};
 
 const porId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 /** Colores de las pegatinas ya superadas, por turno: el camino hecho se ve variado, como una hoja de pegatinas. */
 const TINTAS_HECHO = 4;
 
-/** Nombre de cada mundo, el mismo que el de su escenario. */
-const NOMBRE_MUNDO: Readonly<Record<Mundo, Clave>> = { puerto: "escenarioPuerto", ciudad: "escenarioCiudad", nubes: "escenarioNubes" };
+/**
+ * Lo que el mapa sabe de cada mundo: su nombre, el mismo que el de su
+ * escenario, y lo que dice su puerta cerrada a los lectores. Un mundo nuevo se
+ * añade aquí, con su alto y sus colores (`.mapa-tramo` en estilos.css).
+ */
+const EN_EL_MAPA: Readonly<Record<Mundo, { nombre: Clave; puerta: Clave | null }>> = {
+  puerto: { nombre: "escenarioPuerto", puerta: null },
+  ciudad: { nombre: "escenarioCiudad", puerta: "puertaCiudad" },
+  nubes: { nombre: "escenarioNubes", puerta: "puertaNubes" },
+};
+
+/** Lo que tardan en apartarse las nubes de un mundo recién abierto, con algo de margen. */
+const APERTURA_MS = 1200;
 
 export class PanelNiveles {
   /** Nivel de la ventana abierta (o de la última que se abrió). */
   private elegido = 1;
+  /** Los mundos que están pintados en el fondo, de abajo arriba. */
+  private pintados: Mundo[] = [];
 
   constructor(
     private readonly acciones: AccionesNiveles,
@@ -116,16 +137,14 @@ export class PanelNiveles {
     ventana.addEventListener("click", (evento) => {
       if (evento.target === ventana) this.cerrarVentana();
     });
-    const sendero = porId("mapa-sendero") as unknown as SVGSVGElement;
-    sendero.setAttribute("viewBox", `0 0 100 ${NIVELES.length * FILA}`);
     // El camino es una cinta de papel con borde de tinta (su doble impresión azul la pone el CSS); el tramo abierto lleva puntos encima.
-    const capas = ["borde", "cinta", "hecho"].map((clase) => {
-      const ruta = document.createElementNS(SVG, "path");
-      ruta.setAttribute("d", rutaSendero(NIVELES.length));
-      ruta.classList.add(clase);
-      return ruta;
-    });
-    sendero.replaceChildren(...capas);
+    porId("mapa-sendero").replaceChildren(
+      ...["borde", "cinta", "hecho"].map((clase) => {
+        const ruta = document.createElementNS(SVG, "path");
+        ruta.classList.add(clase);
+        return ruta;
+      }),
+    );
     porId("mapa").addEventListener("scroll", () => this.pintarMundo(), { passive: true });
   }
 
@@ -133,14 +152,14 @@ export class PanelNiveles {
   private pintarMundo(): void {
     const caja = porId("mapa").getBoundingClientRect();
     const centro = caja.top + caja.height / 2;
-    const tramos = MUNDOS.map(({ id }) => ({ id, caja: document.querySelector(`.mapa-tramo.${id}`)!.getBoundingClientRect() }));
-    // Por debajo del Puerto solo está su dibujo: sigue siendo el Puerto.
+    const tramos = this.pintados.map((id) => ({ id, caja: document.querySelector(`.mapa-tramo.${id}`)!.getBoundingClientRect() }));
+    // De abajo arriba. Por debajo del Puerto solo está su dibujo: sigue siendo el Puerto; sobre el último, la puerta: sigue siendo ese.
     const { id } = tramos.find((tramo) => tramo.caja.top <= centro) ?? tramos.at(-1)!;
     const titulo = porId("niveles-mundo");
     porId("niveles").dataset.mundo = id;
-    if (titulo.dataset.t === NOMBRE_MUNDO[id]) return;
-    titulo.dataset.t = NOMBRE_MUNDO[id];
-    titulo.textContent = tx(NOMBRE_MUNDO[id]);
+    if (titulo.dataset.t === EN_EL_MAPA[id].nombre) return;
+    titulo.dataset.t = EN_EL_MAPA[id].nombre;
+    titulo.textContent = tx(EN_EL_MAPA[id].nombre);
   }
 
   private ventana(): HTMLDialogElement {
@@ -176,16 +195,72 @@ export class PanelNiveles {
     const deFicha = ficha.getBoundingClientRect();
     mapa.scrollTop += deFicha.top + deFicha.height / 2 - (caja.top + caja.height / 2);
     this.pintarMundo();
+    this.apartarNubes();
     if (nivel !== undefined && elegido === nivel) this.abrirVentana(nivel);
+  }
+
+  /** Los mundos recién abiertos (con su primer nivel por jugar) se apuntan y las nubes del último se apartan, una sola vez y sin parar nada; con movimiento reducido, sin verse. */
+  private apartarNubes(): void {
+    const p = this.progreso();
+    const nuevos = this.pintados.filter((id) => mundoDe(id).estrellas > 0 && !p.v6.mundos.includes(id) && nivelDisponible(p, mundoDe(id).desde));
+    if (nuevos.length === 0) return;
+    this.acciones.verMundos(nuevos);
+    const primero = mundoDe(nuevos.at(-1)!).desde;
+    if (nivelPasado(p, primero) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const nubes = document.createElement("div");
+    nubes.className = "apertura";
+    nubes.setAttribute("aria-hidden", "true");
+    nubes.append(bancoDeNubes(), bancoDeNubes());
+    porId(`nivel-${primero}`).parentElement!.append(nubes);
+    window.setTimeout(() => nubes.remove(), APERTURA_MS);
+  }
+
+  /** El fondo: un tramo por mundo abierto, de arriba abajo, con su cielo y su nombre. Solo se rehace si se abre otro. */
+  private pintarFondo(abiertos: Mundo[]): void {
+    if (abiertos.join() === this.pintados.join()) return;
+    this.pintados = abiertos;
+    porId("mapa-fondo").replaceChildren(
+      ...abiertos.map((id) => {
+        const tramo = document.createElement("div");
+        tramo.className = `mapa-tramo ${id}`;
+        tramo.dataset.mundo = id;
+        const nombre = document.createElement("p");
+        nombre.className = "nombre-tramo";
+        // Con `data-t`, el cambio de idioma lo traduce solo.
+        nombre.dataset.t = EN_EL_MAPA[id].nombre;
+        nombre.textContent = tx(EN_EL_MAPA[id].nombre);
+        tramo.append(nombre);
+        return tramo;
+      }).reverse(),
+    );
+  }
+
+  /** La puerta del primer mundo cerrado, encima de todo; sin ninguno, no hay. */
+  private pintarPuerta(p: Progreso, cerrado: (typeof MUNDOS)[number] | undefined): void {
+    const clave = cerrado && EN_EL_MAPA[cerrado.id].puerta;
+    const puerta = porId("mapa-puerta");
+    puerta.hidden = !clave;
+    porId("mapa-camino").classList.toggle("con-puerta", !!clave);
+    if (!cerrado || !clave) return;
+    const estrellas = totalEstrellas(p);
+    puerta.dataset.mundo = cerrado.id;
+    puerta.setAttribute("aria-label", tx(clave, { n: estrellas, total: cerrado.estrellas }));
+    porId("mapa-puerta-estrellas").textContent = `${estrellas}/${cerrado.estrellas}`;
   }
 
   pintar(): void {
     const p = this.progreso();
+    // Hasta el primero cerrado: lo que haya detrás de su puerta no se ve.
+    const cerrado = MUNDOS.find(({ id }) => !mundoAbierto(p, id));
+    const abiertos = MUNDOS.slice(0, cerrado ? MUNDOS.indexOf(cerrado) : MUNDOS.length);
+    const niveles = NIVELES.slice(0, abiertos.at(-1)!.hasta);
+    this.pintarFondo(abiertos.map(({ id }) => id));
+    this.pintarPuerta(p, cerrado);
     porId("niveles-estrellas").textContent = String(totalEstrellas(p));
-    porId("niveles-estrellas-total").textContent = `/${NIVELES.length * ESTRELLAS_POR_NIVEL}`;
+    porId("niveles-estrellas-total").textContent = `/${niveles.length * ESTRELLAS_POR_NIVEL}`;
     const ultimo = ultimoDisponible(p);
     porId("mapa-niveles").replaceChildren(
-      ...NIVELES.map((nivel) => {
+      ...niveles.map((nivel) => {
         const estrellas = estrellasGuardadas(p, nivel.numero);
         const pasado = nivelPasado(p, nivel.numero);
         const abierto = nivelDisponible(p, nivel.numero);
@@ -231,10 +306,14 @@ export class PanelNiveles {
         return fila;
       }),
     );
-    // Hasta dónde se ha completado el camino: el trazo de color llega a la ficha del último disponible.
-    porId("mapa-sendero").dataset.hasta = String(ultimo);
-    const hecho = porId("mapa-sendero").querySelector("path.hecho");
-    hecho?.setAttribute("d", rutaSendero(NIVELES.length, ultimo));
+    const sendero = porId("mapa-sendero");
+    sendero.setAttribute("viewBox", `0 0 100 ${niveles.length * FILA}`);
+    sendero.dataset.hasta = String(ultimo);
+    const camino = rutaSendero(niveles.length, niveles.length, cerrado !== undefined);
+    for (const ruta of sendero.querySelectorAll("path")) {
+      // Hasta dónde se ha completado: el trazo de color llega a la ficha del último disponible.
+      ruta.setAttribute("d", ruta.classList.contains("hecho") ? rutaSendero(niveles.length, ultimo) : camino);
+    }
   }
 
   /**
@@ -272,6 +351,18 @@ export class PanelNiveles {
     jugar.setAttribute("aria-label", tx(pasado ? "repetirNivel" : "jugarNivel", { nivel: String(nivel.numero) }));
     this.ventana().showModal();
   }
+}
+
+const mundoDe = (id: Mundo) => MUNDOS.find((m) => m.id === id)!;
+
+/** El banco de nubes de la puerta (`DibujosMapa.astro`), de lado a lado. */
+function bancoDeNubes(): SVGSVGElement {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.classList.add("nubes");
+  const uso = document.createElementNS(SVG, "use");
+  uso.setAttribute("href", "#banco-de-nubes");
+  svg.append(uso);
+  return svg;
 }
 
 /** Pieza turquesa con dos ojos, la del juego: marca en el mapa dónde está el jugador. */

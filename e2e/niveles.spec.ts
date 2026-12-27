@@ -11,6 +11,9 @@ test("con progreso nuevo solo el nivel 1 se puede pulsar (E3)", async ({ page })
   await abrirNiveles(page);
   await expect(page.locator("#nivel-1")).toBeEnabled();
   for (let n = 2; n <= 10; n++) await expect(page.locator(`#nivel-${n}`)).toBeDisabled();
+  // Solo está el Puerto, con la puerta de la Ciudad encima (sexta versión).
+  await expect(page.locator(".nivel-boton")).toHaveCount(10);
+  await expect(page.getByRole("img", { name: "Ciudad, cerrada: 0 de 15 estrellas" })).toBeVisible();
   // C13: un nivel solo empieza desde su círculo; no hay «Jugar nivel N».
   await expect(page.getByRole("button", { name: /^Jugar nivel/ })).toHaveCount(0);
   await page.locator("#nivel-1").click();
@@ -118,7 +121,7 @@ test("al abrir el mapa con el nivel 8 disponible, su ficha queda visible sin des
   await expect(page.locator("#niveles-estrellas")).toHaveText("15");
   // Sin monedas en el mapa: solo las estrellas (C14).
   await expect(page.locator("#niveles svg.moneda")).toHaveCount(0);
-  await expect(page.locator("#niveles-estrellas-total")).toHaveText("/120");
+  await expect(page.locator("#niveles-estrellas-total")).toHaveText("/75");
   // La tarjeta del inicio dice las estrellas, y el siguiente nivel en su aria-label (E2, C8).
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /^Niveles/ })).toHaveAttribute("aria-label", "Niveles: nivel 8, 15 estrellas");
@@ -480,13 +483,13 @@ test("los niveles 5, 10 y 25 dicen lo que desbloquean hasta completarlos, y la v
   await expect(page.locator("#ficha-nivel-mecanica")).toBeHidden();
 });
 
-test("sin progreso, el mapa anuncia las tres funciones y ninguna etiqueta tapa otro nivel ni se sale en 320×568 (D3)", async ({ page }, testInfo) => {
+test("sin progreso, el mapa anuncia las funciones del Puerto y ninguna etiqueta tapa otro nivel ni se sale en 320×568 (D3)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (R17)");
   await page.setViewportSize({ width: 320, height: 568 });
   await preparar(page);
   await page.goto("/");
   await abrirNiveles(page);
-  await expect(page.locator(".desbloquea")).toHaveText(["Desbloquea: Misiones diarias", "Desbloquea: Guardar pieza", "Desbloquea: Reto experto"]);
+  await expect(page.locator(".desbloquea")).toHaveText(["Desbloquea: Misiones diarias", "Desbloquea: Guardar pieza"]);
   const cajas = await page.evaluate(() => {
     const caja = (el: Element) => el.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number };
     return { etiquetas: [...document.querySelectorAll(".desbloquea")].map(caja), niveles: [...document.querySelectorAll(".nivel-boton")].map(caja) };
@@ -571,4 +574,64 @@ test("con la ayuda por derrotas, el objetivo dice las vidas con las que se juega
   await expect(page.locator("#vidas")).toHaveAttribute("aria-label", "3 vidas");
   await pausar(page);
   await expect(page.locator("#pausa-objetivo")).toHaveText("Llega a 14 m");
+});
+
+/** Los niveles 1 a `hasta`, pasados, con `total` estrellas entre todos. */
+const conEstrellas = (hasta: number, total: number) =>
+  Object.fromEntries(Array.from({ length: hasta }, (_, i) => [i + 1, Math.min(3, Math.floor(total / hasta) + (i < total % hasta ? 1 : 0))]));
+
+test("la puerta de la Ciudad se abre con 15 estrellas y el 10 pasado, con sus nubes apartándose una vez; tras las Nubes no hay puerta (sexta versión)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
+  await sembrarV6(page, {});
+  await sembrarProgreso(page, { niveles: conEstrellas(10, 12) });
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  const puerta = page.locator("#mapa-puerta");
+  const niveles = page.locator(".nivel-boton");
+  await expect(niveles).toHaveCount(10);
+  await expect(puerta).toHaveAccessibleName("Ciudad, cerrada: 12 de 15 estrellas");
+  await expect(puerta).toHaveText("12/15");
+  await expect(page.locator("#niveles-estrellas-total")).toHaveText("/30");
+  // Encima de la puerta no hay nada: es lo más alto a lo que se llega.
+  const arriba = await page.locator("#mapa").evaluate((mapa) => {
+    mapa.scrollTo(0, 0);
+    return document.getElementById("mapa-puerta")!.getBoundingClientRect().top - mapa.getBoundingClientRect().top;
+  });
+  expect(Math.abs(arriba)).toBeLessThanOrEqual(1);
+
+  // Con 15, la Ciudad entera y la puerta siguiente, y las nubes se apartan.
+  const cambiar = (datos: object) =>
+    page.evaluate(([clave, nuevos]) => localStorage.setItem(clave, JSON.stringify({ ...JSON.parse(localStorage.getItem(clave)!), ...JSON.parse(nuevos) })), [CLAVE_PROGRESO, JSON.stringify(datos)] as const);
+  await cambiar({ niveles: conEstrellas(10, 15) });
+  await page.reload();
+  await abrirNiveles(page);
+  await expect(niveles).toHaveCount(25);
+  await expect(page.locator(".apertura")).toHaveCount(1);
+  await expect(puerta).toHaveAccessibleName("Nubes, cerradas: 15 de 30 estrellas");
+  await expect(page.locator(".apertura")).toHaveCount(0);
+  expect((await leerV6(page))!.mundos).toContain("ciudad");
+  await page.getByRole("button", { name: "Volver" }).click();
+  await abrirNiveles(page);
+  await expect(page.locator(".apertura")).toHaveCount(0);
+
+  await cambiar({ niveles: conEstrellas(25, 30) });
+  await page.reload();
+  await abrirNiveles(page);
+  await expect(niveles).toHaveCount(40);
+  await expect(puerta).toBeHidden();
+  await expect(page.locator("#niveles-estrellas-total")).toHaveText("/120");
+});
+
+test("con movimiento reducido, un mundo recién abierto se ve sin apartar las nubes (sexta versión)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await sembrarV6(page, {});
+  await sembrarProgreso(page, { niveles: conEstrellas(10, 15) });
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  await expect(page.locator(".nivel-boton")).toHaveCount(25);
+  await expect(page.locator(".apertura")).toHaveCount(0);
+  await expect.poll(async () => (await leerV6(page))!.mundos).toContain("ciudad");
 });

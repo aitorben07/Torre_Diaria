@@ -1,0 +1,16 @@
+---
+// Dibujos del mapa de niveles (sexta versión), una sola vez: `mapa.ts` y la
+// puerta los repiten con `<use>`. Los colores van en `estilos.css`.
+---
+
+<svg class="mapa-dibujos" aria-hidden="true" width="0" height="0">
+  {/* Nubes de lado a lado, para la puerta y las fronteras. El dibujo se repite cada 240 px. */}
+  <pattern id="nubes-juntas" patternUnits="userSpaceOnUse" width="240" height="128">
+    <path class="m-nube" d="M-12 48 0 44C6 22 32 16 46 32 52 4 92 2 104 28c16-14 42-6 44 14 14-14 42-10 46 8 12-14 38-16 46-6l12 4v40l-12 4c-8 22-40 26-54 8-8 22-42 26-56 4-12 18-40 18-50-2-12 18-42 16-50 0-10 10-24 6-30-10l-12-4z" />
+  </pattern>
+  <symbol id="banco-de-nubes" overflow="visible">
+    <rect class="m-fila atras" x="-240" width="200%" height="128" fill="url(#nubes-juntas)" />
+    <rect class="m-fila medio" x="-240" width="200%" height="128" fill="url(#nubes-juntas)" />
+    <rect class="m-fila cerca" x="-240" width="200%" height="128" fill="url(#nubes-juntas)" />
+  </symbol>
+</svg>
