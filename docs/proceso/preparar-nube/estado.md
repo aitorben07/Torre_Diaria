@@ -1,7 +1,7 @@
-Estado: en curso
-Actualizado: 2026-12-27T19:04:24+01:00
+Estado: esperando revisión
+Actualizado: 2026-12-27T19:05:02+01:00
 Rama: preparar-nube
-Paso actual: probador, sesión de prueba en la nube (en marcha), sobre 74bd2d9
+Paso actual: el usuario tiene que arrancar la sesión de prueba en la nube (tarjeta en la conversación)
 Siguiente paso: con el resultado, corregir si hace falta y pedir al usuario permiso para fusionar en main
 Decisiones tomadas:
 - Petición del usuario: «Sí, prepara Torre Diaria para la nube»
