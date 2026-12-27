@@ -93,4 +93,4 @@
 7. Compilar, desplegar y comprobar que `/api/medida` responde 204, que `/` no invoca Functions y que una vista previa no escribe en la base.
 8. Para apagarla: `MEDICION_ACTIVA` en `false` y desplegar sin `functions/` ni `_routes.json`.
 
-Consulta: `scripts/retencion.sql`.
+Consulta: `scripts/retencion.sql`, con la orden de su cabecera (`--command`; con `--remote --file` no salen las filas). Probada solo con D1 local: comprobarla en la base remota al activar la medición.

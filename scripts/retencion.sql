@@ -1,5 +1,9 @@
 -- Consulta de la medición anónima (quinta versión, H5), cuando esté activada:
---   npx wrangler d1 execute torre-diaria-medidas --remote --file=scripts/retencion.sql
+--   npx wrangler d1 execute torre-diaria-medidas --remote --command "$(grep -v '^--' scripts/retencion.sql | tr -d '\r' | tr '\n' ' ')"
+-- Desde Git Bash. Con `--remote --file`, wrangler solo devuelve un resumen, sin
+-- las filas, y en Windows `npx` corta el texto en el primer salto de línea: por
+-- eso va sin comentarios y en una sola. Comprobado con una base local (`--local`).
+-- Falta hacerlo con la remota, al activar la medición.
 -- Las cifras son orientativas: solo cuentan a quien ha dado permiso y no se
 -- pueden evitar los envíos inventados.
 
