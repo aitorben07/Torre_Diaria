@@ -43,7 +43,7 @@ export type VentajaMonedas = {
 };
 
 /** Piezas que hay que colocar para cobrar las monedas del Puerto: perder enseguida y repetir no puede salir a cuenta (J12, medido). */
-export const PIEZAS_PREMIO = 10;
+export const PIEZAS_PREMIO = 30;
 
 /** Dibujo de cada ventaja en la Tienda (`VENTAJAS_DIBUJO` en `iconos.ts`). */
 export type IconoVentaja = "agarre" | "puntos" | "velocidad" | "calma" | "moneda" | "diana" | "vida" | "reloj" | "altura" | "viento";

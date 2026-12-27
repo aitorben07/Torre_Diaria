@@ -17,6 +17,7 @@
     "medir:duracion": "node scripts/medir-duracion.ts",
     "medir:economia": "node scripts/medir-economia.ts",
     "medir:niveles": "node scripts/medir-niveles.ts",
+    "medir:ventajas": "node scripts/medir-ventajas.ts",
     "medir:experto": "node scripts/medir-experto.ts",
     "copiar:agentes": "node scripts/copiar-agentes.mjs"
   },

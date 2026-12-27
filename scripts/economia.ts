@@ -207,12 +207,8 @@ export function muestraDe(perfil: Perfil, n: number = MUESTRA, equipo: Equipo = 
   return Array.from({ length: n }, (_, i) => conExtra(jugarConPerfil(`economia-${i + 1}`, perfil, conEquipo({}, equipo)), equipo));
 }
 
-/**
- * Piezas con las que se prueba a perder adrede. La primera, justo las del
- * premio del Puerto, es la que decide: con más, al medio ya le salía a cuenta
- * antes de las ventajas (`mediciones.md` de la sexta versión).
- */
-export const CORTES: readonly number[] = [PIEZAS_PREMIO, 12, 15, 25];
+/** Piezas con las que se prueba a perder adrede: pocas, algo más y justo las del premio del Puerto. */
+export const CORTES: readonly number[] = [10, 15, 25, PIEZAS_PREMIO];
 /** Partidas de cada corte, y de la normal con la que se comparan. */
 export const PARTIDAS_CORTAS = 30;
 

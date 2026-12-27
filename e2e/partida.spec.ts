@@ -137,16 +137,17 @@ test("los niveles llevan las ventajas; el reto de hoy, su repetición y el exper
   expect(await opciones()).not.toHaveProperty("ventajas");
 });
 
-test("con 10 piezas, el Puerto paga 3 monedas más en la libre, y el fin las enseña ya sumadas (J12)", async ({ page }, testInfo) => {
+test("con 30 piezas, el Puerto paga 3 monedas más en la libre, y el fin las enseña ya sumadas (J12)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo monedas: basta con escritorio (R17)");
-  test.setTimeout(120_000);
+  // 32 piezas: hasta 1,4 min con el equipo cargado.
+  test.setTimeout(240_000);
   await preparar(page);
   await page.goto("/");
   await jugarLibre(page);
-  await jugarHastaElFin(page, false, { centradas: 12 });
+  await jugarHastaElFin(page, false, { centradas: 32 });
   const fin = await datosFin(page);
   expect(fin.opciones).toEqual({ vidas: 3, modo: "libre" });
   const enNode = jugar(fin.semilla, fin.toques, { ...fin.opciones, ayudas: fin.ayudas });
-  expect(enNode.piezas).toBeGreaterThanOrEqual(10);
+  expect(enNode.piezas).toBeGreaterThanOrEqual(30);
   expect(Number(await juego(page).getAttribute("data-ganadas"))).toBe(enNode.monedas + 3);
 });

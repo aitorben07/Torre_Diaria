@@ -108,13 +108,13 @@ describe("ventajas de temas y lugares (D3)", () => {
 describe("monedas de las ventajas", () => {
   const partida = { piezas: 30, perfectos: 13, doradas: 2 };
 
-  it("Oro, Vidriera y Puerto suman lo suyo; el Puerto, solo desde 10 piezas (J12)", () => {
+  it("Oro, Vidriera y Puerto suman lo suyo; el Puerto, solo desde 30 piezas (J12)", () => {
     expect(monedasDeVentaja({}, partida)).toBe(0);
     expect(monedasDeVentaja({ porDorada: 5 }, partida)).toBe(10);
     expect(monedasDeVentaja({ cadaPerfectos: 5 }, partida)).toBe(2);
-    expect(PIEZAS_PREMIO).toBe(10);
-    expect(monedasDeVentaja({ porPartida: 3 }, { ...partida, piezas: 9 })).toBe(0);
-    expect(monedasDeVentaja({ porPartida: 3 }, { ...partida, piezas: 10 })).toBe(3);
+    expect(PIEZAS_PREMIO).toBe(30);
+    expect(monedasDeVentaja({ porPartida: 3 }, { ...partida, piezas: 29 })).toBe(0);
+    expect(monedasDeVentaja({ porPartida: 3 }, { ...partida, piezas: 30 })).toBe(3);
   });
 
   it("`cobrarLibre` las suma una sola vez por partida", () => {

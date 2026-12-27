@@ -243,7 +243,7 @@ export const ES = {
   ventajaCoral: "Vida cada 4 perfectos",
   ventajaAurora: "Reloj: 7 piezas",
   ventajaCometa: "Perfecto aún más fácil",
-  ventajaPuerto: "10 piezas: +3 monedas",
+  ventajaPuerto: "30 piezas: +3 monedas",
   ventajaCiudad: "Menos viento",
   ventajaNubes: "Menos velocidad máxima",
   comprarPor: "Comprar {nombre} por {n} monedas",

@@ -92,9 +92,10 @@ describe("niveles, misiones, experto y logros en la economía (F1, quinta versi�
   });
 
   it("las monedas de más del equipo se suman a cada libre, y no al reto (D3, sexta versión)", () => {
-    // Un día de 3 minutos: el reto y dos libres.
-    expect(simular([conExtra(partida, EQUIPO_INICIAL)], 3, 1).monedasAlDia).toBe(130 + 2 * 3);
-    expect(conExtra({ ...partida, piezas: 9 }, EQUIPO_INICIAL).extra).toBe(0);
+    // Un día de 3 minutos: el reto y dos libres. Con 30 piezas, el Puerto paga 3 en cada libre.
+    const larga = { ...partida, piezas: 30 };
+    expect(simular([conExtra(larga, EQUIPO_INICIAL)], 3, 1).monedasAlDia).toBe(simular([larga], 3, 1).monedasAlDia + 2 * 3);
+    expect(conExtra({ ...partida, piezas: 29 }, EQUIPO_INICIAL).extra).toBe(0);
     expect(conEquipo({}, EQUIPO_INICIAL)).toEqual({});
     expect(conEquipo({ modo: "nivel" }, { tema: "neon", escenario: "ciudad" })).toEqual({ modo: "nivel", ventajas: { racha: 1, viento: 0.85 } });
   });
@@ -106,8 +107,9 @@ describe("niveles, misiones, experto y logros en la economía (F1, quinta versi�
     expect(corta.piezas).toBeLessThanOrEqual(12);
     expect(corta.terminada).toBe(true);
     expect(corta.segundos).toBeLessThan(jugarConPerfil("economia-1", medio).segundos);
-    // 35 monedas en 1 min; con el Puerto, 38.
-    expect([monedasPorMinuto([conExtra(partida, EQUIPO_INICIAL)]), monedasPorMinuto([conExtra(partida, EQUIPO_INICIAL)], false)]).toEqual([38, 35]);
+    // 1 min: con el Puerto, 3 monedas más.
+    const larga = conExtra({ ...partida, piezas: 30 }, EQUIPO_INICIAL);
+    expect(monedasPorMinuto([larga])).toBe(monedasPorMinuto([larga], false) + 3);
   }, 20_000);
 
   it("señala el objetivo que no se cumple (3.2, sexta versión)", () => {

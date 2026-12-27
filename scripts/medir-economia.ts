@@ -7,8 +7,8 @@
 // novato, ninguno) y «videos» (4 vídeos de monedas al día).
 // Juega también niveles, misiones y el reto experto (F1), con el Puerto puesto,
 // que ya da sus monedas, y dice qué cobran por los logros atrasados quienes ya
-// jugaban. Al final, si perder en cuanto se cobra el Puerto sale a cuenta
-// (J12). Sale con código 1 si no se cumple algo.
+// jugaban. Al final, si repetir partidas cortas sale a cuenta (J12). Sale con
+// código 1 si no se cumple algo: hoy, eso último, que ya pasaba sin el Puerto.
 // Uso: npm run medir:economia
 import { objetoPorId } from "../src/logica/objetos.ts";
 import { PERFILES } from "./duracion.ts";
@@ -38,7 +38,9 @@ for (const perfil of PERFILES) {
   const normal = porMinuto(muestraDe(perfil, PARTIDAS_CORTAS));
   const cortas = CORTES.map((piezas) => ({ piezas, ...porMinuto(cortasDe(perfil, piezas)) }));
   console.log(JSON.stringify({ perfil: perfil.nombre, monedasPorMinuto: { normal, cortas } }));
-  if (cortas[0]!.conPuerto > normal.conPuerto) fallos.push(`${perfil.nombre}: perder en cuanto se cobra el Puerto da ${cortas[0]!.conPuerto} monedas por minuto, más que jugar normal (${normal.conPuerto})`);
+  for (const { piezas, conPuerto, sinPuerto } of cortas) {
+    if (conPuerto > normal.conPuerto) fallos.push(`${perfil.nombre}: perder adrede con ${piezas} piezas da ${conPuerto} monedas por minuto, más que jugar normal (${normal.conPuerto}); sin el Puerto, ${sinPuerto} y ${normal.sinPuerto}`);
+  }
   console.log(JSON.stringify({ perfil: perfil.nombre, logrosAtrasados: Object.fromEntries([30, 100].map((dias) => [`${dias} días`, logrosAtrasados(muestra, MINUTOS_AL_DIA[perfil.nombre]!, dias)])), tope: TOPE_LOGROS }));
   const porPartida = monedasMedianas(muestra);
   console.log(

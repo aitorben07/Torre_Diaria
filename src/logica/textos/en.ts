@@ -233,7 +233,7 @@ export const EN: Record<Clave, Texto> = {
   ventajaCoral: "Life every 4 perfects",
   ventajaAurora: "Hourglass: 7 pieces",
   ventajaCometa: "Even easier perfects",
-  ventajaPuerto: "10 pieces: +3 coins",
+  ventajaPuerto: "30 pieces: +3 coins",
   ventajaCiudad: "Less wind",
   ventajaNubes: "Lower top speed",
   comprarPor: "Buy {nombre} for {n} coins",
