@@ -10,10 +10,10 @@ import { jugarConPerfil, PERFILES, type Medida } from "./duracion.ts";
 export const HILOS = 2;
 
 /** Una partida de `jugarConPerfil`, con el nombre del perfil. */
-export type Tarea = { semilla: string; perfil: string; opciones: OpcionesPartida; intento?: number };
+export type Tarea = { semilla: string; perfil: string; opciones: OpcionesPartida; intento?: number; hastaPiezas?: number };
 
-function jugarTarea({ semilla, perfil, opciones, intento }: Tarea): Medida {
-  return jugarConPerfil(semilla, PERFILES.find((p) => p.nombre === perfil)!, opciones, intento);
+function jugarTarea({ semilla, perfil, opciones, intento, hastaPiezas }: Tarea): Medida {
+  return jugarConPerfil(semilla, PERFILES.find((p) => p.nombre === perfil)!, opciones, intento, hastaPiezas);
 }
 
 /** Juega todas las tareas en `hilos` hilos: cada uno pide la siguiente al acabar la suya. */

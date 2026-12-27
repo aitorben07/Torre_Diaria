@@ -12,14 +12,19 @@
 // Uso: npm run medir:economia
 import { objetoPorId } from "../src/logica/objetos.ts";
 import { PERFILES } from "./duracion.ts";
-import { CORTES, cortasDe, DIAS, fallosEconomia, jugadasDe, logrosAtrasados, MINUTOS_AL_DIA, monedasMedianas, monedasPorMinuto, muestraDe, PARTIDAS_CORTAS, simular, TOPE_LOGROS, type PartidaMuestra, type Plan, type Ritmo } from "./economia.ts";
+import { conExtra, CORTES, DIAS, EQUIPO_INICIAL, fallosEconomia, jugadasDe, logrosAtrasados, MINUTOS_AL_DIA, monedasMedianas, monedasPorMinuto, MUESTRA, PARTIDAS_CORTAS, simular, tareasLibres, TOPE_LOGROS, type PartidaMuestra, type Plan, type Ritmo } from "./economia.ts";
+import { jugarRepartido } from "./reparto.ts";
 
 const OBJETOS_AL_DIA: Record<string, number> = { novato: 0, medio: 1, experto: 2 };
 
 const fallos: string[] = [];
-for (const perfil of PERFILES) {
+// Las libres, repartidas en hilos: las normales, que también son la muestra, y las cortas.
+const TANDAS = [Infinity, ...CORTES];
+const libres = (await jugarRepartido(PERFILES.flatMap((perfil) => TANDAS.flatMap((piezas) => tareasLibres(perfil, piezas))))).map((m) => conExtra(m, EQUIPO_INICIAL));
+for (const [i, perfil] of PERFILES.entries()) {
+  const tanda = (t: number) => libres.slice((i * TANDAS.length + t) * PARTIDAS_CORTAS, (i * TANDAS.length + t + 1) * PARTIDAS_CORTAS);
   const inicio = performance.now();
-  const muestra = muestraDe(perfil);
+  const muestra = tanda(0).slice(0, MUESTRA);
   const jugadas = jugadasDe(perfil);
   const planes: Array<[string, Plan]> = [
     ["todo", {}],
@@ -35,8 +40,8 @@ for (const perfil of PERFILES) {
   }
   fallos.push(...fallosEconomia(perfil.nombre, ritmos.get("todo")!, ritmos.get("temas")!).map((f) => `${perfil.nombre}: ${f}`));
   const porMinuto = (partidas: readonly PartidaMuestra[]) => ({ conPuerto: monedasPorMinuto(partidas), sinPuerto: monedasPorMinuto(partidas, false) });
-  const normal = porMinuto(muestraDe(perfil, PARTIDAS_CORTAS));
-  const cortas = CORTES.map((piezas) => ({ piezas, ...porMinuto(cortasDe(perfil, piezas)) }));
+  const normal = porMinuto(tanda(0));
+  const cortas = CORTES.map((piezas, t) => ({ piezas, ...porMinuto(tanda(t + 1)) }));
   console.log(JSON.stringify({ perfil: perfil.nombre, monedasPorMinuto: { normal, cortas } }));
   for (const { piezas, conPuerto, sinPuerto } of cortas) {
     if (conPuerto > normal.conPuerto) fallos.push(`${perfil.nombre}: perder adrede con ${piezas} piezas da ${conPuerto} monedas por minuto, más que jugar normal (${normal.conPuerto}); sin el Puerto, ${sinPuerto} y ${normal.sinPuerto}`);

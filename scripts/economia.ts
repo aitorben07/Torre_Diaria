@@ -23,6 +23,7 @@ import { monedasDeVentaja, PIEZAS_PREMIO, ventajaMonedasDe, ventajasDe } from ".
 import { MONEDAS_VIDEO } from "../src/logica/recompensas.ts";
 import type { OpcionesPartida } from "../src/logica/simulacion.ts";
 import { jugarConPerfil, mediana, type Medida, type Perfil } from "./duracion.ts";
+import type { Tarea } from "./reparto.ts";
 
 /** Minutos de juego al día de cada perfil (Anexo 1, 4.4). */
 export const MINUTOS_AL_DIA: Record<string, number> = { novato: 10, medio: 15, experto: 25 };
@@ -212,9 +213,9 @@ export const CORTES: readonly number[] = [10, 15, 25, PIEZAS_PREMIO];
 /** Partidas de cada corte, y de la normal con la que se comparan. */
 export const PARTIDAS_CORTAS = 30;
 
-/** Partidas en que el perfil coloca `piezas` y se deja caer para repetir (J12). */
-export function cortasDe(perfil: Perfil, piezas: number, equipo: Equipo = EQUIPO_INICIAL): PartidaMuestra[] {
-  return Array.from({ length: PARTIDAS_CORTAS }, (_, i) => conExtra(jugarConPerfil(`economia-${i + 1}`, perfil, conEquipo({}, equipo), 0, piezas), equipo));
+/** Partidas en que el perfil coloca `piezas` y se deja caer para repetir (J12), o normales con `Infinity`, para `jugarRepartido`. */
+export function tareasLibres(perfil: Perfil, piezas: number): Tarea[] {
+  return Array.from({ length: PARTIDAS_CORTAS }, (_, i) => ({ semilla: `economia-${i + 1}`, perfil: perfil.nombre, opciones: conEquipo({}, EQUIPO_INICIAL), hastaPiezas: piezas }));
 }
 
 /** Monedas por minuto de juego al repetir estas partidas, con o sin las de más del equipo y sin contar lo que se tarda en volver a empezar. */

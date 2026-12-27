@@ -83,3 +83,45 @@ Medido en la nube: los tiempos no se comparan con los del equipo del usuario.
 | Abrir el mapa completo en escritorio, mediana de 5 | 300 ms | 28 ms (de 22 a 34) |
 
 Los 90 nodos son 29 de los tramos y las masas, 8 del pie y 53 de los dibujos (`DibujosMapa.astro`): **un mundo más pasa del límite** (unos 10 nodos en el mapa, más sus dibujos).
+
+## Bloque 3: ventajas y álbum
+
+Medido en la nube. Las cifras de juego salen de partidas simuladas y no dependen del equipo; los tiempos, sí.
+
+### 3.1 Ventajas
+
+`npm run medir:ventajas`: jugador medio, 30 partidas libres por combinación (13 temas × 3 lugares), frente a Riso sin ventaja de lugar (3.057,5 puntos medianos y 1.282 monedas al día).
+
+| Requisito | Límite | Peor caso |
+|---|---|---|
+| Puntos medianos | +15 % | +14,96 % (Cometa, con los tres lugares) |
+| Monedas al día | +15 % | +6,2 % (Oro y Puerto) |
+| Victorias que pierde un nivel | 2 de 20 | ninguno, tras el repaso |
+
+**Recortadas.** El Cometa da el perfecto a 0,172 m, no a 0,19 (subía los puntos un 29,8 %), y Medianoche a 0,165, no a 0,175 (9 %; ahora, 2,8 %). El Cometa queda pegado al límite con las 30 partidas del requisito; con 150 sube un 14,2 % y con 400, un 12,1 %.
+
+**Niveles.** Con 20 intentos, Madera y Neón parecían perder 3 o 4 victorias en los niveles 18, 22, 25, 37 y 40. Es azar: con 300 intentos, ninguno pierde más de 0,4 de cada 20. Por eso la medida repasa con 300 los que bajan.
+
+### J12: monedas del Puerto
+
+Monedas por minuto (30 partidas) al jugar normal y al dejarse caer con unas piezas justas. Entre paréntesis, sin las 3 monedas del Puerto. Con el premio desde 30 piezas:
+
+| Perfil | Normal | 10 piezas | 15 | 25 | 30 |
+|---|---|---|---|---|---|
+| Novato | 45,5 (45,2) | 40,7 | **46,4** (46,4) | 45,4 | 45,4 (45,2) |
+| Medio | 64,7 (63,6) | 54,3 | **66,5** (66,5) | **69,2** (69,2) | **69,2** (67,1) |
+| Experto | 85,9 (85,2) | 54,4 | 66,6 | 71,9 | 74,7 (72,5) |
+
+**No cumplido: perder adrede paga más que jugar normal al medio (hasta un 7 %) y, con 15 piezas, al novato (2 %).** No viene del Puerto: sin él también pasa, por el pago de los hitos y las primeras piezas. Con el premio desde 10 piezas, el Puerto lo empeoraba (medio, 15 piezas: 70,9 frente a 64,7; novato, 50,2 frente a 47,9), así que **sube a 30**. Ningún umbral lo arregla: habría que tocar lo que paga cada partida, fuera de este bloque. No cuenta lo que se tarda en volver a empezar: con 3 s por partida, al novato deja de compensarle y al medio le queda hasta un 6 %. `medir:economia` sale con código 1 por esto.
+
+### 3.2 Álbum
+
+`npm run medir:economia`, a 120 días, con los precios del plan sin mover ninguno:
+
+| Perfil | 1.ª compra (min) | Artículos el día 7 | Álbum entero (día) | Temas de la v5, si solo compra temas (día) | Monedas al día |
+|---|---|---|---|---|---|
+| Novato | 6,7 (≤ 12) | 4 | no llega | 49 | 558 |
+| Medio | 3,2 | 6 (4 a 8) | 62 (45 a 90) | 22 (10 a 30) | 1.298 |
+| Experto | 4,5 | 9 | 30 (≥ 21) | 11 | 2.668 |
+
+Entre paréntesis, el requisito: se cumplen todos. La medida tarda 45 s (límite, 1 min), con las partidas libres repartidas en dos hilos; en uno, 80 a 89 s.
