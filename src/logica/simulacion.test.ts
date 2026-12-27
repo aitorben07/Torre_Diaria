@@ -1182,6 +1182,75 @@ describe("guardar pieza (A3, quinta versión)", () => {
   });
 });
 
+describe("doradas anteriores a la sexta versión (impacto, J9)", () => {
+  // Fijadas con el código de la v5, antes de tocar la simulación: sin opciones nuevas, todo sigue igual.
+  it("reto experto con viento, plataforma y guardar", () => {
+    const opciones: OpcionesPartida = { vidas: 3, velocidad: 1.5, modo: "reto", guardar: true, viento: { fuerza: 0.25 }, plataforma: { amplitud: 0.4, velocidad: 0.2 } };
+    const toques = [119, 250, 396, 513, 686, 814, 876, 1008, 1433, 1564, 1703, 1856];
+    const ayudas: Ayuda[] = [{ paso: 437, tipo: "guardar" }];
+    const r = jugar("experto|2026-12-27", toques, { ...opciones, ayudas });
+    expect(resumen(r)).toEqual({
+      puntos: 240,
+      piezas: 11,
+      perfectos: 7,
+      vidas: 1,
+      pasos: 2457,
+      altura: 4.065887,
+      indices: [0, 1, 2, 4, 5, 6, 8, 9, 10, 11, 12],
+      ultimas: [
+        { x: 0.003794, y: 2.027299, angulo: -0.002211 },
+        { x: 0.197199, y: 3.14648, angulo: -0.003974 },
+        { x: 0.200527, y: 3.92624, angulo: -0.005025 },
+      ],
+    });
+    expect([r.monedas, r.victoria, r.terminada]).toEqual([28, false, false]);
+  });
+
+  it("nivel con viento y guardar pieza", () => {
+    const opciones: OpcionesPartida = { vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 5, piezas: 24 }, viento: { fuerza: 0.55 }, guardar: true, modo: "nivel" };
+    const toques = [130, 293, 470, 617, 797, 921, 1093, 1219, 1339];
+    const ayudas: Ayuda[] = [{ paso: 330, tipo: "guardar" }, { paso: 835, tipo: "guardar" }, { paso: 1258, tipo: "guardar" }];
+    const r = jugar("nivel-24-181", toques, { ...opciones, ayudas });
+    expect(resumen(r)).toEqual({
+      puntos: 490,
+      piezas: 9,
+      perfectos: 9,
+      vidas: 3,
+      pasos: 1391,
+      altura: 5.414787,
+      indices: [0, 1, 3, 4, 5, 2, 7, 8, 6],
+      ultimas: [
+        { x: 0.000043, y: 3.59458, angulo: 0.000534 },
+        { x: -0.000232, y: 4.145701, angulo: 0.000679 },
+        { x: -0.00029, y: 4.989487, angulo: 0.000723 },
+      ],
+    });
+    expect([r.monedas, r.victoria, r.terminada]).toEqual([23, true, true]);
+  });
+
+  it("libre con reloj, cemento y seguir", () => {
+    const opciones: OpcionesPartida = {};
+    const toques = [119, 335, 583, 627, 899, 1103, 1139, 1205, 1409, 1533, 1731, 1876];
+    const ayudas: Ayuda[] = [{ paso: 155, tipo: "reloj" }, { paso: 682, tipo: "cemento" }, { paso: 1268, tipo: "seguir" }];
+    const r = jugar("2026-11-05", toques, { ...opciones, ayudas });
+    expect(resumen(r)).toEqual({
+      puntos: 195,
+      piezas: 8,
+      perfectos: 5,
+      vidas: 0,
+      pasos: 1988,
+      altura: 2.497517,
+      indices: [0, 1, 2, 4, 5, 8, 9, 10],
+      ultimas: [
+        { x: 0.227699, y: 1.161479, angulo: -0.01375 },
+        { x: 0.242694, y: 1.700409, angulo: -0.01758 },
+        { x: 0.251908, y: 2.174237, angulo: -0.017347 },
+      ],
+    });
+    expect([r.monedas, r.victoria, r.terminada]).toEqual([18, false, true]);
+  });
+});
+
 /** Lo que fijan las doradas de la quinta versión. */
 function resumen(r: ReturnType<typeof jugar>) {
   return {
