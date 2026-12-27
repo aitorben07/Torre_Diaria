@@ -19,6 +19,8 @@ async function pedir(ruta) {
   const respuesta = await fetch(ruta, { cache: "reload" });
   const html = (respuesta.headers.get("content-type") ?? "").includes("text/html");
   if (respuesta.status !== 200 || respuesta.redirected || (html && ruta !== "/")) throw new Error(`No se puede guardar ${ruta}`);
+  // Durante un despliegue puede llegar la página de otra versión, que pide otros archivos: se intenta en la visita siguiente.
+  if (ruta === "/" && !(await respuesta.clone().text()).includes(VERSION)) throw new Error("La página es de otra versión");
   return respuesta;
 }
 

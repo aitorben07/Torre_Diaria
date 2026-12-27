@@ -1,7 +1,7 @@
 // Web instalable (quinta versión, G3 y G4): jugar sin conexión, cambiar de
 // versión sin perder nada, quitar el service worker y «Instalar el juego». Con
 // un servidor propio que hace lo que Pages (`servidor.ts`), CSP incluida.
-import { copyFileSync, readdirSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test as base, type Page } from "@playwright/test";
@@ -33,6 +33,12 @@ const test = base.extend<{ servidor: Servidor; v1: string; v2: string }>({
 /** La compilación que se ve. */
 const marca = (page: Page) => page.evaluate(() => document.documentElement.dataset.prueba);
 const cachesDe = (page: Page) => page.evaluate(() => caches.keys());
+/** ¿No ha quedado ningún service worker, ni instalándose? */
+const sinInstalar = (page: Page) =>
+  page.evaluate(async () => {
+    const registro = await navigator.serviceWorker.getRegistration();
+    return !registro || (!registro.installing && !registro.waiting && !registro.active);
+  });
 /** El service worker activo ya tiene su copia guardada. */
 const esperarCopia = (page: Page) => page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
 /** Cargas de la página en esta pestaña. */
@@ -104,14 +110,29 @@ test("si falta un archivo, no se guarda nada: ni la página en su lugar ni una c
   await preparar(page);
   await page.goto(servidor.url);
   await expect.poll(() => servidor.pedidas.filter((p) => p.endsWith(fuente)).length).toBeGreaterThan(0);
-  const sinInstalar = () =>
-    page.evaluate(async () => {
-      const registro = await navigator.serviceWorker.getRegistration();
-      return !registro || (!registro.installing && !registro.waiting && !registro.active);
-    });
-  await expect.poll(sinInstalar).toBe(true);
+  await expect.poll(() => sinInstalar(page)).toBe(true);
   expect(await cachesDe(page)).toEqual([]);
   await jugarLibre(page);
+});
+
+test("con sw.js de una versión y la página de otra no se guarda nada; en la visita siguiente, cuando coinciden, sí (G3)", async ({ page, servidor, v1, v2 }) => {
+  // A mitad de un despliegue: la página ya es la nueva y `sw.js`, aún el viejo. Los archivos de las dos responden.
+  copyFileSync(join(v2, "index.html"), join(v1, "index.html"));
+  cpSync(join(v2, "_astro"), join(v1, "_astro"), { recursive: true });
+  await preparar(page);
+  await page.goto(servidor.url);
+  expect(await marca(page)).toBe("dos");
+  // La última petición de la instalación: todos los archivos de su lista, los del JavaScript viejo incluidos.
+  await expect.poll(() => servidor.pedidas.some((p) => p.endsWith(".uno.js"))).toBe(true);
+  await expect.poll(() => sinInstalar(page)).toBe(true);
+  expect(await cachesDe(page)).toEqual([]);
+  servidor.publicar(v2);
+  await abrir(page, servidor);
+  expect(await cachesDe(page)).toHaveLength(1);
+  servidor.red("cortada");
+  await page.reload();
+  expect(await marca(page)).toBe("dos");
+  await esperarInicio(page);
 });
 
 test("con la red parada, a los 3 s se abre la copia (G3)", async ({ page, servidor }) => {
