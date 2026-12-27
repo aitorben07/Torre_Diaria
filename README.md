@@ -87,7 +87,7 @@ Todo va en `localStorage`, en dos claves. La principal es `torre-diaria:progreso
 
 ## Uso
 
-Necesita Node 22 o posterior (probado con Node 24.18.0 y npm 11.16.0).
+Necesita Node 22.23.4 o posterior, el mínimo de Astro (probado con Node 24.18.0 y npm 11.16.0).
 
 ```sh
 npm ci                                  # instalar
@@ -119,6 +119,10 @@ CAPTURAS=1 npx playwright test e2e/capturas.spec.ts --project=escritorio   # cap
 ### CI
 
 `.github/workflows/pruebas.yml` ejecuta `npm ci`, `npm run check`, `npm test` y `npm run build` en un trabajo, y las e2e (solo Chromium, `npm run e2e:ci`: las de `npm run e2e` sin los proyectos `rendimiento-*`, que en CI se saltan) repartidas en 3 trabajos a la vez con `--shard=N/3` (cada uno compila lo suyo), en cada pull request y al subir a `main`, con caché de npm y de Chromium, `concurrency` que cancela la ejecución anterior de la misma rama y un tope de 30 minutos por trabajo. Solo corre si el repositorio es público (`if: ${{ !github.event.repository.private }}`): en GitHub Actions los repositorios públicos no gastan cuota, pero uno privado sí. Si el repositorio pasa a privado, los trabajos no se ejecutan.
+
+### Trabajar en la nube
+
+Una sesión de Claude Code en la nube sigue el mismo proceso que en el equipo: las normas están en [`CLAUDE.md`](CLAUDE.md), el proceso y los requisitos (Node y Chrome) en [`docs/proceso/PROCESO.md`](docs/proceso/PROCESO.md) y las herramientas y límites gratuitos en [`docs/estrategia.md`](docs/estrategia.md). Al abrirla, `scripts/preparar-nube.sh` instala las dependencias; fuera de la nube no hace nada. Los agentes de `.claude/agents/` son copias: se regeneran con `npm run copiar:agentes`. Publicar se sigue haciendo desde el equipo.
 
 ### Desplegar en Cloudflare Pages (a mano)
 
@@ -184,7 +188,7 @@ Los pasos para activarla están en [`desarrollo.md`](docs/proceso/quinta-version
 - `src/logica/`: lógica pura, sin navegador. `semilla.ts` (fecha UTC, número de día, generador y código de partida libre), `piezas.ts` (secuencia), `simulacion.ts` (física con planck, vidas, objetivos de nivel, especiales, ayudas y `jugar(semilla, toques, opciones)`), `ritmo.ts` (curva de velocidad v3), `especiales.ts`, `puntuacion.ts` (puntos, combo y vidas), `niveles.ts`, `viento.ts`, `funciones.ts`, `misiones.ts`, `logros.ts`, `experto.ts`, `premios.ts`, `medida.ts`, `economia.ts`, `diarios.ts` (medallas por versión de reglas y racha), `catalogo.ts`, `objetos.ts` (objetos de ayuda), `tienda.ts` (productos de dinero y acreditación), `recompensas.ts` (política de vídeos con premio), `progreso.ts` (guardado v3, `v5` y migración), `tarjeta.ts`, `reto.ts` (enlaces `?reto=` y `?libre=`) `registro.ts` (lectura de la v1), `avisos.ts` (avisos vistos), `idioma.ts` (elegir idioma) y `textos/` (diccionarios `es.ts` y `en.ts`).
 - `src/juego/`: pantalla. `flujo.ts` (máquina de estados pura de las pantallas, con la pantalla `tutorial`), `principal.ts` (une todo con el DOM), `inicio.ts` (pantalla de inicio), `idioma.ts` (idioma de la página y `tx`), `introduccion.ts` (tutorial y avisos), `bucle.ts` (paso fijo), `dibujo.ts` (lienzo), `efectos.ts`, `sonido.ts` y `haptica.ts` (jugosidad), `musica.ts`, `secuenciador.ts` y `partituras.ts` (música), `logo.ts`, `temas.ts` (paleta, temas y escenarios), `pantallas.ts` (HUD, pausa, «¿Seguir?» y fin), `retos.ts`, `mapa.ts` (niveles) y `tienda.ts` (la Tienda, antes Colección), `imagen.ts` y `compartir.ts` (imagen PNG y compartir), `pestanas.ts`, `instalacion.ts` (service worker e instalar), `medicion.ts` (apagada), `anuncios.ts` y `pagos.ts` (interfaces sin proveedor) y `demo.ts` (solo en la compilación de demostración).
 - `src/pages/index.astro` y `src/estilos.css`: la única página.
-- `e2e/`: pruebas de Playwright. `scripts/`: jugadores simulados, mediciones, generadores, service worker y consulta de la medición. `medicion/`: servidor de la medición, sin publicar. `public/`: cabeceras, fuentes, manifiesto e imágenes.
+- `e2e/`: pruebas de Playwright. `scripts/`: jugadores simulados, mediciones, generadores, service worker, consulta de la medición, copia de los agentes y preparación de la nube. `medicion/`: servidor de la medición, sin publicar. `public/`: cabeceras, fuentes, manifiesto e imágenes.
 
 ## Anuncios
 

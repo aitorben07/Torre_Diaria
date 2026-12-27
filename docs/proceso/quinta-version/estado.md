@@ -2,7 +2,7 @@ Estado: terminado
 Actualizado: 2026-12-27T18:35:14+01:00
 Rama: quinta-version
 Paso actual: ninguno; aprobada, fusionada (248bd54) y publicada en Cloudflare Pages (657d3206) el 2026-12-27
-Siguiente paso: mejorador-agentes; después, versión 6 del estudio (../escalado/estudio.md)
+Siguiente paso: ninguno en esta versión; sigue la versión 6 del estudio (../escalado/estudio.md)
 Decisiones tomadas:
 - Alcance: fila «5. Más juego» del estudio, apartado 9 (../escalado/estudio.md)
 - Las funciones nuevas no entran en el reto diario clásico: van al reto experto
