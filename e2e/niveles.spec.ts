@@ -3,7 +3,7 @@
 // maquetación va en escritorio (R17).
 import { expect, test, type Page } from "@playwright/test";
 import { jugar } from "../src/logica/simulacion.ts";
-import { abrirNiveles, CLAVE_PROGRESO, CLAVE_V6, conTactil, datosFin, empezarHoy, esperarFinListo, juego, jugarHastaElFin, jugarLibre, jugarNivel, leerProgreso, leerV6, pausar, preparar, sembrarProgreso, sembrarV6, soltarSobreObjetivo, VISTOS_DE_PRUEBA } from "./ayudas.ts";
+import { abrirNiveles, CLAVE_PROGRESO, CLAVE_V6, conTactil, datosFin, empezarHoy, esperarFinListo, juego, jugarHastaElFin, jugarLibre, jugarNivel, leerProgreso, leerV6, nivelesHasta, pausar, preparar, sembrarProgreso, sembrarV6, soltarSobreObjetivo, VISTOS_DE_PRUEBA } from "./ayudas.ts";
 
 test("con progreso nuevo solo el nivel 1 se puede pulsar (E3)", async ({ page }) => {
   const vigilancia = await preparar(page);
@@ -634,4 +634,73 @@ test("con movimiento reducido, un mundo recién abierto se ve sin apartar las nu
   await expect(page.locator(".nivel-boton")).toHaveCount(25);
   await expect(page.locator(".apertura")).toHaveCount(0);
   await expect.poll(async () => (await leerV6(page))!.mundos).toContain("ciudad");
+});
+
+for (const [ancho, alto] of [[320, 568], [390, 844], [1280, 800]] as const) {
+  test(`a ${ancho} px, el paisaje del mapa nace de los bordes y no corta ningún nivel ni sus estrellas (sexta versión)`, async ({ page }, testInfo) => {
+    test.skip(conTactil(testInfo), "El ancho lo fija la prueba: basta con escritorio (R17)");
+    await page.setViewportSize({ width: ancho, height: alto });
+    await sembrarProgreso(page, { niveles: nivelesHasta(39) });
+    await preparar(page);
+    await page.goto("/");
+    await abrirNiveles(page);
+    await expect(page.locator(".nivel-boton")).toHaveCount(40);
+    const fallos = await page.evaluate(() => {
+      const lienzo = document.createElement("canvas").getContext("2d")!;
+      /** Los trazados de un dibujo, con los de los que lleva dentro. */
+      const trazados = (id: string): Path2D[] =>
+        [...document.getElementById(id)!.children].flatMap((n) => (n.localName === "use" ? trazados(n.getAttribute("href")!.slice(1)) : n.classList.contains("m-hierro") ? [] : [new Path2D(n.getAttribute("d")!)]));
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const plano = document.querySelector(".masas")!.getBoundingClientRect();
+      const mapa = document.getElementById("mapa")!.getBoundingClientRect();
+      const masas = [...document.querySelectorAll(".masa")].map((masa) => {
+        const ancho = plano.width * 0.45;
+        const alto = parseFloat(masa.getAttribute("height")!) * rem;
+        const escala = Math.min(ancho / 176, alto / 312);
+        const arriba = plano.top + parseFloat(masa.getAttribute("y")!) * rem + (alto - 312 * escala) / 2;
+        const izquierda = masa.classList.contains("izquierda");
+        const dibujos = trazados(masa.getAttribute("href")!.slice(1));
+        /** Si la masa pinta el punto `x`, `y` de la pantalla. */
+        const pinta = (x: number, y: number) => {
+          const dx = izquierda ? x - plano.left : plano.right - x;
+          return dibujos.some((d) => lienzo.isPointInPath(d, 176 - (ancho - dx) / escala, (y - arriba) / escala));
+        };
+        return { nombre: `${masa.getAttribute("href")} en ${masa.getAttribute("y")}`, izquierda, arriba, abajo: arriba + 312 * escala, pinta };
+      });
+      const malos: string[] = [];
+      for (const m of masas) {
+        const borde = m.izquierda ? mapa.left + 1 : mapa.right - 18;
+        let toca = false;
+        for (let y = m.arriba; y <= m.abajo; y += 4) toca ||= m.pinta(borde, y);
+        if (!toca) malos.push(`${m.nombre} no llega al borde`);
+      }
+      for (const caja of document.querySelectorAll(".nivel-boton, #mapa-niveles .estrellas")) {
+        const { left, right, top, bottom } = caja.getBoundingClientRect();
+        for (const m of masas) {
+          let corta = false;
+          for (let x = left; x <= right; x += 4) for (let y = top; y <= bottom; y += 4) corta ||= m.pinta(x, y);
+          if (corta) malos.push(`${m.nombre} corta ${caja.id || `las estrellas de ${caja.parentElement!.querySelector("button")!.id}`}`);
+        }
+      }
+      return { masas: masas.length, malos };
+    });
+    expect(fallos).toEqual({ masas: 20, malos: [] });
+  });
+}
+
+test("el cielo de cada mundo empieza con el color en que acaba el de abajo, y el fondo no pasa de 90 nodos (sexta versión)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
+  await sembrarProgreso(page, { niveles: nivelesHasta(39) });
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  const { cielos, nodos } = await page.evaluate(() => ({
+    // De abajo arriba, los colores de cada degradado («to top»).
+    cielos: [...document.querySelectorAll(".mapa-tramo")].reverse().map((tramo) => getComputedStyle(tramo).backgroundImage.match(/(?:rgb|color)\([^)]*\)/g)!),
+    // Todos: los del mapa, su pie y los dibujos que repite.
+    nodos: document.querySelectorAll(["#mapa-fondo svg", ".mapa-puerto", ".mapa-dibujos"].flatMap((s) => [s, `${s} *`]).join()).length,
+  }));
+  expect(cielos).toHaveLength(3);
+  for (let i = 1; i < cielos.length; i++) expect(cielos[i]![0]).toBe(cielos[i - 1]!.at(-1));
+  expect(nodos).toBeLessThanOrEqual(90);
 });

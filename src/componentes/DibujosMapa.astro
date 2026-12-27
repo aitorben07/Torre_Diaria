@@ -1,6 +1,80 @@
 ---
-// Dibujos del mapa de niveles (sexta versión), una sola vez: `mapa.ts` y la
-// puerta los repiten con `<use>`. Los colores van en `estilos.css`.
+// Dibujos del mapa de niveles (sexta versión), una sola vez: `mapa.ts` los
+// repite con `<use>`. Los colores van en `estilos.css` (clases `m-…`).
+//
+// Cada masa del primer plano es un `<symbol>` de 176 × 312 (tres filas del
+// mapa) que nace del borde izquierdo; a la derecha va reflejada. Su parte ancha
+// ocupa solo la fila del medio (de y 104 a y 208); arriba y abajo no pasa de
+// x 47, para dejar sitio al camino. Hacia la izquierda sigue hasta `FUERA`: en
+// escritorio llega así al borde de la ventana. Para un mundo nuevo hacen falta
+// sus tres masas (`masa-<mundo>-0` a `2`) y su silueta (`lejos-<mundo>`).
+const FUERA = -1500;
+
+/** Azar fijo, para que la página salga siempre igual. */
+function azar(semilla: number): () => number {
+  let n = semilla;
+  return () => (n = (n * 16807) % 2147483647) / 2147483647;
+}
+
+/** Contorno de nube: un bulto entre cada dos puntos, en el sentido de las agujas del reloj. */
+function bultos(puntos: ReadonlyArray<readonly [number, number]>): string {
+  return puntos.map(([x, y], i) => {
+    if (i === 0) return `M${x} ${y}`;
+    const [ax, ay] = puntos[i - 1]!;
+    const radio = Math.round(Math.hypot(x - ax, y - ay) * 0.56);
+    return `A${radio} ${radio} 0 0 1 ${x} ${y}`;
+  }).join("");
+}
+
+/** Puntos de `desde` a `hasta` cada `paso`, subiendo y bajando un poco alrededor de `y`. */
+function fila(desde: number, hasta: number, paso: number, y: number, semilla: number): [number, number][] {
+  const siguiente = azar(semilla);
+  const puntos: [number, number][] = [];
+  for (let x = desde; paso > 0 ? x < hasta : x > hasta; x += paso) puntos.push([Math.round(x), Math.round(y + (siguiente() - 0.5) * 16)]);
+  return puntos;
+}
+
+/** Casa de frente con el pie en `y`: cuerpo y tejado a dos aguas. */
+const casa = (x: number, y: number, ancho: number, alto: number) => `M${x} ${y}v${-alto}h${ancho}v${alto}z`;
+const tejado = (x: number, y: number, ancho: number, alto: number) => `M${x - 5} ${y - alto}l${ancho / 2 + 5} ${-ancho * 0.55} ${ancho / 2 + 5} ${ancho * 0.55}z`;
+const ventana = (x: number, y: number, ancho: number, alto: number) => `M${x + ancho / 2 - 4} ${y - alto + 8}h8v9h-8z`;
+/** Las casas de fuera del móvil, que solo se ven en escritorio. */
+const LEJANAS = [-86, -190, -236, -420, -560, -604, -800, -1010, -1200].map((x, i) => [x, 34, 34 + (i % 3) * 4, 34 + (i % 2) * 12] as const);
+const CASAS = [[8, 100, 28, 36], [56, 152, 27, 30], [96, 166, 27, 30], ...LEJANAS] as const;
+const dibujarCasas = (parte: typeof casa) => CASAS.map(([x, y, ancho, alto]) => parte(x, y, ancho, alto)).join("");
+const PINO = (x: number, y: number, alto: number) => `M${x} ${y}l${alto * 0.36} ${-alto} ${alto * 0.36} ${alto}z`;
+const PINOS = [[-30, 62, 46], [4, 86, 40], [30, 110, 34], [-110, 36, 48], [-150, 34, 40], [-300, 34, 52], [-340, 34, 40], [-520, 34, 46], [-700, 34, 50], [-900, 34, 44], [-1100, 34, 50]].map(([x, y, alto]) => PINO(x!, y!, alto!)).join("");
+
+/** La ladera: baja desde el borde hasta la punta y vuelve por debajo. */
+const LADERA = `M${FUERA} 26H-120C-60 30-12 56 18 88 42 112 70 138 104 150 136 158 166 158 171 172 174 188 140 194 108 197 78 200 60 205 46 216 34 236 20 262-8 276-60 296-90 268-150 262-240 256-320 286-420 270-560 250-700 288-860 268H${FUERA}z`;
+const HIERBA = `M${FUERA} 26H-120C-60 30-12 56 18 88 42 112 70 138 104 150 136 158 166 158 171 172c-9 9-18 1-27 4s-17 7-26 1-18-3-28-8-20-1-28-11-18-9-26-19-16-13-23-25-21-21-33-29-30-15-48-19-32 3-52-4-34 8-54 2-40 6-60 0-50 6-80 0H${FUERA}z`;
+/** El dique de piedra: dos alturas rectas y la roca debajo. */
+const DIQUE = `M${FUERA} 92H40v54H170v26C160 184 140 182 126 190 104 202 74 196 52 210 32 224 24 250-8 258-50 268-90 246-140 254-220 266-300 246-400 258-520 272-640 248-760 262-900 274-1100 250-1300 262H${FUERA}z`;
+
+/** Edificios de borde a borde: cada uno, su ancho y su azotea. */
+const TORRES = [[40, 40], [-46, 74], [-120, 28], [-214, 66], [-300, 92], [-372, 36], [-470, 78], [-560, 50], [-660, 88], [-740, 30], [-850, 70], [-960, 48], [-1060, 84], [-1160, 40], [-1270, 72], [-1380, 52]] as const;
+const TORRE_ATRAS = `M${FUERA} 272${[...TORRES].reverse().map(([derecha, y]) => `V${y}H${derecha}`).join("")}V272z`;
+const FACHADA = "M34 214V120H92V142H168V210z";
+const luces = (x0: number, x1: number, y0: number, y1: number, encendida: () => number) => {
+  let d = "";
+  for (let y = y0; y <= y1; y += 17) for (let x = x0; x <= x1; x += 14) if (encendida() > 0.42) d += `M${x} ${y}h6v8h-6z`;
+  return d;
+};
+const LUCES = (semilla: number) => {
+  const encendida = azar(semilla);
+  const detras = TORRES.map(([derecha, y], i) => luces((TORRES[i + 1]?.[0] ?? FUERA) + 10, derecha - (i === 0 ? 14 : 12), y + 14, 240, encendida)).join("");
+  return `${detras}${luces(44, 80, 132, 190, encendida)}${luces(102, 158, 154, 190, encendida)}`;
+};
+/** Bruma al pie de los edificios. */
+const BRUMA = `${bultos([[FUERA, 300], ...fila(FUERA + 40, -20, 52, 268, 7), [-6, 262], [26, 252], [42, 222], [60, 200], [92, 192], [126, 196], [154, 190], [174, 202], [160, 216], [120, 218], [80, 220], [52, 236], [44, 260], [38, 284], [8, 296], ...fila(-44, FUERA, -56, 294, 9), [FUERA, 296]])}z`;
+
+/** Las nubes: un promontorio de bultos, con la sombra en su parte de abajo. */
+const ARRIBA: [number, number][] = [...fila(FUERA, -40, 64, 60, 11), [-28, 44], [8, 40], [36, 66], [44, 100], [74, 116], [104, 124], [138, 132], [164, 146], [174, 170]];
+const ABAJO: [number, number][] = [[156, 190], [120, 200], [84, 200], [50, 212], [36, 244], [8, 266], [-34, 276], ...fila(-90, FUERA, -72, 268, 5), [FUERA, 260]];
+const NUBE = `${bultos([...ARRIBA, ...ABAJO])}z`;
+const NUBE_SOMBRA = `${bultos([...fila(FUERA, -60, 80, 180, 3), [-40, 168], [6, 172], [40, 180], [74, 166], [108, 174], [140, 168], [166, 174], ...ABAJO.map(([x, y]): [number, number] => [x - 1, y - 2])])}z`;
+const CRISTALES = [[62, 122, 40], [84, 124, 60], [104, 130, 36], [126, 138, 48], [146, 146, 28], [-20, 50, 52], [6, 48, 34], [-130, 66, 60], [-160, 66, 40], [-330, 66, 66], [-560, 66, 56], [-590, 66, 40], [-800, 66, 60], [-1040, 66, 60]]
+  .map(([x, y, alto]) => { const a = Math.min(alto!, x! > 47 ? y! - 96 : 60); return `M${x} ${y! + 4}l-3 ${-a * 0.8} 8 ${-a * 0.32} 9 ${a * 0.3} 1 ${a * 0.82}z`; }).join("");
 ---
 
 <svg class="mapa-dibujos" aria-hidden="true" width="0" height="0">
@@ -12,5 +86,66 @@
     <rect class="m-fila atras" x="-240" width="200%" height="128" fill="url(#nubes-juntas)" />
     <rect class="m-fila medio" x="-240" width="200%" height="128" fill="url(#nubes-juntas)" />
     <rect class="m-fila cerca" x="-240" width="200%" height="128" fill="url(#nubes-juntas)" />
+  </symbol>
+
+  {/* Lejos: una silueta por mundo, sin contorno, que se repite cada cuatro filas (un zigzag). */}
+  <pattern id="lejos-puerto" patternUnits="userSpaceOnUse" width="416" height="416">
+    <path class="m-lejos" d="M0 150C40 120 70 84 120 92 160 98 176 130 210 122 250 112 262 50 316 54 366 58 380 130 416 150V416H0zM0 290C60 250 110 262 150 284 210 312 250 240 300 244 350 248 380 280 416 290V416H0z" />
+  </pattern>
+  <pattern id="lejos-ciudad" patternUnits="userSpaceOnUse" width="416" height="416">
+    <path class="m-lejos" d="M0 140h34V96h30v26h26V58h8V34h4v24h8v52h30V84h44v44h26V70h36v30h22V46h40v62h24v-18h34v36h20v14h30V416H0zM0 300h26v-34h40v20h30v-46h34v30h48v-22h30v40h40v-60h32v44h36v-26h40v34h30v20h30V416H0z" />
+  </pattern>
+  <pattern id="lejos-nubes" patternUnits="userSpaceOnUse" width="416" height="416">
+    <path class="m-lejos" d="M0 120c14-30 52-32 66-6 16-34 74-30 84 4 18-16 50-10 56 8 14-24 54-22 64 0 12-28 60-26 72 2 14-18 56-24 74-8V416H0zM0 300c10-26 54-28 66-4 20-34 76-28 88 6 16-18 54-14 62 4 14-22 60-24 74-2 16-20 50-16 58 2 14-20 52-22 68-6V416H0z" />
+  </pattern>
+
+  {/* Puerto: casas en la ladera, el faro entre pinos y el dique con su grúa. */}
+  <symbol id="masa-puerto-0" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
+    <path class="m-papel" d={dibujarCasas(casa)} />
+    <path class="m-rosa" d={dibujarCasas(tejado)} />
+    <path class="m-tinta" d={dibujarCasas(ventana)} />
+    <path class="m-roca" d={LADERA} />
+    <path class="m-verde" d={HIERBA} />
+  </symbol>
+  <symbol id="masa-puerto-1" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
+    <path class="m-pino" d={PINOS} />
+    <path class="m-papel" d="M76 152l5-46h15l5 46zM81 106v-9h15v9z" />
+    <path class="m-rosa" d="M77.5 138h22l1 10h-24zM79.8 118h17.4l1 10h-19.4zM78 97l10.5-10 10.5 10z" />
+    <path class="m-roca" d={LADERA} />
+    <path class="m-verde" d={HIERBA} />
+  </symbol>
+  <symbol id="masa-puerto-2" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
+    <path class="m-hierro" d="M138 146V108M146 146V108M92 108H170M142 104v4M104 108v16M138 118l8 10M146 118l-8 10M138 132l8 10" />
+    <path class="m-naranja" d="M54 146v-19h28v19zM8 92V72h30v20zM-64 92V66h54v26zM-250 92V60h44v32zM-520 92V64h60v28zM-900 92V60h50v32zM94 146v-17h28v17zM12 72V54h22v18zM-140 92V58h60v34zM-204 92V68h40v24zM-430 92V62h40v30zM-680 92V56h70v36zM-1100 92V60h70v32z" />
+    <path class="m-piedra" d={DIQUE} />
+  </symbol>
+
+  {/* Ciudad: fachadas con las luces encendidas y, en la azotea, el depósito, la manga de viento o el cartel. */}
+  <symbol id="fachadas" viewBox="0 0 176 312" overflow="visible">
+    <path class="m-detras" d={`${TORRE_ATRAS}M14 40V8M8 18h12M-160 28V-6M-168 8h16M-400 36V0`} />
+    <path class="m-delante" d={FACHADA} />
+    <path class="m-luces" d={LUCES(17)} />
+    <path class="m-nube" d={BRUMA} />
+  </symbol>
+  {["M102 142v-22h26v22zM98 120l17-13 17 13z", "M134 142l-2-26M132 116l25 5v8l-25 6z", "M106 142v-8M150 142v-8M98 134v-24h60v24z"].map((azotea, i) => (
+    <symbol id={`masa-ciudad-${i}`} viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
+      <use href="#fachadas" width="176" height="312" />
+      <path class={["m-naranja", "m-rosa", "m-turquesa"][i]} d={azotea} />
+    </symbol>
+  ))}
+
+  {/* Nubes: columnas de nube, una con su isla y su árbol y otra con hielo. */}
+  <symbol id="masa-nubes-0" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
+    <path class="m-nube" d={NUBE} />
+    <path class="m-sombra" d={NUBE_SOMBRA} />
+  </symbol>
+  <symbol id="masa-nubes-1" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
+    <use href="#masa-nubes-0" width="176" height="312" />
+    <path class="m-roca" d="M112 140v-14h6v14zM56 142h108l-14 22-20 4-14 16-22-10-20-6z" />
+    <path class="m-verde" d="M50 142c2-10 20-8 30-6 14-6 40-5 52-1 16-3 36 0 34 8-4 7-16 4-24 4-10 6-24 3-32 0-12 6-24 3-34-1-10 5-26 5-26-4zM115 96a16 16 0 1 0 .01 0z" />
+  </symbol>
+  <symbol id="masa-nubes-2" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
+    <path class="m-hielo" d={CRISTALES} />
+    <use href="#masa-nubes-0" width="176" height="312" />
   </symbol>
 </svg>

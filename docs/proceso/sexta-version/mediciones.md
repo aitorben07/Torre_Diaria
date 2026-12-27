@@ -70,3 +70,16 @@ El medio cumple sus mínimos en los 40 y `REPARTO` sigue igual (Ciudad 6, 6 y 3;
 ### 1.6 Reloj de arena con plataforma
 
 Con el reloj, ninguna velocidad queda entre 1,1 y 1,5 m/s (ritmos de 0 a 60, tres plataformas). En 10 vaivenes a 1,1 m/s, el cruce se mueve más de 0,5 m con las tres; a 1,3 m/s, menos de 0,1 m. Las doradas no cambian.
+
+## Bloque 2: pantallas y mapa
+
+Medido en la nube: los tiempos no se comparan con los del equipo del usuario.
+
+| Requisito | Límite | Medida |
+|---|---|---|
+| Palabras visibles en Hoy, a 390 × 844 (por empezar, a medias y jugado; en inglés) | 40 | 23, 27 y 32; 25 |
+| Alto de Hoy a 390 × 844, sin desplazar | 844 px | de 423 a 668 px |
+| Nodos SVG del fondo del mapa completo (3 mundos), con los dibujos que repite | 90 | 90 |
+| Abrir el mapa completo en escritorio, mediana de 5 | 300 ms | 28 ms (de 22 a 34) |
+
+Los 90 nodos son 29 de los tramos y las masas, 8 del pie y 53 de los dibujos (`DibujosMapa.astro`): **un mundo más pasa del límite** (unos 10 nodos en el mapa, más sus dibujos).

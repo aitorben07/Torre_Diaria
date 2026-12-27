@@ -131,3 +131,31 @@ test("fotogramas en 20 s del reto experto con viento y plataforma móvil: los mi
   await expect(juego(page)).toHaveAttribute("data-modo", "experto");
   await comprobarConMecanicas(page, testInfo, "experto");
 });
+
+test("el mapa completo se abre en 300 ms o menos, mediana de 5 (sexta versión)", async ({ page }, testInfo) => {
+  test.skip(!!process.env.CI, "Depende del equipo: no se mide en CI");
+  test.skip(conTactil(testInfo), "El límite es del escritorio");
+  await sembrarProgreso(page, { niveles: nivelesHasta(39) });
+  await preparar(page);
+  const tiempos: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    // Recargando, para que el fondo se pinte cada vez desde cero.
+    await page.goto("/");
+    await expect(juego(page)).toHaveAttribute("data-estado", "inicio");
+    tiempos.push(
+      await page.evaluate(
+        () =>
+          new Promise<number>((listo) => {
+            const inicio = performance.now();
+            document.getElementById("tarjeta-niveles")!.click();
+            // El segundo fotograma llega con el primero ya pintado.
+            requestAnimationFrame(() => requestAnimationFrame(() => listo(performance.now() - inicio)));
+          }),
+      ),
+    );
+    await expect(page.locator(".nivel-boton")).toHaveCount(40);
+  }
+  const mediana = tiempos.sort((a, b) => a - b)[2]!;
+  console.log(`Abrir el mapa completo: mediana ${Math.round(mediana)} ms (${tiempos.map((t) => Math.round(t)).join(", ")})`);
+  expect(mediana).toBeLessThanOrEqual(300);
+});

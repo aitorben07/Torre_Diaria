@@ -24,6 +24,10 @@ const RUTA_CANDADO = "M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9.5h-13z";
 export const COLUMNAS = [50, 76, 50, 24] as const;
 /** Alto de cada fila del mapa en unidades del `viewBox` del sendero. */
 const FILA = 10;
+/** Alto de cada fila, en rem: el de `.fila` en estilos.css. */
+const ALTO_FILA = 6.5;
+/** Masas distintas del primer plano que tiene cada mundo. */
+const MASAS = 3;
 
 export function iconoEstrella(llena: boolean): SVGSVGElement {
   const svg = document.createElementNS(SVG, "svg");
@@ -109,7 +113,8 @@ const TINTAS_HECHO = 4;
 /**
  * Lo que el mapa sabe de cada mundo: su nombre, el mismo que el de su
  * escenario, y lo que dice su puerta cerrada a los lectores. Un mundo nuevo se
- * añade aquí, con su alto y sus colores (`.mapa-tramo` en estilos.css).
+ * añade aquí, con sus dibujos (`DibujosMapa.astro`), su alto y sus colores
+ * (`.mapa-tramo` en estilos.css).
  */
 const EN_EL_MAPA: Readonly<Record<Mundo, { nombre: Clave; puerta: Clave | null }>> = {
   puerto: { nombre: "escenarioPuerto", puerta: null },
@@ -215,7 +220,11 @@ export class PanelNiveles {
     window.setTimeout(() => nubes.remove(), APERTURA_MS);
   }
 
-  /** El fondo: un tramo por mundo abierto, de arriba abajo, con su cielo y su nombre. Solo se rehace si se abre otro. */
+  /**
+   * El fondo, de atrás adelante: un tramo por mundo abierto, de arriba abajo,
+   * con su cielo, su silueta lejana y su nombre; y encima las masas del primer
+   * plano y las nubes de las fronteras. Solo se rehace si se abre otro mundo.
+   */
   private pintarFondo(abiertos: Mundo[]): void {
     if (abiertos.join() === this.pintados.join()) return;
     this.pintados = abiertos;
@@ -229,9 +238,13 @@ export class PanelNiveles {
         // Con `data-t`, el cambio de idioma lo traduce solo.
         nombre.dataset.t = EN_EL_MAPA[id].nombre;
         nombre.textContent = tx(EN_EL_MAPA[id].nombre);
-        tramo.append(nombre);
+        const lejos = document.createElementNS(SVG, "svg");
+        lejos.classList.add("lejos");
+        lejos.append(nodoSvg("rect", { width: "4000", height: "104rem", fill: `url(#lejos-${id})` }));
+        tramo.append(lejos, nombre);
         return tramo;
       }).reverse(),
+      primerPlano(abiertos),
     );
   }
 
@@ -355,10 +368,50 @@ export class PanelNiveles {
 
 const mundoDe = (id: Mundo) => MUNDOS.find((m) => m.id === id)!;
 
+function nodoSvg(etiqueta: "rect" | "use", atributos: Record<string, string>): SVGElement {
+  const nodo = document.createElementNS(SVG, etiqueta);
+  for (const [nombre, valor] of Object.entries(atributos)) nodo.setAttribute(nombre, valor);
+  return nodo;
+}
+
+/**
+ * Las masas que nacen de los bordes y llenan el hueco que deja el camino: desde
+ * la izquierda donde el nivel está a la derecha, y al revés. Cada una ocupa su
+ * fila y asoma en las de al lado (`DibujosMapa.astro`). Encima, en cada
+ * frontera entre mundos, una franja de nubes.
+ */
+function primerPlano(abiertos: Mundo[]): SVGSVGElement {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.classList.add("masas");
+  const filas = mundoDe(abiertos.at(-1)!).hasta;
+  /** Alto al que queda la fila del nivel `numero`, contando desde la última. */
+  const y = (numero: number) => `${(filas - numero) * ALTO_FILA}rem`;
+  for (const id of abiertos) {
+    const { desde, hasta } = mundoDe(id);
+    let puestas = 0;
+    for (let numero = desde; numero <= hasta; numero++) {
+      const columna = COLUMNAS[(numero - 1) % COLUMNAS.length]!;
+      if (columna === 50) continue;
+      const masa = nodoSvg("use", { href: `#masa-${id}-${puestas++ % MASAS}`, y: y(numero + 1), width: "45%", height: `${ALTO_FILA * 3}rem` });
+      masa.classList.add("masa", columna > 50 ? "izquierda" : "derecha");
+      svg.append(masa);
+    }
+  }
+  for (const id of abiertos.slice(1)) {
+    const { desde } = mundoDe(id);
+    const frontera = nodoSvg("rect", { width: "4000", height: "128", fill: "url(#nubes-juntas)" });
+    frontera.classList.add("frontera", id);
+    // Con `transform` y no con `y`, para que el dibujo no salga cortado.
+    frontera.style.transform = `translate(-1900px, calc(${y(desde - 1)} - 64px))`;
+    svg.append(frontera);
+  }
+  return svg;
+}
+
 /** El banco de nubes de la puerta (`DibujosMapa.astro`), de lado a lado. */
 function bancoDeNubes(): SVGSVGElement {
   const svg = document.createElementNS(SVG, "svg");
-  svg.classList.add("nubes");
+  svg.classList.add("banco");
   const uso = document.createElementNS(SVG, "use");
   uso.setAttribute("href", "#banco-de-nubes");
   svg.append(uso);

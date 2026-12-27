@@ -394,7 +394,7 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               <svg id="mapa-sendero" class="sendero" aria-hidden="true" preserveAspectRatio="none"></svg>
               <ol id="mapa-niveles" class="mapa-niveles" data-t-aria="mapaNiveles" aria-label="Mapa de niveles"></ol>
               <div id="mapa-puerta" class="mapa-puerta" role="img" hidden>
-                <svg class="nubes" aria-hidden="true"><use href="#banco-de-nubes" /></svg>
+                <svg class="banco" aria-hidden="true"><use href="#banco-de-nubes" /></svg>
                 <p class="cartel" aria-hidden="true">
                   <svg class="candado" viewBox="0 0 24 24"><path d={RUTA_CANDADO} /></svg>
                   <span id="mapa-puerta-estrellas"></span>
@@ -403,17 +403,14 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               </div>
             </div>
             {/* El Puerto al pie del mapa, dibujado en SVG: muelle, barco y agua. */}
-            <svg class="mapa-puerto" viewBox="0 0 120 60" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <svg class="mapa-puerto" viewBox="0 0 120 60" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
               <circle class="sol" cx="30" cy="22" r="11" />
               <circle class="sol-registro" cx="31.5" cy="21" r="11" />
-              <path class="siluetas" d="M6 30V12h2v-3h14v2H10v1h2v18zM84 30v-9l3-2 3 2v9zM92 30v-6h10v6zM104 30l2-10h2l2 10z" />
-              <path class="agua" d="M0 30q5-2 10 0t10 0 10 0 10 0 10 0 10 0 10 0 10 0 10 0 10 0 10 0 10 0V60H0z" />
-              <path class="espuma" d="M4 35q3-1.5 6 0M30 38q3-1.5 6 0M62 34q3-1.5 6 0M92 39q3-1.5 6 0M14 46q3-1.5 6 0M48 50q3-1.5 6 0M80 47q3-1.5 6 0M106 53q3-1.5 6 0" />
-              <path class="casco" d="M88 31.5h20l-3 5h-14z" />
+              <path class="agua" d={`M-400 30q5-2 10 0${"t10 0".repeat(91)}V60H-400z`} />
+              <path class="espuma" d={[-360, -240, -120, 0, 120, 240, 360].map((x) => `M${4 + x} 35q3-1.5 6 0M${30 + x} 38q3-1.5 6 0M${62 + x} 34q3-1.5 6 0M${92 + x} 39q3-1.5 6 0M${14 + x} 46q3-1.5 6 0M${48 + x} 50q3-1.5 6 0M${80 + x} 47q3-1.5 6 0M${106 + x} 53q3-1.5 6 0`).join("")} />
               <path class="vela" d="M98 30.5V18l8 12.5z" />
-              <path class="mastil" d="M98 31V17" />
-              <rect class="muelle" x="38" y="27" width="44" height="4" rx="0.6" />
-              <path class="pilotes" d="M42 31v8M52 31v8M68 31v8M78 31v8" />
+              <path class="muelle" d="M38 27h44v4H38zM88 31.5h20l-3 5h-14z" />
+              <path class="pilotes" d="M42 31v8M52 31v8M68 31v8M78 31v8M98 31V17" />
             </svg>
           </div>
           {/* Ventana del nivel (F1): se abre al tocar un nivel; Escape, «Cerrar» o tocar fuera la cierran. */}
