@@ -473,7 +473,7 @@ for (const [nombre, ancho, alto] of [
 
     // Reto de hoy y su fin.
     await abrirRetos(page);
-    await page.locator("#ficha-jugar").click();
+    await page.locator("#hoy-jugar").click();
     await expect(juego(page)).toHaveAttribute("data-modo", "oficial");
     for (let i = 0; i < 3; i++) await soltarCentrada(page);
     await jugarHastaElFin(page, false);
@@ -617,7 +617,7 @@ for (const idioma of ["es", "en"] as const) {
   }
 }
 
-// E y F de la quinta versión: Retos (Hoy, Calendario y Logros), el fin del reto experto y los temas nuevos.
+// E y F de la quinta versión: Retos (Hoy, Racha y Metas), el fin del reto experto y los temas nuevos.
 for (const idioma of ["es", "en"] as const) {
   for (const [ancho, alto] of [
     [320, 568],
@@ -674,9 +674,9 @@ for (const idioma of ["es", "en"] as const) {
       await guardar("hoy-pendiente");
       await abajo();
       await guardar("hoy-experto-bloqueado");
-      await page.locator("#pestana-calendario").click();
+      await page.locator("#pestana-racha").click();
       await guardar("calendario");
-      await page.locator("#pestana-logros").click();
+      await page.locator("#pestana-metas").click();
       await guardar("logros");
 
       await sembrar(25, { partidas: 4, piezas: 90, perfectos: 22, combo: 5, altura: 13, cofre: true }, true);

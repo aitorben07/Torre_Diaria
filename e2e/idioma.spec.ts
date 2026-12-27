@@ -145,12 +145,12 @@ test.describe("con el navegador en inglés (en-US)", () => {
     // Retos y el fin del reto de hoy.
     await page.locator("#tarjeta-reto").click();
     await expect(juego(page)).toHaveAttribute("data-estado", "retos");
-    await expect(page.locator("#ficha-titulo")).toHaveText(`Today's challenge #${DIA}`);
-    await expect(page.locator("#ficha-cuenta")).toHaveText(/^New challenge in /);
+    await expect(page.locator("#hoy-titulo")).toHaveText(`Today's challenge #${DIA}`);
+    await expect(page.locator("#hoy-cuenta")).toHaveText(/^New challenge in /);
     await expect(page.locator("#retos .semana")).toHaveText("MTWTFSS");
     await expect(page.locator("#mes-nombre")).toHaveText("November 2026");
     await enIngles(page, "retos");
-    await page.locator("#ficha-jugar").click();
+    await page.locator("#hoy-jugar").click();
     await expect(juego(page)).toHaveAttribute("data-modo", "oficial");
     await jugarHastaElFin(page, tactil);
     await esperarFinListo(page);

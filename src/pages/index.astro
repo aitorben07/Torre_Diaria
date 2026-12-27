@@ -1,7 +1,7 @@
 ---
 import "../estilos.css";
 import { ALTO_LOGO, ALTO_MAYUSCULA, ANCHO_LOGO, faviconSvg, LOGO, MUELLE, type LetraLogo, type PiezaLogo } from "../juego/logo.ts";
-import { RUTA_CORAZON } from "../juego/iconos.ts";
+import { RUTA_CORAZON, SIMBOLOS } from "../juego/iconos.ts";
 import { MEDICION_ACTIVA } from "../juego/medicion.ts";
 import { COLORES } from "../juego/temas.ts";
 
@@ -274,58 +274,76 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
         {/* Retos diarios (D2): racha y congeladores, ficha del día elegido (al abrir, hoy) y calendario. */}
         <section id="retos" class="panel columna" aria-labelledby="retos-titulo" hidden>
           <div class="cabecera">
-            <h2 id="retos-titulo" data-t="retosDiarios">Retos diarios</h2>
+            <h2 id="retos-titulo" data-t="retos">Retos</h2>
             <button id="cerrar-retos" type="button" class="icono" data-t-aria="cerrar" aria-label="Cerrar">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
           </div>
-          {/* Tres pestañas (E1, quinta versión). La ficha del día es la misma en Hoy y en Calendario. */}
+          {/* Hoy, lo que se juega; Racha, sus hitos y el calendario; Metas, a largo plazo (sexta versión). */}
           <div class="pestanas" role="tablist" data-t-aria="secciones" aria-label="Secciones">
             <button id="pestana-hoy" type="button" role="tab" aria-selected="true" aria-controls="retos-panel" data-t="pestanaHoy">Hoy</button>
-            <button id="pestana-calendario" type="button" role="tab" aria-selected="false" aria-controls="retos-panel" data-t="pestanaCalendario">Calendario</button>
-            <button id="pestana-logros" type="button" role="tab" aria-selected="false" aria-controls="retos-panel" data-t="pestanaLogros">Logros</button>
+            <button id="pestana-racha" type="button" role="tab" aria-selected="false" aria-controls="retos-panel" data-t="pestanaRacha">Racha</button>
+            <button id="pestana-metas" type="button" role="tab" aria-selected="false" aria-controls="retos-panel" data-t="pestanaMetas">Metas</button>
           </div>
           <div id="retos-panel" class="retos-panel" role="tabpanel" data-pestana="hoy">
-            <div class="racha" data-de="hoy">
+            <div class="racha" data-de="hoy racha">
               <svg class="llama" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" /></svg>
-              <p><span id="racha-actual" class="cifra">0</span> <span id="racha-unidad">días de racha</span><br /><span id="racha-mejor" class="suave"></span></p>
+              <p><span id="racha-actual" class="cifra">0</span> <span id="racha-unidad">días de racha</span></p>
+            </div>
+            <div class="racha-pie" data-de="racha">
               <div id="congeladores" class="congeladores" role="img" aria-label="0 congeladores">
-                <span class="congelador"></span><span class="congelador"></span>
+                {[0, 1].map(() => (
+                  <span class="congelador"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={SIMBOLOS.hielo[0][1]} /></svg></span>
+                ))}
               </div>
+              <button id="comprar-congelador" type="button">Congelador</button>
             </div>
-            <div class="racha-pie" data-de="hoy">
-              <button id="comprar-congelador" type="button">Congelador de racha</button>
-            </div>
-            <div id="ficha" class="ficha" data-de="hoy calendario">
-              <h3 id="ficha-titulo"></h3>
-              <p id="ficha-estado" class="premio"><span id="ficha-medalla" class="medalla" aria-hidden="true" hidden></span><span id="ficha-texto"></span></p>
-              <p id="ficha-cuenta" class="suave" hidden></p>
+            {/* El reto de hoy: «Jugar» o, ya jugado, su medalla. */}
+            <div id="reto-hoy" class="ficha" data-de="hoy">
+              <div class="ficha-cabecera">
+                <h3 id="hoy-titulo"></h3>
+                <p class="cuenta-atras">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .01 0zM12 7.5V12l3.2 2" /></svg>
+                  <span id="hoy-cuenta"></span>
+                </p>
+              </div>
+              <p id="hoy-resultado" class="resultado" hidden><span id="hoy-medalla" class="medalla" aria-hidden="true"></span><span id="hoy-texto"></span></p>
               <div class="acciones">
-                <button id="ficha-jugar" type="button" class="principal">Jugar</button>
-                <button id="ficha-compartir" type="button" data-t="compartir">Compartir</button>
-                <button id="ficha-descargar" type="button" data-t="descargarImagen">Descargar imagen</button>
-                <button id="ficha-repetir" type="button" data-t="jugarOtraVezNoCuenta">Jugar otra vez (no cuenta)</button>
+                <button id="hoy-jugar" type="button" class="principal" data-t-aria="jugarRetoHoy" aria-label="Jugar el reto de hoy" data-t="jugar">Jugar</button>
+                <button id="hoy-repetir" type="button" data-t-aria="jugarOtraVezNoCuenta" aria-label="Jugar otra vez (no cuenta)" data-t="otraVez">Otra vez</button>
+                <button id="hoy-compartir" type="button" class="icono" data-t-aria="compartir" aria-label="Compartir">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5v8h14v-8" /></svg>
+                </button>
+                <button id="hoy-descargar" type="button" class="icono" data-t-aria="descargarImagen" aria-label="Descargar imagen">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5V15M7.5 10.5 12 15l4.5-4.5M5 16v4.5h14V16" /></svg>
+                </button>
               </div>
-              <p id="ficha-mensaje" role="status"></p>
+              <p id="hoy-mensaje" class="mensaje" role="status"></p>
             </div>
-            {/* Misiones (E2) y reto experto (E3); cerrados, con candado y su condición. */}
+            {/* Misiones (E2): las tres y, al final, su cofre; cerradas, con candado y su nivel. */}
             <div id="misiones" class="ficha" data-de="hoy">
-              <h3 data-t="misionesDeHoy">Misiones de hoy</h3>
-              <p id="misiones-bloqueo" class="bloqueo" hidden></p>
+              <div class="ficha-cabecera">
+                <h3 data-t="misiones">Misiones</h3>
+                <p id="misiones-bloqueo" class="bloqueo" hidden></p>
+              </div>
               <ul id="misiones-lista" class="misiones-lista"></ul>
-              <p id="misiones-cofre" class="suave"></p>
+              <p id="misiones-cofre" class="cofre"></p>
             </div>
-            <div id="experto" class="ficha" data-de="hoy">
-              <h3 id="experto-titulo"></h3>
-              <p id="experto-bloqueo" class="bloqueo" hidden></p>
-              <p id="experto-estado" class="premio"><span id="experto-medalla" class="medalla" aria-hidden="true" hidden></span><span id="experto-texto"></span></p>
-              <p id="experto-mecanica" class="suave"></p>
-              <div class="acciones">
-                <button id="experto-jugar" type="button" data-t="jugarExperto">Jugar el reto experto</button>
-                <button id="experto-repetir" type="button" data-t="jugarOtraVezNoCuenta">Jugar otra vez (no cuenta)</button>
+            {/* Otros modos: el reto experto (E3). El de la semana irá aquí, a su lado y del mismo tamaño. */}
+            <div class="accesos" data-de="hoy">
+              <div id="experto" class="ficha acceso">
+                <svg class="icono-experto" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5l4.7 4 3.8-7 3.8 7 4.7-4-2 12h-13z" /></svg>
+                <h3 id="experto-titulo" data-t="expertoCorto">Experto</h3>
+                <p id="experto-bloqueo" class="bloqueo" hidden></p>
+                <p id="experto-mecanica" class="simbolos"></p>
+                <p id="experto-estado" class="resultado"><span id="experto-medalla" class="medalla" aria-hidden="true"></span><span id="experto-texto"></span></p>
+                <button id="experto-jugar" type="button" class="principal" data-t-aria="jugarExperto" aria-label="Jugar el reto experto" data-t="jugar">Jugar</button>
+                <button id="experto-repetir" type="button" data-t-aria="jugarOtraVezNoCuenta" aria-label="Jugar otra vez (no cuenta)" data-t="otraVez">Otra vez</button>
               </div>
             </div>
-            <div class="mes" data-de="calendario">
+            {/* El camino de la racha: lo que da a los 3, 7, 30, 100 y 365 días. */}
+            <ol id="hitos" class="hitos" data-de="racha"></ol>
+            <div class="mes" data-de="racha">
               <button id="mes-anterior" type="button" class="icono" data-t-aria="mesAnterior" aria-label="Mes anterior">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
               </button>
@@ -334,10 +352,20 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
               </button>
             </div>
-            <div class="semana" data-de="calendario" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
-            <div id="calendario" class="calendario" data-de="calendario"></div>
+            <div class="semana" data-de="racha" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+            <div id="calendario" class="calendario" data-de="racha"></div>
+            {/* El día jugado que se toca en el calendario: se ve y se comparte. */}
+            <div id="ficha" class="ficha" hidden>
+              <h3 id="ficha-titulo"></h3>
+              <p class="resultado"><span id="ficha-medalla" class="medalla" aria-hidden="true"></span><span id="ficha-texto"></span></p>
+              <div class="acciones">
+                <button id="ficha-compartir" type="button" data-t="compartir">Compartir</button>
+                <button id="ficha-descargar" type="button" data-t="descargarImagen">Descargar imagen</button>
+              </div>
+              <p id="ficha-mensaje" class="mensaje" role="status"></p>
+            </div>
             {/* Logros (E4). */}
-            <ul id="logros" class="logros" data-de="logros"></ul>
+            <ul id="logros" class="logros" data-de="metas"></ul>
           </div>
         </section>
 

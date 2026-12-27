@@ -10,6 +10,7 @@ import {
   nuevosTemas,
   PRECIO_CONGELADOR,
   hayNovedadEnTienda,
+  HITOS_RACHA,
   TEMAS,
   verTienda,
 } from "./catalogo.ts";
@@ -139,5 +140,9 @@ describe("catálogo (C3 con el recorte I1)", () => {
     // Lo comprado no cuenta.
     const { catalogo } = comprar({ ...vista, monedas: 1470 }, "caramelo");
     expect(hayNovedadEnTienda({ ...vista, monedas: 1470, catalogo })).toBe(false);
+  });
+
+  it("los hitos de la racha son 3, 7, 30, 100 y 365 días, cada uno con lo que da (sexta versión)", () => {
+    expect(HITOS_RACHA.map((h) => [h.dias, h.articulo.id])).toEqual([[3, "ciudad"], [7, "nubes"], [30, "coral"], [100, "aurora"], [365, "cometa"]]);
   });
 });

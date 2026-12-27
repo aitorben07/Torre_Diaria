@@ -174,3 +174,11 @@ const NOMBRES: Readonly<Record<string, Clave>> = {
 };
 
 const ARTICULOS: Readonly<Record<string, Clave>> = { puerto: "articuloPuerto", ciudad: "articuloCiudad", nubes: "articuloNubes" };
+
+/** Un hito de la racha: los días y el escenario o el tema que da. */
+export type HitoRacha = { dias: number; articulo: EscenarioArticulo | Tema };
+
+/** Lo que da la racha, por días: 3, 7, 30, 100 y 365. */
+export const HITOS_RACHA: readonly HitoRacha[] = [...ESCENARIOS, ...TEMAS]
+  .flatMap((articulo) => (articulo.racha ? [{ dias: articulo.racha, articulo }] : []))
+  .sort((a, b) => a.dias - b.dias);

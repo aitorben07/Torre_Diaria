@@ -22,8 +22,8 @@ test("tras la partida oficial, recargar y abrir Retos muestra el mismo resultado
 
   await page.reload();
   await abrirRetos(page);
-  await expect(page.locator("#ficha-titulo")).toHaveText(`Reto de hoy #${DIA}`);
-  await expect(page.locator("#ficha-texto")).toContainText(`${puntos} punto`);
+  await expect(page.locator("#hoy-titulo")).toHaveText(`Reto de hoy #${DIA}`);
+  await expect(page.locator("#hoy-texto")).toContainText(`${puntos} punto`);
   await expect(page.getByRole("button", { name: "Jugar el reto de hoy" })).toBeHidden();
   // Por el enlace de un amigo de hoy se llega a la misma pantalla de fin.
   await page.goto(`/?reto=${DIA}.5`);

@@ -295,10 +295,10 @@ export async function abrirRetos(page: Page): Promise<void> {
   await expect(juego(page)).toHaveAttribute("data-estado", "retos");
 }
 
-/** Retos en la pestaña Calendario (E1, quinta versión): se abre en Hoy. */
+/** Retos en la pestaña Racha, la del calendario: se abre en Hoy. */
 export async function abrirCalendario(page: Page): Promise<void> {
   await abrirRetos(page);
-  await page.getByRole("tab", { name: "Calendario" }).click();
+  await page.getByRole("tab", { name: "Racha" }).click();
   await expect(page.locator("#calendario")).toBeVisible();
 }
 

@@ -29,3 +29,35 @@ export const SIMBOLOS = {
   ],
 } as const satisfies Record<string, ReadonlyArray<readonly [string, string]>>;
 export type Simbolo = keyof typeof SIMBOLOS;
+
+/** Iconos de 24 × 24 de las misiones, los logros y el cofre (sexta versión), con las mismas clases que los símbolos. */
+export const ICONOS_META = {
+  piezas: [["cuerpo", "M3.5 13H12v7.5H3.5zM12 13h8.5v7.5H12zM7.75 5.5h8.5V13h-8.5z"]],
+  perfectos: [
+    ["cuerpo", "M12 3a9 9 0 1 0 .01 0z"],
+    ["franja", "M12 8a4 4 0 1 0 .01 0z"],
+  ],
+  partidas: [["cuerpo", "M7 4.2 19.5 12 7 19.8z"]],
+  combo: [["cuerpo", "M13.5 2.5 5 13.5h5.5L9 21.5l9.5-11.5H13z"]],
+  altura: [["linea", "M12 16.5V3.5M7 8.5l5-5 5 5M4 20.5h16"]],
+  nivel: [
+    ["linea", "M6 21.5V3"],
+    ["cuerpo", "M6 4h13l-3.2 4L19 12H6z"],
+  ],
+  reto: [
+    ["cuerpo", "M4 5.5h16v15H4z"],
+    ["linea", "M4 10.5h16M8.5 3v4.5M15.5 3v4.5"],
+  ],
+  racha: [["cuerpo", "M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z"]],
+  cofre: [
+    ["cuerpo", "M3.5 11h17v9.5h-17z"],
+    ["tapa", "M3.5 11V9A4.5 4.5 0 0 1 8 4.5h8A4.5 4.5 0 0 1 20.5 9v2z"],
+    ["cierre", "M10.3 9.5h3.4v4.7h-3.4z"],
+  ],
+  medalla: [
+    ["franja", "M8 2.5h8l-2.3 7h-3.4z"],
+    ["cuerpo", "M12 9a6 6 0 1 0 .01 0z"],
+  ],
+  estrella: [["cuerpo", "M12 2.6l2.8 5.9 6.5.8-4.8 4.5 1.2 6.4L12 17l-5.7 3.2 1.2-6.4-4.8-4.5 6.5-.8z"]],
+} as const satisfies Record<string, ReadonlyArray<readonly [string, string]>>;
+export type IconoMeta = keyof typeof ICONOS_META;

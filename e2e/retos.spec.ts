@@ -10,9 +10,11 @@ test("con la fecha en el día 40, el calendario muestra diciembre, deja ir a nov
   await page.goto("/");
   await abrirCalendario(page);
   await expect(page.locator("#mes-nombre")).toHaveText("diciembre 2026");
-  await expect(page.locator("#ficha-titulo")).toHaveText("Reto de hoy #40");
+  // El de hoy, sin jugar, se juega en su pestaña: aquí solo se eligen los jugados.
   await expect(page.locator("#dia-41")).toBeDisabled();
-  await expect(page.locator("#dia-40")).toBeEnabled();
+  await expect(page.locator("#dia-40")).toBeDisabled();
+  await expect(page.locator("#dia-40")).toHaveClass(/hoy/);
+  await expect(page.locator("#ficha")).toBeHidden();
   await expect(page.getByRole("button", { name: "Mes siguiente" })).toBeDisabled();
   await page.getByRole("button", { name: "Mes anterior" }).click();
   await expect(page.locator("#mes-nombre")).toHaveText("noviembre 2026");
@@ -63,21 +65,23 @@ test("un día pasado sin jugar no responde; uno jugado solo se ve; hoy jugado ti
   await preparar(page);
   await page.goto("/");
   await abrirCalendario(page);
-  // Hoy, ya jugado: su resultado y «Jugar otra vez (no cuenta)».
-  await expect(page.locator("#ficha-titulo")).toHaveText(`Reto de hoy #${DIA}`);
-  await expect(page.getByRole("button", { name: "Jugar otra vez (no cuenta)" })).toBeVisible();
-  // Un día pasado sin jugar no responde al toque.
+  // La ficha solo sale al tocar un día (sexta versión). Uno pasado sin jugar no responde al toque.
+  await expect(page.locator("#ficha")).toBeHidden();
   await expect(page.locator("#dia-5")).toBeDisabled();
   await page.locator("#dia-5").click({ force: true });
-  await expect(page.locator("#ficha-titulo")).toHaveText(`Reto de hoy #${DIA}`);
+  await expect(page.locator("#ficha")).toBeHidden();
   // Uno pasado jugado: su resultado, sin «Jugar» ni «Jugar otra vez».
   await page.locator(`#dia-${DIA - 1}`).click();
   await expect(page.locator("#ficha-titulo")).toHaveText(`Reto #${DIA - 1} · 19 de noviembre`);
   await expect(page.locator("#ficha-texto")).toHaveText("Bronce · 600 puntos · 8,0 m");
-  await expect(page.getByRole("button", { name: "Compartir" })).toBeVisible();
-  await expect(page.locator("#ficha-jugar")).toBeHidden();
-  await expect(page.locator("#ficha-repetir")).toBeHidden();
-  await expect(page.locator("#ficha-cuenta")).toBeHidden();
+  await expect(page.locator("#ficha button:visible")).toHaveText(["Compartir", "Descargar imagen"]);
+  await expect(page.getByRole("button", { name: /^Jugar/ })).toHaveCount(0);
+  // Hoy, ya jugado: su resultado y «Jugar otra vez (no cuenta)», en su pestaña.
+  await page.getByRole("tab", { name: "Hoy" }).click();
+  await expect(page.locator("#hoy-titulo")).toHaveText(`Reto de hoy #${DIA}`);
+  await expect(page.locator("#hoy-texto")).toHaveText("600 puntos");
+  await expect(page.getByRole("button", { name: "Jugar otra vez (no cuenta)" })).toBeVisible();
+  await expect(page.locator("#ficha")).toBeHidden();
 });
 
 test("con ?reto=2.500 siendo hoy el día 6 y sin jugar el 2, no hay botón para el 2 y el botón empieza el oficial del 6 (C21)", async ({ page }) => {
@@ -94,10 +98,10 @@ test("con Retos abierto antes de medianoche UTC, «Jugar» pasada la medianoche 
   await preparar(page, "2026-11-20T23:59:30Z");
   await page.goto("/");
   await abrirRetos(page);
-  await expect(page.locator("#ficha-titulo")).toHaveText(`Reto de hoy #${DIA}`);
+  await expect(page.locator("#hoy-titulo")).toHaveText(`Reto de hoy #${DIA}`);
   await page.clock.setFixedTime(new Date("2026-11-21T00:00:30Z"));
   await page.getByRole("button", { name: "Jugar el reto de hoy" }).click();
-  await expect(page.locator("#ficha-titulo")).toHaveText(`Reto de hoy #${DIA + 1}`);
+  await expect(page.locator("#hoy-titulo")).toHaveText(`Reto de hoy #${DIA + 1}`);
   await expect(juego(page)).not.toHaveAttribute("data-estado", "jugando");
   await expect(page.locator(`#dia-${DIA}`)).toBeDisabled();
 });
@@ -108,21 +112,21 @@ test("con hoy jugado y Retos abierto antes de medianoche UTC, «Jugar otra vez (
   await preparar(page, "2026-11-20T23:59:30Z");
   await page.goto("/");
   await abrirRetos(page);
-  await expect(page.locator("#ficha-titulo")).toHaveText(`Reto de hoy #${DIA}`);
+  await expect(page.locator("#hoy-titulo")).toHaveText(`Reto de hoy #${DIA}`);
   await page.clock.setFixedTime(new Date("2026-11-21T00:00:30Z"));
   await page.getByRole("button", { name: "Jugar otra vez (no cuenta)" }).click();
   // El día nuevo, sin jugar: su «Jugar», y no la repetición de ayer.
-  await expect(page.locator("#ficha-titulo")).toHaveText(`Reto de hoy #${DIA + 1}`);
+  await expect(page.locator("#hoy-titulo")).toHaveText(`Reto de hoy #${DIA + 1}`);
   await expect(page.getByRole("button", { name: "Jugar el reto de hoy" })).toBeVisible();
-  await expect(page.locator("#ficha-repetir")).toBeHidden();
+  await expect(page.locator("#hoy-repetir")).toBeHidden();
   await expect(juego(page)).not.toHaveAttribute("data-estado", "jugando");
 });
 
-test("la ficha de hoy dice cuánto falta para el reto siguiente (C21)", async ({ page }) => {
+test("el reto de hoy dice cuánto falta para el reto siguiente (C21)", async ({ page }) => {
   await preparar(page, "2026-11-20T18:47:00Z");
   await page.goto("/");
   await abrirRetos(page);
-  await expect(page.locator("#ficha-cuenta")).toHaveText("Nuevo reto en 5 h 13 min");
+  await expect(page.locator("#hoy-cuenta .solo-lectores")).toHaveText("Nuevo reto en 5 h 13 min");
 });
 
 test("un día jugado con las reglas 2 conserva su medalla y sus puntos en Retos y no se juega otra vez como oficial (R16)", async ({ page }) => {
@@ -136,10 +140,8 @@ test("un día jugado con las reglas 2 conserva su medalla y sus puntos en Retos 
   await page.locator("#dia-5").click();
   await expect(page.locator("#ficha-texto")).toHaveText("Plata · 2.400 puntos · 23,5 m");
   await expect(page.locator("#ficha-medalla")).toHaveClass(/plata/);
-  await expect(page.locator("#ficha-jugar")).toBeHidden();
   // Es un día pasado: ya no se repite (C21), solo se ve y se comparte.
-  await expect(page.locator("#ficha-repetir")).toBeHidden();
-  await expect(page.locator("#ficha-compartir")).toBeVisible();
+  await expect(page.locator("#ficha button:visible")).toHaveText(["Compartir", "Descargar imagen"]);
   expect((await leerProgreso(page))!.diarios[5]).toEqual(v2);
 });
 
@@ -147,7 +149,7 @@ test("comprar un congelador con 250 monedas deja 50 y 1 congelador; con 2 el bot
   await sembrarProgreso(page, { monedas: 250 });
   await preparar(page);
   await page.goto("/");
-  await abrirRetos(page);
+  await abrirCalendario(page);
   const comprar = page.getByRole("button", { name: "Comprar congelador de racha por 200 monedas" });
   await comprar.click();
   await expect(juego(page)).toHaveAttribute("data-monedas", "50");
@@ -163,7 +165,7 @@ test("comprar un congelador con 250 monedas deja 50 y 1 congelador; con 2 el bot
     localStorage.setItem("torre-diaria:progreso", JSON.stringify(p));
   });
   await page.reload();
-  await abrirRetos(page);
+  await abrirCalendario(page);
   await expect(page.locator("#congeladores")).toHaveAttribute("aria-label", "2 congeladores de racha");
   await expect(comprar).toBeDisabled();
 });
@@ -218,4 +220,17 @@ test("con guardar pieza abierto, el reto clásico y su repetición no tienen el 
   await page.locator("#boton-repetir-reto").click();
   await expect(juego(page)).toHaveAttribute("data-modo", "repeticion");
   await sinGuardar();
+});
+
+test("Racha enseña el camino de los hitos: los conseguidos, el siguiente y lo que da cada uno (sexta versión)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
+  await sembrarProgreso(page, { racha: { actual: 4, mejor: 9, ultimoDia: DIA - 1, congeladores: 0 } });
+  await preparar(page);
+  await page.goto("/");
+  await abrirCalendario(page);
+  await expect(page.locator("#hitos .dias")).toHaveText(["3", "7", "30", "100", "365"]);
+  await expect(page.locator("#hitos .nombre")).toHaveText(["Ciudad", "Nubes", "Coral", "Aurora", "Cometa"]);
+  await expect(page.locator("#hitos .conseguido")).toHaveCount(2);
+  await expect(page.locator("#hitos .siguiente")).toHaveAttribute("data-hito", "30");
+  await expect(page.locator('[data-hito="3"] .solo-lectores')).toHaveText("Ciudad, racha de 3 días: conseguido");
 });

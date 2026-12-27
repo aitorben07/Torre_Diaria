@@ -1,25 +1,27 @@
-// Pantalla Retos (D2), con tres pestañas desde la quinta versión (E1): Hoy (racha,
-// reto, misiones y reto experto), Calendario y Logros. Racha, mejor racha y congeladores arriba, con el botón
-// de comprar congelador y el siguiente desbloqueo por racha; el calendario del
-// mes (lunes primero) con el estado de cada día; y la ficha del día elegido,
-// que prepara la imagen del día al pintarse para compartirla sin esperas (F3).
-// Desde la cuarta versión (C21) solo se juega el de hoy: los días pasados sin
-// jugar no se pueden elegir y los jugados solo se ven y se comparten. La ficha
-// de hoy lleva la cuenta atrás hasta el reto siguiente, al minuto.
+// Pantalla Retos (D2), con tres pestañas (sexta versión): Hoy, lo que se juega
+// (racha, reto, misiones y reto experto); Racha, los congeladores, el camino de
+// los hitos y el calendario del mes (lunes primero); y Metas, los logros. Al
+// tocar un día jugado sale su ficha, que prepara la imagen al pintarse para
+// compartirla sin esperas (F3), como la de hoy en su pestaña. Desde la cuarta
+// versión (C21) solo se juega el de hoy: los pasados se ven y se comparten.
+// El reto de hoy lleva la cuenta atrás hasta el siguiente, al minuto.
 // Todo el DOM se crea con `createElement` y `textContent`.
-import { CONGELADOR } from "../logica/catalogo.ts";
+import { CONGELADOR, HITOS_RACHA, nombreDe } from "../logica/catalogo.ts";
 import { cuadriculaMes, estadoDia, MAX_CONGELADORES, medallaDe, mesVisible, rachaDeHoy, textoCuentaAtras } from "../logica/diarios.ts";
 import { mecanicaDe, medallaExperto } from "../logica/experto.ts";
-import { funcionAbierta, nivelDeFuncion, nombreFuncion, type Funcion } from "../logica/funciones.ts";
+import { funcionAbierta, nivelDeFuncion, type Funcion } from "../logica/funciones.ts";
 import { LOGROS, logroConseguido, textoLogro } from "../logica/logros.ts";
-import { cofreCobrado, cofreDe, estadoMisiones, textoCofre, textoMision } from "../logica/misiones.ts";
+import { cofreCobrado, cofreDe, estadoMisiones, textoCofre, textoMision, type TipoMision } from "../logica/misiones.ts";
 import type { Progreso } from "../logica/progreso.ts";
 import { fechaDeDia } from "../logica/semilla.ts";
 import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos, idiomaActual, tx } from "./idioma.ts";
-import { iconoMoneda } from "./tienda.ts";
+import type { Clave } from "../logica/textos/es.ts";
+import type { IconoMeta } from "./iconos.ts";
+import { iconoMoneda, iconoObjeto } from "./tienda.ts";
 import { puedeCompartirArchivos } from "./compartir.ts";
-import { iconoCandado, nombreMedalla, pintarMedalla } from "./pantallas.ts";
+import { iconoCandado, iconoMeta, iconoSimbolo, nombreMedalla, pintarMedalla } from "./pantallas.ts";
 import { conectarPestanas, marcarPestana, type Pestanas } from "./pestanas.ts";
+import { COLORES, temaPorId } from "./temas.ts";
 
 /** Los doce meses en el idioma de la página («enero»… o «January»…). */
 export function meses(): string[] {
@@ -39,7 +41,7 @@ export type AccionesRetos = {
   jugarExperto(dia: number): void;
   repetirExperto(dia: number): void;
   compartir(dia: number): Promise<string>;
-  /** Prepara la imagen del día jugado (al pintar su ficha). */
+  /** Prepara la imagen del día jugado (al pintarlo). */
   preparar(dia: number): void;
   descargar(dia: number): Promise<string>;
   comprarCongelador(): void;
@@ -49,40 +51,102 @@ export type AccionesRetos = {
 
 const porId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-/** Fila de una misión o de un logro: casilla, texto (con su premio debajo) y lo que se lleva. */
-function filaMeta(texto: string, cuanto: string, hecha: boolean, premio: string | null = null): HTMLLIElement {
-  const fila = document.createElement("li");
-  fila.className = `meta-fila${hecha ? " hecha" : ""}`;
-  const casilla = document.createElement("span");
-  casilla.className = "casilla";
-  casilla.setAttribute("aria-hidden", "true");
-  const nombre = document.createElement("span");
-  nombre.className = "nombre";
-  nombre.textContent = texto;
-  if (premio !== null) {
-    const debajo = document.createElement("span");
-    debajo.className = "suave";
-    debajo.textContent = premio;
-    nombre.append(document.createElement("br"), debajo);
-  }
-  const lleva = document.createElement("span");
-  lleva.className = "lleva";
-  lleva.textContent = cuanto;
-  fila.append(casilla, nombre, lleva);
-  return fila;
+const SVG = "http://www.w3.org/2000/svg";
+
+function nodo<K extends keyof HTMLElementTagNameMap>(etiqueta: K, clase: string, ...hijos: Array<Node | string>): HTMLElementTagNameMap[K] {
+  const el = document.createElement(etiqueta);
+  el.className = clase;
+  el.append(...hijos);
+  return el;
 }
 
-export type PestanaRetos = "hoy" | "calendario" | "logros";
+/** Barra de lo que se lleva y «12/40» a su lado. */
+function barra(hecho: number, meta: number): [HTMLProgressElement, HTMLSpanElement] {
+  const progreso = nodo("progress", "barra");
+  progreso.max = meta;
+  progreso.value = hecho;
+  return [progreso, nodo("span", "lleva", `${formatearNumero(hecho)}/${formatearNumero(meta)}`)];
+}
+
+/**
+ * Fila de una misión o de un logro: `entero` es lo que oyen los lectores; lo
+ * demás se ve (icono, nombre, barra y lo que se lleva) y se les oculta.
+ */
+function filaMeta(entero: string, hecha: boolean, ...visible: Node[]): HTMLLIElement {
+  const dibujo = nodo("span", "meta-visible", ...visible);
+  dibujo.setAttribute("aria-hidden", "true");
+  return nodo("li", `meta-fila${hecha ? " hecha" : ""}`, nodo("span", "solo-lectores", entero), dibujo);
+}
+
+/** Icono y nombre corto de cada misión. */
+const MISION: Readonly<Record<TipoMision, Clave>> = {
+  piezas: "misionCortaPiezas",
+  perfectos: "misionCortaPerfectos",
+  partidas: "misionCortaPartidas",
+  combo: "misionCortaCombo",
+  altura: "misionCortaAltura",
+  nivel: "misionCortaNivel",
+  reto: "misionCortaReto",
+};
+
+/** El icono de cada logro sale del principio de su identificador («piezas-1000»). */
+const ICONO_LOGRO: Readonly<Record<string, IconoMeta>> = {
+  piezas: "piezas",
+  perfectos: "perfectos",
+  altura: "altura",
+  combo: "combo",
+  racha: "racha",
+  cofres: "cofre",
+  retos: "reto",
+  oros: "medalla",
+  niveles: "nivel",
+  estrellas: "estrella",
+};
+
+/** Dibujo de lo que da un hito de la racha: el escenario, o una torre pequeña con los colores del tema. */
+function dibujoHito(id: string): SVGSVGElement {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 48 48");
+  svg.setAttribute("aria-hidden", "true");
+  const formas: ReadonlyArray<readonly [string, string]> =
+    id === "ciudad"
+      ? [
+          [COLORES.naranja, "M4 44V22h11v22z"],
+          [COLORES.violeta, "M15 44V9h16v35z"],
+          [COLORES.turquesa, "M31 44V18h13v26z"],
+          [COLORES.estrella, "M19.5 14.5h7v5h-7zM19.5 24.5h7v5h-7zM34.5 23.5h6v5h-6zM7 27h5v5H7z"],
+        ]
+      : id === "nubes"
+        ? [
+            [COLORES.amarillo, "M30 5a10 10 0 1 0 .01 0z"],
+            [COLORES.papel, "M13 41a8.5 8.5 0 0 1-1-16.9A12.5 12.5 0 0 1 35 21a10 10 0 0 1 1 20z"],
+          ]
+        : [
+            [temaPorId(id).piezas[0]!, "M5 31h38v13H5z"],
+            [temaPorId(id).piezas[3]!, "M10 18h25v13H10z"],
+            [temaPorId(id).piezas[2]!, "M17 5h19v13H17z"],
+          ];
+  for (const [color, d] of formas) {
+    const ruta = document.createElementNS(SVG, "path");
+    ruta.setAttribute("d", d);
+    ruta.setAttribute("fill", color);
+    svg.append(ruta);
+  }
+  return svg;
+}
+
+export type PestanaRetos = "hoy" | "racha" | "metas";
 const PESTANAS: Pestanas<PestanaRetos> = [
   ["hoy", "pestana-hoy"],
-  ["calendario", "pestana-calendario"],
-  ["logros", "pestana-logros"],
+  ["racha", "pestana-racha"],
+  ["metas", "pestana-metas"],
 ];
 
 export class PanelRetos {
   private pestana: PestanaRetos = "hoy";
   /** 0: el mes de hoy; -1: el anterior. */
   private desplazamiento = 0;
+  /** El día jugado que se ha tocado en el calendario; 0, ninguno. */
   private elegido = 0;
   /** Temporizador de la cuenta atrás, mientras el panel está abierto (C21). */
   private reloj: ReturnType<typeof setInterval> | null = null;
@@ -96,43 +160,44 @@ export class PanelRetos {
     porId("experto-repetir").addEventListener("click", () => this.conDiaAlDia(() => this.acciones.repetirExperto(this.ultimo().hoy)));
     porId("mes-anterior").addEventListener("click", () => this.moverMes(-1));
     porId("mes-siguiente").addEventListener("click", () => this.moverMes(1));
-    porId("ficha-jugar").addEventListener("click", () => this.conDiaAlDia(() => this.acciones.jugar(this.elegido)));
-    porId("ficha-repetir").addEventListener("click", () => this.conDiaAlDia(() => this.acciones.repetir(this.elegido)));
-    porId("ficha-compartir").addEventListener("click", async () => {
-      porId("ficha-mensaje").textContent = await this.acciones.compartir(this.elegido);
-    });
-    porId("ficha-descargar").addEventListener("click", async () => {
-      porId("ficha-mensaje").textContent = await this.acciones.descargar(this.elegido);
-    });
+    porId("hoy-jugar").addEventListener("click", () => this.conDiaAlDia(() => this.acciones.jugar(this.ultimo().hoy)));
+    porId("hoy-repetir").addEventListener("click", () => this.conDiaAlDia(() => this.acciones.repetir(this.ultimo().hoy)));
+    for (const [caja, dia] of [["hoy", () => this.ultimo().hoy], ["ficha", () => this.elegido]] as const) {
+      porId(`${caja}-compartir`).addEventListener("click", async () => {
+        porId(`${caja}-mensaje`).textContent = await this.acciones.compartir(dia());
+      });
+      porId(`${caja}-descargar`).addEventListener("click", async () => {
+        porId(`${caja}-mensaje`).textContent = await this.acciones.descargar(dia());
+      });
+    }
     porId("comprar-congelador").addEventListener("click", () => this.acciones.comprarCongelador());
   }
 
-  /** Al abrir: la pestaña Hoy, el mes de hoy con hoy elegido, y la cuenta atrás al minuto mientras siga abierto. */
+  /** Al abrir: la pestaña Hoy, el mes de hoy sin ningún día elegido, y la cuenta atrás al minuto mientras siga abierto. */
   abrir(): void {
     this.pestana = "hoy";
     this.volverAHoy();
     if (this.reloj === null) this.reloj = setInterval(() => this.alMinuto(), 60_000);
   }
 
-  /** Hoy elegido y su mes, sin cambiar de pestaña. */
+  /** Al mes de hoy, sin ningún día elegido ni cambiar de pestaña. */
   private volverAHoy(): void {
     this.desplazamiento = 0;
-    this.elegido = this.ultimo().hoy;
+    this.elegido = 0;
+    porId("hoy-mensaje").textContent = "";
     porId("ficha-mensaje").textContent = "";
     this.pintar();
   }
 
   private elegirPestana(pestana: PestanaRetos): void {
     this.pestana = pestana;
-    // Hoy siempre enseña el de hoy, aunque en el calendario se mirase otro día.
-    if (pestana === "hoy") this.volverAHoy();
-    else this.pintar();
+    this.volverAHoy();
     porId("retos").scrollTop = 0;
   }
 
   /**
-   * Cada minuto con Retos abierto: si ha cambiado el día, se repinta con hoy
-   * elegido; si no, solo la cuenta atrás. Al cerrarse el panel, se para.
+   * Cada minuto con Retos abierto: si ha cambiado el día, se repinta con el
+   * de hoy; si no, solo la cuenta atrás. Al cerrarse el panel, se para.
    */
   private alMinuto(): void {
     if (porId("retos").hidden) {
@@ -141,10 +206,10 @@ export class PanelRetos {
       return;
     }
     if (this.acciones.revisarDia()) this.volverAHoy();
-    else this.pintarCuenta(this.ultimo().hoy);
+    else this.pintarCuenta();
   }
 
-  /** Los botones de jugar: si el día cambió con la ficha pintada, se repinta con hoy en lugar de jugar el de ayer (C21). */
+  /** Los botones de jugar: si el día cambió con el panel pintado, se repinta con hoy en lugar de jugar el de ayer (C21). */
   private conDiaAlDia(jugar: () => void): void {
     if (this.acciones.revisarDia()) this.volverAHoy();
     else jugar();
@@ -152,17 +217,18 @@ export class PanelRetos {
 
   private moverMes(paso: number): void {
     this.desplazamiento = Math.min(0, this.desplazamiento + paso);
+    this.elegido = 0;
     this.pintar();
   }
 
   pintar(): void {
     const { progreso: p, hoy } = this.ultimo();
-    // Hoy enseña siempre el de hoy, también si el día ha cambiado con la página oculta.
-    if (this.pestana === "hoy") this.elegido = hoy;
     marcarPestana(PESTANAS, this.pestana);
     porId("retos-panel").dataset.pestana = this.pestana;
     for (const parte of document.querySelectorAll<HTMLElement>("#retos-panel > [data-de]")) parte.hidden = !parte.dataset.de!.split(" ").includes(this.pestana);
     this.pintarRacha(p, hoy);
+    this.pintarHitos(p);
+    this.pintarHoy(p, hoy);
     this.pintarMisiones(p, hoy);
     this.pintarExperto(p, hoy);
     this.pintarLogros(p);
@@ -190,8 +256,8 @@ export class PanelRetos {
         boton.id = `dia-${dia}`;
         boton.className = `dia ${estado}${dia === hoy ? " hoy" : ""}${dia === this.elegido ? " elegido" : ""}`;
         boton.dataset.estadoDia = estado;
-        // Solo se eligen hoy y los días ya jugados (C21): los pasados sin jugar ya no se juegan.
-        boton.disabled = estado === "futuro" || (estado === "sinJugar" && dia !== hoy);
+        // Solo se eligen los días ya jugados (C21): el de hoy se juega en su pestaña y los pasados, ya no.
+        boton.disabled = !p.diarios[dia];
         const numero = document.createElement("span");
         numero.textContent = String(casilla.diaDelMes);
         boton.append(numero);
@@ -213,13 +279,13 @@ export class PanelRetos {
           this.elegido = dia;
           porId("ficha-mensaje").textContent = "";
           this.pintar();
-          // La ficha va encima del calendario: que se vea el día elegido.
+          // La ficha va debajo del calendario: que se vea.
           porId("ficha").scrollIntoView({ block: "nearest" });
         });
         return boton;
       }),
     );
-    this.pintarFicha(p, hoy);
+    this.pintarFicha(p);
   }
 
   /** Lo cerrado, con candado y «Nivel 25» (E1). Devuelve si está abierto. */
@@ -231,7 +297,7 @@ export class PanelRetos {
     return abierta;
   }
 
-  /** Misiones de hoy (E2): lo que se lleva de cada una y el cofre. */
+  /** Misiones de hoy (E2): lo que se lleva de cada una y, al final, el cofre. */
   private pintarMisiones(p: Progreso, hoy: number): void {
     const abiertas = this.pintarBloqueo("misiones-bloqueo", p, "misiones");
     const lista = porId("misiones-lista");
@@ -240,46 +306,82 @@ export class PanelRetos {
     cofre.hidden = !abiertas;
     if (!abiertas) return;
     lista.replaceChildren(
-      ...estadoMisiones(p, hoy).map((mision) => {
-        const cuanto = mision.completa ? tx("misionHecha") : tx("progresoDe", { n: mision.hecho, total: mision.meta });
-        return filaMeta(textoMision(mision, idiomaActual()), cuanto, mision.completa);
-      }),
+      ...estadoMisiones(p, hoy).map(({ tipo, meta, hecho, completa }) =>
+        filaMeta(
+          `${textoMision({ tipo, meta }, idiomaActual())}: ${tx("progresoDe", { n: hecho, total: meta })}`,
+          completa,
+          iconoMeta(tipo),
+          nodo("span", "nombre", tx(MISION[tipo])),
+          ...barra(hecho, meta),
+        ),
+      ),
     );
-    cofre.textContent = cofreCobrado(p, hoy) ? tx("cofreConseguido") : tx("cofrePremio", { cofre: textoCofre(cofreDe(p, hoy), idiomaActual()) });
+    const cobrado = cofreCobrado(p, hoy);
+    const premio = cofreDe(p, hoy);
+    cofre.classList.toggle("cobrado", cobrado);
+    const dibujo = nodo("span", "premio-cofre", ...(cobrado ? [] : [iconoMoneda(), formatearNumero(premio.monedas), ...(premio.objeto ? [iconoObjeto(premio.objeto)] : [])]));
+    dibujo.setAttribute("aria-hidden", "true");
+    cofre.replaceChildren(
+      iconoMeta("cofre"),
+      nodo("span", "solo-lectores", cobrado ? tx("cofreConseguido") : tx("cofrePremio", { cofre: textoCofre(premio, idiomaActual()) })),
+      dibujo,
+    );
   }
 
-  /** Reto experto de hoy (E3): su mecánica y, ya jugado, su medalla. */
+  /** Reto experto de hoy (E3): los símbolos de su mecánica o, ya jugado, su medalla. */
   private pintarExperto(p: Progreso, hoy: number): void {
     const abierto = this.pintarBloqueo("experto-bloqueo", p, "experto");
-    porId("experto-titulo").textContent = abierto ? tx("expertoN", { dia: String(hoy) }) : nombreFuncion("experto", idiomaActual());
     const jugado = p.v5.experto[hoy];
-    porId("experto-estado").hidden = !abierto;
-    porId("experto-mecanica").hidden = !abierto;
+    porId("experto").classList.toggle("cerrado", !abierto);
+    porId("experto-estado").hidden = !abierto || !jugado;
+    porId("experto-mecanica").hidden = !abierto || !!jugado;
     porId("experto-jugar").hidden = !abierto || !!jugado;
     porId("experto-repetir").hidden = !abierto || !jugado;
     if (!abierto) return;
-    const medalla = porId("experto-medalla");
-    medalla.hidden = !jugado;
-    let texto = tx("expertoSinJugar");
     if (jugado) {
-      const metal = medallaExperto(hoy, jugado);
-      pintarMedalla(medalla, metal);
-      texto = `${metal ? `${nombreMedalla(metal)} · ` : ""}${formatearPuntos(jugado.puntos)} · ${formatearAltura(jugado.altura)}`;
+      pintarMedalla(porId("experto-medalla"), medallaExperto(hoy, jugado));
+      porId("experto-texto").textContent = formatearNumero(jugado.puntos);
     }
-    porId("experto-texto").textContent = texto;
     const mecanica = mecanicaDe(hoy);
-    porId("experto-mecanica").textContent = [...(mecanica === "plataforma" ? [] : [tx("conViento")]), ...(mecanica === "viento" ? [] : [tx("plataformaMovil")])].join(" · ");
+    porId("experto-mecanica").replaceChildren(
+      ...(mecanica === "plataforma" ? [] : [iconoSimbolo("viento"), nodo("span", "solo-lectores", tx("conViento"))]),
+      ...(mecanica === "viento" ? [] : [iconoSimbolo("plataforma"), nodo("span", "solo-lectores", tx("plataformaMovil"))]),
+    );
   }
 
-  /** Logros (E4): los conseguidos y lo que se lleva de los demás, con su premio. */
+  /** Logros (E4): icono, barra y premio; los conseguidos, marcados. */
   private pintarLogros(p: Progreso): void {
     porId("logros").replaceChildren(
       ...LOGROS.map((logro) => {
         const conseguido = logroConseguido(p, logro);
+        const texto = textoLogro(logro, idiomaActual());
+        const lleva = Math.min(logro.meta, logro.valor(p));
         const premio = logro.monedas > 0 ? tx("masMonedas", { n: logro.monedas }) : tx("logroInsignia");
-        const cuanto = conseguido ? tx("conseguido") : tx("progresoDe", { n: Math.min(logro.meta, logro.valor(p)), total: logro.meta });
-        const fila = filaMeta(textoLogro(logro, idiomaActual()), cuanto, conseguido, premio);
+        const fila = filaMeta(
+          `${texto}: ${conseguido ? tx("conseguido") : tx("progresoDe", { n: lleva, total: logro.meta })}. ${premio}`,
+          conseguido,
+          iconoMeta(ICONO_LOGRO[logro.id.split("-")[0]!]!),
+          nodo("span", "nombre", texto),
+          ...(conseguido ? [] : barra(lleva, logro.meta)),
+          logro.monedas > 0 ? nodo("span", "premio-logro", iconoMoneda(), formatearNumero(logro.monedas)) : nodo("span", "premio-logro", iconoMeta("medalla")),
+        );
         fila.dataset.logro = logro.id;
+        return fila;
+      }),
+    );
+  }
+
+  /** El camino de la racha: lo que da cada hito, los conseguidos con la mejor racha y el siguiente. */
+  private pintarHitos(p: Progreso): void {
+    const siguiente = HITOS_RACHA.find((h) => p.racha.mejor < h.dias);
+    porId("hitos").replaceChildren(
+      ...HITOS_RACHA.map((hito) => {
+        const conseguido = p.racha.mejor >= hito.dias;
+        const nombre = nombreDe(hito.articulo, idiomaActual());
+        const visible = nodo("span", "hito-dibujo", dibujoHito(hito.articulo.id), nodo("span", "dias", String(hito.dias)), nodo("span", "nombre", nombre));
+        visible.setAttribute("aria-hidden", "true");
+        const fila = nodo("li", `hito${conseguido ? " conseguido" : hito === siguiente ? " siguiente" : ""}`, nodo("span", "solo-lectores", tx(conseguido ? "hitoConseguido" : "hitoRacha", { nombre, n: hito.dias })), visible);
+        fila.dataset.hito = String(hito.dias);
         return fila;
       }),
     );
@@ -289,7 +391,6 @@ export class PanelRetos {
     const racha = rachaDeHoy(p, hoy);
     porId("racha-actual").textContent = String(racha);
     porId("racha-unidad").textContent = tx("diasDeRacha", { n: racha });
-    porId("racha-mejor").textContent = tx("mejorRacha", { n: p.racha.mejor });
     const congeladores = p.racha.congeladores;
     const caja = porId("congeladores");
     caja.setAttribute("aria-label", tx("congeladores", { n: congeladores }));
@@ -300,39 +401,44 @@ export class PanelRetos {
     comprar.disabled = congeladores >= MAX_CONGELADORES || p.monedas < CONGELADOR.precio;
   }
 
-  private pintarFicha(p: Progreso, hoy: number): void {
-    const dia = this.elegido;
-    const jugado = p.diarios[dia];
-    porId("ficha-titulo").textContent = dia === hoy ? tx("retoHoyN", { dia: String(dia) }) : tx("retoN", { dia: String(dia), fecha: nombreDia(dia) });
-    const medalla = porId("ficha-medalla");
-    medalla.hidden = !jugado;
-    let texto: string;
-    if (jugado) {
-      const metal = medallaDe(jugado);
-      pintarMedalla(medalla, metal);
-      const marca = jugado.reglas === 1 ? formatearPiezas(jugado.piezas) : formatearPuntos(jugado.puntos);
-      texto = `${metal ? `${nombreMedalla(metal)} · ` : ""}${marca} · ${formatearAltura(jugado.altura)}${jugado.enSuDia ? "" : ` · ${tx("atrasado")}`}`;
-    } else {
-      texto = tx(dia === hoy ? "sinJugarSuma" : "diaNoJugado");
-    }
-    porId("ficha-texto").textContent = texto;
-    const jugar = porId<HTMLButtonElement>("ficha-jugar");
-    // Solo se juega (y se repite) el de hoy (C20).
-    jugar.hidden = !!jugado || dia !== hoy;
-    jugar.textContent = tx("jugarRetoHoy");
-    porId("ficha-compartir").hidden = !jugado;
+  /** El reto de hoy: «Jugar» o, ya jugado, su medalla y sus puntos, para repetirlo y compartirlo. */
+  private pintarHoy(p: Progreso, hoy: number): void {
+    const jugado = p.diarios[hoy];
+    porId("hoy-titulo").textContent = tx("retoHoyN", { dia: String(hoy) });
+    porId("hoy-resultado").hidden = !jugado;
+    porId("hoy-jugar").hidden = !!jugado;
+    porId("hoy-repetir").hidden = !jugado;
+    porId("hoy-compartir").hidden = !jugado;
     // Con archivos en `share`, «Compartir» ya lleva la imagen; si no, se ofrece descargarla.
-    porId("ficha-descargar").hidden = !jugado || puedeCompartirArchivos();
-    porId("ficha-repetir").hidden = !jugado || dia !== hoy;
-    this.pintarCuenta(hoy);
-    if (jugado) this.acciones.preparar(dia);
+    porId("hoy-descargar").hidden = !jugado || puedeCompartirArchivos();
+    this.pintarCuenta();
+    if (!jugado) return;
+    pintarMedalla(porId("hoy-medalla"), medallaDe(jugado));
+    porId("hoy-texto").textContent = jugado.reglas === 1 ? formatearPiezas(jugado.piezas) : formatearPuntos(jugado.puntos);
+    if (this.pestana === "hoy") this.acciones.preparar(hoy);
   }
 
-  /** Cuenta atrás hasta el reto siguiente, solo en la ficha de hoy (C21). */
-  private pintarCuenta(hoy: number): void {
-    const cuenta = porId("ficha-cuenta");
-    const deHoy = this.elegido === hoy;
-    cuenta.hidden = !deHoy;
-    cuenta.textContent = deHoy ? tx("nuevoRetoEn", { tiempo: textoCuentaAtras(Date.now(), idiomaActual()) }) : "";
+  /** La ficha del día elegido en el calendario: solo sale al tocar uno. */
+  private pintarFicha(p: Progreso): void {
+    const dia = this.elegido;
+    const jugado = p.diarios[dia];
+    const visible = this.pestana === "racha" && !!jugado;
+    porId("ficha").hidden = !visible;
+    if (!visible) return;
+    porId("ficha-titulo").textContent = tx("retoN", { dia: String(dia), fecha: nombreDia(dia) });
+    const metal = medallaDe(jugado);
+    pintarMedalla(porId("ficha-medalla"), metal);
+    const marca = jugado.reglas === 1 ? formatearPiezas(jugado.piezas) : formatearPuntos(jugado.puntos);
+    porId("ficha-texto").textContent = `${metal ? `${nombreMedalla(metal)} · ` : ""}${marca} · ${formatearAltura(jugado.altura)}${jugado.enSuDia ? "" : ` · ${tx("atrasado")}`}`;
+    porId("ficha-descargar").hidden = puedeCompartirArchivos();
+    this.acciones.preparar(dia);
+  }
+
+  /** Cuenta atrás hasta el reto siguiente (C21): el reloj dibujado y el tiempo. */
+  private pintarCuenta(): void {
+    const tiempo = textoCuentaAtras(Date.now(), idiomaActual());
+    const visible = nodo("span", "", tiempo);
+    visible.setAttribute("aria-hidden", "true");
+    porId("hoy-cuenta").replaceChildren(nodo("span", "solo-lectores", tx("nuevoRetoEn", { tiempo })), visible);
   }
 }

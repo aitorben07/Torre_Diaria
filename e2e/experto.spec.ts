@@ -15,7 +15,9 @@ test("el experto se juega una vez al día: guarda su medalla y su premio, sin to
   await page.goto("/");
   await expect(page.locator("#tarjeta-reto")).toHaveAccessibleName(/Reto experto sin jugar$/);
   await abrirRetos(page);
-  await expect(page.locator("#experto-titulo")).toHaveText(`Reto experto #${DIA}`);
+  await expect(page.locator("#experto-titulo")).toHaveText("Experto");
+  // Su mecánica, con el símbolo: el nombre solo lo oyen los lectores.
+  await expect(page.locator("#experto-mecanica svg.viento")).toBeVisible();
   await expect(page.locator("#experto-mecanica")).toHaveText("Con viento");
   await page.getByRole("button", { name: JUGAR }).click();
   await expect(juego(page)).toHaveAttribute("data-modo", "experto");
@@ -43,6 +45,7 @@ test("el experto se juega una vez al día: guarda su medalla y su premio, sin to
 
   await page.reload();
   await abrirRetos(page);
+  await expect(page.locator("#experto-texto")).toHaveText(puntos.toLocaleString("es-ES", { useGrouping: "always" } as Intl.NumberFormatOptions));
   await expect(page.locator("#experto-jugar")).toBeHidden();
   await page.locator("#experto-repetir").click();
   await expect(juego(page)).toHaveAttribute("data-modo", "repeticionExperto");
@@ -73,7 +76,7 @@ test("el experto que cruza la medianoche se guarda en el día en que empezó, y 
   await page.locator("#boton-inicio").click();
   await esperarInicio(page);
   await abrirRetos(page);
-  await expect(page.locator("#experto-titulo")).toHaveText(`Reto experto #${DIA + 1}`);
+  await expect(page.locator("#hoy-titulo")).toHaveText(`Reto de hoy #${DIA + 1}`);
   await expect(page.locator("#experto-jugar")).toBeVisible();
 });
 
@@ -85,7 +88,7 @@ test("pasada la medianoche con Retos abierto, el botón del experto repinta el d
   await abrirRetos(page);
   await page.clock.setFixedTime(new Date("2026-11-21T00:00:30Z"));
   await page.getByRole("button", { name: JUGAR }).click();
-  await expect(page.locator("#experto-titulo")).toHaveText(`Reto experto #${DIA + 1}`);
+  await expect(page.locator("#hoy-titulo")).toHaveText(`Reto de hoy #${DIA + 1}`);
   await expect(juego(page)).toHaveAttribute("data-estado", "retos");
   await page.getByRole("button", { name: JUGAR }).click();
   await expect(juego(page)).toHaveAttribute("data-modo", "experto");

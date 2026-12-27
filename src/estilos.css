@@ -1128,22 +1128,28 @@ button.con-icono {
 .racha {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  justify-content: center;
+  gap: 0.5rem;
 }
 
 .racha svg.llama {
-  width: 2.4rem;
-  height: 2.4rem;
+  width: 2.6rem;
+  height: 2.6rem;
 }
 
 .racha p {
-  flex: 1;
-  line-height: 1.25;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
 }
 
 .cifra {
-  font-size: 1.8rem;
+  font-size: 2.3rem;
   font-weight: 800;
+  line-height: 1;
+  /* Copia en rosa algo desplazada, como los puntos del marcador. */
+  text-shadow: 2px 2px 0 var(--rosa);
 }
 
 .suave {
@@ -1153,48 +1159,127 @@ button.con-icono {
 
 .congeladores {
   display: flex;
-  gap: 0.3rem;
+  gap: 0.4rem;
 }
 
-/* Congelador de racha: cubito de hielo dibujado con CSS; vacío, con borde de rayas. */
+/* Congelador de racha: un cubito con su copo; vacío, con borde de rayas. */
 .congelador {
-  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px dashed var(--tinta);
+  border-radius: 8px;
+  background: var(--papel-oscuro);
+}
+
+.congelador svg {
   width: 1.5rem;
   height: 1.5rem;
-  border: 2px dashed var(--tinta);
-  border-radius: 6px;
-  background: var(--papel-oscuro);
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.3;
 }
 
 .congelador.lleno {
   border-style: solid;
-  background: var(--turquesa);
+  background: var(--tarde);
   box-shadow: 2px 2px 0 var(--tinta);
 }
 
-.congelador.lleno::after {
-  content: "";
-  position: absolute;
-  left: 0.2rem;
-  top: 0.2rem;
-  width: 0.35rem;
-  height: 0.55rem;
-  border-radius: 2px;
-  background: var(--papel);
+.congelador.lleno svg {
+  opacity: 1;
 }
 
 .racha-pie {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.9rem;
+  justify-content: center;
+  gap: 0.8rem;
 }
 
 #comprar-congelador {
+  flex: none;
+  padding-inline: 0.7rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
+}
+
+/*
+ * El camino de la racha (sexta versión): cinco hitos unidos por una raya, cada
+ * uno con el dibujo de lo que da. Lo conseguido, a todo color; el siguiente,
+ * con su marco rosa; lo demás, apagado.
+ */
+.hitos {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hito-dibujo {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.hito svg {
+  width: min(100% - 0.4rem, 3rem);
+  aspect-ratio: 1;
+  padding: 0.15rem;
+  overflow: visible;
+  stroke: var(--tinta);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  filter: drop-shadow(2px 2px 0 color-mix(in srgb, var(--rosa) 45%, transparent));
+}
+
+.hito:not(.conseguido, .siguiente) svg {
+  opacity: 0.5;
+}
+
+.hito .dias {
+  position: relative;
+  z-index: 1;
+  min-width: 2.1rem;
+  padding: 0.15rem 0.3rem;
+  border: 2px solid var(--tinta);
+  border-radius: 999px;
+  background: var(--papel);
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.hito.conseguido .dias {
+  background: var(--amarillo);
+}
+
+.hito.siguiente .dias {
+  background: var(--rosa);
+}
+
+/* La raya desde el hito anterior, a la altura de los días y por detrás. */
+.hito + .hito .hito-dibujo::before {
+  content: "";
+  position: absolute;
+  right: 50%;
+  bottom: 1.9rem;
+  width: 100%;
+  border-top: 3px dashed color-mix(in srgb, var(--tinta) 45%, var(--papel));
+}
+
+.hito.conseguido + .hito.conseguido .hito-dibujo::before {
+  border-top: 3px solid var(--tinta);
 }
 
 .mes {
@@ -1266,7 +1351,13 @@ button.dia.atrasado {
   border-style: dashed;
 }
 
+/* Pasado y sin jugar: se ve, pero ya no se elige. */
+button.dia.sinJugar:not(.hoy) {
+  opacity: 0.55;
+}
+
 button.dia.hoy {
+  opacity: 1;
   border-width: 3px;
   border-color: var(--rosa);
 }
@@ -1282,14 +1373,50 @@ button.dia.futuro {
 .ficha {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.55rem;
   padding: 0.7rem;
   border: 2px solid var(--tinta);
   border-radius: 10px;
-  background: var(--papel-oscuro);
+  background: var(--papel);
+  box-shadow: 3px 3px 0 var(--tinta);
 }
 
-#ficha-mensaje:empty,
+.ficha-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+/* Lo que queda para el reto siguiente: el reloj dibujado y el tiempo. */
+.cuenta-atras {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: none;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.cuenta-atras svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: var(--estrella);
+  stroke: var(--tinta);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+/* La medalla y los puntos de lo ya jugado. */
+.resultado {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.mensaje:empty,
 #tienda-mensaje:empty {
   display: none;
 }
@@ -1298,14 +1425,24 @@ button.dia.futuro {
 .retos-panel {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.75rem;
 }
 
-/* Lo que aún no se ha abierto: candado y su condición. */
+/* Lo primero que se juega cada día. */
+#reto-hoy {
+  background: var(--estrella);
+}
+
+#reto-hoy .acciones .icono {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+/* Lo que aún no se ha abierto: candado y su nivel. */
 .bloqueo {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.35rem;
   font-weight: 700;
 }
 
@@ -1313,65 +1450,261 @@ button.dia.futuro {
   flex: none;
 }
 
-/* Misiones (E2) y logros (E4): casilla, texto y lo que se lleva. */
+.ficha:has(> .ficha-cabecera > .bloqueo:not([hidden])),
+.ficha.cerrado {
+  background: var(--papel-oscuro);
+  box-shadow: none;
+}
+
+/* Icono de una misión, de un logro o del cofre: el trazo de tinta sobre su color. */
+.icono-meta {
+  flex: none;
+  width: 1.7rem;
+  height: 1.7rem;
+  overflow: visible;
+  fill: var(--turquesa);
+  stroke: var(--tinta);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icono-meta .linea {
+  fill: none;
+  stroke-width: 2.6;
+}
+
+.icono-meta .franja {
+  fill: var(--rosa);
+}
+
+.icono-meta .tapa {
+  fill: var(--naranja);
+}
+
+.icono-meta .cierre {
+  fill: var(--estrella);
+}
+
+.icono-meta:is(.meta-perfectos, .meta-reto) {
+  fill: var(--papel);
+}
+
+.icono-meta:is(.meta-combo, .meta-estrella, .meta-medalla, .meta-cofre) {
+  fill: var(--amarillo);
+}
+
+.icono-meta:is(.meta-nivel, .meta-partidas) {
+  fill: var(--rosa);
+}
+
+.icono-meta.meta-racha {
+  fill: var(--naranja);
+}
+
+/* Misiones (E2) y logros (E4): icono, nombre, barra y lo que se lleva. */
 .misiones-lista,
 .logros {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.meta-fila {
+.meta-visible {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.2rem 0.55rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.misiones-lista .meta-visible {
+  grid-template-columns: auto 5.4rem minmax(0, 1fr) 3.6rem;
+}
+
+.meta-visible .lleva {
+  font-size: 0.95rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* La barra es un `progress`: su relleno no necesita estilos en la página. */
+.barra {
+  appearance: none;
+  width: 100%;
+  height: 0.85rem;
+  border: 2px solid var(--tinta);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--papel-oscuro);
+}
+
+.barra::-webkit-progress-bar {
+  background: var(--papel-oscuro);
+}
+
+.barra::-webkit-progress-value {
+  background: var(--amarillo);
+}
+
+.barra::-moz-progress-bar {
+  background: var(--amarillo);
+}
+
+.hecha .barra::-webkit-progress-value {
+  background: var(--verde);
+}
+
+.hecha .barra::-moz-progress-bar {
+  background: var(--verde);
+}
+
+/* El cofre, al final de las tres: lo que lleva dentro o, ya entregado, su marca. */
+.cofre {
+  display: flex;
   align-items: center;
   gap: 0.6rem;
-  font-weight: 700;
-  line-height: 1.25;
+  padding: 0.35rem 0.6rem;
+  border: 2px solid var(--tinta);
+  border-radius: 8px;
+  background: var(--estrella);
+  font-weight: 800;
+}
+
+.cofre .icono-meta {
+  width: 2rem;
+  height: 2rem;
+}
+
+.premio-cofre,
+.premio-logro {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.premio-cofre svg.objeto-dibujo {
+  width: 1.6rem;
+  height: 1.6rem;
+  aspect-ratio: auto;
+  margin-left: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* La marca de hecho, dibujada con dos bordes. */
+.cofre.cobrado .premio-cofre,
+.logros .hecha .meta-visible::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.95rem;
+  margin: 0 0.3rem 0.2rem;
+  border-right: 4px solid var(--verde);
+  border-bottom: 4px solid var(--verde);
+  rotate: 42deg;
+}
+
+/* Otros modos: tarjetas iguales, una junto a otra si hay más de una. */
+.accesos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+.acceso {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 0.5rem 0.55rem;
+}
+
+.acceso h3 {
+  flex: 1 1 auto;
+}
+
+.acceso .icono-experto {
+  flex: none;
+  width: 1.8rem;
+  height: 1.8rem;
+  fill: var(--violeta);
+  stroke: var(--tinta);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.acceso.cerrado .icono-experto {
+  fill: var(--piedra);
+}
+
+.simbolos {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .logros .meta-fila {
-  padding: 0.45rem 0.6rem;
+  padding: 0.5rem 0.6rem;
   border: 2px solid var(--tinta);
   border-radius: 10px;
+}
+
+/* Icono a la izquierda y premio a la derecha; en medio, el texto y debajo la barra. */
+.logros .meta-visible {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+.logros .icono-meta:first-child {
+  grid-row: 1 / span 2;
+  width: 2rem;
+  height: 2rem;
+}
+
+.logros .nombre {
+  grid-column: 2 / span 2;
+}
+
+.logros .premio-logro {
+  grid-column: 4;
+  grid-row: 1 / span 2;
+  justify-content: flex-end;
+  min-width: 3.6rem;
+}
+
+.logros .premio-logro .moneda {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.logros .barra {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.logros .lleva {
+  grid-column: 3;
+  grid-row: 2;
+  font-size: 0.85rem;
 }
 
 .logros .meta-fila.hecha {
   background: var(--estrella);
 }
 
-.meta-fila .lleva {
-  font-size: 0.9rem;
-  text-align: right;
+.logros .hecha .icono-meta:first-child,
+.logros .hecha .premio-logro {
+  grid-row: 1;
 }
 
-.meta-fila .casilla {
-  position: relative;
-  width: 1.3rem;
-  height: 1.3rem;
-  border: 2px solid var(--tinta);
-  border-radius: 6px;
-  background: var(--papel);
+.logros .hecha .nombre {
+  grid-column: 2;
 }
 
-.meta-fila.hecha .casilla {
-  background: var(--turquesa);
-}
-
-/* La marca de hecho, dibujada con dos bordes. */
-.meta-fila.hecha .casilla::after {
-  content: "";
-  position: absolute;
-  left: 0.36rem;
-  top: 0.08rem;
-  width: 0.35rem;
-  height: 0.65rem;
-  border-right: 3px solid var(--tinta);
-  border-bottom: 3px solid var(--tinta);
-  transform: rotate(42deg);
+.logros .hecha .meta-visible::after {
+  grid-column: 3;
+  grid-row: 1;
 }
 
 /* Tienda (C3): pestañas y tarjetas con muestra. */

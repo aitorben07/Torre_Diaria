@@ -6,7 +6,7 @@ import type { Medalla } from "../logica/economia.ts";
 import { nombreObjeto } from "../logica/objetos.ts";
 import type { Clave } from "../logica/idioma.ts";
 import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos, idiomaActual, mayuscula, tx } from "./idioma.ts";
-import { RUTA_CANDADO, RUTA_CORAZON, SIMBOLOS, type Simbolo } from "./iconos.ts";
+import { RUTA_CANDADO, RUTA_CORAZON, ICONOS_META, SIMBOLOS, type IconoMeta, type Simbolo } from "./iconos.ts";
 import type { Reto } from "../logica/reto.ts";
 import type { Pantalla } from "./flujo.ts";
 import { pintarEstrellas } from "./mapa.ts";
@@ -303,11 +303,21 @@ export function iconoCandado(): SVGSVGElement {
 
 /** Símbolo de lo que cambia la partida (viento, plataforma, hielo o guardar); su nombre lo pone quien lo usa. */
 export function iconoSimbolo(id: Simbolo): SVGSVGElement {
+  return iconoCompuesto(["simbolo", id], SIMBOLOS[id]);
+}
+
+/** Icono de una misión, de un logro o del cofre, sobre su color. */
+export function iconoMeta(id: IconoMeta): SVGSVGElement {
+  return iconoCompuesto(["icono-meta", `meta-${id}`], ICONOS_META[id]);
+}
+
+/** Icono de 24 × 24 con varios trazados, cada uno con su clase. */
+function iconoCompuesto(clases: string[], trazados: ReadonlyArray<readonly [string, string]>): SVGSVGElement {
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
-  svg.classList.add("simbolo", id);
-  for (const [clase, d] of SIMBOLOS[id]) {
+  svg.classList.add(...clases);
+  for (const [clase, d] of trazados) {
     const ruta = document.createElementNS(SVG, "path");
     ruta.setAttribute("d", d);
     ruta.classList.add(clase);

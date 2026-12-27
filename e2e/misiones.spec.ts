@@ -1,4 +1,4 @@
-// E1, E2 y E4 de la quinta versión: Retos con sus tres pestañas, misiones con su
+// E1, E2 y E4 de la quinta versión y D1 de la sexta: Retos con sus tres pestañas, misiones con su
 // cofre y logros. La mayoría solo mira el DOM: basta con escritorio.
 import { expect, test, type Page } from "@playwright/test";
 import {
@@ -44,17 +44,17 @@ test("Retos se abre en Hoy, con las misiones y el reto experto cerrados y su con
 
   await pestana("Hoy").focus();
   await page.keyboard.press("ArrowRight");
-  await expect(pestana("Calendario")).toBeFocused();
+  await expect(pestana("Racha")).toBeFocused();
   await expect(page.locator("#calendario")).toBeVisible();
   await expect(page.locator("#misiones")).toBeHidden();
   await page.keyboard.press("End");
-  await expect(pestana("Logros")).toHaveAttribute("aria-selected", "true");
+  await expect(pestana("Metas")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#logros li")).toHaveCount(15);
-  await expect(page.locator("#ficha")).toBeHidden();
+  await expect(page.locator("#reto-hoy")).toBeHidden();
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator("#ficha")).toBeVisible();
+  await expect(page.locator("#reto-hoy")).toBeVisible();
   // Al cerrar y abrir, otra vez en Hoy.
-  await pestana("Logros").click();
+  await pestana("Metas").click();
   await page.keyboard.press("Escape");
   await abrirRetos(page);
   await expect(pestana("Hoy")).toHaveAttribute("aria-selected", "true");
@@ -72,9 +72,9 @@ test("acabar la partida que completa las tres misiones entrega el cofre, lo dice
   await expect(page.locator("#tarjeta-reto .punto")).toBeVisible();
   await expect(page.locator("#tarjeta-reto")).toHaveAccessibleName(/Quedan misiones$/);
   await abrirRetos(page);
-  await expect(fila(page, "Termina 2 partidas").locator(".lleva")).toHaveText("1 de 2");
-  await expect(fila(page, "Haz un combo de 4").locator(".lleva")).toHaveText("hecha");
-  await expect(page.locator("#misiones-cofre")).toHaveText("Cofre: 100 monedas y Cemento");
+  await expect(fila(page, "Termina 2 partidas").locator(".lleva")).toHaveText("1/2");
+  await expect(fila(page, "Haz un combo de 4").locator(".lleva")).toHaveText("4/4");
+  await expect(page.locator("#misiones-cofre .solo-lectores")).toHaveText("Cofre: 100 monedas y Cemento");
   await page.keyboard.press("Escape");
 
   await jugarLibre(page);
@@ -92,7 +92,7 @@ test("acabar la partida que completa las tres misiones entrega el cofre, lo dice
   expect((await leerProgreso(page))!.monedas).toBe(p.monedas);
   await expect(page.locator("#tarjeta-reto .punto")).toBeHidden();
   await abrirRetos(page);
-  await expect(page.locator("#misiones-cofre")).toHaveText("Cofre conseguido. Mañana, otro.");
+  await expect(page.locator("#misiones-cofre .solo-lectores")).toHaveText("Cofre conseguido. Mañana, otro.");
   await expect(page.locator("#misiones-lista li.hecha")).toHaveCount(3);
   expect(errores).toEqual([]);
 });
@@ -146,7 +146,7 @@ test("si se corrige un reloj adelantado con la página abierta, las misiones vue
   expect((await leerV5(page))!.misiones.piezas).toBeGreaterThanOrEqual(45);
   await irAlInicio(page);
   await abrirRetos(page);
-  await expect(fila(page, "Termina 2 partidas").locator(".lleva")).toHaveText("1 de 2");
+  await expect(fila(page, "Termina 2 partidas").locator(".lleva")).toHaveText("1/2");
 });
 
 test("los logros de antes se pagan una vez al abrir y se ven en su pestaña (E4)", async ({ page }, testInfo) => {
@@ -161,9 +161,9 @@ test("los logros de antes se pagan una vez al abrir y se ven en su pestaña (E4)
   expect((await leerProgreso(page))!.monedas).toBe(205);
   expect((await leerV5(page))!.logros).toEqual(["piezas-1000", "perfectos-500"]);
   await abrirRetos(page);
-  await page.getByRole("tab", { name: "Logros" }).click();
-  await expect(page.locator('[data-logro="piezas-1000"] .lleva')).toHaveText("Conseguido");
-  await expect(page.locator('[data-logro="piezas-10000"] .lleva')).toHaveText("1.250 de 10.000");
+  await page.getByRole("tab", { name: "Metas" }).click();
+  await expect(page.locator('[data-logro="piezas-1000"] .solo-lectores')).toHaveText("Coloca 1.000 piezas: Conseguido. +100 monedas");
+  await expect(page.locator('[data-logro="piezas-10000"] .lleva')).toHaveText("1.250/10.000");
   await expect(page.locator('[data-logro="estrellas-ciudad"]')).toContainText("Insignia");
   expect(errores).toEqual([]);
 });
@@ -193,7 +193,40 @@ test("los temas de racha no se compran: con la mejor racha se pueden usar y, sin
 });
 
 for (const idioma of ["es", "en"] as const) {
-  test(`en 320 y 390 px ningún botón de Retos corta su texto, en ${idioma} (E1)`, async ({ page }, testInfo) => {
+  for (const estado of ["cerrado", "abierto", "jugado"] as const) {
+    test(`Hoy tiene 40 palabras a la vista como mucho y cabe en 390×844 sin desplazarse, con todo ${estado}, en ${idioma} (sexta versión)`, async ({ page }, testInfo) => {
+      test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (R17)");
+      await page.setViewportSize({ width: 390, height: 844 });
+      await sembrarProgreso(page, {
+        version: 3,
+        niveles: nivelesHasta(estado === "cerrado" ? 0 : 25),
+        ajustes: { idioma, tutorialVisto: true },
+        objetos: { reloj: 0, cemento: 2, corazon: 0, desbloqueados },
+        ...(estado === "jugado" ? { diarios: { [DIA]: jugado } } : {}),
+      });
+      if (estado === "jugado") await sembrarV5(page, { experto: { [DIA]: { puntos: 2000, altura: 20, piezas: 30, perfectos: 9, reglas: 4 } } });
+      await preparar(page);
+      await page.goto("/");
+      await esperarInicio(page);
+      await page.locator("#tarjeta-reto").click();
+      await expect(page.locator("#reto-hoy")).toBeVisible();
+      const { palabras, sobra } = await page.locator("#retos").evaluate((panel) => {
+        const textos = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
+        const palabras: string[] = [];
+        while (textos.nextNode()) {
+          const padre = textos.currentNode.parentElement!;
+          if (padre.closest(".solo-lectores") || !padre.checkVisibility()) continue;
+          palabras.push(...textos.currentNode.textContent!.split(/\s+/).filter((palabra) => /[\p{L}\p{N}]/u.test(palabra)));
+        }
+        return { palabras, sobra: panel.scrollHeight - panel.clientHeight };
+      });
+      expect(palabras.length, palabras.join(" ")).toBeLessThanOrEqual(40);
+      expect(palabras.length).toBeGreaterThan(10);
+      expect(sobra).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test(`en 320 y 390 px ningún texto de Retos se corta ni se sale, en ${idioma} (E1)`, async ({ page }, testInfo) => {
     test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (R17)");
     await sembrarProgreso(page, { version: 3, niveles: nivelesHasta(25), diarios: { [DIA]: jugado }, ajustes: { idioma, tutorialVisto: true } });
     await sembrarV5(page, { experto: { [DIA]: { puntos: 2000, altura: 20, piezas: 30, perfectos: 9, reglas: 4 } } });
@@ -204,16 +237,23 @@ for (const idioma of ["es", "en"] as const) {
       await esperarInicio(page);
       await page.locator("#tarjeta-reto").click();
       await expect(page.locator("#experto-repetir")).toBeVisible();
-      const cortados = await page.locator("#retos button:visible").evaluateAll((botones) => botones.filter((b) => {
-        // Lo que mide el texto, contra el interior del botón sin sus bordes ni sus márgenes.
-        const rango = document.createRange();
-        rango.selectNodeContents(b);
-        const estilo = getComputedStyle(b);
-        const interior = b.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight);
-        return rango.getBoundingClientRect().width > interior + 1;
-      }).map((b) => b.textContent));
-      expect(cortados, `${ancho} px`).toEqual([]);
-      expect(await page.locator("#retos").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+      for (const pestana of ["hoy", "racha", "metas"]) {
+        await page.locator(`#pestana-${pestana}`).click();
+        const cortados = await page.locator("#retos :is(button, h3, p, .nombre, .lleva, .dias):visible").evaluateAll((nodos) =>
+          nodos
+            .filter((n) => {
+              // Lo que mide el texto, contra el interior de su caja sin bordes ni márgenes.
+              const rango = document.createRange();
+              rango.selectNodeContents(n);
+              const estilo = getComputedStyle(n);
+              const interior = n.getBoundingClientRect().width - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight);
+              return !n.closest(".solo-lectores") && !n.querySelector(".solo-lectores") && rango.getBoundingClientRect().width > interior + 1;
+            })
+            .map((n) => n.textContent),
+        );
+        expect(cortados, `${ancho} px, ${pestana}`).toEqual([]);
+        expect(await page.locator("#retos").evaluate((el) => el.scrollWidth - el.clientWidth), `${ancho} px, ${pestana}`).toBeLessThanOrEqual(0);
+      }
     }
   });
 }
