@@ -21,14 +21,14 @@ Diez recorridos del medio, con los mismos intentos de la tabla: pasa los niveles
 | Puerta | Pide | Estrellas con las que llega | Partidas repetidas |
 |---|---|---|---|
 | Ciudad (tras el 10) | 15 de 30 | 24 a 28 | 0 en los 10 |
-| Nubes (tras el 25) | 40 de 75 | 52 a 64 | 0 en los 10 |
+| Nubes (tras el 25) | 30 de 75 | 52 a 64 | 0 en los 10 |
 | Glaciar (tras el 40) | 75 de 120 | 84 a 99 | 0 en los 10 |
 
 Requisito: 3 niveles repetidos o menos en 8 de 10. No hace falta bajar ninguna. La del Glaciar está en `scripts/niveles.ts` (`PUERTA_GLACIAR`) hasta que exista el mundo.
 
 Economía con las puertas y el 0 (J13): sin cambios de fondo respecto a la v5 y sin fallos.
 
-**El novato, fuera del requisito:** puede quedarse parado en las puertas (6 carreras simuladas de 250 partidas, con la ayuda de 1.5). Llega a la Ciudad con 13 a 19 estrellas y la abre con 5 repeticiones como mucho. A las Nubes llega con 31 a 40: repitiendo los niveles menos jugados, dos carreras necesitan 37 y 70 partidas y otras dos no la abren en más de 90. Con la puerta de las Nubes en 30 habrían entrado todas sin repetir.
+**El novato, fuera del requisito:** puede quedarse parado en las puertas (6 carreras simuladas de 250 partidas, con la ayuda de 1.5). Llega a la Ciudad con 13 a 19 estrellas y la abre con 5 repeticiones como mucho. A las Nubes llega con 31 a 40: con 40, repitiendo los niveles menos jugados, dos carreras necesitan 37 y 70 partidas y otras dos no la abren en más de 90. Por eso la puerta de las Nubes pasa de 40, las del plan, a 30: con ella entran todas sin repetir.
 
 ### 1.5 Dificultad
 

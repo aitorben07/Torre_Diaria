@@ -297,14 +297,14 @@ describe("estrellas, desbloqueo y premios (E1)", () => {
     expect(nivelDisponible(conTres, 0)).toBe(false);
   });
 
-  it("con el 10 pasado, el 11 se abre con 15 estrellas; con el 25, el 26 con 40", () => {
+  it("con el 10 pasado, el 11 se abre con 15 estrellas; con el 25, el 26 con 30", () => {
     /** Niveles 1 a `hasta` pasados con `total` estrellas entre todos. */
     const pasados = (hasta: number, total: number) => {
       const niveles: Record<number, number> = {};
       for (let n = 1, quedan = total; n <= hasta; n++) quedan -= niveles[n] = Math.min(3, quedan);
       return conEstrellas(niveles);
     };
-    for (const [hasta, estrellas, mundo] of [[10, 15, "ciudad"], [25, 40, "nubes"]] as const) {
+    for (const [hasta, estrellas, mundo] of [[10, 15, "ciudad"], [25, 30, "nubes"]] as const) {
       const cerrado = pasados(hasta, estrellas - 1);
       expect([totalEstrellas(cerrado), mundoAbierto(cerrado, mundo), nivelDisponible(cerrado, hasta + 1), ultimoDisponible(cerrado)]).toEqual([estrellas - 1, false, false, hasta]);
       const abierto = pasados(hasta, estrellas);

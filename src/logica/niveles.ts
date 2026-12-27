@@ -25,7 +25,7 @@ export type Mundo = "puerto" | "ciudad" | "nubes";
 export const MUNDOS: ReadonlyArray<{ id: Mundo; desde: number; hasta: number; estrellas: number }> = [
   { id: "puerto", desde: 1, hasta: 10, estrellas: 0 },
   { id: "ciudad", desde: 11, hasta: 25, estrellas: 15 },
-  { id: "nubes", desde: 26, hasta: 40, estrellas: 40 },
+  { id: "nubes", desde: 26, hasta: 40, estrellas: 30 },
 ];
 
 export type Nivel = {
