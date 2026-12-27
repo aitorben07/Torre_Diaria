@@ -1,8 +1,8 @@
 Estado: terminado
-Actualizado: 2026-12-27T18:25:46+01:00
+Actualizado: 2026-12-27T18:35:14+01:00
 Rama: quinta-version
-Paso actual: ninguno; el usuario aprobó la revisión final y pidió publicar (2026-12-27)
-Siguiente paso: subir main, desplegar dist/ en Cloudflare Pages cuando pase el CI y lanzar mejorador-agentes
+Paso actual: ninguno; aprobada, fusionada (248bd54) y publicada en Cloudflare Pages (657d3206) el 2026-12-27
+Siguiente paso: mejorador-agentes; después, versión 6 del estudio (../escalado/estudio.md)
 Decisiones tomadas:
 - Alcance: fila «5. Más juego» del estudio, apartado 9 (../escalado/estudio.md)
 - Las funciones nuevas no entran en el reto diario clásico: van al reto experto
@@ -39,3 +39,5 @@ Vuelta 2 (6a8c987, f3f5044): nivel 40 en móvil emulado, 4 de 6 (30, 28, 37, 39,
 - El escenario Nubes no es la causa; hay partidas lentas enteras sin causa conocida
 - Cambio visible: «Toca para soltar» se queda quieto
 - Tras 6a8c987: check, 652 unitarias, arte y mundos (28) y objetos, partida e introducción (51), sin fallos. La suite completa es de la vuelta 1
+Publicación (2026-12-27): CI de 248bd54 en verde (unitarias y e2e completas, unos 7 min). La web sirve los mismos archivos que dist/, abre sin red, conserva un guardado de la v4 y no hace peticiones a otros dominios ni a /api
+- Justo tras desplegar, manifest.webmanifest devolvió HTML unos segundos (propagación): el rechazo de versiones mezcladas de sw.js era necesario

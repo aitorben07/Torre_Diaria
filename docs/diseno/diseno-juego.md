@@ -524,7 +524,7 @@ Rama `cuarta-version`, a 2026-11-26 sin desplegar. Pide el usuario (`docs/proces
 
 ## 12. Quinta versión
 
-Rama `quinta-version`, a 2026-12-27 sin publicar. Petición, plan e impacto en `docs/proceso/quinta-version/` (los cambios del impacto prevalecen sobre el plan). Las reglas de juego, cifras y premios, en el `README.md`; aquí, lo que cambia en el diseño y por qué.
+Publicada el 2026-12-27 (rama `quinta-version`). Petición, plan e impacto en `docs/proceso/quinta-version/` (los cambios del impacto prevalecen sobre el plan). Las reglas de juego, cifras y premios, en el `README.md`; aquí, lo que cambia en el diseño y por qué.
 
 - **No cambian** las reglas 4 (`REGLAS`), el reto diario clásico, los niveles 1 a 10 ni los precios anteriores.
 - **Viento como desvío fijo y conocido,** no como fuerza continua: se aprende, admite un perfecto y no tumba la torre. Va por turno, para que guardar pieza no lo cambie.
