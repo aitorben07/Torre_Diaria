@@ -4,10 +4,11 @@ import { elegirNovedades, escalonCifras } from "./pantallas.ts";
 
 describe("novedades del fin (sexta versión)", () => {
   const desbloqueo = { id: "ciudad", texto: "Nuevo escenario: Ciudad" };
-  it("solo una, por orden: lo del nivel, logros, cofre, escenario o tema y objeto", () => {
+  it("solo una, por orden: lo del nivel, escenario o tema, logros, cofre y objeto", () => {
     expect(elegirNovedades({ desbloqueo, logro: "l", cofre: "c", objeto: "o", logros: "g" })).toEqual({ logro: "l" });
-    expect(elegirNovedades({ desbloqueo, logro: null, cofre: "c", objeto: "o", logros: "g" })).toEqual({ logros: "g" });
-    expect(elegirNovedades({ desbloqueo, cofre: "c", objeto: "o" })).toEqual({ cofre: "c" });
+    expect(elegirNovedades({ desbloqueo, logro: null, cofre: "c", objeto: "o", logros: "g" })).toEqual({ desbloqueo });
+    expect(elegirNovedades({ cofre: "c", objeto: "o", logros: "g" })).toEqual({ logros: "g" });
+    expect(elegirNovedades({ cofre: "c", objeto: "o" })).toEqual({ cofre: "c" });
     expect(elegirNovedades({ desbloqueo, objeto: "o", logros: null })).toEqual({ desbloqueo });
     expect(elegirNovedades({})).toEqual({});
   });

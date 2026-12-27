@@ -224,10 +224,6 @@ export const ES = {
   errorCopiar: "No se ha podido copiar.",
   enUsoDe: "{nombre}: en uso",
   // Tienda y mapa de niveles (C28)
-  tuyo: "Tuyo",
-  teFaltan: "Te faltan {n}",
-  yaPuedesComprarlo: "Ya puedes comprarlo",
-  desbloqueado: "Desbloqueado",
   condicionEscenario: "Llega a {altura} m o racha de {racha}",
   condicionTemaRacha: "Racha de {n} días",
   // Ventajas de temas y lugares (sexta versión): 6 palabras como mucho

@@ -27,20 +27,19 @@ import { escenarioPorId, temaPorId } from "./temas.ts";
 
 export type EstadoArticulo = "equipado" | "tuyo" | "precio" | "bloqueado";
 
-/** Estado de un artículo y el texto que lo explica. */
+/** Estado de un artículo y, si está bloqueado, cómo se consigue. Lo demás ya lo dice su botón. */
 export function estadoArticulo(p: Progreso, a: Articulo): { estado: EstadoArticulo; texto: string } {
   const puesto = equipado(p);
   if (a.tipo !== "escenario" && a.tipo !== "consumible") {
     if (puesto[a.tipo] === a.id) return { estado: "equipado", texto: "" };
-    if (loTiene(p, a.id)) return { estado: "tuyo", texto: tx("tuyo") };
+    if (loTiene(p, a.id)) return { estado: "tuyo", texto: "" };
     // Los de racha no se compran (E4, quinta versión).
     if (a.tipo === "tema" && a.racha) return { estado: "bloqueado", texto: tx("condicionTemaRacha", { n: a.racha }) };
-    const falta = a.precio - p.monedas;
-    return { estado: "precio", texto: falta > 0 ? tx("teFaltan", { n: falta }) : tx("yaPuedesComprarlo") };
+    return { estado: "precio", texto: "" };
   }
   if (a.tipo === "escenario") {
     if (puesto.escenario === a.id) return { estado: "equipado", texto: "" };
-    if (desbloqueado(p, a)) return { estado: "tuyo", texto: tx("desbloqueado") };
+    if (desbloqueado(p, a)) return { estado: "tuyo", texto: "" };
     return { estado: "bloqueado", texto: tx("condicionEscenario", { altura: String(a.altura), racha: String(a.racha) }) };
   }
   return { estado: "precio", texto: "" };
@@ -266,7 +265,7 @@ export class PanelTienda {
         const ventaja = ventajaVisible(a.id, idiomaActual());
         const lineaVentaja = nodo("p", "ventaja");
         if (ventaja) lineaVentaja.append(iconoVentaja(ventaja.icono), nodo("span", "", ventaja.texto));
-        item.append(muestra, nodo("p", "nombre", nombreDe(a, idiomaActual())), ...(ventaja ? [lineaVentaja] : []), nodo("p", "estado", texto), ...euros, boton);
+        item.append(muestra, nodo("p", "nombre", nombreDe(a, idiomaActual())), ...(ventaja ? [lineaVentaja] : []), ...(texto ? [nodo("p", "estado", texto)] : []), ...euros, boton);
         // Ganchos y estelas van en la misma pestaña, cada grupo con su título.
         const titulo = a === GANCHOS[0] ? "ganchos" : a === ESTELAS[0] ? "estelas" : null;
         return titulo ? [nodo("li", "grupo", tx(titulo)), item] : [item];

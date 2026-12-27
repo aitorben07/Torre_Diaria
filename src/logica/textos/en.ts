@@ -214,10 +214,6 @@ export const EN: Record<Clave, Texto> = {
   errorCopiar: "It couldn't be copied.",
   enUsoDe: "{nombre}: in use",
   // Tienda y mapa de niveles (C28)
-  tuyo: "Yours",
-  teFaltan: "{n} more needed",
-  yaPuedesComprarlo: "You can buy it now",
-  desbloqueado: "Unlocked",
   condicionEscenario: "Reach {altura} m or a {racha}-day streak",
   condicionTemaRacha: "{n}-day streak",
   // Ventajas de temas y lugares (sexta versión): 6 palabras como mucho

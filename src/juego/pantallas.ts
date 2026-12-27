@@ -513,9 +513,9 @@ export function ofrecerDescarga(descarga: boolean): void {
 export const MAX_NOVEDADES = 1;
 type Novedades = Pick<DatosFin, "desbloqueo" | "logro" | "cofre" | "objeto" | "logros">;
 
-/** La novedad que más importa: lo que abre o completa el nivel, logros, cofre, escenario o tema nuevo y objeto. Las demás se ven en Retos o en la Tienda. */
+/** La novedad que más importa: lo que abre o completa el nivel, escenario o tema nuevo (lleva «Usar», y la racha de 7 trae también un logro), logros, cofre y objeto. Las demás se ven en Retos o en la Tienda. */
 export function elegirNovedades(datos: Novedades): Novedades {
-  const orden = ["logro", "logros", "cofre", "desbloqueo", "objeto"] as const;
+  const orden = ["logro", "desbloqueo", "logros", "cofre", "objeto"] as const;
   return Object.fromEntries(orden.filter((id) => datos[id]).slice(0, MAX_NOVEDADES).map((id) => [id, datos[id]]));
 }
 
