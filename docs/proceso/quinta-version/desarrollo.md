@@ -46,7 +46,10 @@
 - **Vuelta 1 de correcciones (2026-12-27).** Lo que más pesaba era trazar en cada fotograma las letras de «PERFECTO», las olas y las lomas de nubes, más mezclar el fondo entero. Ahora van en imagen (`imagenTexto`, `crearTira`) y el lienzo del fondo es opaco. p95 en móvil emulado, seis medidas: libre 26, 26, 25, 27, 28, 26; nivel 40, 36, 30, 32, 33, 30, 33; experto 27, 30, 30, 29, 36, 28. Lo que queda es casi fijo: copiar el fondo, entregar el lienzo y componer la página.
 - Probado y descartado por no mejorar o ir peor: el lienzo principal opaco y los ojos y cada onda en su propia imagen.
 
-- **Vuelta 2 (2026-12-27).** El escenario Nubes no era la causa: el nivel 40 cuesta lo mismo con el del Puerto (menos de 0,1 ms de pintado de diferencia). Lo que hacía los fotogramas lentos era la página: `getBoundingClientRect` en cada fotograma, el vaivén de «Toca para soltar» y la transición de la sombra de los botones de objetos al apagarse con cada pieza. **No poner animaciones CSS sin fin encima del lienzo durante la partida.** Descartado: el fondo en un lienzo aparte debajo, que sale más caro.
+- **Vuelta 2 (2026-12-27): mejora pequeña; el nivel 40 no cumple el criterio de 5 de 6.** Quitado: `getBoundingClientRect` en cada fotograma, el vaivén de «Toca para soltar» y la transición de los botones de objetos. Alternando antes y después, el p95 del nivel 40 pasa de 34, 29, 29, 30, 29, 29 a 32, 29, 29, 27, 28, 29 ms. Medida final (límite 33): libre 27, 26, 26, 28, 25, 26; nivel 40 30, 28, **37**, **39**, 29, 29; experto 28, 30, 27, 25, 31, 29; escritorio 18, 18, 19.
+  - El escenario Nubes no parece la causa: con el del Puerto, el pintado baja unos 0,1 ms por fotograma, dentro del ruido.
+  - Algunas partidas van lentas enteras (mediana 20-22 ms en vez de 17) sin que el equipo vaya más despacio ni la página trabaje más por fotograma (5,6 ms; las rápidas, 5,2-5,65). No se sabe qué lo provoca; se supone que el trabajo está justo en el límite del ritmo de la pantalla. Alternando, salió en 2 de 10 del nivel 40 y en 0 de 10 del experto; antes de estos cambios también salió en el experto.
+  - Coste que queda por fotograma, con CPU ×4 y la traza puesta: 2,3-2,5 ms de pintar el lienzo y 1,4-1,5 ms de código. Descartado: el fondo en un lienzo aparte debajo, que sale más caro.
 
 ## Hecho: E y F (76c0f50 en adelante)
 
