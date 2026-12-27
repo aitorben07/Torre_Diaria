@@ -1,8 +1,8 @@
-Estado: en curso
-Actualizado: 2026-12-27T18:15:02+01:00
+Estado: esperando revisión
+Actualizado: 2026-12-27T18:22:33+01:00
 Rama: quinta-version
-Paso actual: documentador (en marcha)
-Siguiente paso: pedir la revisión final al usuario; tras su respuesta, mejorador-agentes
+Paso actual: revisión final del usuario
+Siguiente paso: si aprueba, fusionar en main y desplegar lo que él autorice; después, mejorador-agentes
 Decisiones tomadas:
 - Alcance: fila «5. Más juego» del estudio, apartado 9 (../escalado/estudio.md)
 - Las funciones nuevas no entran en el reto diario clásico: van al reto experto
@@ -14,22 +14,16 @@ Decisiones tomadas:
 - Medallas del experto por mecánica, medidas; tema Medianoche a 9.000 monedas
 - El usuario acepta la fluidez actual del nivel 40 en móvil emulado (2026-12-27); conviene probarlo en su móvil antes de publicar
 Pendiente para la revisión final:
-- Rendimiento del nivel 40 en móvil emulado: 3 de 6 medidas dentro de 33 ms de p95. Falta un móvil real
 - El novato simulado casi no gana desde el nivel 14 (sin contar objetos ni guardar pieza)
 - El reloj de arena puede acercar la pieza a 1,3 m/s con plataforma, la velocidad que había que evitar
 - En los niveles de puntos, ganar ya da 2 estrellas
-- A 320 px la barra pisa parte de «PERFECTO»; el primer aviso tapa la plataforma unos 3 s
+- El primer aviso tapa la plataforma unos 3 s
 - «Awards» como nombre inglés de Logros («Achievements» no cabe a 320 px)
-- El novato simulado se queda en el nivel 7 y completa el catálogo el día 41 (antes, 28); nunca abre el experto
+- El novato simulado se queda en el nivel 7 y completa el catálogo el día 41 (antes, 29); nunca abre el experto
 - El reto experto se comparte solo desde su fin, no desde la ficha de Retos
 - Chromium ya no enseña su propio aviso de instalar: solo queda el botón de Ajustes (se quita con una línea)
 - Sin comprobar: instalar en Android o iPhone reales, Safari, Firefox y la vista previa del enlace en WhatsApp
-Pendiente para probador y documentador:
-- Rendimiento del experto con viento y plataforma en móvil; temas Coral, Aurora, Cometa y Medianoche vistos en partida
-- medir:niveles: Ciudad 70 s y Nubes 81 s, algo más del minuto buscado
-- README y docs/diseno/ describen aún el catálogo anterior
-- README: aún dice que dist/ no lleva imágenes, que no hay og:image y que no hay dirección fija en el código
-Revisor: APROBADO, commit revisado 95e8b92. Hallazgos abiertos, los tres menores:
+Revisor: APROBADO, commit revisado 95e8b92. Tres hallazgos menores, corregidos en la vuelta 1:
 - scripts/sw.js: la copia sin conexión puede mezclar la página de una versión con el JavaScript de otra durante un despliegue. Arreglo: rechazar `/` si no lleva VERSION, con una e2e. Corregir antes de publicar
 - principal.ts y misiones.ts: si el reloj se corrige con la página abierta, las misiones se paran hasta recargar. Arreglo: corregirDiaMisiones cuando actualizarHoy() cambie el día
 - scripts/retencion.sql: la orden con --file quizá no enseñe las filas; usar --command y comprobarlo al activar la medición
