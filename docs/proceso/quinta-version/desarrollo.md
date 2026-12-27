@@ -43,6 +43,9 @@
 **Rendimiento**
 - En móvil emulado el nivel 40 está justo en el límite de 33 ms: en seis medidas seguidas del código final, el p95 dio 31, 31, 33, 34, 34 y 41 (tres dentro y tres fuera). La libre, con el mismo equipo, da 29-33. **Para E y F**: no añadir nada que se pinte en cada fotograma; lo fijo va a una imagen, como `dibujarSueloMovil` y `tiraDeNubes`.
 
+- **Vuelta 1 de correcciones (2026-12-27).** Lo que más pesaba era trazar en cada fotograma las letras de «PERFECTO», las olas y las lomas de nubes, más mezclar el fondo entero. Ahora van en imagen (`imagenTexto`, `crearTira`) y el lienzo del fondo es opaco. p95 en móvil emulado, seis medidas: libre 26, 26, 25, 27, 28, 26; nivel 40, 36, 30, 32, 33, 30, 33; experto 27, 30, 30, 29, 36, 28. Lo que queda es casi fijo: copiar el fondo, entregar el lienzo y componer la página.
+- Probado y descartado por no mejorar o ir peor: el lienzo principal opaco y los ojos y cada onda en su propia imagen.
+
 ## Hecho: E y F (76c0f50 en adelante)
 
 **Lógica**
