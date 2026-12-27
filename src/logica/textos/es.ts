@@ -60,9 +60,10 @@ export const ES = {
   // Novedades (C25)
   avisoObjetoReloj: "Reloj de arena: las 5 piezas siguientes van más despacio",
   avisoObjetoCemento: "Cemento: la pieza que cuelga se vuelve piedra al apoyarse",
-  avisoViento: "Viento: la flecha dice hacia dónde se irá la pieza al caer",
-  avisoPlataforma: "La torre se mueve: suelta cuando la pieza pase por encima",
-  avisoGuardar: "Guardar: aparta esta pieza y sácala cuando te venga bien",
+  avisoViento: "Sopla el viento",
+  avisoPlataforma: "Torre en movimiento",
+  avisoHielo: "Cuidado: hielo",
+  avisoGuardar: "Guarda la pieza",
   novedadFuncion: "Nuevo: {nombre}",
   avisoCorazon: "Nuevo: con un corazón sigues con 1 vida",
   // Ajustes (C26)

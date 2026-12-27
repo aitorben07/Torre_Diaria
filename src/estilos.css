@@ -315,25 +315,68 @@ body {
   pointer-events: none;
 }
 
-/* Aviso de la primera pieza especial de cada tipo (H3): 2,5 s, sin pausa y
-   sin recoger toques. Abajo, sobre el borde de la pantalla (y su zona segura):
-   arriba taparía la pieza que cuelga, que la cámara deja siempre en la parte alta. */
+/* Avisos de la partida (H3): 2,5 o 3 s, sin pausa y sin recoger toques. Bajo
+   los puntos, en el sitio del combo, el récord y la meta, que se apartan
+   mientras dura: la cámara deja la torre y la pieza que cuelga por debajo. */
 .aviso-especial {
   position: absolute;
   left: 50%;
-  bottom: max(1.2rem, calc(env(safe-area-inset-bottom) + 0.8rem));
+  top: calc(max(0.6rem, env(safe-area-inset-top)) + 3.35rem);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
   width: max-content;
-  max-width: calc(100% - 2rem);
+  max-width: min(100% - 1.5rem, var(--columna) - 1.5rem);
   margin: 0;
-  padding: 0.5rem 0.95rem;
+  padding: 0.1rem 0.7rem;
   background: var(--amarillo);
   color: var(--tinta);
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 800;
+  line-height: 1.15;
   text-align: center;
   transform: translateX(-50%);
   pointer-events: none;
   animation: aparece-aviso 260ms ease-out;
+}
+
+.hud.con-aviso .lado {
+  visibility: hidden;
+}
+
+.aviso-especial .simbolo {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+/* Símbolos de lo que cambia la partida (viento, plataforma, hielo y guardar): en los avisos y en la ventana del nivel. */
+.simbolo {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  overflow: visible;
+  fill: var(--papel);
+  stroke: var(--tinta);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.simbolo .linea,
+.simbolo .copo {
+  fill: none;
+}
+
+.simbolo .franja {
+  fill: var(--rosa);
+}
+
+.simbolo.plataforma .cuerpo {
+  fill: var(--turquesa);
+}
+
+.simbolo .copo {
+  stroke: var(--azul);
 }
 
 @keyframes aparece-aviso {

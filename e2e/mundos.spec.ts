@@ -136,6 +136,38 @@ test("la primera vez, guardar, el viento y la plataforma se explican con un avis
   expect(ahora).toEqual(expect.arrayContaining(["viento", "plataforma", "guardar"]));
 });
 
+for (const [ancho, alto] of [[320, 568], [390, 844]] as const) {
+  test(`en ${ancho}×${alto} el aviso de la mecánica va bajo el marcador, sin cruzar la pieza que cuelga ni la plataforma (sexta versión)`, async ({ page }, testInfo) => {
+    test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
+    await page.setViewportSize({ width: ancho, height: alto });
+    await preparar(page);
+    await sembrarProgreso(page, hechos(32, { vistos: VISTOS_DE_PRUEBA.filter((id) => id !== "plataforma") }));
+    await page.goto("/");
+    await abrirNiveles(page);
+    await jugarNivel(page, 33);
+    const aviso = page.locator("#aviso-especial");
+    await expect(aviso).toHaveAttribute("data-aviso", "plataforma");
+    await expect(aviso.locator("svg.simbolo.plataforma")).toBeVisible();
+    // Quieto: al aparecer se encoge desde más grande.
+    await aviso.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const medidas = await aviso.evaluate((el) => {
+      const lienzo = document.getElementById("lienzo")!;
+      const caja = el.getBoundingClientRect();
+      const [, arribaPieza] = lienzo.dataset.colgadaCaja!.split(",").map(Number);
+      const hud = document.getElementById("hud")!.getBoundingClientRect();
+      const puntos = document.getElementById("hud-puntos")!.getBoundingClientRect();
+      return { izquierda: caja.left, arriba: caja.top, derecha: caja.right, abajo: caja.bottom, arribaPieza: arribaPieza!, muelle: Number(lienzo.dataset.muelle), hud: hud.bottom, puntos: puntos.bottom };
+    });
+    expect(medidas.arriba).toBeGreaterThanOrEqual(medidas.puntos);
+    expect(medidas.abajo).toBeLessThan(medidas.arribaPieza);
+    expect(medidas.abajo).toBeLessThan(medidas.muelle);
+    // Dentro del alto del marcador: la cámara no deja subir nada por encima, por alta que sea la torre.
+    expect(medidas.abajo).toBeLessThanOrEqual(medidas.hud + 1);
+    expect(medidas.izquierda).toBeGreaterThanOrEqual(0);
+    expect(medidas.derecha).toBeLessThanOrEqual(ancho);
+  });
+}
+
 test("completar el nivel 5 dice «Nuevo: Misiones diarias» en el fin (D4)", async ({ page }) => {
   test.setTimeout(120_000);
   await preparar(page);

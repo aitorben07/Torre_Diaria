@@ -21,6 +21,8 @@ describe("textos de la introducción (C24, C25)", () => {
     for (const idioma of ["es", "en"] as const) {
       const d = DICCIONARIOS[idioma];
       for (const clave of ["avisoObjetoReloj", "avisoObjetoCemento", "avisoCorazon"] as const) expect(palabras(d[clave]), `${idioma} ${clave}`).toBeLessThanOrEqual(15);
+      // Las mecánicas llevan su símbolo: tres palabras bastan (sexta versión).
+      for (const clave of ["avisoViento", "avisoPlataforma", "avisoHielo", "avisoGuardar"] as const) expect(palabras(d[clave]), `${idioma} ${clave}`).toBeLessThanOrEqual(3);
       for (const clave of ["tutorial1", "tutorial2", "tutorial3"] as const) expect(palabras(d[clave]), `${idioma} ${clave}`).toBeLessThanOrEqual(20);
     }
   });

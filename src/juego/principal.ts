@@ -27,6 +27,7 @@ import type { Pieza } from "../logica/piezas.ts";
 import type { Calidad } from "../logica/puntuacion.ts";
 import { Partida, REGLAS, type Ayuda, type EstadoPartida, type Evento, type OpcionesPartida } from "../logica/simulacion.ts";
 import { generarTarjeta, type DatosTarjeta } from "../logica/tarjeta.ts";
+import type { Clave } from "../logica/textos/es.ts";
 import { escribirTextosFijos, formatearAltura, formatearPuntos, idiomaActual, idiomaDeAjuste, lenguasDelNavegador, ponerIdioma, tx } from "./idioma.ts";
 import { acreditarCompra, productoDisponible, productoPorId } from "../logica/tienda.ts";
 import { Bucle, PASO_MS } from "./bucle.ts";
@@ -37,6 +38,7 @@ import { enviarMedida, MEDICION_ACTIVA } from "./medicion.ts";
 import { Lienzo, NIVEL_AGUA, ratioDePantalla } from "./dibujo.ts";
 import { Caidas, Efectos } from "./efectos.ts";
 import { Haptica, puedeVibrar } from "./haptica.ts";
+import type { Simbolo } from "./iconos.ts";
 import { Musica } from "./musica.ts";
 import { Sonido } from "./sonido.ts";
 import { abrir, aceptaEntrada, sinSalida, transicion, type Accion, type Flujo, type Modo, type Orden, type Panel, type Pantalla } from "./flujo.ts";
@@ -47,7 +49,7 @@ import { anunciosDemo, pagosDemo, ponerBandaDemo } from "./demo.ts";
 import { pagosDePlataforma } from "./pagos.ts";
 import { compartir, descargar, ImagenCompartida, puedeCompartirArchivos } from "./compartir.ts";
 import { formasParaImagen, type DatosImagen } from "./imagen.ts";
-import { cambiarEstado, copiar, nombreMedalla, ofrecerDescarga, pintarBarraObjetos, pintarFin, pintarHud, pintarInicio, pintarInterruptor, pintarLibreAmigo, pintarPausa, pintarReto, pintarSeguir, ui, type DatosFin as DatosPantallaFin } from "./pantallas.ts";
+import { cambiarEstado, copiar, iconoSimbolo, nombreMedalla, ofrecerDescarga, pintarBarraObjetos, pintarFin, pintarHud, pintarInicio, pintarInterruptor, pintarLibreAmigo, pintarPausa, pintarReto, pintarSeguir, ui, type DatosFin as DatosPantallaFin } from "./pantallas.ts";
 import { PanelRetos } from "./retos.ts";
 import { ESPECIALES_DIBUJO, escenarioPorId, temaPorId } from "./temas.ts";
 
@@ -63,6 +65,8 @@ const ESTRELLA_MS = 380;
 const AVISO_ESPECIAL_MS = 2500;
 /** Aviso de un objeto nuevo en la barra (C25): algo más largo que el de las especiales. */
 const AVISO_NOVEDAD_MS = 3000;
+/** El texto del aviso de cada mecánica. */
+const AVISO_MECANICA = { viento: "avisoViento", plataforma: "avisoPlataforma", hielo: "avisoHielo", guardar: "avisoGuardar" } as const satisfies Record<Simbolo, Clave>;
 
 /** Día de hoy en UTC. Se recalcula en cada acción y al volver a la pestaña. */
 let hoy = numeroDia(fechaUTC(new Date()));
@@ -1145,13 +1149,8 @@ function avanzar(pasos: number): void {
 function avisarEspecial(especial: Especial): void {
   if (guardado.actual.vistos.includes(especial) || avisoVisible()) return;
   guardado.cambiar((p) => (p.vistos.includes(especial) ? p : { ...p, vistos: [...p.vistos, especial] }));
-  const aviso = ui.avisoEspecial();
-  aviso.textContent = avisoEspecial(especial, idiomaActual());
-  aviso.dataset.especial = especial;
-  aviso.dataset.aviso = especial;
-  aviso.hidden = false;
-  clearTimeout(temporizadorAviso);
-  temporizadorAviso = window.setTimeout(ocultarAvisoEspecial, AVISO_ESPECIAL_MS);
+  mostrarAviso(avisoEspecial(especial, idiomaActual()), especial, AVISO_ESPECIAL_MS);
+  ui.avisoEspecial().dataset.especial = especial;
 }
 
 /**
@@ -1170,17 +1169,24 @@ function avisarObjetos(p: typeof guardado.actual): void {
   }
 }
 
-/** La primera vez de cada mecánica (D4): el viento, la plataforma móvil y guardar pieza. Como los objetos, espera a que no haya otro aviso. */
-function avisarMecanica(aviso: "viento" | "plataforma" | "guardar"): void {
+/**
+ * La primera vez de cada mecánica (D4): su símbolo y tres palabras como mucho
+ * (sexta versión). Como los objetos, espera a que no haya otro aviso.
+ */
+function avisarMecanica(aviso: Simbolo): void {
   if (avisoVisible() || visto(guardado.actual, aviso)) return;
   guardado.cambiar((q) => marcar(q, aviso));
-  mostrarAviso(tx(({ viento: "avisoViento", plataforma: "avisoPlataforma", guardar: "avisoGuardar" } as const)[aviso]), aviso, AVISO_NOVEDAD_MS);
+  mostrarAviso(tx(AVISO_MECANICA[aviso]), aviso, AVISO_NOVEDAD_MS, iconoSimbolo(aviso));
 }
 
-/** Aviso de novedad en partida (`#aviso-especial`): `aviso` va a `data-aviso`, sin recoger toques. */
-function mostrarAviso(texto: string, aviso: string, duracion: number): void {
+/**
+ * Aviso de novedad en partida (`#aviso-especial`): `aviso` va a `data-aviso`,
+ * sin recoger toques. Sale bajo los puntos, en el sitio del combo y la meta.
+ */
+function mostrarAviso(texto: string, aviso: string, duracion: number, simbolo?: SVGSVGElement): void {
   const nodo = ui.avisoEspecial();
-  nodo.textContent = texto;
+  nodo.replaceChildren(...(simbolo ? [simbolo] : []), texto);
+  ui.hud().classList.add("con-aviso");
   delete nodo.dataset.especial;
   nodo.dataset.aviso = aviso;
   nodo.hidden = false;
@@ -1196,6 +1202,7 @@ function avisoVisible(): boolean {
 function ocultarAvisoEspecial(): void {
   clearTimeout(temporizadorAviso);
   ui.avisoEspecial().hidden = true;
+  ui.hud().classList.remove("con-aviso");
 }
 
 /** Centro de los iconos de vidas, en píxeles reales del lienzo: ahí vuela el corazón de vida extra. */

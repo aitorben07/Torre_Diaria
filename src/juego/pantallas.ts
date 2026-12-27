@@ -6,7 +6,7 @@ import type { Medalla } from "../logica/economia.ts";
 import { nombreObjeto } from "../logica/objetos.ts";
 import type { Clave } from "../logica/idioma.ts";
 import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos, idiomaActual, mayuscula, tx } from "./idioma.ts";
-import { RUTA_CANDADO, RUTA_CORAZON } from "./iconos.ts";
+import { RUTA_CANDADO, RUTA_CORAZON, SIMBOLOS, type Simbolo } from "./iconos.ts";
 import type { Reto } from "../logica/reto.ts";
 import type { Pantalla } from "./flujo.ts";
 import { pintarEstrellas } from "./mapa.ts";
@@ -299,6 +299,21 @@ function iconoTrazo(clase: string, trazado: string): SVGSVGElement {
 /** Candado de lo que aún no se ha abierto. */
 export function iconoCandado(): SVGSVGElement {
   return iconoTrazo("candado", RUTA_CANDADO);
+}
+
+/** Símbolo de lo que cambia la partida (viento, plataforma, hielo o guardar); su nombre lo pone quien lo usa. */
+export function iconoSimbolo(id: Simbolo): SVGSVGElement {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("simbolo", id);
+  for (const [clase, d] of SIMBOLOS[id]) {
+    const ruta = document.createElementNS(SVG, "path");
+    ruta.setAttribute("d", d);
+    ruta.classList.add(clase);
+    svg.append(ruta);
+  }
+  return svg;
 }
 
 /** Pausa (E3): en el reto diario no hay «Inicio» (R-3) y se recuerda que cuenta al acabar. */
