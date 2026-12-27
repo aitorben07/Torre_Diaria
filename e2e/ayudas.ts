@@ -376,6 +376,18 @@ export async function leerV6(page: Page): Promise<ProgresoV6 | null> {
   return texto ? (JSON.parse(texto) as ProgresoV6) : null;
 }
 
+/** Lo de la sexta versión, una sola vez; con `{}` basta para que un mundo sin estrellas quede cerrado. */
+export async function sembrarV6(page: Page, v6: Partial<ProgresoV6>): Promise<void> {
+  await page.addInitScript(
+    ([clave, valor]) => {
+      if (sessionStorage.getItem("sembrado-v6")) return;
+      sessionStorage.setItem("sembrado-v6", "1");
+      localStorage.setItem(clave as string, valor as string);
+    },
+    [CLAVE_V6, JSON.stringify(v6)] as const,
+  );
+}
+
 export async function leerV5(page: Page): Promise<ProgresoV5 | null> {
   const texto = await page.evaluate((clave) => localStorage.getItem(clave), CLAVE_V5);
   return texto ? (JSON.parse(texto) as ProgresoV5) : null;
@@ -544,9 +556,10 @@ export async function soltarEnExtremo(page: Page): Promise<void> {
 /**
  * Suelta la pieza dentro de la página en el fotograma en que pasa sobre el
  * objetivo (perfecto) y espera a que el contador de soltadas suba. Como la de
- * `especiales.spec.ts`, para las pruebas de la barra (C10, C11).
+ * `especiales.spec.ts`, para las pruebas de la barra (C10, C11). Con `desvio`,
+ * a esos metros del objetivo.
  */
-export async function soltarSobreObjetivo(page: Page): Promise<void> {
+export async function soltarSobreObjetivo(page: Page, desvio = 0): Promise<void> {
   await page.waitForFunction(() => {
     const el = document.getElementById("juego")!;
     return el.dataset.estado !== "jugando" || el.dataset.fase === "apuntando";
@@ -554,12 +567,12 @@ export async function soltarSobreObjetivo(page: Page): Promise<void> {
   const soltadas = () => page.evaluate(() => (JSON.parse(document.getElementById("juego")!.dataset.efectos ?? "{}") as { soltada?: number }).soltada ?? 0);
   const antes = await soltadas();
   await page.evaluate(
-    () =>
+    (metros) =>
       new Promise<void>((listo) => {
         const mirar = () => {
           const el = document.getElementById("juego")!;
           if (el.dataset.estado !== "jugando") return listo();
-          if (el.dataset.fase === "apuntando" && Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.punteria || "0")) <= 0.08) {
+          if (el.dataset.fase === "apuntando" && Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.punteria || "0") - metros) <= 0.08) {
             document.getElementById("zona")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
             return listo();
           }
@@ -567,6 +580,7 @@ export async function soltarSobreObjetivo(page: Page): Promise<void> {
         };
         mirar();
       }),
+    desvio,
   );
   await page.waitForFunction(
     (n) =>

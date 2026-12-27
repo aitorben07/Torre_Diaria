@@ -9,7 +9,7 @@ import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos, idi
 import { RUTA_CANDADO, RUTA_CORAZON, ICONOS_META, SIMBOLOS, type IconoMeta, type Simbolo } from "./iconos.ts";
 import type { Reto } from "../logica/reto.ts";
 import type { Pantalla } from "./flujo.ts";
-import { pintarEstrellas } from "./mapa.ts";
+import { pintarRequisitos, type RequisitosEstrellas } from "./mapa.ts";
 
 function elemento<T extends HTMLElement = HTMLElement>(id: string): T {
   const encontrado = document.getElementById(id);
@@ -466,6 +466,8 @@ export type DatosFin = {
   puntosAmigo: number | null;
   /** Texto del botón principal: «Otra vez» en la libre, «Partida libre» en el reto. */
   principal: string;
+  /** El principal ya es «Mapa» (la puerta del mundo siguiente, cerrada): el de volver sobra. */
+  principalMapa?: boolean;
   /** Un día jugado con la v1 se cuenta en piezas, no en puntos (C1). */
   enPiezas?: boolean;
   /** Récord libre superado en esta partida (C2). */
@@ -482,8 +484,8 @@ export type DatosFin = {
   cofre?: string | null;
   objeto?: string | null;
   logros?: string | null;
-  /** Fin de un nivel (E3): objetivo, estrellas de esta partida y botones de nivel. */
-  nivel?: { objetivo: string; estrellas: number; victoria: boolean; haySiguiente: boolean } | null;
+  /** Fin de un nivel (E3): objetivo, estrellas de esta partida con lo que pide cada una y botones de nivel. */
+  nivel?: { objetivo: string; estrellas: number; victoria: boolean; haySiguiente: boolean; requisitos: RequisitosEstrellas } | null;
 };
 
 export function textoComparacion(puntos: number, amigo: number): string {
@@ -550,11 +552,13 @@ export function pintarFin(datos: DatosFin): void {
   const nivel = datos.nivel ?? null;
   ui.finNivel().hidden = !nivel;
   // Para volver: en los niveles, el mapa; en lo demás, el inicio (C12, C13).
-  ui.botonMapa().hidden = !nivel;
+  ui.botonMapa().hidden = !nivel || datos.principalMapa === true;
   ui.botonInicio().hidden = !!nivel;
   if (nivel) {
     ui.finObjetivo().textContent = tx(nivel.victoria ? "nivelSuperado" : "nivelSinSuperar", { objetivo: nivel.objetivo });
-    pintarEstrellas(ui.finEstrellas(), nivel.estrellas);
+    // Sin pasar el nivel no se dice lo que pide cada estrella (sexta versión).
+    ui.finEstrellas().hidden = !nivel.victoria;
+    pintarRequisitos(ui.finEstrellas(), nivel.requisitos, nivel.estrellas);
     // Las estrellas aparecen una a una (con movimiento reducido, todas a la vez).
     ui.finEstrellas().classList.remove("aparecen");
     void ui.finEstrellas().offsetWidth;

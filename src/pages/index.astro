@@ -229,10 +229,10 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
           <p class="marcador" aria-hidden="true"><span id="fin-numero" class="numero"></span> <span id="fin-unidad"></span></p>
           <p id="fin-puntos" class="solo-lectores"></p>
           <p class="datos"><span id="fin-altura"></span><span id="fin-record" hidden></span></p>
-          {/* Fin de un nivel (E3): objetivo y estrellas, que aparecen una a una. */}
+          {/* Fin de un nivel (E3): objetivo y, si se ha pasado, lo que pide cada estrella; las conseguidas aparecen una a una. */}
           <div id="fin-nivel" class="fin-nivel" hidden>
             <p id="fin-objetivo" class="objetivo"></p>
-            <div id="fin-estrellas" class="estrellas grandes" role="img"></div>
+            <ul id="fin-estrellas" class="requisitos"></ul>
           </div>
           {/* Premios (C2, D1): sello de récord, medalla y racha y monedas ganadas. */}
           <div class="premios">
@@ -468,11 +468,11 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                 </button>
               </div>
-              <div id="ficha-nivel-estrellas" class="estrellas grandes" role="img"></div>
               <p id="ficha-nivel-objetivo" class="objetivo"></p>
-              {/* La mecánica del mundo (D3): «Con viento», «Plataforma móvil» o las dos. */}
-              <p id="ficha-nivel-mecanica" class="mecanica" hidden></p>
-              <p id="ficha-nivel-detalle" class="suave"></p>
+              {/* Lo que cambia (D3), con símbolos: manga de viento, bloque que se mueve o los dos. */}
+              <p id="ficha-nivel-mecanica" class="simbolos" hidden></p>
+              {/* Ya pasado, lo que pide cada estrella, una debajo de otra. */}
+              <ul id="ficha-nivel-requisitos" class="requisitos" hidden></ul>
               <button id="ficha-nivel-jugar" type="button" class="principal" autofocus>Jugar</button>
             </div>
           </dialog>

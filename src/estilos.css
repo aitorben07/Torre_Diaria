@@ -1894,25 +1894,74 @@ svg.estrella.llena path {
   gap: 0.15rem;
 }
 
-.estrellas.grandes svg.estrella {
-  width: 2.6rem;
-  height: 2.6rem;
+/*
+ * Requisitos de las estrellas (sexta versión): una fila por cada una, con 1, 2
+ * o 3 estrellas dibujadas, lo que piden y su marca si están conseguidas.
+ */
+.requisitos {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* Al acabar un nivel las estrellas caen una a una (380 ms entre ellas, como su sonido). */
-.estrellas.aparecen svg.estrella.llena {
+.requisito {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr) 1.2rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.6rem;
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  background: var(--papel-oscuro);
+  font-size: 1rem;
+  font-weight: 800;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.requisito.conseguido {
+  background: var(--estrella);
+}
+
+.requisito .estrellas {
+  justify-content: center;
+  gap: 0.1rem;
+}
+
+.requisito svg.estrella {
+  width: 1.45rem;
+  height: 1.45rem;
+  margin-inline: -0.05rem;
+}
+
+/* La marca de conseguido, dibujada con dos bordes. */
+.requisito.conseguido::after {
+  content: "";
+  width: 0.55rem;
+  height: 1.05rem;
+  margin: -0.2rem auto 0;
+  border-right: 4px solid var(--verde);
+  border-bottom: 4px solid var(--verde);
+  rotate: 42deg;
+}
+
+/* Al acabar un nivel se estampan fila a fila (380 ms entre ellas, como su sonido). */
+.requisitos.aparecen .conseguido svg.estrella {
   animation: estampa 420ms ease-out both;
 }
 
-.estrellas.aparecen svg.estrella:nth-child(1) {
+.requisitos.aparecen .requisito:nth-child(1) svg.estrella {
   animation-delay: 380ms;
 }
 
-.estrellas.aparecen svg.estrella:nth-child(2) {
+.requisitos.aparecen .requisito:nth-child(2) svg.estrella {
   animation-delay: 760ms;
 }
 
-.estrellas.aparecen svg.estrella:nth-child(3) {
+.requisitos.aparecen .requisito:nth-child(3) svg.estrella {
   animation-delay: 1140ms;
 }
 
@@ -2815,12 +2864,6 @@ svg.avatar {
   right: -2rem;
 }
 
-.ventana-papel .estrellas.grandes svg.estrella:nth-child(2) {
-  translate: 0 -0.5rem;
-  width: 3.1rem;
-  height: 3.1rem;
-}
-
 .ventana-papel .objetivo {
   margin: 0;
   font-size: 1.3rem;
@@ -2828,7 +2871,14 @@ svg.avatar {
   line-height: 1.2;
 }
 
-.ventana-papel .suave {
+/* Aquí los símbolos son la única pista de lo que cambia: grandes. */
+.ventana-papel .simbolo {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+.ventana-papel .simbolos {
+  gap: 1.1rem;
   margin: 0;
 }
 
@@ -2838,7 +2888,7 @@ svg.avatar {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .estrellas.aparecen svg.estrella.llena,
+  .requisitos.aparecen .conseguido svg.estrella,
   button.nivel-boton.actual::after,
   svg.avatar,
   .ventana-nivel[open] .ventana-papel {

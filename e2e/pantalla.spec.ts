@@ -298,7 +298,8 @@ for (const [locale, textos] of [
         }
         return animaciones.length;
       });
-      expect(animadas).toBe(3);
+      // 1, 2 y 3 estrellas, una fila por cada una.
+      expect(animadas).toBe(6);
       for (const [ancho, alto] of TAMANOS) {
         await page.setViewportSize({ width: ancho, height: alto });
         const sobra = await page.locator("#fin").evaluate((fin) => fin.scrollWidth - fin.clientWidth);

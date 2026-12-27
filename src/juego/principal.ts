@@ -171,6 +171,8 @@ let hudPintado = "";
 let modoFin: Modo = "libre";
 /** Fin de un nivel: si se ganó y si ya se puede jugar el siguiente (para el botón principal). */
 let finNivel: { victoria: boolean; haySiguiente: boolean } | null = null;
+/** Vidas con las que empezó el nivel: la ayuda por derrotas da alguna más que las de la tabla, y el objetivo las dice. */
+let vidasNivel = 0;
 /** Imagen del fin y de la ficha del día en Retos, generadas de antemano (F3). */
 const imagenFin = new ImagenCompartida();
 const imagenDia = new ImagenCompartida();
@@ -395,7 +397,7 @@ function prepararInicio(): void {
 function mostrarPausa(): void {
   // En un nivel, su objetivo bajo el título (C15).
   const nivel = flujo.modo === "nivel" ? nivelPorNumero(flujo.nivel) : null;
-  pintarPausa({ titulo: tituloFin(flujo.modo, flujo.dia), sinSalida: sinSalida(flujo.modo), objetivo: nivel ? textoObjetivo(nivel, idiomaActual()) : null });
+  pintarPausa({ titulo: tituloFin(flujo.modo, flujo.dia), sinSalida: sinSalida(flujo.modo), objetivo: nivel ? textoObjetivo({ objetivo: nivel.objetivo, vidas: vidasNivel }, idiomaActual()) : null });
   ui.avisoToque().hidden = true;
   cambiarEstado("pausa");
   ui.botonSeguir().focus();
@@ -430,6 +432,7 @@ function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: stri
   // Una vez al día y solo con permiso (H1, quinta versión).
   if (MEDICION_ACTIVA) enviarMedida(guardado, hoy);
   partida = new Partida(semilla, opciones);
+  vidasNivel = opciones.vidas ?? nivel?.vidas ?? 0;
   conGuardar = opciones.guardar ?? false;
   partidasEmpezadas++;
   ui.juego().dataset.partidas = String(partidasEmpezadas);
@@ -549,16 +552,23 @@ function tituloFin(modoPartida: Modo, dia: number): string {
   return tx(modoPartida === "repeticion" ? "retoDelDiaNoCuenta" : "retoDelDia", { dia: String(dia) });
 }
 
-/** Texto del botón principal del fin: en un nivel, «Siguiente nivel» si se ganó y hay otro; si no, «Repetir». */
+/** ¿Nivel pasado con la puerta del mundo siguiente aún cerrada? El botón principal del fin lleva al mapa, donde está. */
+function conPuertaCerrada(): boolean {
+  return flujo.modo === "nivel" && finNivel?.victoria === true && !finNivel.haySiguiente && nivelPorNumero(flujo.nivel + 1) !== null;
+}
+
+/** Texto del botón principal del fin: en un nivel, «Siguiente nivel» si se ganó y hay otro, o «Mapa» si espera tras su puerta; si no, «Repetir». */
 function textoPrincipal(modoPartida: Modo): string {
   if (modoPartida === "libre") return tx("otraVez");
   if (modoPartida !== "nivel") return tx("partidaLibre");
+  if (conPuertaCerrada()) return tx("mapa");
   return tx(finNivel?.victoria && finNivel.haySiguiente ? "siguienteNivel" : "repetir");
 }
 
 /** Lo que hace el botón principal del fin (y Espacio o Intro en el fin). */
 function accionPrincipal(): Accion {
   if (flujo.modo !== "nivel") return { tipo: "libre" };
+  if (conPuertaCerrada()) return { tipo: "abrir", panel: "niveles" };
   return finNivel?.victoria && finNivel.haySiguiente ? { tipo: "siguienteNivel" } : { tipo: "jugarNivel", nivel: flujo.nivel };
 }
 
@@ -595,6 +605,7 @@ function mostrarFin(datos: DatosFin, modoPartida: Modo, premios: Premios = {}): 
     record: libre ? guardado.actual.libre.record : null,
     puntosAmigo: puntosAmigo(modoPartida, datos.dia),
     principal: textoPrincipal(modoPartida),
+    principalMapa: conPuertaCerrada(),
     ...premios,
   });
   const juego = ui.juego();
@@ -753,7 +764,13 @@ function cobrarNivel(actual: Partida, numero: number): Premios {
   return {
     // Las monedas de las estrellas nuevas se cobran (registrarNivel), pero el fin de un nivel no las enseña (C14).
     monedas: null,
-    nivel: { objetivo: textoObjetivo(nivel, idiomaActual()), estrellas, victoria: r.victoria, haySiguiente: nivelDisponible(guardado.actual, numero + 1) },
+    nivel: {
+      objetivo: textoObjetivo({ objetivo: nivel.objetivo, vidas: vidasNivel }, idiomaActual()),
+      estrellas,
+      victoria: r.victoria,
+      haySiguiente: nivelDisponible(guardado.actual, numero + 1),
+      requisitos: nivel,
+    },
     logro: logros.length > 0 ? logros.join(". ") : null,
     ...textosExtra(ganado),
   };
@@ -1428,7 +1445,7 @@ function aplicarIdioma(): void {
     actualizarBarra(partida);
     if (debajo === "pausa") {
       const nivel = flujo.modo === "nivel" ? nivelPorNumero(flujo.nivel) : null;
-      pintarPausa({ titulo: tituloFin(flujo.modo, flujo.dia), sinSalida: sinSalida(flujo.modo), objetivo: nivel ? textoObjetivo(nivel, idiomaActual()) : null });
+      pintarPausa({ titulo: tituloFin(flujo.modo, flujo.dia), sinSalida: sinSalida(flujo.modo), objetivo: nivel ? textoObjetivo({ objetivo: nivel.objetivo, vidas: vidasNivel }, idiomaActual()) : null });
     }
   }
   if (flujo.pantalla === "retos") panelRetos.pintar();

@@ -3,14 +3,15 @@
 // o candado), en tres tramos, uno por mundo (D3, quinta versión). En los
 // márgenes, «Volver», el mundo que se ve y las estrellas (sin monedas, C14). Al abrir queda centrado el último disponible.
 // Un nivel solo se empieza desde su ventana (C13): tocarlo la abre (objetivo,
-// umbrales de estrellas si ya se hizo, «Jugar» y «Cerrar»). Todo el DOM se crea con
+// requisitos de las estrellas si ya se pasó, «Jugar» y «Cerrar»). Todo el DOM se crea con
 // `createElement` y `textContent`; las posiciones van en clases, no en
 // atributos `style` (G6).
 import { FUNCIONES, funcionAbierta, nombreFuncion } from "../logica/funciones.ts";
 import type { Clave } from "../logica/idioma.ts";
-import { ESTRELLAS_POR_NIVEL, estrellasGuardadas, MUNDOS, NIVELES, nivelDisponible, nivelPasado, nivelPorNumero, textoObjetivo, totalEstrellas, ultimoDisponible, type Mundo, type Nivel } from "../logica/niveles.ts";
+import { derrotasSeguidas, ESTRELLAS_POR_NIVEL, estrellasGuardadas, MUNDOS, NIVELES, nivelDisponible, nivelPasado, nivelPorNumero, opcionesDeNivel, textoObjetivo, totalEstrellas, ultimoDisponible, type Mundo, type Nivel } from "../logica/niveles.ts";
 import type { Progreso } from "../logica/progreso.ts";
-import { idiomaActual, tx } from "./idioma.ts";
+import { formatearPuntos, idiomaActual, tx } from "./idioma.ts";
+import { iconoSimbolo } from "./pantallas.ts";
 
 const SVG = "http://www.w3.org/2000/svg";
 /** Estrella de cinco puntas en un `viewBox` de 24 (G11: nunca un carácter). */
@@ -37,6 +38,37 @@ export function pintarEstrellas(caja: HTMLElement, estrellas: number): void {
   caja.replaceChildren(...Array.from({ length: ESTRELLAS_POR_NIVEL }, (_, i) => iconoEstrella(i < estrellas)));
   caja.setAttribute("aria-label", tx("estrellasDe3", { n: estrellas }));
   caja.dataset.estrellas = String(estrellas);
+}
+
+/** Lo que pide cada estrella y con cuántas se cuenta. */
+export type RequisitosEstrellas = Pick<Nivel, "estrellasPor" | "p1" | "p2" | "p3">;
+
+/**
+ * Los requisitos de las estrellas de un nivel (sexta versión), una fila por
+ * cada una: 1, 2 o 3 estrellas dibujadas, lo que piden («850 puntos» o «En 12
+ * piezas») y una marca si ya están. Igual en la ventana del nivel y en el fin.
+ */
+export function pintarRequisitos(lista: HTMLElement, { estrellasPor, p1, p2, p3 }: RequisitosEstrellas, estrellas: number): void {
+  lista.dataset.estrellas = String(estrellas);
+  lista.replaceChildren(
+    ...[p1, p2, p3].map((umbral, i) => {
+      const conseguida = i < estrellas;
+      const fila = document.createElement("li");
+      fila.className = `requisito${conseguida ? " conseguido" : ""}`;
+      const dibujo = document.createElement("span");
+      dibujo.className = "estrellas";
+      dibujo.append(...Array.from({ length: i + 1 }, () => iconoEstrella(conseguida)));
+      const pide = document.createElement("span");
+      pide.className = "pide";
+      pide.textContent = estrellasPor === "piezas" ? tx("enPiezas", { n: umbral }) : formatearPuntos(umbral);
+      const entero = document.createElement("span");
+      entero.className = "solo-lectores";
+      entero.textContent = `${tx("estrellas", { n: i + 1 })}: ${pide.textContent}${conseguida ? `. ${tx("conseguido")}` : ""}`;
+      for (const visible of [dibujo, pide]) visible.setAttribute("aria-hidden", "true");
+      fila.append(entero, dibujo, pide);
+      return fila;
+    }),
+  );
 }
 
 /**
@@ -68,12 +100,6 @@ const TINTAS_HECHO = 4;
 
 /** Nombre de cada mundo, el mismo que el de su escenario. */
 const NOMBRE_MUNDO: Readonly<Record<Mundo, Clave>> = { puerto: "escenarioPuerto", ciudad: "escenarioCiudad", nubes: "escenarioNubes" };
-
-/** «Con viento», «Plataforma móvil» o las dos (D3); `null` en el Puerto. */
-function textoMecanica(nivel: Nivel): string | null {
-  const partes = [nivel.viento ? tx("conViento") : null, nivel.plataforma ? tx("plataformaMovil") : null].filter((parte) => parte !== null);
-  return partes.length > 0 ? partes.join(" · ") : null;
-}
 
 export class PanelNiveles {
   /** Nivel de la ventana abierta (o de la última que se abrió). */
@@ -211,25 +237,36 @@ export class PanelNiveles {
     hecho?.setAttribute("d", rutaSendero(NIVELES.length, ultimo));
   }
 
-  /** Ventana del nivel (F1): título, estrellas, objetivo, umbrales (solo si ya se hizo, C14) y «Jugar» o «Repetir». */
+  /**
+   * Ventana del nivel (F1): título, objetivo, los símbolos de lo que cambia y
+   * «Jugar» o «Repetir». Los requisitos de las estrellas, solo con el nivel ya
+   * pasado alguna vez (C14, V12): antes, nada más que leer.
+   */
   private abrirVentana(numero: number): void {
     const p = this.progreso();
     if (!nivelDisponible(p, numero)) return;
     this.elegido = numero;
     const nivel = nivelPorNumero(numero) ?? NIVELES[0]!;
-    const estrellas = estrellasGuardadas(p, nivel.numero);
     const pasado = nivelPasado(p, nivel.numero);
     porId("ficha-nivel-titulo").textContent = tx(nivel.jefe ? "nivelJefe" : "nivelN", { nivel: String(nivel.numero) });
-    porId("ficha-nivel-objetivo").textContent = textoObjetivo(nivel, idiomaActual());
-    const mecanica = textoMecanica(nivel);
-    porId("ficha-nivel-mecanica").textContent = mecanica ?? "";
-    porId("ficha-nivel-mecanica").hidden = mecanica === null;
-    pintarEstrellas(porId("ficha-nivel-estrellas"), estrellas);
-    // Los umbrales, solo con el nivel ya pasado alguna vez (C14, V12): antes, solo el objetivo.
-    const detalle = estrellas >= ESTRELLAS_POR_NIVEL ? tx("completado3") : pasado ? tx(nivel.estrellasPor === "piezas" ? "umbralesPiezas" : "umbralesEstrellas", { p2: nivel.p2, p3: nivel.p3 }) : null;
-    const caja = porId("ficha-nivel-detalle");
-    caja.textContent = detalle ?? "";
-    caja.hidden = detalle === null;
+    // Con las vidas con las que se va a jugar: la ayuda por derrotas da alguna más.
+    const { vidas } = opcionesDeNivel(nivel, derrotasSeguidas(p, nivel.numero));
+    porId("ficha-nivel-objetivo").textContent = textoObjetivo({ objetivo: nivel.objetivo, vidas: vidas ?? nivel.vidas }, idiomaActual());
+    const simbolos = porId("ficha-nivel-mecanica");
+    simbolos.replaceChildren(
+      ...([["viento", nivel.viento, "conViento"], ["plataforma", nivel.plataforma, "plataformaMovil"]] as const).filter(([, hay]) => hay).map(([id, , nombre]) => {
+        const svg = iconoSimbolo(id);
+        svg.removeAttribute("aria-hidden");
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", tx(nombre));
+        return svg;
+      }),
+    );
+    simbolos.hidden = simbolos.childElementCount === 0;
+    const requisitos = porId("ficha-nivel-requisitos");
+    requisitos.hidden = !pasado;
+    if (pasado) pintarRequisitos(requisitos, nivel, estrellasGuardadas(p, nivel.numero));
+    else requisitos.replaceChildren();
     const jugar = porId<HTMLButtonElement>("ficha-nivel-jugar");
     jugar.textContent = tx(pasado ? "repetir" : "jugar");
     jugar.setAttribute("aria-label", tx(pasado ? "repetirNivel" : "jugarNivel", { nivel: String(nivel.numero) }));
