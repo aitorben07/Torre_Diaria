@@ -70,3 +70,42 @@ Por el requisito de fotogramas de D1 en móvil emulado. Lo demás comprobado cum
 ## Limpieza
 
 Sin servidores ni navegadores propios vivos y los puertos 4329 a 4331 libres. Borrados las pruebas temporales y el worktree de `main`. Detuve por su PID un `cat` mío que se quedó esperando entrada. No se cambió código ni pruebas, ni se marcó ninguna casilla (`tareas.md` no tiene).
+
+## Vuelta 1 de correcciones (2026-12-27)
+
+Probado sobre `2410286`. Después entraron `ebea38e` y `166b1e1`, que solo cambian `estado.md`.
+
+### Veredicto de la vuelta: FALLA
+
+Solo por fotogramas: el nivel 40 en móvil emulado da 4 de 6 dentro de 33 ms y el criterio acordado es 5 de 6. Todo lo demás comprobado cumple. El veredicto de la primera vuelta, arriba, queda como registro.
+
+| Requisito | Cómo se comprobó | Resultado |
+|---|---|---|
+| `check` y unitarias | `npm run check`; `npm test` | cumple (0 errores; 652 de 652) |
+| e2e de `escritorio`, `movil` y `demo` | Los 575 casos, en 6 trozos, con una configuración temporal igual a la normal salvo el primer puerto (4359) y `--ignore-lock` | cumple (385 pasan, 190 se saltan por diseño, 0 fallan) |
+| La instalación sin conexión rechaza un `/` de otra versión y se completa después | `instalable` y dos pruebas temporales con la v1 ya instalada (`sw.js` nuevo con página vieja y al revés): sigue la v1 y luego se actualiza; sin red abre la nueva | cumple |
+| Las misiones vuelven a hoy al corregir un reloj adelantado | `misiones`; prueba temporal sin `visibilitychange` a media partida: la partida se anota en el día futuro y al ir al inicio pasa a hoy, con lo hecho | cumple |
+| Cruce de medianoche | Prueba temporal, con y sin `visibilitychange`: la partida cuenta ayer y las misiones de hoy siguen a 0 | cumple |
+| «PERFECTO» no queda bajo la barra a 320 px | Posición de cada texto pintado, es y en, 2 y 3 botones, densidad 1 y 2, combos hasta ×10: borde derecho máximo 245,8 px, barra en 250,2; borde izquierdo mínimo 3,9 px | cumple |
+| El dibujo se ve como en `95e8b92` | Lienzo de las dos compilaciones con el mismo reloj de fotogramas: libre y niveles 14 y 30, móvil y escritorio, densidad 1, 2 y 3, al ensanchar y estrechar; 120 pares, como mucho 2,4 % de píxeles distintos (texto corrido por la barra) | cumple; vistos a ampliación algunos pares, sin bordes, saltos ni borrosidad |
+| Las e2e de misiones aceleradas comprueban lo mismo | Diff: solo se añaden `acelerar` y el cierre de la segunda pestaña ya usada; ninguna comprobación cambia | cumple |
+| D1: p95 ≤ 33 ms en móvil emulado (5 de 6) | 6 medidas por partida (`mediciones.md`) | **FALLA** en el nivel 40; libre y experto cumplen |
+| D1: p95 ≤ 25 ms en escritorio | Una pasada | cumple |
+
+### Fallos
+
+1. **Fotogramas del nivel 40 en móvil emulado (media; incumple D1).** `npx playwright test rendimiento -g fotogramas --project=rendimiento-movil --no-deps --workers=1 --repeat-each=2`, tres veces. Esperado: 5 de 6 medidas con p95 ≤ 33 ms. Obtenido: 28, 29, 36, 33, 34 y 33 (4 de 6). Repetido solo una vez: 31. Las otras dos partidas cumplen 6 de 6. Causa probable: margen casi nulo en este equipo de 2 núcleos (carga del 30 al 42 %); la medida de 36 tuvo además la mediana en 22 ms, propio de un parón de carga. Falta un móvil real.
+
+### Observaciones
+
+- Con trampas de reloj (adelantar un día, jugar y volver) se pierde lo de las misiones que hubiera antes de adelantar y se puede volver a cobrar el cofre. Visto en el código, no ejecutado; la corrección al recargar ya se comportaba así antes de esta vuelta.
+
+### Sin comprobar
+
+- La orden nueva de `scripts/retencion.sql`, ni con D1 local ni remota.
+- `e2e:motores` (Firefox y WebKit), móvil real, instalación en Android o iPhone y el CI.
+- El dibujo en movimiento a ojo: se compararon fotogramas sueltos. Temas de piezas distintos del inicial, no comparados.
+
+### Limpieza
+
+Borrados la configuración y las pruebas temporales y el worktree de `95e8b92`. Sin procesos `node` ni navegadores de pruebas vivos y los puertos 4329 a 4359 libres. No se cambió código ni pruebas del proyecto.

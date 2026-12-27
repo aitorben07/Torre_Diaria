@@ -69,3 +69,25 @@ Escritorio, límite 25 ms: libre 18 y 17; nivel 40, 18 y 18; experto, 18 y 18.
 | `og.png` | 108.628 bytes (límite 300 KB) | |
 
 **CI:** con 3 trabajos, juntando los trozos de dos en dos, saldrían en este equipo unos 18, 11 y 8 minutos, más la instalación. Caben en el tope de 30 minutos sin repartir en más. Es una estimación: no se ha ejecutado el flujo en GitHub.
+
+## Vuelta 1 de correcciones (probador, 2026-12-27, código de `2410286`)
+
+### Rendimiento (p95 en ms, 20 s por medida)
+
+Móvil emulado con CPU ×4, límite 33 ms, por parejas. Carga antes y después de cada pareja: 40 y 34 %, 31 y 34 %, 42 y 41 %.
+
+| Partida | Medidas | Medianas | Dentro |
+|---|---|---|---|
+| Libre | 26, 26, 26, 26, 25, 24 | 17, 17, 18, 17, 17, 17 | 6 de 6 |
+| Nivel 40 | 28, 29, 36, 33, 34, 33 | 17, 18, 22, 18, 20, 19 | **4 de 6** |
+| Reto experto | 29, 32, 32, 29, 30, 28 | 17, 19, 18, 18, 18, 18 | 6 de 6 |
+
+Nivel 40 repetido solo, fuera de la cuenta: 31 (carga 30 y 38 %). Escritorio, límite 25 ms: libre 18, nivel 40 18, experto 17.
+
+### Baterías
+
+| Qué | Resultado | Tiempo |
+|---|---|---|
+| `npm run check` | 0 errores, 0 avisos, 3 sugerencias | |
+| `npm test` | 652 de 652 (49 archivos) | 34 s |
+| e2e `escritorio`, `movil` y `demo` (575), en 6 trozos | 385 pasan, 190 se saltan, 0 fallan | 4,4 + 6,9 + 4,6 + 7,6 + 4,9 + 6,1 = 34,5 min |
