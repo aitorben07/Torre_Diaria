@@ -124,9 +124,12 @@ const efectos = new Efectos({
   ratio: ratioDePantalla,
   conFuente: () => lienzo.conFuente,
   destinoVida,
+  limiteTextos: () => limiteTextos,
 });
 lienzo.usarEfectos(efectos);
 const caidas = new Caidas(NIVEL_AGUA, (x, ahora) => efectos.chapuzon(x, NIVEL_AGUA, ahora));
+/** Hasta dónde llegan los textos de los efectos por la derecha, en píxeles reales del lienzo; se mide al cambiar la barra. */
+let limiteTextos = Infinity;
 let ultimoFotograma = performance.now();
 let efectosPintados = -1;
 /** Lo último escrito en `data-musica` y `data-notas`, para escribirlos solo cuando cambian. */
@@ -1718,6 +1721,10 @@ function ajustarLienzo(): void {
 function reservarBarra(): void {
   // Desde C10 la barra va al lateral derecho, a media altura: ya no tapa el muelle y no se reserva nada abajo.
   lienzo.reservarAbajo(0);
+  // Los textos de los efectos no se meten bajo sus botones.
+  const lienzoCaja = ui.lienzo().getBoundingClientRect();
+  const barra = ui.barraObjetos().getBoundingClientRect();
+  limiteTextos = ((barra.width > 0 ? barra.left : lienzoCaja.right) - lienzoCaja.left) * ratioDePantalla();
 }
 const observador = new ResizeObserver(() => {
   ajustarLienzo();

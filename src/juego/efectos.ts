@@ -86,6 +86,20 @@ export function escalaTexto(ms: number): number {
   return ms < mitad ? 0.6 + 0.5 * (ms / mitad) : 1.1 - 0.1 * ((ms - mitad) / (TEXTO_MS - mitad));
 }
 
+/** Aire entre un texto y el borde de su hueco, en píxeles CSS. */
+const AIRE_TEXTO = 6;
+
+/**
+ * Centro y escala de un texto de `ancho` píxeles para que quepa entre 0 y
+ * `limite` (el borde o la barra de objetos): se corre lo justo y, si ni así
+ * cabe, se reduce.
+ */
+export function encajarTexto(x: number, ancho: number, limite: number, aire: number): { x: number; escala: number } {
+  const escala = Math.min(1, Math.max(0, limite - 2 * aire) / ancho);
+  const mitad = (ancho * escala) / 2;
+  return { x: Math.max(aire + mitad, Math.min(limite - aire - mitad, x)), escala };
+}
+
 export type Particula = {
   tipo: "polvo" | "chispa" | "confeti" | "gota";
   x: number;
@@ -138,6 +152,8 @@ export type OpcionesEfectos = {
   conFuente: () => boolean;
   /** Centro de los iconos de vidas del HUD, en píxeles reales del lienzo. */
   destinoVida: () => { x: number; y: number };
+  /** Hasta dónde llega el hueco libre para los textos, en píxeles reales del lienzo: la barra de objetos queda encima. */
+  limiteTextos: () => number;
 };
 
 export class Efectos implements CapaEfectos {
@@ -511,6 +527,8 @@ export class Efectos implements CapaEfectos {
       return;
     }
     this.textos = this.textos.filter((t) => ahora - t.desde < t.vida);
+    const limite = this.opciones.limiteTextos();
+    const aire = AIRE_TEXTO * ratio;
     for (const t of this.textos) {
       const ms = ahora - t.desde;
       const p = aPantalla(t.x + this.plataforma, t.y);
@@ -533,12 +551,16 @@ export class Efectos implements CapaEfectos {
       } else if (t.tipo === "especial") {
         const salida = Math.max(0, (ms - (t.vida - 200)) / 200);
         ctx.globalAlpha = 1 - salida;
-        textoImpreso(ctx, t.texto, p.x, p.y - salida * 16 * ratio, 26 * ratio, escalaTexto(ms), COLORES.papel, COLORES.tinta);
+        const sitio = encajarTexto(p.x, imagenTexto(t.texto, 26 * ratio, COLORES.papel, COLORES.tinta).width, limite, aire);
+        textoImpreso(ctx, t.texto, sitio.x, p.y - salida * 16 * ratio, 26 * ratio, sitio.escala * escalaTexto(ms), COLORES.papel, COLORES.tinta);
       } else {
         const salida = Math.max(0, (ms - (t.vida - 200)) / 200);
         ctx.globalAlpha = 1 - salida;
         const tam = (t.tipo === "record" ? 40 : 34) * ratio;
-        textoImpreso(ctx, t.texto, p.x, p.y - salida * 20 * ratio, tam, escalaTexto(ms), t.tipo === "record" ? COLORES.rosa : COLORES.amarillo, COLORES.tinta);
+        const relleno = t.tipo === "record" ? COLORES.rosa : COLORES.amarillo;
+        // «PERFECTO ×12» llega de lado a lado en un móvil estrecho: no se mete bajo los botones.
+        const sitio = encajarTexto(p.x, imagenTexto(t.texto, tam, relleno, COLORES.tinta).width, limite, aire);
+        textoImpreso(ctx, t.texto, sitio.x, p.y - salida * 20 * ratio, tam, sitio.escala * escalaTexto(ms), relleno, COLORES.tinta);
       }
     }
     ctx.globalAlpha = 1;

@@ -5,6 +5,7 @@ import {
   crearAzarVisual,
   easeOutBack,
   Efectos,
+  encajarTexto,
   ESTIRAR_MS,
   escalaAterrizaje,
   escalaSoltar,
@@ -19,8 +20,25 @@ import {
 const pieza = { forma: "bloque", ancho: 1, alto: 0.8, color: 0 } as const;
 
 function efectos(reducido = false): Efectos {
-  return new Efectos({ reducido: () => reducido, ratio: () => 1, conFuente: () => true, destinoVida: () => ({ x: 0, y: 0 }) });
+  return new Efectos({ reducido: () => reducido, ratio: () => 1, conFuente: () => true, destinoVida: () => ({ x: 0, y: 0 }), limiteTextos: () => 320 });
 }
+
+describe("textos en el hueco libre (quinta versión)", () => {
+  it("lo que cabe se queda en su sitio", () => {
+    expect(encajarTexto(120, 100, 250, 6)).toEqual({ x: 120, escala: 1 });
+  });
+
+  it("lo que se metería bajo los botones o fuera de la pantalla se corre lo justo", () => {
+    expect(encajarTexto(160, 220, 250, 6)).toEqual({ x: 134, escala: 1 });
+    expect(encajarTexto(50, 220, 250, 6)).toEqual({ x: 116, escala: 1 });
+  });
+
+  it("lo que no cabe se reduce y va centrado en el hueco", () => {
+    const { x, escala } = encajarTexto(200, 476, 250, 6);
+    expect(escala).toBeCloseTo(0.5, 9);
+    expect(x).toBeCloseTo(125, 9);
+  });
+});
 
 describe("curvas (A3)", () => {
   it("la sacudida vale 0 a los 250 ms y después, y no antes", () => {
