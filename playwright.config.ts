@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 const PUERTO = 4329;
@@ -5,8 +6,15 @@ const PUERTO = 4329;
 const PUERTO_DEMO = 4330;
 /** Compilación con la medición encendida (H, quinta versión), solo para `medicion.spec.ts`: no se publica. */
 const PUERTO_MEDICION = 4331;
-const ESCRITORIO = { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } };
-const MOVIL = { ...devices["Pixel 7"] };
+/**
+ * En la nube de Claude Code, el Chrome instalado: puede que no se pueda descargar
+ * el Chromium de Playwright. En local y en el CI, nada.
+ */
+const CHROME = process.env.CHROME_PATH || "/usr/bin/google-chrome";
+const NUBE =
+  process.env.CLAUDE_CODE_REMOTE === "true" && existsSync(CHROME) ? { launchOptions: { executablePath: CHROME } } : {};
+const ESCRITORIO = { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...NUBE };
+const MOVIL = { ...devices["Pixel 7"], ...NUBE };
 
 // Dos proyectos de Chromium para `npm run e2e` (D12), uno de la demostración
 // (K3, solo escritorio y con su propio servidor), dos de rendimiento que
