@@ -562,7 +562,8 @@ export class Lienzo {
    */
   ajustar(columna?: number, arriba: number = 0): void {
     const ratio = ratioDePantalla();
-    const { width, height } = this.canvas.getBoundingClientRect();
+    const { left, top, width, height } = this.canvas.getBoundingClientRect();
+    this.esquina = { left, top };
     this.canvas.width = Math.max(1, Math.round(width * ratio));
     this.canvas.height = Math.max(1, Math.round(height * ratio));
     this.columna = Math.max(1, Math.min(this.canvas.width, (columna ?? width) * ratio));
@@ -590,6 +591,8 @@ export class Lienzo {
   /** Píxeles CSS que tapa arriba la tarjeta de fin (0 si no hay tarjeta). */
   /** Altura de arranque del cable en el inicio (C6); `null` en la partida. */
   private cableDesde: number | null = null;
+  /** Esquina del lienzo en la ventana, en píxeles CSS: solo cambia al ajustar. */
+  private esquina = { left: 0, top: 0 };
   /** Centro y suelo del fotograma, en píxeles reales, y escala: para pasar metros a píxeles CSS. */
   private proyeccion = { cx: 0, sueloY: 0, k: 1 };
 
@@ -1796,7 +1799,8 @@ export class Lienzo {
   private anotarColgada(x: number, y: number, pieza: Pieza, cimaGancho: number): void {
     const ratio = ratioDePantalla();
     const { cx, sueloY, k } = this.proyeccion;
-    const caja = this.canvas.getBoundingClientRect();
+    // La esquina se guarda al ajustar: preguntarla aquí obligaría a rehacer los estilos de la página en cada fotograma.
+    const caja = this.esquina;
     const fila = (m: number) => Math.round((caja.top + (sueloY - m * k) / ratio) * 10) / 10;
     const columna = (m: number) => Math.round((caja.left + (cx + m * k) / ratio) * 10) / 10;
     const mitad = pieza.ancho / 2;

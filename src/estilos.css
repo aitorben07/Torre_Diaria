@@ -311,18 +311,8 @@ body {
   font-weight: 800;
   box-shadow: 4px 4px 0 var(--rosa);
   transform: translateX(-50%);
+  /* Quieto: mientras algo se anima encima del lienzo, el navegador recompone la página en cada fotograma. */
   pointer-events: none;
-  animation: invita 1.4s ease-in-out infinite;
-}
-
-@keyframes invita {
-  0%,
-  100% {
-    transform: translateX(-50%) translateY(0);
-  }
-  50% {
-    transform: translateX(-50%) translateY(-6px);
-  }
 }
 
 /* Aviso de la primera pieza especial de cada tipo (H3): 2,5 s, sin pausa y
@@ -463,6 +453,8 @@ button.objeto {
   place-items: center;
   border-radius: 50%;
   background: var(--amarillo);
+  /* Se apagan y se encienden con cada pieza: sin transición, que repinta la sombra en varios fotogramas. */
+  transition: none;
 }
 
 button.objeto[data-objeto="cemento"] {
@@ -779,7 +771,6 @@ button.icono .cuerpo {
   .vida.rompe,
   .vida.vuelve,
   .combo.late,
-  .aviso-toque,
   .aviso-especial {
     animation: none;
   }

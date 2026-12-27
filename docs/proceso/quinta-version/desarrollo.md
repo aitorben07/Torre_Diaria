@@ -46,6 +46,8 @@
 - **Vuelta 1 de correcciones (2026-12-27).** Lo que más pesaba era trazar en cada fotograma las letras de «PERFECTO», las olas y las lomas de nubes, más mezclar el fondo entero. Ahora van en imagen (`imagenTexto`, `crearTira`) y el lienzo del fondo es opaco. p95 en móvil emulado, seis medidas: libre 26, 26, 25, 27, 28, 26; nivel 40, 36, 30, 32, 33, 30, 33; experto 27, 30, 30, 29, 36, 28. Lo que queda es casi fijo: copiar el fondo, entregar el lienzo y componer la página.
 - Probado y descartado por no mejorar o ir peor: el lienzo principal opaco y los ojos y cada onda en su propia imagen.
 
+- **Vuelta 2 (2026-12-27).** El escenario Nubes no era la causa: el nivel 40 cuesta lo mismo con el del Puerto (menos de 0,1 ms de pintado de diferencia). Lo que hacía los fotogramas lentos era la página: `getBoundingClientRect` en cada fotograma, el vaivén de «Toca para soltar» y la transición de la sombra de los botones de objetos al apagarse con cada pieza. **No poner animaciones CSS sin fin encima del lienzo durante la partida.** Descartado: el fondo en un lienzo aparte debajo, que sale más caro.
+
 ## Hecho: E y F (76c0f50 en adelante)
 
 **Lógica**
