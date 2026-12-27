@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { progresoVacio } from "../src/logica/progreso.ts";
-import { fallosEconomia, logrosAtrasados, monedasMedianas, nivelQueToca, simular, TOPE_LOGROS, type Jugadas, type PartidaMuestra } from "./economia.ts";
+import { jugarConPerfil, PERFILES } from "./duracion.ts";
+import { conEquipo, conExtra, EQUIPO_INICIAL, fallosEconomia, logrosAtrasados, monedasMedianas, monedasPorMinuto, nivelQueToca, simular, TOPE_LOGROS, type Jugadas, type PartidaMuestra } from "./economia.ts";
 
 // Partida sintética: 60 s, 20 piezas, 5 perfectos y 10,5 m (2 hitos) = 35 monedas, sin medalla.
 const partida: PartidaMuestra = { segundos: 60, puntos: 300, piezas: 20, perfectos: 5, alturaMax: 10.5 };
@@ -12,11 +13,19 @@ describe("ritmo de la economía (C5)", () => {
   });
 
   it("compra en cuanto llega al precio: Madera (450) con los minutos de juego que hagan falta", () => {
-    const ritmo = simular([partida], 10, 90);
+    const ritmo = simular([partida], 10, 90, { soloTemas: true });
     // Día 1: 60 (reto) + 9 libres × 35 = 375 en 10 min. Día 2: reto (35 + 15 + 20 de racha) = 445
     // y una libre más = 480 ≥ 450: la compra llega a los 12 min.
     expect(ritmo.primeraCompraMin).toBe(12);
-    expect(ritmo.catalogoCompletoDia).not.toBeNull();
+    expect(ritmo.temasV5Dia).not.toBeNull();
+  });
+
+  it("sin plan compra todo el álbum, del más barato al más caro; con `soloTemas`, ni ganchos ni estelas (3.2, sexta versión)", () => {
+    const rica: PartidaMuestra = { ...partida, doradas: 10 };
+    const todo = simular([rica], 60, 30).final.catalogo.comprados;
+    expect(todo.slice(0, 5)).toEqual(["madera", "gancho-ancla", "estela-puntos", "caramelo", "gancho-iman"]);
+    expect(todo).toHaveLength(9 + 5 + 4);
+    expect(simular([rica], 60, 30, { soloTemas: true }).final.catalogo.comprados).toEqual(["madera", "caramelo", "neon", "tiza", "marmol", "oro", "medianoche", "vidriera", "volcan"]);
   });
 
   it("sin monedas suficientes no compra nada", () => {
@@ -41,7 +50,7 @@ describe("ritmo de la economía (C5)", () => {
     // Muchos días: como mucho hasta 9 de cada uno (27 menos los 6 regalados).
     expect(simular([partida], 10, 60, { objetosAlDia: 2 }).objetosComprados).toBe(21);
     // Los objetos retrasan los temas.
-    expect(simular([partida], 10, 90, { objetosAlDia: 1 }).catalogoCompletoDia!).toBeGreaterThan(simular([partida], 10, 90).catalogoCompletoDia!);
+    expect(simular([partida], 10, 90, { objetosAlDia: 1, soloTemas: true }).temasV5Dia!).toBeGreaterThan(simular([partida], 10, 90, { soloTemas: true }).temasV5Dia!);
   });
 });
 
@@ -82,11 +91,31 @@ describe("niveles, misiones, experto y logros en la economía (F1, quinta versi�
     expect(logrosAtrasados([partida], 10, 10)).toEqual({ logros: 3, monedas: 300 });
   });
 
-  it("señala el objetivo que no se cumple (F2)", () => {
-    const bien = { primeraCompraMin: 12, articulosDia7: 3, catalogoCompletoDia: 10 };
-    for (const perfil of ["novato", "medio", "experto"]) expect(fallosEconomia(perfil, bien)).toEqual([]);
-    expect(fallosEconomia("novato", { ...bien, primeraCompraMin: 12.1 })).toHaveLength(1);
-    expect(fallosEconomia("medio", { ...bien, articulosDia7: 7, catalogoCompletoDia: null })).toHaveLength(2);
-    expect(fallosEconomia("experto", { ...bien, catalogoCompletoDia: 6 })).toHaveLength(1);
+  it("las monedas de más del equipo se suman a cada libre, y no al reto (D3, sexta versión)", () => {
+    // Un día de 3 minutos: el reto y dos libres.
+    expect(simular([conExtra(partida, EQUIPO_INICIAL)], 3, 1).monedasAlDia).toBe(130 + 2 * 3);
+    expect(conExtra({ ...partida, piezas: 9 }, EQUIPO_INICIAL).extra).toBe(0);
+    expect(conEquipo({}, EQUIPO_INICIAL)).toEqual({});
+    expect(conEquipo({ modo: "nivel" }, { tema: "neon", escenario: "ciudad" })).toEqual({ modo: "nivel", ventajas: { racha: 1, viento: 0.85 } });
+  });
+
+  it("las partidas cortas colocan sus piezas y se dejan caer; por minuto cuentan con y sin las monedas del equipo (J12)", () => {
+    const medio = PERFILES.find((p) => p.nombre === "medio")!;
+    const corta = jugarConPerfil("economia-1", medio, {}, 0, 10);
+    expect(corta.piezas).toBeGreaterThanOrEqual(10);
+    expect(corta.piezas).toBeLessThanOrEqual(12);
+    expect(corta.terminada).toBe(true);
+    expect(corta.segundos).toBeLessThan(jugarConPerfil("economia-1", medio).segundos);
+    // 35 monedas en 1 min; con el Puerto, 38.
+    expect([monedasPorMinuto([conExtra(partida, EQUIPO_INICIAL)]), monedasPorMinuto([conExtra(partida, EQUIPO_INICIAL)], false)]).toEqual([38, 35]);
+  }, 20_000);
+
+  it("señala el objetivo que no se cumple (3.2, sexta versión)", () => {
+    const todo = { primeraCompraMin: 12, articulosDia7: 4, catalogoCompletoDia: 45 };
+    const temas = { temasV5Dia: 10 };
+    for (const perfil of ["novato", "medio", "experto"]) expect(fallosEconomia(perfil, todo, temas)).toEqual([]);
+    expect(fallosEconomia("novato", { ...todo, primeraCompraMin: 12.1 }, temas)).toHaveLength(1);
+    expect(fallosEconomia("medio", { ...todo, articulosDia7: 9, catalogoCompletoDia: null }, { temasV5Dia: 31 })).toHaveLength(3);
+    expect(fallosEconomia("experto", { ...todo, catalogoCompletoDia: 20 }, temas)).toHaveLength(1);
   });
 });

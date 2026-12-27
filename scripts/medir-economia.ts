@@ -1,19 +1,18 @@
-// Mide el ritmo de la economía (C5) con los perfiles de B4. Objetivos: el
-// novato compra su primer tema en 12 min de juego o menos; el medio tiene de 3
-// a 6 temas el día 7 y el catálogo comprable completo entre los días 10 y 30;
-// el experto no lo completa antes del día 7. Con la v3 (L3), dos planes más:
-// «objetos» (el medio compra 1 objeto al día y el experto 2; el novato,
-// ninguno) y «videos» (4 vídeos de monedas al día y 1 objeto con vídeo, que no
-// da monedas). Objetivos: con objetos, el medio completa los temas entre los
-// días 10 y 30; con vídeos, no antes del día 10; y la mediana de monedas por
-// partida del medio da para un reloj.
-// Desde la quinta versión (F1) juega también niveles, misiones y el reto
-// experto, y dice qué cobran por los logros atrasados quienes ya jugaban. Sale
-// con código 1 si el plan de temas no cumple algún objetivo.
+// Mide el ritmo de la economía (C5) con los perfiles de B4, a 120 días. Los
+// objetivos son los de la sexta versión (`fallosEconomia`): el novato compra su
+// primer artículo en 12 min de juego o menos; el medio tiene de 4 a 8 el día 7,
+// los temas de la v5 entre los días 10 y 30 si solo compra temas y todo el
+// álbum entre el 45 y el 90; el experto, todo, no antes del 21. Planes: «todo»,
+// «temas», «objetos» (el medio compra 1 objeto al día y el experto 2; el
+// novato, ninguno) y «videos» (4 vídeos de monedas al día).
+// Juega también niveles, misiones y el reto experto (F1), con el Puerto puesto,
+// que ya da sus monedas, y dice qué cobran por los logros atrasados quienes ya
+// jugaban. Al final, si perder en cuanto se cobra el Puerto sale a cuenta
+// (J12). Sale con código 1 si no se cumple algo.
 // Uso: npm run medir:economia
 import { objetoPorId } from "../src/logica/objetos.ts";
 import { PERFILES } from "./duracion.ts";
-import { DIAS, fallosEconomia, jugadasDe, logrosAtrasados, MINUTOS_AL_DIA, monedasMedianas, muestraDe, simular, TOPE_LOGROS, type Plan } from "./economia.ts";
+import { CORTES, cortasDe, DIAS, fallosEconomia, jugadasDe, logrosAtrasados, MINUTOS_AL_DIA, monedasMedianas, monedasPorMinuto, muestraDe, PARTIDAS_CORTAS, simular, TOPE_LOGROS, type PartidaMuestra, type Plan, type Ritmo } from "./economia.ts";
 
 const OBJETOS_AL_DIA: Record<string, number> = { novato: 0, medio: 1, experto: 2 };
 
@@ -23,15 +22,23 @@ for (const perfil of PERFILES) {
   const muestra = muestraDe(perfil);
   const jugadas = jugadasDe(perfil);
   const planes: Array<[string, Plan]> = [
-    ["temas", {}],
+    ["todo", {}],
+    ["temas", { soloTemas: true }],
     ["objetos", { objetosAlDia: OBJETOS_AL_DIA[perfil.nombre]! }],
     ["videos", { videosAlDia: 4 }],
   ];
+  const ritmos = new Map<string, Omit<Ritmo, "final">>();
   for (const [plan, opciones] of planes) {
     const { final: _final, ...ritmo } = simular(muestra, MINUTOS_AL_DIA[perfil.nombre]!, DIAS, { ...opciones, jugadas });
-    if (plan === "temas") fallos.push(...fallosEconomia(perfil.nombre, ritmo).map((f) => `${perfil.nombre}: ${f}`));
+    ritmos.set(plan, ritmo);
     console.log(JSON.stringify({ perfil: perfil.nombre, plan, minutosAlDia: MINUTOS_AL_DIA[perfil.nombre], dias: DIAS, ...ritmo }));
   }
+  fallos.push(...fallosEconomia(perfil.nombre, ritmos.get("todo")!, ritmos.get("temas")!).map((f) => `${perfil.nombre}: ${f}`));
+  const porMinuto = (partidas: readonly PartidaMuestra[]) => ({ conPuerto: monedasPorMinuto(partidas), sinPuerto: monedasPorMinuto(partidas, false) });
+  const normal = porMinuto(muestraDe(perfil, PARTIDAS_CORTAS));
+  const cortas = CORTES.map((piezas) => ({ piezas, ...porMinuto(cortasDe(perfil, piezas)) }));
+  console.log(JSON.stringify({ perfil: perfil.nombre, monedasPorMinuto: { normal, cortas } }));
+  if (cortas[0]!.conPuerto > normal.conPuerto) fallos.push(`${perfil.nombre}: perder en cuanto se cobra el Puerto da ${cortas[0]!.conPuerto} monedas por minuto, más que jugar normal (${normal.conPuerto})`);
   console.log(JSON.stringify({ perfil: perfil.nombre, logrosAtrasados: Object.fromEntries([30, 100].map((dias) => [`${dias} días`, logrosAtrasados(muestra, MINUTOS_AL_DIA[perfil.nombre]!, dias)])), tope: TOPE_LOGROS }));
   const porPartida = monedasMedianas(muestra);
   console.log(

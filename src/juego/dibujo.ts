@@ -17,6 +17,7 @@ import {
   type EstadoPartida,
 } from "../logica/simulacion.ts";
 import { crearAzarVisual, entreVisual } from "./efectos.ts";
+import { pintarGancho, Rastro } from "./grua.ts";
 import { tx } from "./idioma.ts";
 import { COLORES, ESCENARIO_PUERTO, ESPECIALES_DIBUJO, FAMILIA, TEMA_RISO, mezclar, oscurecer, type Escenario, type Tema } from "./temas.ts";
 
@@ -394,8 +395,8 @@ type Variante = "normal" | "piedra" | Especial;
 /** Decorado que aparece al subir (Anexo 1, 1.4). */
 type Adorno = { tipo: "gaviota" | "globo" | "avion"; x: number; y: number; fase: number; color: string; velocidad: number };
 
-/** Metros de mundo que caben en la columna; las muestras de la colección (C3) usan una vista más cerca. */
-export type OpcionesLienzo = { anchoVista?: number; altoVista?: number };
+/** Metros de mundo que caben en la columna; las muestras de la colección (C3) usan una vista más cerca y, las de la grúa, la cámara a `camara` metros. */
+export type OpcionesLienzo = { anchoVista?: number; altoVista?: number; camara?: number };
 
 /** Lo que pinta `efectos` en cada fotograma, con el mundo ya colocado (A3). */
 export type CapaEfectos = {
@@ -432,6 +433,12 @@ export class Lienzo {
   private enFin = false;
   private tema: Tema = TEMA_RISO;
   private escenario: Escenario = ESCENARIO_PUERTO;
+  /** Gancho y estela equipados (sexta versión). */
+  private grua = { gancho: "gancho-clasico", estela: "estela-ninguna" };
+  /** Las marcas de la pieza que cae; las muestras de la Tienda las ponen a mano. */
+  readonly rastro = new Rastro();
+  /** La pieza que cae y dónde estaba en el fotograma anterior. */
+  private cayendo: { pieza: Pieza; y: number } | null = null;
   private sombras: string[] = [];
   private cielo: CanvasGradient | null = null;
   private trama: CanvasPattern | null = null;
@@ -463,18 +470,20 @@ export class Lienzo {
   private readonly flechas = [1, 2, 3].map(rutaFlecha);
   private readonly anchoVista: number;
   private readonly altoVista: number;
+  private readonly camaraInicial: number;
 
   /** `grano`: elemento sobre el lienzo que lleva la textura de papel como fondo CSS. */
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly grano: HTMLElement | null = null,
-    { anchoVista = ANCHO_VISTA, altoVista = ALTO_VISTA }: OpcionesLienzo = {},
+    { anchoVista = ANCHO_VISTA, altoVista = ALTO_VISTA, camara = 0 }: OpcionesLienzo = {},
   ) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("El navegador no permite dibujar en <canvas>");
     this.ctx = ctx;
     this.anchoVista = anchoVista;
     this.altoVista = altoVista;
+    this.camaraInicial = camara;
     this.cambiarTema(TEMA_RISO, ESCENARIO_PUERTO);
     this.crearAdornos();
     document.fonts
@@ -544,6 +553,13 @@ export class Lienzo {
     if (this.ajustado) this.precalcular();
   }
 
+  /** Pone el gancho y la estela equipados: se pintan en cada fotograma, sin precalcular nada. */
+  ponerGrua(gancho: string, estela: string): void {
+    this.grua = { gancho, estela };
+    this.canvas.dataset.gancho = gancho;
+    this.canvas.dataset.estela = estela;
+  }
+
   /** Con plataforma móvil (D1), lo que sostiene la torre se pinta aparte en cada fotograma, donde esté. */
   ponerSueloMovil(movil: boolean): void {
     if (movil === this.sueloMovil) return;
@@ -580,13 +596,15 @@ export class Lienzo {
 
   /** Coloca la cámara al empezar una partida. */
   reiniciarCamara(): void {
-    this.camaraY = 0;
+    this.camaraY = this.camaraInicial;
     this.zoom = 1;
     this.reserva = 0;
     this.barra = 0;
     this.suelo = MARGEN_SUELO;
     this.enFin = false;
     this.colgadaAntes = null;
+    this.cayendo = null;
+    this.rastro.vaciar();
   }
 
   /** Píxeles CSS que tapa arriba la tarjeta de fin (0 si no hay tarjeta). */
@@ -660,6 +678,10 @@ export class Lienzo {
     if (this.alturaRecord !== null && this.alturaRecord > abajo && this.alturaRecord < arribaVista) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       this.dibujarRecord(ctx, alturaEnPantalla(this.alturaRecord, sueloY, k), k);
+    }
+    if (this.grua.estela !== "estela-ninguna") {
+      if (estado) this.seguirCaida(estado, plataforma, ahora);
+      this.rastro.pintar(ctx, this.grua.estela, ahora, this.efectos?.reducido());
     }
     // Las sueltas ya no están en la partida: caen en el mundo, no con la plataforma.
     const cuerpos = (estado?.cuerpos ?? []).filter((c) => enVista(c, abajo, arribaVista));
@@ -1569,7 +1591,8 @@ export class Lienzo {
 
   /**
    * Textura del tema sobre el color (C3), en metros con el centro de la pieza
-   * en el origen: vetas de madera, vetas de mármol o rayas de caramelo. Siempre
+   * en el origen: vetas de madera, vetas de mármol, rayas de caramelo, trazos de
+   * tiza, plomos de vidriera o grietas de lava. Siempre
    * la misma para cada pieza (azar visual con sus medidas).
    */
   private pintarTextura(c: CanvasRenderingContext2D, pieza: Pieza, textura: NonNullable<Tema["textura"]>): void {
@@ -1604,6 +1627,68 @@ export class Lienzo {
         c.ellipse(entreVisual(azar, -0.25, 0.25) * pieza.ancho, entreVisual(azar, -0.2, 0.2) * pieza.alto, 0.09, 0.045, 0, 0, Math.PI * 2);
         c.stroke();
       }
+    } else if (textura.tipo === "tiza") {
+      // Trazos cruzados de barra de tiza, desiguales y con huecos.
+      c.lineWidth = 0.05;
+      for (let x = -medioAncho - medioAlto; x < medioAncho + medioAlto; x += entreVisual(azar, 0.08, 0.15)) {
+        c.globalAlpha = entreVisual(azar, 0.15, 0.5);
+        c.setLineDash([entreVisual(azar, 0.15, 0.4), entreVisual(azar, 0.05, 0.1)]);
+        c.beginPath();
+        c.moveTo(x, -medioAlto);
+        c.lineTo(x + medioAlto * 1.4, medioAlto);
+        c.stroke();
+      }
+      c.setLineDash([]);
+    } else if (textura.tipo === "vidriera") {
+      // Cristales a izquierda y derecha de cada plomo, unos con más luz, y los plomos en zigzag.
+      const cristales = Math.max(2, Math.round(pieza.ancho / 0.4));
+      const paso = pieza.ancho / cristales;
+      const arriba = Array.from({ length: cristales + 1 }, (_, i) => -pieza.ancho / 2 + i * paso + (i % 2 === 0 ? -0.3 : 0.3) * paso);
+      const abajo = arriba.map((_, i) => -pieza.ancho / 2 + i * paso + (i % 2 === 0 ? 0.3 : -0.3) * paso);
+      c.fillStyle = COLORES.papel;
+      for (let i = 0; i < cristales; i += 2) {
+        c.globalAlpha = entreVisual(azar, 0.2, 0.4);
+        c.beginPath();
+        c.moveTo(arriba[i]!, medioAlto);
+        c.lineTo(arriba[i + 1]!, medioAlto);
+        c.lineTo(abajo[i + 1]!, -medioAlto);
+        c.lineTo(abajo[i]!, -medioAlto);
+        c.fill();
+      }
+      c.globalAlpha = 1;
+      c.lineWidth = 0.035;
+      c.beginPath();
+      for (let i = 1; i < cristales; i++) {
+        c.moveTo(arriba[i]!, medioAlto);
+        c.lineTo(abajo[i]!, -medioAlto);
+      }
+      if (pieza.alto > 0.6) {
+        c.moveTo(-medioAncho, 0);
+        c.lineTo(medioAncho, 0);
+      }
+      c.stroke();
+    } else if (textura.tipo === "lava") {
+      // Una grieta de lado a lado con dos ramas: el borde encendido y el centro claro.
+      const grieta = new Path2D();
+      let y = entreVisual(azar, -0.25, 0) * pieza.alto;
+      grieta.moveTo(-medioAncho, y);
+      for (let x = -medioAncho; x < medioAncho; ) {
+        x += entreVisual(azar, 0.12, 0.24);
+        const antes = y;
+        y = Math.max(-0.35, Math.min(0.1, y / pieza.alto + entreVisual(azar, -0.22, 0.22))) * pieza.alto;
+        grieta.lineTo(x, y);
+        if (azar() < 0.35) {
+          grieta.lineTo(x + 0.07, y + Math.sign(antes - y || 1) * -0.14);
+          grieta.moveTo(x, y);
+        }
+      }
+      c.lineJoin = "round";
+      c.strokeStyle = COLORES.naranja;
+      c.lineWidth = 0.075;
+      c.stroke(grieta);
+      c.strokeStyle = textura.color;
+      c.lineWidth = 0.03;
+      c.stroke(grieta);
     } else {
       c.globalAlpha = 0.55;
       for (let i = 0; i < 2; i++) {
@@ -1737,7 +1822,20 @@ export class Lienzo {
     }
   }
 
-  /** Pieza que cuelga: cable de tinta, gancho amarillo, inclinación con el vaivén y guía sobre la cima. */
+  /** Mientras la última pieza soltada baja hacia la torre, su estela la sigue desde el borde de arriba. */
+  private seguirCaida({ fase, cuerpos }: EstadoPartida, plataforma: number, ahora: number): void {
+    const cuerpo = fase === "esperando" ? cuerpos.at(-1) : undefined;
+    if (!cuerpo) {
+      this.cayendo = null;
+      return;
+    }
+    const nueva = this.cayendo?.pieza !== cuerpo.pieza;
+    // Posada ya no deja marcas: un temblor en la torre no cuenta como caída.
+    if (nueva || this.cayendo!.y - cuerpo.y > 0.01) this.rastro.seguir(cuerpo.x + plataforma, cuerpo.y + cuerpo.pieza.alto / 2, ahora);
+    this.cayendo = { pieza: cuerpo.pieza, y: cuerpo.y };
+  }
+
+  /** Pieza que cuelga: cable de tinta, el gancho equipado, inclinación con el vaivén y guía sobre la cima. */
   private dibujarColgada(estado: EstadoPartida, arriba: number, ahora: number): void {
     const { ctx } = this;
     const colgada = estado.colgada!;
@@ -1776,18 +1874,7 @@ export class Lienzo {
     const pivote = ganchoY - y;
     this.dibujarPieza(cuerpo, ahora, true, this.inclinacion, pivote);
     this.dibujarPieza(cuerpo, ahora, false, this.inclinacion, pivote);
-    // Gancho.
-    ctx.fillStyle = COLORES.amarillo;
-    ctx.strokeStyle = COLORES.tinta;
-    ctx.lineWidth = 0.03;
-    ctx.beginPath();
-    ctx.rect(x - 0.13, ganchoY + 0.02, 0.26, 0.14);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x, ganchoY + 0.02);
-    ctx.lineTo(x, ganchoY - 0.2);
-    ctx.stroke();
+    pintarGancho(ctx, this.grua.gancho, x, ganchoY);
     this.dibujarFlecha(estado.viento, x, ganchoY + 0.35);
   }
 

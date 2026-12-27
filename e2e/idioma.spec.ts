@@ -178,11 +178,11 @@ test.describe("con el navegador en inglés (en-US)", () => {
     await page.locator("#cerrar-niveles").click();
     await esperarInicio(page);
 
-    // Tienda, en sus tres pestañas, y Ajustes.
+    // Tienda, en sus cuatro pestañas, y Ajustes.
     await page.locator("#tarjeta-tienda").click();
     await expect(juego(page)).toHaveAttribute("data-estado", "tienda");
     await expect(page.locator("#tienda-titulo")).toHaveText("Shop");
-    for (const pestana of ["objetos", "piezas", "escenarios"]) {
+    for (const pestana of ["objetos", "piezas", "escenarios", "grua"]) {
       await page.locator(`#pestana-${pestana}`).click();
       await expect(page.locator(`#pestana-${pestana}`)).toHaveAttribute("aria-selected", "true");
       await enIngles(page, `tienda, ${pestana}`);

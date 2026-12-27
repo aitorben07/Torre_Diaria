@@ -35,7 +35,7 @@ test("la banda avisa de la demostración; la Tienda tiene Monedas, «≈ X,XX �
   await expect(page.locator("#banda-demo")).toHaveCSS("pointer-events", "none");
   await expect(page.locator("#inicio")).not.toContainText(/monedas gratis/i);
   await abrirTienda(page);
-  await expect(page.getByRole("tab")).toHaveCount(4);
+  await expect(page.getByRole("tab")).toHaveCount(5);
   // Monedas nunca es la pestaña de entrada (impacto, J1).
   await expect(pestana(page, "Objetos")).toHaveAttribute("aria-selected", "true");
   // 120 monedas a 1,99 € las 1.000.

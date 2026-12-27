@@ -45,6 +45,15 @@ describe("temas y escenarios de la colección (C3)", () => {
     }
   });
 
+  it("en los temas de la sexta, el contorno se separa de cada pieza (3:1, como los textos grandes)", () => {
+    for (const id of ["tiza", "vidriera", "volcan"]) {
+      const tema = temaPorId(id);
+      for (const color of [...tema.piezas, tema.piedra]) expect(contraste(tema.contorno, color), `${id} ${color}`).toBeGreaterThanOrEqual(3);
+      // Los ojos van en tinta sobre la pieza.
+      if (tema.ojos) for (const color of tema.piezas) expect(contraste(COLORES.tinta, color), `${id} ${color}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it("los temas se distinguen: no hay dos con los mismos colores de piezas", () => {
     const firmas = TEMAS_DIBUJO.map((t) => t.piezas.join());
     expect(new Set(firmas).size).toBe(firmas.length);

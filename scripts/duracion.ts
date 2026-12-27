@@ -81,8 +81,10 @@ export function pasosConPlataforma(x: number, velocidad: number, desdeDerecha: b
 /**
  * Juega una partida con el perfil dado. El azar del error depende solo de la
  * semilla, del perfil y del `intento` (E2 repite cada nivel con errores distintos).
+ * Con `hastaPiezas`, al colocarlas deja caer las demás para acabar cuanto antes
+ * (J12 de la sexta versión): las suelta nada más aparecer, fuera de la torre.
  */
-export function jugarConPerfil(semilla: string, perfil: Perfil, opciones: OpcionesPartida = {}, intento: number = 0): Medida {
+export function jugarConPerfil(semilla: string, perfil: Perfil, opciones: OpcionesPartida = {}, intento: number = 0, hastaPiezas: number = Infinity): Medida {
   const azar = crearGenerador(intento === 0 ? `${semilla}|${perfil.nombre}` : `${semilla}|${perfil.nombre}|${intento}`);
   const partida = new Partida(semilla, opciones);
   let soltadas = 0;
@@ -102,7 +104,7 @@ export function jugarConPerfil(semilla: string, perfil: Perfil, opciones: Opcion
         ? pasosConPlataforma(apunta, colgada.velocidad, colgada.x > 0, partida.pasos, opciones.plataforma)
         : pasosHastaObjetivo(apunta, colgada.velocidad, colgada.x > 0);
       const error = Math.round(((azar() * 2 - 1) * perfil.errorMs) / (PASO * 1000));
-      pasoToque = partida.pasos + Math.max(1, alObjetivo + error);
+      pasoToque = colocadas >= hastaPiezas ? partida.pasos : partida.pasos + Math.max(1, alObjetivo + error);
       if (colgada.especial) especiales++;
     }
     if (colgada && partida.pasos === pasoToque && partida.soltar()) soltadas++;

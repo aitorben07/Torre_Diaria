@@ -94,8 +94,8 @@ export type Tema = {
   piedra: string;
   /** Bloque y cuadrado con ojos. */
   ojos: boolean;
-  /** Dibujo encima del color: vetas de madera, de mármol o rayas de caramelo. */
-  textura?: { tipo: "madera" | "marmol" | "rayas"; color: string };
+  /** Dibujo encima del color: vetas de madera o de mármol, rayas de caramelo, trazos de tiza, plomos de vidriera o grietas de lava. */
+  textura?: { tipo: "madera" | "marmol" | "rayas" | "tiza" | "vidriera" | "lava"; color: string };
   /** Línea de luz por dentro del contorno (neón, oro). */
   filo?: string;
 };
@@ -182,6 +182,42 @@ export const TEMA_MEDIANOCHE: Tema = {
   filo: "#FFF1B8",
 };
 
+/** Tiza (sexta versión): pasteles empolvados, coloreados a trazos. */
+export const TEMA_TIZA: Tema = {
+  id: "tiza",
+  nombre: "Tiza",
+  piezas: ["#E88C9B", "#EFD27A", "#7FC0A3", "#83AEDB", "#EDA873", "#A9CB78", "#AE97D3"],
+  contorno: "#33403C",
+  trama: "#FFFFFF",
+  piedra: "#A9B3AC",
+  ojos: true,
+  textura: { tipo: "tiza", color: "#FFFFFF" },
+};
+
+/** Vidriera (sexta versión): cristales de color unidos con plomo; sin ojos, como los mármoles. */
+export const TEMA_VIDRIERA: Tema = {
+  id: "vidriera",
+  nombre: "Vidriera",
+  piezas: ["#E0475B", "#F4B63C", "#35B58C", "#4C86E0", "#EE7F3B", "#5FC3D6", "#A768CF"],
+  contorno: "#211C30",
+  trama: "#FFFFFF",
+  piedra: "#A8A2AE",
+  ojos: false,
+  textura: { tipo: "vidriera", color: "#211C30" },
+};
+
+/** Volcán (sexta versión): roca tostada con grietas de lava. */
+export const TEMA_VOLCAN: Tema = {
+  id: "volcan",
+  nombre: "Volcán",
+  piezas: ["#C4523A", "#8E7470", "#E0703A", "#A3605A", "#B8806A", "#D9883F", "#94697C"],
+  contorno: "#24100E",
+  trama: "#FFD9A0",
+  piedra: "#8F8580",
+  ojos: true,
+  textura: { tipo: "lava", color: "#FFD24A" },
+};
+
 /** Coral (E4, racha de 30): corales vivos y agua clara. */
 export const TEMA_CORAL: Tema = {
   id: "coral",
@@ -230,7 +266,7 @@ export const ESPECIALES_DIBUJO: Record<Especial, { relleno: string; sombra: stri
   cemento: { relleno: mezclar(COLORES.plata, COLORES.papel, 0.3), sombra: oscurecer(COLORES.plata, 0.4), adorno: COLORES.papelOscuro, contorno: COLORES.tinta },
 };
 
-export const TEMAS_DIBUJO: readonly Tema[] = [TEMA_RISO, TEMA_MADERA, TEMA_CARAMELO, TEMA_NEON, TEMA_MARMOL, TEMA_ORO, TEMA_MEDIANOCHE, TEMA_CORAL, TEMA_AURORA, TEMA_COMETA];
+export const TEMAS_DIBUJO: readonly Tema[] = [TEMA_RISO, TEMA_MADERA, TEMA_CARAMELO, TEMA_NEON, TEMA_TIZA, TEMA_MARMOL, TEMA_ORO, TEMA_MEDIANOCHE, TEMA_VIDRIERA, TEMA_VOLCAN, TEMA_CORAL, TEMA_AURORA, TEMA_COMETA];
 
 export function temaPorId(id: string): Tema {
   return TEMAS_DIBUJO.find((t) => t.id === id) ?? TEMA_RISO;

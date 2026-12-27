@@ -1725,7 +1725,19 @@ button.dia.futuro {
   background: var(--turquesa);
 }
 
-/* Con la pestaña Monedas (K1, K2: solo con proveedor) no caben cuatro en una fila de 320 px: dos y dos. */
+/* Las cuatro de la Tienda, en móviles estrechos: menos aire y letra algo menor. */
+@media (max-width: 400px) {
+  #tienda .pestanas {
+    gap: 0.3rem;
+  }
+
+  #tienda .pestanas button {
+    padding-inline: 0.2rem;
+    font-size: 0.9rem;
+  }
+}
+
+/* Con la pestaña Monedas (K1, K2: solo con proveedor) no caben en una fila de 320 px: dos o tres por fila. */
 .pestanas:has(#pestana-monedas:not([hidden])) {
   flex-wrap: wrap;
 }
@@ -1741,6 +1753,12 @@ button.dia.futuro {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Título de un grupo de tarjetas: ganchos y estelas (sexta versión). */
+.articulos .grupo {
+  grid-column: 1 / -1;
+  font-weight: 800;
 }
 
 .articulo {

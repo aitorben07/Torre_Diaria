@@ -3,7 +3,7 @@
 // `flujo.ts`; aquí solo se conectan con el DOM (B5). El progreso (monedas,
 // récord, retos diarios, niveles, colección, C, D y E) se cambia solo con
 // funciones puras de `src/logica/` aplicadas por `Guardado.cambiar`.
-import { comprar, CONGELADOR, equipado, equipar, hayNovedadEnTienda, nombreDe, nuevosEscenarios, nuevosTemas, verTienda } from "../logica/catalogo.ts";
+import { comprar, CONGELADOR, equipado, equipar, hayNovedadEnTienda, nombreDe, nuevosEscenarios, nuevosTemas, TEMAS, verTienda } from "../logica/catalogo.ts";
 import { actualizarRacha, medallaDe, medallaDePuntos, rachaDeHoy, registrarOficial, type Oficial } from "../logica/diarios.ts";
 import { cobrarLibre, sumarEstadisticas, type LibreCobrada, type Medalla, type PartidaAcabada } from "../logica/economia.ts";
 import { opcionesExperto, registrarExperto, semillaExperto, type ExpertoRegistrado } from "../logica/experto.ts";
@@ -231,9 +231,10 @@ function escenarioALaVista(modo: Modo): string {
 
 /** Tema y escenario de lo que se ve, en el lienzo: en el inicio, los equipados. */
 function aplicarEquipado(): void {
-  const { tema, escenario } = equipado(guardado.actual);
+  const { tema, escenario, gancho, estela } = equipado(guardado.actual);
   const aLaVista = escena ? escenarioALaVista(flujo.modo) : escenario;
   lienzo.cambiarTema(temaPorId(tema), escenarioPorId(aLaVista));
+  lienzo.ponerGrua(gancho, estela);
   // Para las pruebas (D1).
   ui.juego().dataset.escenario = aLaVista;
 }
@@ -1009,10 +1010,10 @@ const panelNiveles = new PanelNiveles(
 
 const panelTienda = new PanelTienda(
   {
-    // Comprar un tema lo pone al momento: se ve lo que se ha ganado.
+    // Comprar un tema, un gancho o una estela lo pone al momento: se ve lo que se ha ganado.
     comprar: (id) => {
       const puede = comprar(guardado.releer(), id) !== guardado.actual;
-      const mensaje = id === CONGELADOR.id ? tx("tienesN", { nombre: nombreDe(CONGELADOR, idiomaActual()), n: guardado.actual.racha.congeladores + 1 }) : tx("temaComprado", { nombre: nombreDe({ id }, idiomaActual()) });
+      const mensaje = id === CONGELADOR.id ? tx("tienesN", { nombre: nombreDe(CONGELADOR, idiomaActual()), n: guardado.actual.racha.congeladores + 1 }) : tx(TEMAS.some((t) => t.id === id) ? "temaComprado" : "gruaComprado", { nombre: nombreDe({ id }, idiomaActual()) });
       cambiarTienda(
         (p) => {
           const comprado = comprar(p, id);

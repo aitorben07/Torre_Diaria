@@ -5,6 +5,10 @@ import {
   equipado,
   equipar,
   ESCENARIOS,
+  ESTELA_INICIAL,
+  ESTELAS,
+  GANCHO_INICIAL,
+  GANCHOS,
   loTiene,
   nuevosEscenarios,
   nuevosTemas,
@@ -27,16 +31,46 @@ const conRacha = (mejor: number): Progreso => {
 };
 
 describe("catálogo (C3 con el recorte I1)", () => {
-  it("tiene 10 temas, 3 escenarios y el congelador, sin ids repetidos", () => {
-    expect(TEMAS).toHaveLength(10);
+  it("tiene 13 temas, 3 escenarios, 6 ganchos, 5 estelas y el congelador, sin ids repetidos", () => {
+    expect(TEMAS).toHaveLength(13);
+    expect([GANCHOS.length, ESTELAS.length]).toEqual([6, 5]);
     expect(ESCENARIOS.map((e) => e.id)).toEqual(["puerto", "ciudad", "nubes"]);
     const ids = CATALOGO.map((a) => a.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
   it("precios ×1,5 sobre los de la v2, con el Oro a 7.000 (C22), y Medianoche a 9.000 (F2, v5): 24.220 monedas comprables en temas", () => {
-    expect(TEMAS.filter((t) => !t.racha).map((t) => t.precio)).toEqual([0, 450, 1470, 2520, 3780, 7000, 9000]);
-    expect(TEMAS.reduce((suma, t) => suma + t.precio, 0)).toBe(24220);
+    const deLaV5 = TEMAS.filter((t) => !t.racha && !["tiza", "vidriera", "volcan"].includes(t.id));
+    expect(deLaV5.map((t) => [t.id, t.precio])).toEqual([["riso", 0], ["madera", 450], ["caramelo", 1470], ["neon", 2520], ["marmol", 3780], ["oro", 7000], ["medianoche", 9000]]);
+    expect(deLaV5.reduce((suma, t) => suma + t.precio, 0)).toBe(24220);
+    expect(PRECIO_CONGELADOR).toBe(200);
+  });
+
+  it("el álbum de la sexta: tres temas, ganchos y estelas con prefijo, en ids que el guardado admite (J6)", () => {
+    expect(["tiza", "vidriera", "volcan"].map((id) => TEMAS.find((t) => t.id === id)!.precio)).toEqual([3000, 11000, 14000]);
+    expect(GANCHOS.map((g) => g.precio)).toEqual([0, 800, 1600, 2600, 4000, 6000]);
+    expect(ESTELAS.map((e) => e.precio)).toEqual([0, 1000, 2000, 3500, 6000]);
+    for (const g of GANCHOS) expect(g.id).toMatch(/^gancho-[a-z]+$/);
+    for (const e of ESTELAS) expect(e.id).toMatch(/^estela-[a-z]+$/);
+    // El catálogo entero, comprado, pasa por `normalizar` sin perder nada.
+    const todos = CATALOGO.flatMap((a) => ("precio" in a && a.tipo !== "consumible" && a.precio > 0 ? [a.id] : []));
+    const p = normalizar(JSON.parse(JSON.stringify({ ...conMonedas(0), catalogo: { comprados: todos, equipado: { tema: "volcan", escenario: "puerto" } } })))!;
+    expect(p.catalogo.comprados).toEqual(todos);
+    expect(equipado(p).tema).toBe("volcan");
+    // Los de partida coinciden con los del guardado vacío.
+    expect(equipado(progresoVacio())).toMatchObject({ gancho: GANCHO_INICIAL, estela: ESTELA_INICIAL });
+  });
+
+  it("un gancho y una estela se compran una vez y se equipan en `v6`, sin tocar el tema; sin tenerlos, lo inicial (J6)", () => {
+    const comprado = equipar(comprar(conMonedas(1000), "gancho-ancla"), "gancho-ancla");
+    expect(comprado.monedas).toBe(200);
+    expect(comprado.catalogo).toEqual({ comprados: ["gancho-ancla"], equipado: { tema: "riso", escenario: "puerto" } });
+    expect(equipado(comprado)).toMatchObject({ gancho: "gancho-ancla", estela: "estela-ninguna" });
+    expect(comprar({ ...comprado, monedas: 9999 }, "gancho-ancla").monedas).toBe(9999);
+    expect(equipar(comprado, "estela-chispas")).toBe(comprado);
+    const p = progresoVacio();
+    // Ni sin comprar, ni uno de otro tipo, ni uno desconocido.
+    for (const gancho of ["gancho-corona", "madera", "gancho-nada"]) expect(equipado({ ...p, v6: { ...p.v6, equipado: { ...p.v6.equipado, gancho, estela: gancho } } })).toMatchObject({ gancho: GANCHO_INICIAL, estela: ESTELA_INICIAL });
   });
 
   it("Coral, Aurora y Cometa se ganan con la mejor racha (30, 100 y 365) y no se compran (E4, v5)", () => {
@@ -51,7 +85,7 @@ describe("catálogo (C3 con el recorte I1)", () => {
     expect(nuevosTemas(conRacha(29), conRacha(30)).map((t) => t.id)).toEqual(["coral"]);
     expect(nuevosTemas(conRacha(30), conRacha(31))).toEqual([]);
     // Con todo lo demás comprado, tampoco es una novedad de la Tienda.
-    expect(hayNovedadEnTienda({ ...rico, catalogo: { ...rico.catalogo, comprados: TEMAS.filter((t) => t.precio > 0).map((t) => t.id) } })).toBe(false);
+    expect(hayNovedadEnTienda({ ...rico, catalogo: { ...rico.catalogo, comprados: CATALOGO.filter((a) => "precio" in a && a.precio > 0).map((a) => a.id) } })).toBe(false);
   });
 
   it("quien compró temas a los precios de antes los conserva: el guardado lleva la posesión, no el precio", () => {
@@ -110,7 +144,7 @@ describe("catálogo (C3 con el recorte I1)", () => {
   it("lo equipado que ya no se tiene vuelve a Riso y Puerto", () => {
     const p = progresoVacio();
     p.catalogo.equipado = { tema: "oro", escenario: "nubes" };
-    expect(equipado(p)).toEqual({ tema: "riso", escenario: "puerto" });
+    expect(equipado(p)).toMatchObject({ tema: "riso", escenario: "puerto" });
   });
 
   it("el congelador cuesta 200 y no se pueden tener más de 2", () => {
@@ -135,11 +169,11 @@ describe("catálogo (C3 con el recorte I1)", () => {
     expect(hayNovedadEnTienda(vista)).toBe(false);
     expect(verTienda(vista)).toBe(vista);
     // Con más monedas, hasta el siguiente precio no hay nada nuevo.
-    expect(hayNovedadEnTienda({ ...vista, monedas: 1469 })).toBe(false);
-    expect(hayNovedadEnTienda({ ...vista, monedas: 1470 })).toBe(true);
+    expect(hayNovedadEnTienda({ ...vista, monedas: 799 })).toBe(false);
+    expect(hayNovedadEnTienda({ ...vista, monedas: 800 })).toBe(true);
     // Lo comprado no cuenta.
-    const { catalogo } = comprar({ ...vista, monedas: 1470 }, "caramelo");
-    expect(hayNovedadEnTienda({ ...vista, monedas: 1470, catalogo })).toBe(false);
+    const { catalogo } = comprar({ ...vista, monedas: 800 }, "gancho-ancla");
+    expect(hayNovedadEnTienda({ ...vista, monedas: 800, catalogo })).toBe(false);
   });
 
   it("los hitos de la racha son 3, 7, 30, 100 y 365 días, cada uno con lo que da (sexta versión)", () => {

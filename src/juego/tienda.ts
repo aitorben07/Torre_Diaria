@@ -1,5 +1,6 @@
 // Tienda (J1, Anexo I con impacto §5; antes Colección, C3): pestañas Objetos
-// (la que se ve al abrir), Piezas, Escenarios y Monedas, que solo aparece con
+// (la que se ve al abrir), Piezas, Escenarios, Grúa (ganchos y estelas, sexta
+// versión) y Monedas, que solo aparece con
 // un proveedor de pagos o de vídeos (R12, K1, K2); en la web no se ve. Con
 // pagos, cada precio en monedas lleva su «≈ X,XX €» y, con vídeos, cada objeto
 // su «Gratis con vídeo» (uno al día). Cada
@@ -10,7 +11,7 @@
 // altura o racha, como algunos temas de piezas (E4, quinta versión). Las
 // pestañas responden a Tab y a las flechas (`pestanas.ts`).
 // Todo el DOM se crea con `createElement` y `textContent`.
-import { CONGELADOR, desbloqueado, ESCENARIOS, equipado, loTiene, nombreDe, TEMAS, type Articulo } from "../logica/catalogo.ts";
+import { CONGELADOR, desbloqueado, ESCENARIOS, equipado, ESTELAS, GANCHOS, loTiene, nombreDe, TEMAS, type Articulo } from "../logica/catalogo.ts";
 import { CATALOGO_OBJETOS, estaDesbloqueado, MAX_OBJETO, nombreObjeto, sePuedeComprar, textoObjeto, type Objeto } from "../logica/objetos.ts";
 import type { Progreso } from "../logica/progreso.ts";
 import { esperaVideoMonedas, HORAS_VIDEO, MONEDAS_VIDEO, objetoVideoDisponible, textoEspera } from "../logica/recompensas.ts";
@@ -19,7 +20,7 @@ import { centimosPorMoneda, productoDisponible, textoEuros, UNIDADES_PACK } from
 import type { ProductoPago } from "./pagos.ts";
 import { formatearNumero, idiomaActual, tx } from "./idioma.ts";
 import { RUTA_CORAZON } from "./iconos.ts";
-import { pintarMuestra } from "./muestras.ts";
+import { pintarMuestra, pintarMuestraGrua } from "./muestras.ts";
 import { iconoVentaja } from "./pantallas.ts";
 import { conectarPestanas, marcarPestana, type Pestanas } from "./pestanas.ts";
 import { escenarioPorId, temaPorId } from "./temas.ts";
@@ -29,11 +30,11 @@ export type EstadoArticulo = "equipado" | "tuyo" | "precio" | "bloqueado";
 /** Estado de un artículo y el texto que lo explica. */
 export function estadoArticulo(p: Progreso, a: Articulo): { estado: EstadoArticulo; texto: string } {
   const puesto = equipado(p);
-  if (a.tipo === "tema") {
-    if (puesto.tema === a.id) return { estado: "equipado", texto: "" };
+  if (a.tipo !== "escenario" && a.tipo !== "consumible") {
+    if (puesto[a.tipo] === a.id) return { estado: "equipado", texto: "" };
     if (loTiene(p, a.id)) return { estado: "tuyo", texto: tx("tuyo") };
     // Los de racha no se compran (E4, quinta versión).
-    if (a.racha) return { estado: "bloqueado", texto: tx("condicionTemaRacha", { n: a.racha }) };
+    if (a.tipo === "tema" && a.racha) return { estado: "bloqueado", texto: tx("condicionTemaRacha", { n: a.racha }) };
     const falta = a.precio - p.monedas;
     return { estado: "precio", texto: falta > 0 ? tx("teFaltan", { n: falta }) : tx("yaPuedesComprarlo") };
   }
@@ -126,13 +127,14 @@ export type AccionesTienda = {
  */
 export type Ofertas = { productos: readonly ProductoPago[]; video: boolean; ahora: number };
 
-export type Pestana = "objeto" | "tema" | "escenario" | "moneda";
+export type Pestana = "objeto" | "tema" | "escenario" | "grua" | "moneda";
 
 /** Pestañas en orden, con el id de su botón. */
 const PESTANAS: Pestanas<Pestana> = [
   ["objeto", "pestana-objetos"],
   ["tema", "pestana-piezas"],
   ["escenario", "pestana-escenarios"],
+  ["grua", "pestana-grua"],
   ["moneda", "pestana-monedas"],
 ];
 
@@ -226,11 +228,11 @@ export class PanelTienda {
       lista.replaceChildren(...this.monedas(p, ofertas));
       return;
     }
-    const articulos: readonly Articulo[] = this.pestana === "tema" ? TEMAS : ESCENARIOS;
+    const articulos: readonly Articulo[] = this.pestana === "tema" ? TEMAS : this.pestana === "escenario" ? ESCENARIOS : [...GANCHOS, ...ESTELAS];
     const puesto = equipado(p);
     const muestras: Array<() => void> = [];
     lista.replaceChildren(
-      ...articulos.map((a) => {
+      ...articulos.flatMap((a) => {
         const { estado, texto } = estadoArticulo(p, a);
         const item = nodo("li", `articulo ${estado}`);
         item.dataset.articulo = a.id;
@@ -239,9 +241,9 @@ export class PanelTienda {
         muestra.setAttribute("aria-hidden", "true");
         const tema = temaPorId(a.tipo === "tema" ? a.id : puesto.tema);
         const escenario = escenarioPorId(a.tipo === "escenario" ? a.id : puesto.escenario);
-        muestras.push(() => pintarMuestra(muestra, tema, escenario));
+        muestras.push(() => (a.tipo === "gancho" || a.tipo === "estela" ? pintarMuestraGrua(muestra, a.tipo, a.id, tema, escenario) : pintarMuestra(muestra, tema, escenario)));
         let boton: HTMLButtonElement;
-        if (estado === "precio" && a.tipo === "tema") {
+        if (estado === "precio" && "precio" in a) {
           boton = botonPrecio(nombreDe(a, idiomaActual()), a.precio, p.monedas >= a.precio);
           boton.addEventListener("click", () => this.acciones.comprar(a.id));
         } else {
@@ -260,12 +262,14 @@ export class PanelTienda {
           }
         }
         boton.id = `articulo-${a.id}`;
-        const euros = estado === "precio" && a.tipo === "tema" ? equivalente(a.precio, ofertas) : [];
+        const euros = estado === "precio" && "precio" in a ? equivalente(a.precio, ofertas) : [];
         const ventaja = ventajaVisible(a.id, idiomaActual());
         const lineaVentaja = nodo("p", "ventaja");
         if (ventaja) lineaVentaja.append(iconoVentaja(ventaja.icono), nodo("span", "", ventaja.texto));
         item.append(muestra, nodo("p", "nombre", nombreDe(a, idiomaActual())), ...(ventaja ? [lineaVentaja] : []), nodo("p", "estado", texto), ...euros, boton);
-        return item;
+        // Ganchos y estelas van en la misma pestaña, cada grupo con su título.
+        const titulo = a === GANCHOS[0] ? "ganchos" : a === ESTELAS[0] ? "estelas" : null;
+        return titulo ? [nodo("li", "grupo", tx(titulo)), item] : [item];
       }),
     );
     for (const pintar of muestras) pintar();

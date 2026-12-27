@@ -1,9 +1,9 @@
 // J1 de la tercera versión: la Colección pasa a ser la Tienda, con las
-// pestañas Objetos (al abrir), Piezas y Escenarios; sin «Monedas» en la web
+// pestañas Objetos (al abrir), Piezas, Escenarios y Grúa; sin «Monedas» en la web
 // (R12). Solo DOM: basta con escritorio (R17). El saldo de 999.999 en 320 px
 // lo comprueba ya `marcador.spec.ts` con la cabecera de la Tienda.
 import { expect, test } from "@playwright/test";
-import { abrirRetos, abrirTienda, conTactil, leerProgreso, preparar, sembrarProgreso } from "./ayudas.ts";
+import { abrirRetos, abrirTienda, conTactil, esperarInicio, leerProgreso, leerV6, preparar, sembrarProgreso } from "./ayudas.ts";
 
 const conObjetos = (monedas: number, reloj: number) => ({
   version: 3,
@@ -61,12 +61,12 @@ test("las pestañas funcionan con flechas, Inicio, Fin y Tab, con role=tab y ari
   await expect(pestana("Objetos")).toHaveAttribute("aria-selected", "false");
   await expect(page.locator("#articulos")).toHaveAttribute("data-pestana", "tema");
   await page.keyboard.press("End");
-  await expect(pestana("Escenarios")).toBeFocused();
-  await expect(page.locator("#articulos")).toHaveAttribute("data-pestana", "escenario");
+  await expect(pestana("Grúa")).toBeFocused();
+  await expect(page.locator("#articulos")).toHaveAttribute("data-pestana", "grua");
   await page.keyboard.press("ArrowRight");
   await expect(pestana("Objetos")).toBeFocused();
   await page.keyboard.press("ArrowLeft");
-  await expect(pestana("Escenarios")).toBeFocused();
+  await expect(pestana("Grúa")).toBeFocused();
   await page.keyboard.press("Home");
   await expect(pestana("Objetos")).toHaveAttribute("aria-selected", "true");
   // Con Tab se llega a cada pestaña y Espacio la elige.
@@ -84,20 +84,21 @@ test("en la compilación web no hay pestaña «Monedas» (R12)", async ({ page }
   await preparar(page);
   await page.goto("/");
   await abrirTienda(page);
-  await expect(page.getByRole("tab")).toHaveCount(3);
+  await expect(page.getByRole("tab")).toHaveCount(4);
   await expect(page.getByRole("tab", { name: "Monedas" })).toHaveCount(0);
   expect(await page.locator("#tienda").innerText()).not.toMatch(/€|v[ií]deo/i);
 });
 
-test("en 320 px el texto de cada pestaña cabe en su botón, también «Escenarios»", async ({ page }) => {
+test("en 320 px el texto de cada pestaña cabe en su botón, en una sola fila", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await preparar(page);
   await page.goto("/");
   await abrirTienda(page);
   const medidas = await page.locator("#tienda .pestanas button:not([hidden])").evaluateAll((botones) =>
-    botones.map((b) => ({ texto: b.textContent, scroll: b.scrollWidth, cliente: b.clientWidth })),
+    botones.map((b) => ({ texto: b.textContent, scroll: b.scrollWidth, cliente: b.clientWidth, arriba: b.getBoundingClientRect().top })),
   );
-  expect(medidas.map((m) => m.texto)).toEqual(["Objetos", "Piezas", "Escenarios"]);
+  expect(medidas.map((m) => m.texto)).toEqual(["Objetos", "Piezas", "Escenarios", "Grúa"]);
+  expect(new Set(medidas.map((m) => m.arriba)).size).toBe(1);
   for (const m of medidas) expect(m.scroll, m.texto!).toBeLessThanOrEqual(m.cliente);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
@@ -128,7 +129,7 @@ test("tras comprar un cemento teniendo 2, ninguna pestaña muestra «tienes» fu
     const caja = (await estado.boundingBox())!;
     expect(caja.width).toBeLessThanOrEqual(1);
     expect(caja.height).toBeLessThanOrEqual(1);
-    for (const pestana of ["Objetos", "Piezas", "Escenarios"]) {
+    for (const pestana of ["Objetos", "Piezas", "Escenarios", "Grúa"]) {
       await page.getByRole("tab", { name: pestana }).click();
       // Ningún texto visible con «tienes» fuera de #articulos.
       const visibles = await page.evaluate(() =>
@@ -203,4 +204,36 @@ test("cada tema y cada lugar enseña su ventaja con un símbolo y pocas palabras
   await page.getByRole("tab", { name: "Escenarios" }).click();
   await expect(ventaja("puerto")).toHaveText("10 piezas: +3 monedas");
   await expect(ventaja("ciudad")).toHaveText("Menos viento");
+});
+
+test("un gancho y una estela se compran una vez, quedan puestos y siguen al recargar; sin monedas, no (3.2)", async ({ page }) => {
+  await sembrarProgreso(page, { version: 3, monedas: 2500 });
+  const { errores } = await preparar(page);
+  await page.goto("/");
+  const lienzo = page.locator("#lienzo");
+  await expect(lienzo).toHaveAttribute("data-gancho", "gancho-clasico");
+  await abrirTienda(page);
+  await page.getByRole("tab", { name: "Grúa" }).click();
+  await expect(page.locator("#articulos .grupo")).toHaveText(["Ganchos", "Estelas"]);
+  await expect(page.locator("#articulos .articulo canvas")).toHaveCount(11);
+  await page.getByRole("button", { name: "Comprar Ancla por 800 monedas" }).click();
+  await page.getByRole("button", { name: "Comprar Puntos por 1.000 monedas" }).click();
+  await expect(page.locator("#tienda-monedas")).toHaveText("700");
+  const estado = (id: string) => page.locator(`[data-articulo="${id}"]`);
+  await expect(estado("gancho-ancla")).toHaveAttribute("data-estado-articulo", "equipado");
+  await expect(estado("estela-puntos")).toHaveAttribute("data-estado-articulo", "equipado");
+  await expect(page.locator("#articulo-gancho-iman")).toBeDisabled();
+  await page.reload();
+  await esperarInicio(page);
+  await expect(lienzo).toHaveAttribute("data-gancho", "gancho-ancla");
+  await expect(lienzo).toHaveAttribute("data-estela", "estela-puntos");
+  expect((await leerProgreso(page))!.catalogo.comprados).toEqual(["gancho-ancla", "estela-puntos"]);
+  expect((await leerV6(page))!.equipado).toMatchObject({ gancho: "gancho-ancla", estela: "estela-puntos" });
+  // Se vuelve a lo de siempre sin pagar.
+  await abrirTienda(page);
+  await page.getByRole("tab", { name: "Grúa" }).click();
+  await page.getByRole("button", { name: "Usar Clásico" }).click();
+  await expect(lienzo).toHaveAttribute("data-gancho", "gancho-clasico");
+  await expect(page.locator("#tienda-monedas")).toHaveText("700");
+  expect(errores).toEqual([]);
 });

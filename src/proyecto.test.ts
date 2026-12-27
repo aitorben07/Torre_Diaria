@@ -66,7 +66,7 @@ describe("textos de la pantalla en los diccionarios (C28)", () => {
   const EXCEPCIONES: Readonly<Record<string, readonly string[]>> = {
     "pantallas.ts": ["Falta #${id} en la página"],
     "partituras.ts": ["Nota no válida: ${nombre}", "Compás de ${partes.length} corcheas: ${casillas}"],
-    "temas.ts": ["botón principal", "récord", "pestaña elegida y congelador", "Neón", "Mármol"],
+    "temas.ts": ["botón principal", "récord", "pestaña elegida y congelador", "Neón", "Mármol", "Volcán"],
   };
   /** Las cadenas del código, sin los comentarios: `//` al principio o tras un espacio y los bloques. */
   const cadenas = (codigo: string) =>

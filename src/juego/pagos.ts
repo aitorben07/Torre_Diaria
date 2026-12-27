@@ -4,6 +4,10 @@
 // (`pagosSimulados`), sin SDK, sin red y sin proveedor. Con `pagosNulos` no se
 // ve ningún botón de compra con dinero (R12). Lo que da cada producto y la
 // acreditación sin duplicados están en `src/logica/tienda.ts`.
+// Antes de activar un proveedor (J15 de la sexta versión): recuperar una copia
+// del progreso lo sustituye todo, y una antigua borraría lo comprado con
+// dinero. Habrá que conservar las transacciones de este navegador que falten en
+// la copia (`compras.transacciones`) y lo que dieron. Aún no está hecho.
 import type { ProductoId } from "../logica/tienda.ts";
 
 /** Producto a la venta según el proveedor: precio en céntimos y su moneda (impacto, K1: para el «≈ X,XX €»). */

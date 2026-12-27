@@ -95,7 +95,7 @@ test("comprar Madera resta su precio, la pone en el lienzo y sigue tras recargar
   for (const pestana of ["Escenarios", "Piezas"]) {
     await page.getByRole("tab", { name: pestana }).click();
     const muestras = page.locator("#articulos .muestra");
-    await expect(muestras).toHaveCount(pestana === "Piezas" ? 10 : 3);
+    await expect(muestras).toHaveCount(pestana === "Piezas" ? 13 : 3);
     const pintadas = await muestras.evaluateAll((lienzos) =>
       (lienzos as HTMLCanvasElement[]).map((l) => {
         const datos = l.getContext("2d")!.getImageData(0, 0, l.width, l.height).data;

@@ -1,12 +1,13 @@
 // C27: los textos que salen de `src/logica/`, en español (como antes) y en inglés.
 import { describe, expect, it } from "vitest";
-import { conArticuloDe, ESCENARIOS, nombreDe, TEMAS } from "./catalogo.ts";
+import { conArticuloDe, ESCENARIOS, ESTELAS, GANCHOS, nombreDe, TEMAS } from "./catalogo.ts";
 import { avisoEspecial } from "./especiales.ts";
 import { NIVELES, textoMeta, textoObjetivo } from "./niveles.ts";
 import { nombreObjeto, OBJETOS, textoObjeto } from "./objetos.ts";
 import { textoEspera } from "./recompensas.ts";
 import { jugar } from "./simulacion.ts";
 import { generarTarjeta, type DatosTarjeta } from "./tarjeta.ts";
+import { VENTAJAS, ventajaVisible } from "./ventajas.ts";
 
 const SIN_ESPANOL = /[ñ¿¡áéíóú]|\b(piezas|llega|consigue|haz|puntos|racha)\b/i;
 
@@ -30,7 +31,8 @@ describe("textos de la lógica en inglés (C27)", () => {
       generarTarjeta({ modo: "diario", dia: 16, puntos: 1240, altura: 3.44, racha: 4, origen: "https://x" }, "en"),
       generarTarjeta({ modo: "diario", dia: 16, puntos: 7, altura: 1, enPiezas: true, origen: "https://x" }, "en"),
       ...NIVELES.flatMap((nivel) => [textoObjetivo(nivel, "en"), textoMeta(nivel, "en")]),
-      ...TEMAS.map((tema) => nombreDe(tema, "en")),
+      ...[...TEMAS, ...GANCHOS, ...ESTELAS].map((a) => nombreDe(a, "en")),
+      ...Object.keys(VENTAJAS).map((id) => ventajaVisible(id, "en")!.texto),
       ...ESCENARIOS.flatMap((escenario) => [nombreDe(escenario, "en"), conArticuloDe(escenario, "en")]),
       ...OBJETOS.flatMap((objeto) => [nombreObjeto(objeto, "en"), textoObjeto(objeto, "en")]),
       ...(["dorada", "pegajosa", "cemento"] as const).map((especial) => avisoEspecial(especial, "en")),
@@ -41,6 +43,10 @@ describe("textos de la lógica en inglés (C27)", () => {
       "Torre Diaria #16: 1,240 points, 3.4 m, 4-day streak.\nCan you beat me? https://x/?reto=16.1240",
     );
     expect(textoObjetivo({ objetivo: { tipo: "altura", metros: 6 }, vidas: 2 }, "en")).toBe("Reach 6 m with 2 lives");
+  });
+
+  it("cada nombre del catálogo en español es el de su artículo", () => {
+    for (const a of [...TEMAS, ...ESCENARIOS, ...GANCHOS, ...ESTELAS]) expect(nombreDe(a)).toBe(a.nombre);
   });
 
   it("los objetivos en español siguen igual", () => {

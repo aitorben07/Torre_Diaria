@@ -50,17 +50,24 @@ export type IconoVentaja = "agarre" | "puntos" | "velocidad" | "calma" | "moneda
 
 type Ventaja = { icono: IconoVentaja; texto: Clave; juego?: Ventajas; monedas?: VentajaMonedas };
 
-/** La ventaja de cada artículo, por su id. Riso no tiene: el juego inicial sigue igual. */
+/**
+ * La ventaja de cada artículo, por su id. Riso no tiene: el juego inicial sigue
+ * igual. Medidas con `npm run medir:ventajas`: con 0,19 m, el Cometa subía un
+ * 30 % los puntos del medio, y con 0,175, un 15 %.
+ */
 export const VENTAJAS: Readonly<Record<string, Ventaja>> = {
   madera: { icono: "agarre", texto: "ventajaMadera", juego: { rozamiento: 0.9 } },
   caramelo: { icono: "puntos", texto: "ventajaCaramelo", juego: { puntosBueno: 10 } },
   neon: { icono: "velocidad", texto: "ventajaNeon", juego: { racha: 1 } },
   marmol: { icono: "calma", texto: "ventajaMarmol", juego: { respiro: 7 } },
   oro: { icono: "moneda", texto: "ventajaOro", monedas: { porDorada: 5 } },
-  medianoche: { icono: "diana", texto: "ventajaMedianoche", juego: { perfecto: 0.175 } },
+  medianoche: { icono: "diana", texto: "ventajaMedianoche", juego: { perfecto: 0.165 } },
+  tiza: { icono: "diana", texto: "ventajaTiza", juego: { bueno: 0.4 } },
+  vidriera: { icono: "moneda", texto: "ventajaVidriera", monedas: { cadaPerfectos: 5 } },
+  volcan: { icono: "altura", texto: "ventajaVolcan", juego: { puntosHito: 70 } },
   coral: { icono: "vida", texto: "ventajaCoral", juego: { perfectosPorVida: 4 } },
   aurora: { icono: "reloj", texto: "ventajaAurora", juego: { relojPiezas: 7 } },
-  cometa: { icono: "diana", texto: "ventajaCometa", juego: { perfecto: 0.19 } },
+  cometa: { icono: "diana", texto: "ventajaCometa", juego: { perfecto: 0.172 } },
   puerto: { icono: "moneda", texto: "ventajaPuerto", monedas: { porPartida: 3 } },
   ciudad: { icono: "viento", texto: "ventajaCiudad", juego: { viento: 0.85 } },
   nubes: { icono: "velocidad", texto: "ventajaNubes", juego: { tope: 3.2 } },

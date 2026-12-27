@@ -56,10 +56,10 @@ describe("ventajas de temas y lugares (D3)", () => {
   });
 
   it("las tolerancias cambian solo con su ventaja, y desde la pieza 100 el perfecto sigue en 0,08 (J11)", () => {
-    expect(calidadDeSuelta(0.18, 0)).toBe("bueno");
-    expect(calidadDeSuelta(0.18, 0, VENTAJAS.cometa!.juego)).toBe("perfecto");
-    expect(calidadDeSuelta(0.17, 0, VENTAJAS.medianoche!.juego)).toBe("perfecto");
-    expect(calidadDeSuelta(0.18, 0, VENTAJAS.medianoche!.juego)).toBe("bueno");
+    expect(calidadDeSuelta(0.163, 0)).toBe("bueno");
+    expect(calidadDeSuelta(0.17, 0, VENTAJAS.cometa!.juego)).toBe("perfecto");
+    expect(calidadDeSuelta(0.163, 0, VENTAJAS.medianoche!.juego)).toBe("perfecto");
+    expect(calidadDeSuelta(0.17, 0, VENTAJAS.medianoche!.juego)).toBe("bueno");
     expect(calidadDeSuelta(0.09, 100, VENTAJAS.cometa!.juego)).toBe("bueno");
     expect(calidadDeSuelta(0.38, 0)).toBe("normal");
     expect(calidadDeSuelta(0.38, 0, { bueno: 0.4 })).toBe("bueno");

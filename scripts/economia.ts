@@ -1,14 +1,15 @@
-// Ritmo de la economía (C5; F1 de la quinta versión): simula 45 días de cada
+// Ritmo de la economía (C5; F1 de la quinta versión): simula 120 días de cada
 // perfil con su plan de juego (Anexo 1, 4.4) y dice cuándo compra el primer
-// tema, cuántos tiene el día 7 y qué día completa el catálogo comprable. Lleva
+// artículo, cuántos tiene el día 7 y qué día completa el catálogo comprable. Lleva
 // un `Progreso` de verdad por las mismas funciones que la página (cobrar,
 // misiones, cofre, logros, niveles, reto experto y compras), así que precios y
 // premios son los del juego. Las partidas las juegan los perfiles de B4: una
 // muestra de 10 libres que se reutiliza en orden, cada nivel con sus intentos
 // (se pierde o se gana, sin suponer nada) y el reto experto.
 // Desde la v3 (L3) hay dos planes más: comprar objetos de ayuda cada día y ver
-// vídeos de monedas.
-import { comprar, TEMAS } from "../src/logica/catalogo.ts";
+// vídeos de monedas. Desde la sexta, otro que solo compra temas, y el equipado
+// cuenta: sus ventajas y sus monedas de más.
+import { CATALOGO, comprar } from "../src/logica/catalogo.ts";
 import { registrarOficial } from "../src/logica/diarios.ts";
 import { cobrarLibre, hitosDeAltura, monedasDePartida, sumarEstadisticas, type PartidaAcabada } from "../src/logica/economia.ts";
 import { opcionesExperto, registrarExperto, semillaExperto } from "../src/logica/experto.ts";
@@ -18,15 +19,18 @@ import { contarDerrota, derrotasSeguidas, ESTRELLAS_POR_NIVEL, estrellasDe, estr
 import { CATALOGO_OBJETOS, comprarObjeto, estaDesbloqueado, MAX_OBJETO } from "../src/logica/objetos.ts";
 import { premiarPartida } from "../src/logica/premios.ts";
 import { progresoVacio, v5Vacio, type Progreso } from "../src/logica/progreso.ts";
-import { monedasDeVentaja, ventajaMonedasDe, ventajasDe } from "../src/logica/ventajas.ts";
+import { monedasDeVentaja, PIEZAS_PREMIO, ventajaMonedasDe, ventajasDe } from "../src/logica/ventajas.ts";
 import { MONEDAS_VIDEO } from "../src/logica/recompensas.ts";
 import type { OpcionesPartida } from "../src/logica/simulacion.ts";
 import { jugarConPerfil, mediana, type Medida, type Perfil } from "./duracion.ts";
 
 /** Minutos de juego al día de cada perfil (Anexo 1, 4.4). */
 export const MINUTOS_AL_DIA: Record<string, number> = { novato: 10, medio: 15, experto: 25 };
-export const DIAS = 45;
+export const DIAS = 120;
 export const MUESTRA = 10;
+
+/** Los temas a la venta en la quinta versión: con ellos se compara el ritmo de antes. */
+export const TEMAS_V5: readonly string[] = ["madera", "caramelo", "neon", "marmol", "oro", "medianoche"];
 
 /** Partidas de nivel al día, como mucho, mientras quede alguno sin completar (F1). */
 export const NIVELES_AL_DIA = 3;
@@ -49,17 +53,19 @@ export type Jugadas = {
  * Plan de gasto (L3). `objetosAlDia`: objetos que compra cada día, el más
  * barato de los desbloqueados que no esté al máximo (no los usa: los
  * jugadores simulados no usan ayudas). `videosAlDia`: vídeos de monedas que
- * ve cada día (el de objeto no da monedas). Sin plan, solo temas, como la v2.
+ * ve cada día (el de objeto no da monedas). `soloTemas`: ni ganchos ni
+ * estelas. Sin plan, todo el álbum, de lo más barato a lo más caro.
  */
-export type Plan = { objetosAlDia?: number; videosAlDia?: number; jugadas?: Jugadas };
+export type Plan = { objetosAlDia?: number; videosAlDia?: number; soloTemas?: boolean; jugadas?: Jugadas };
 
 export type Ritmo = {
   /** Minutos de juego hasta la primera compra (`null` si no llega). */
   primeraCompraMin: number | null;
-  /** Temas comprados al acabar el día 7. */
+  /** Artículos comprados al acabar el día 7. */
   articulosDia7: number;
-  /** Día en que se compra el último tema (`null` si no llega en `dias`). */
+  /** Día en que se compra el último artículo (`null` si no llega en `dias`), y el último de los temas de la v5. */
   catalogoCompletoDia: number | null;
+  temasV5Dia: number | null;
   /** Monedas ganadas de media al día. */
   monedasAlDia: number;
   /** Objetos comprados con monedas en todos los días (plan con objetos). */
@@ -97,10 +103,10 @@ export function monedasMedianas(muestra: readonly PartidaMuestra[]): number {
  * experto si está abierto, hasta `NIVELES_AL_DIA` partidas del nivel que toca
  * (`nivelQueToca`) y después libres, hasta gastar los minutos. Todo sale de los mismos
  * minutos. En cuanto le llegan las monedas compra primero los objetos del día
- * del plan y después el tema más barato que falte.
+ * del plan y después el artículo más barato que falte.
  */
 export function simular(muestra: readonly PartidaMuestra[], minutosAlDia: number, dias: number = DIAS, plan: Plan = {}): Ritmo {
-  const temas = TEMAS.filter((t) => t.precio > 0);
+  const aLaVenta = CATALOGO.flatMap((a) => ("precio" in a && a.precio > 0 && (a.tipo === "tema" || (a.tipo !== "consumible" && !plan.soloTemas)) ? [a] : [])).sort((a, b) => a.precio - b.precio);
   const { jugadas } = plan;
   let p = progresoVacio();
   let minutos = 0;
@@ -109,7 +115,7 @@ export function simular(muestra: readonly PartidaMuestra[], minutosAlDia: number
   let partidas = 0;
   let objetosHoy = 0;
   const intentos = new Map<number, number>();
-  const ritmo: Omit<Ritmo, "final"> = { primeraCompraMin: null, articulosDia7: 0, catalogoCompletoDia: null, monedasAlDia: 0, objetosComprados: 0, niveles: 0, diaExperto: null, cofres: 0 };
+  const ritmo: Omit<Ritmo, "final"> = { primeraCompraMin: null, articulosDia7: 0, catalogoCompletoDia: null, temasV5Dia: null, monedasAlDia: 0, objetosComprados: 0, niveles: 0, diaExperto: null, cofres: 0 };
   const pagar = (con: Progreso) => {
     gastadas += p.monedas - con.monedas;
     p = con;
@@ -123,11 +129,12 @@ export function simular(muestra: readonly PartidaMuestra[], minutosAlDia: number
       ritmo.objetosComprados++;
     }
     for (;;) {
-      const tema = temas.find((t) => !p.catalogo.comprados.includes(t.id));
-      if (!tema || p.monedas < tema.precio) break;
-      pagar(comprar(p, tema.id));
+      const articulo = aLaVenta.find((a) => !p.catalogo.comprados.includes(a.id));
+      if (!articulo || p.monedas < articulo.precio) break;
+      pagar(comprar(p, articulo.id));
       ritmo.primeraCompraMin ??= Math.round(minutos * 10) / 10;
-      if (p.catalogo.comprados.length === temas.length) ritmo.catalogoCompletoDia = dia;
+      if (p.catalogo.comprados.length === aLaVenta.length) ritmo.catalogoCompletoDia = dia;
+      if (TEMAS_V5.every((id) => p.catalogo.comprados.includes(id))) ritmo.temasV5Dia ??= dia;
     }
   };
   /** Juega y cobra como la página: la partida y, en el mismo cambio, misiones, cofre y logros. */
@@ -200,6 +207,27 @@ export function muestraDe(perfil: Perfil, n: number = MUESTRA, equipo: Equipo = 
   return Array.from({ length: n }, (_, i) => conExtra(jugarConPerfil(`economia-${i + 1}`, perfil, conEquipo({}, equipo)), equipo));
 }
 
+/**
+ * Piezas con las que se prueba a perder adrede. La primera, justo las del
+ * premio del Puerto, es la que decide: con más, al medio ya le salía a cuenta
+ * antes de las ventajas (`mediciones.md` de la sexta versión).
+ */
+export const CORTES: readonly number[] = [PIEZAS_PREMIO, 12, 15, 25];
+/** Partidas de cada corte, y de la normal con la que se comparan. */
+export const PARTIDAS_CORTAS = 30;
+
+/** Partidas en que el perfil coloca `piezas` y se deja caer para repetir (J12). */
+export function cortasDe(perfil: Perfil, piezas: number, equipo: Equipo = EQUIPO_INICIAL): PartidaMuestra[] {
+  return Array.from({ length: PARTIDAS_CORTAS }, (_, i) => conExtra(jugarConPerfil(`economia-${i + 1}`, perfil, conEquipo({}, equipo), 0, piezas), equipo));
+}
+
+/** Monedas por minuto de juego al repetir estas partidas, con o sin las de más del equipo y sin contar lo que se tarda en volver a empezar. */
+export function monedasPorMinuto(partidas: readonly PartidaMuestra[], conEquipado = true): number {
+  const monedas = partidas.reduce((suma, p) => suma + monedasDePartida({ ...p, hitos: hitosDeAltura(p.alturaMax) }) + (conEquipado ? (p.extra ?? 0) : 0), 0);
+  const minutos = partidas.reduce((suma, p) => suma + p.segundos, 0) / 60;
+  return Math.round((monedas / minutos) * 10) / 10;
+}
+
 /** Niveles y reto experto jugados por el perfil; cada partida se juega una vez y se guarda para los demás planes. */
 export function jugadasDe(perfil: Perfil, equipo: Equipo = EQUIPO_INICIAL): Jugadas {
   const guardadas = new Map<string, Medida>();
@@ -222,12 +250,18 @@ export function jugadasDe(perfil: Perfil, equipo: Equipo = EQUIPO_INICIAL): Juga
   };
 }
 
-/** Requisitos de F2 que no cumple el plan normal («temas») de cada perfil. */
-export function fallosEconomia(perfil: string, { primeraCompraMin, articulosDia7, catalogoCompletoDia }: Pick<Ritmo, "primeraCompraMin" | "articulosDia7" | "catalogoCompletoDia">): string[] {
+/**
+ * Requisitos de 3.2 (sexta versión) que no cumple un perfil: `todo` compra el
+ * álbum entero y `temas`, solo temas.
+ */
+export function fallosEconomia(perfil: string, todo: Pick<Ritmo, "primeraCompraMin" | "articulosDia7" | "catalogoCompletoDia">, temas: Pick<Ritmo, "temasV5Dia">): string[] {
   const fallos: string[] = [];
+  const { primeraCompraMin, articulosDia7, catalogoCompletoDia } = todo;
+  const fuera = (dia: number | null, desde: number, hasta: number) => dia === null || dia < desde || dia > hasta;
   if (perfil === "novato" && (primeraCompraMin === null || primeraCompraMin > 12)) fallos.push(`primera compra a los ${primeraCompraMin} min, más de 12`);
-  if (perfil === "medio" && (articulosDia7 < 3 || articulosDia7 > 6)) fallos.push(`${articulosDia7} temas el día 7, no de 3 a 6`);
-  if (perfil === "medio" && (catalogoCompletoDia === null || catalogoCompletoDia < 10 || catalogoCompletoDia > 30)) fallos.push(`catálogo el día ${catalogoCompletoDia}, no del 10 al 30`);
-  if (perfil === "experto" && catalogoCompletoDia !== null && catalogoCompletoDia < 7) fallos.push(`catálogo el día ${catalogoCompletoDia}, antes del 7`);
+  if (perfil === "medio" && (articulosDia7 < 4 || articulosDia7 > 8)) fallos.push(`${articulosDia7} artículos el día 7, no de 4 a 8`);
+  if (perfil === "medio" && fuera(temas.temasV5Dia, 10, 30)) fallos.push(`temas de la v5 el día ${temas.temasV5Dia}, no del 10 al 30`);
+  if (perfil === "medio" && fuera(catalogoCompletoDia, 45, 90)) fallos.push(`catálogo el día ${catalogoCompletoDia}, no del 45 al 90`);
+  if (perfil === "experto" && catalogoCompletoDia !== null && catalogoCompletoDia < 21) fallos.push(`catálogo el día ${catalogoCompletoDia}, antes del 21`);
   return fallos;
 }
