@@ -267,6 +267,7 @@ export const ES = {
   // Mundos (D3, quinta versión)
   conViento: "Con viento",
   plataformaMovil: "Plataforma móvil",
+  conHielo: "Con hielo",
   desbloqueaFuncion: "Desbloquea: {nombre}",
   nivelJefe: "Nivel {nivel} · Jefe",
   enPiezas: { uno: "En {n} pieza", otros: "En {n} piezas" },

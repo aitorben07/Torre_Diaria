@@ -256,6 +256,7 @@ export const EN: Record<Clave, Texto> = {
   nivelJefeEtiqueta: "Level {nivel} (boss): {estado}",
   conViento: "Windy",
   plataformaMovil: "Moving platform",
+  conHielo: "Icy",
   desbloqueaFuncion: "Unlocks: {nombre}",
   nivelJefe: "Level {nivel} · Boss",
   enPiezas: { uno: "In {n} piece", otros: "In {n} pieces" },

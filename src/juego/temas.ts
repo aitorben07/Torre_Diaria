@@ -266,6 +266,9 @@ export const ESPECIALES_DIBUJO: Record<Especial, { relleno: string; sombra: stri
   cemento: { relleno: mezclar(COLORES.plata, COLORES.papel, 0.3), sombra: oscurecer(COLORES.plata, 0.4), adorno: COLORES.papelOscuro, contorno: COLORES.tinta },
 };
 
+/** Las piezas de hielo del Glaciar (sexta versión), igual en todos los temas: `pintarHielo` les pone el brillo y el copo. */
+export const HIELO_DIBUJO = { relleno: mezclar(COLORES.tarde, COLORES.papel, 0.25), sombra: oscurecer(COLORES.tarde, 0.45) };
+
 export const TEMAS_DIBUJO: readonly Tema[] = [TEMA_RISO, TEMA_MADERA, TEMA_CARAMELO, TEMA_NEON, TEMA_TIZA, TEMA_MARMOL, TEMA_ORO, TEMA_MEDIANOCHE, TEMA_VIDRIERA, TEMA_VOLCAN, TEMA_CORAL, TEMA_AURORA, TEMA_COMETA];
 
 export function temaPorId(id: string): Tema {

@@ -1300,6 +1300,80 @@ function resumen(r: ReturnType<typeof jugar>) {
   };
 }
 
+describe("piezas de hielo (sexta versión, 4.1)", () => {
+  const HIELO = { cada: 2, friccion: 0.05 };
+  const NIVEL: OpcionesPartida = { hielo: HIELO, guardar: true, modo: "nivel" };
+
+  it("prueba dorada con hielo: una partida fija da siempre los mismos valores", () => {
+    const toques = [119, 267, 413, 558, 733, 938, 1145, 1326, 1567, 1741, 1893, 2067];
+    expect(resumen(jugar("nivel-41", toques, NIVEL))).toEqual({
+      puntos: 320,
+      piezas: 11,
+      perfectos: 7,
+      vidas: 2,
+      pasos: 2668,
+      altura: 4.813117,
+      indices: [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11],
+      ultimas: [
+        { x: -0.376375, y: 2.953538, angulo: 0.011748 },
+        { x: -0.390856, y: 3.51322, angulo: 0.011816 },
+        { x: -0.18799, y: 4.235598, angulo: 0.011903 },
+      ],
+    });
+  });
+
+  it("no cambia las formas ni las especiales, y una especial nunca es de hielo", () => {
+    const con = new Partida(SEMILLA, { ...NIVEL, hielo: { cada: 1, friccion: 0.05 } });
+    const sin = new Partida(SEMILLA, { guardar: true, modo: "nivel" });
+    let especiales = 0;
+    for (let i = 0; i < 25; i++) {
+      const [a, b] = [con.estado().colgada!, sin.estado().colgada!];
+      expect(a.pieza).toEqual(b.pieza);
+      expect(a.especial).toBe(b.especial);
+      expect(b).not.toHaveProperty("hielo");
+      expect(a.hielo).toBe(i >= 2 && !a.especial ? true : undefined);
+      especiales += Number(a.especial !== undefined);
+      for (const partida of [con, sin]) {
+        while (partida.fase === "apuntando" && !sobreObjetivo(partida)) partida.paso();
+        partida.soltar();
+        while (partida.fase !== "apuntando") partida.paso();
+      }
+    }
+    expect(especiales).toBeGreaterThan(0);
+  });
+
+  it("sigue siendo de hielo guardada, soltada y de vuelta; con el objeto de cemento, ya no", () => {
+    const partida = new Partida("nivel-41", NIVEL);
+    // La primera de hielo es la 3 de la secuencia.
+    jugarConPartida(partida, sobreObjetivo, 3);
+    while (partida.fase !== "apuntando") partida.paso();
+    expect(partida.estado().colgada).toMatchObject({ hielo: true });
+    expect(partida.guardar()).toBe(true);
+    expect(partida.estado()).toMatchObject({ guardada: { hielo: true } });
+    jugarConPartida(partida, sobreObjetivo, 1);
+    while (partida.fase !== "apuntando") partida.paso();
+    expect(partida.guardar()).toBe(true);
+    expect(partida.estado().colgada).toMatchObject({ hielo: true });
+    expect(partida.usar("cemento")).toBe(true);
+    expect(partida.estado().colgada).toMatchObject({ especial: "cemento" });
+    expect(partida.estado().colgada).not.toHaveProperty("hielo");
+  });
+
+  it("con hielo se caen más piezas con los mismos errores", () => {
+    const caidas = (opciones: OpcionesPartida) => {
+      const eventos: Evento[] = [];
+      for (let s = 0; s < 8; s++) {
+        let suelta = 0;
+        // Un poco a cada lado del centro, por turnos.
+        const torcido = (p: Partida) => Math.abs(p.estado().colgada!.x - p.estado().punteria - (suelta % 2 === 0 ? 0.25 : -0.25)) < 0.03 && ++suelta > 0;
+        jugarConPartida(new Partida(`hielo-${s}`, { ...opciones, modo: "nivel" }), torcido, 15, eventos);
+      }
+      return eventos.filter((e) => e.tipo === "caida").length;
+    };
+    expect(caidas({ hielo: { cada: 1, friccion: 0.05 } })).toBeGreaterThan(caidas({}));
+  });
+});
+
 describe("aislamiento de la física", () => {
   const raiz = new URL("../", import.meta.url);
   const archivos = (readdirSync(raiz, { recursive: true }) as string[])
@@ -1319,8 +1393,8 @@ describe("aislamiento de la física", () => {
     expect(deJuego.filter((ruta) => readFileSync(new URL(ruta, raiz), "utf8").includes("planck"))).toEqual([]);
   });
 
-  it("simulacion.ts, puntuacion.ts, ritmo.ts, especiales.ts, idioma.ts y viento.ts no usan reloj, azar ni trigonometría propia", () => {
-    for (const archivo of ["logica/simulacion.ts", "logica/puntuacion.ts", "logica/ritmo.ts", "logica/especiales.ts", "logica/idioma.ts", "logica/viento.ts"]) {
+  it("simulacion.ts, puntuacion.ts, ritmo.ts, especiales.ts, idioma.ts, viento.ts y hielo.ts no usan reloj, azar ni trigonometría propia", () => {
+    for (const archivo of ["logica/simulacion.ts", "logica/puntuacion.ts", "logica/ritmo.ts", "logica/especiales.ts", "logica/idioma.ts", "logica/viento.ts", "logica/hielo.ts"]) {
       const codigo = readFileSync(new URL(archivo, raiz), "utf8");
       for (const prohibido of ["Math.random", "Date.now", "performance.now", "Math.sin", "Math.cos"]) {
         expect(codigo).not.toContain(prohibido);

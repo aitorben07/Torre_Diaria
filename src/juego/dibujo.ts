@@ -19,7 +19,7 @@ import {
 import { crearAzarVisual, entreVisual } from "./efectos.ts";
 import { pintarGancho, Rastro } from "./grua.ts";
 import { tx } from "./idioma.ts";
-import { COLORES, ESCENARIO_PUERTO, ESPECIALES_DIBUJO, FAMILIA, TEMA_RISO, mezclar, oscurecer, type Escenario, type Tema } from "./temas.ts";
+import { COLORES, ESCENARIO_PUERTO, ESPECIALES_DIBUJO, FAMILIA, HIELO_DIBUJO, TEMA_RISO, mezclar, oscurecer, type Escenario, type Tema } from "./temas.ts";
 
 /** Metros visibles a lo ancho de la columna de juego y a lo alto: el ancho cubre todo el vaivén. */
 export const ANCHO_VISTA = 9.2;
@@ -309,6 +309,46 @@ export function pintarAdornoEspecial(c: CanvasRenderingContext2D, pieza: Pick<Pi
   c.restore();
 }
 
+/**
+ * Una pieza de hielo (sexta versión), en metros como los adornos: dos brillos en
+ * diagonal y un copo grande en el centro, donde las demás llevan los ojos. Así
+ * se distingue ya en el gancho, sin depender del color.
+ */
+export function pintarHielo(c: CanvasRenderingContext2D, pieza: Pick<Pieza, "ancho" | "alto">, ruta: Path2D): void {
+  const w = pieza.ancho / 2;
+  const h = pieza.alto / 2;
+  c.save();
+  c.save();
+  c.clip(ruta);
+  c.fillStyle = COLORES.papel;
+  c.beginPath();
+  for (const [desde, ancho] of [[-0.72, 0.17], [-0.36, 0.07], [0.66, 0.1]] as const) {
+    c.moveTo(w * desde - h, -h);
+    c.lineTo(w * desde - h + ancho, -h);
+    c.lineTo(w * desde + h + ancho, h);
+    c.lineTo(w * desde + h, h);
+  }
+  c.fill();
+  c.restore();
+  // El copo: seis brazos con sus puntas.
+  const radio = Math.min(0.24, Math.min(pieza.ancho, pieza.alto) * 0.36);
+  c.strokeStyle = COLORES.tinta;
+  c.lineWidth = Math.min(0.045, radio * 0.24);
+  c.lineCap = "round";
+  c.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const angulo = Math.PI / 6 + (i * Math.PI) / 3;
+    const punta = (lejos: number, giro: number) => [Math.cos(angulo + giro) * radio * lejos, Math.sin(angulo + giro) * radio * lejos] as const;
+    c.moveTo(0, 0);
+    c.lineTo(...punta(1, 0));
+    c.moveTo(...punta(0.95, 0.36));
+    c.lineTo(...punta(0.58, 0));
+    c.lineTo(...punta(0.95, -0.36));
+  }
+  c.stroke();
+  c.restore();
+}
+
 /** Estrella de cinco puntas con contorno de tinta, en metros. */
 function estrellaEspecial(c: CanvasRenderingContext2D, x: number, y: number, radio: number, relleno: string): void {
   c.beginPath();
@@ -390,7 +430,7 @@ export type VistaPieza = {
 };
 
 type ImagenPieza = { escala: number; tema: Tema; color: HTMLCanvasElement; sombra: HTMLCanvasElement; ancho: number; alto: number };
-type Variante = "normal" | "piedra" | Especial;
+type Variante = "normal" | "piedra" | "hielo" | Especial;
 
 /** Decorado que aparece al subir (Anexo 1, 1.4). */
 type Adorno = { tipo: "gaviota" | "globo" | "avion"; x: number; y: number; fase: number; color: string; velocidad: number };
@@ -446,7 +486,7 @@ export class Lienzo {
   private nubes: HTMLCanvasElement | null = null;
   private estrellas: HTMLCanvasElement | null = null;
   private readonly rutas = new WeakMap<Pieza, Path2D>();
-  /** Imagen de cada pieza por variante: normal, piedra (cementada) o el tipo de especial (H3). */
+  /** Imagen de cada pieza por variante: normal, piedra (cementada), hielo o el tipo de especial (H3). */
   private readonly imagenes = new WeakMap<Pieza, Map<Variante, ImagenPieza>>();
   /** Fondo ya pintado (cielo, capas, muelle y marcas) y la cámara con que se pintó. */
   private fondo: HTMLCanvasElement | null = null;
@@ -1531,7 +1571,8 @@ export class Lienzo {
   private crearImagenPieza(pieza: Pieza, variante: Variante): ImagenPieza {
     const { escala, tema } = this;
     const piedra = variante === "piedra";
-    const especial = piedra || variante === "normal" ? null : variante;
+    const hielo = variante === "hielo";
+    const especial = piedra || hielo || variante === "normal" ? null : variante;
     const margen = especial ? MARGEN_ESPECIAL : MARGEN_IMAGEN;
     const ancho = pieza.ancho + 2 * margen;
     const alto = pieza.alto + 2 * margen;
@@ -1540,7 +1581,7 @@ export class Lienzo {
     const centro = () => c.setTransform(escala, 0, 0, escala, color.width / 2, color.height / 2);
     centro();
     c.translate(REGISTRO_X, REGISTRO_Y);
-    c.fillStyle = especial ? ESPECIALES_DIBUJO[especial].relleno : piedra ? tema.piedra : (tema.piezas[pieza.color] ?? COLORES.papelOscuro);
+    c.fillStyle = especial ? ESPECIALES_DIBUJO[especial].relleno : piedra ? tema.piedra : hielo ? HIELO_DIBUJO.relleno : (tema.piezas[pieza.color] ?? COLORES.papelOscuro);
     c.fill(ruta);
     if (this.trama) {
       this.trama.setTransform(new DOMMatrix().scale(1 / escala).rotate(45));
@@ -1550,7 +1591,7 @@ export class Lienzo {
       c.fillRect(-pieza.ancho / 2, 0, pieza.ancho, pieza.alto / 2);
       c.restore();
     }
-    if (tema.textura && !piedra && !especial) {
+    if (tema.textura && !piedra && !especial && !hielo) {
       c.save();
       c.clip(ruta);
       this.pintarTextura(c, pieza, tema.textura);
@@ -1568,7 +1609,8 @@ export class Lienzo {
       }
     }
     if (especial) pintarAdornoEspecial(c, pieza, especial, ruta);
-    if (tema.filo && !piedra && !especial) {
+    if (hielo) pintarHielo(c, pieza, ruta);
+    if (tema.filo && !piedra && !especial && !hielo) {
       // Filo de luz por dentro del contorno: se pinta ancho, recortado a la pieza.
       c.save();
       c.clip(ruta);
@@ -1578,13 +1620,13 @@ export class Lienzo {
       c.stroke(ruta);
       c.restore();
     }
-    c.strokeStyle = especial ? ESPECIALES_DIBUJO[especial].contorno : tema.contorno;
+    c.strokeStyle = especial ? ESPECIALES_DIBUJO[especial].contorno : hielo ? COLORES.tinta : tema.contorno;
     c.lineWidth = especial ? CONTORNO * 1.5 : CONTORNO;
     c.lineJoin = "round";
     c.stroke(ruta);
     const [sombra, s] = this.lienzoAparte(color.width, color.height);
     s.setTransform(escala, 0, 0, escala, sombra.width / 2, sombra.height / 2);
-    s.fillStyle = especial ? ESPECIALES_DIBUJO[especial].sombra : piedra ? oscurecer(tema.piedra, 0.35) : (this.sombras[pieza.color] ?? COLORES.tinta);
+    s.fillStyle = especial ? ESPECIALES_DIBUJO[especial].sombra : piedra ? oscurecer(tema.piedra, 0.35) : hielo ? HIELO_DIBUJO.sombra : (this.sombras[pieza.color] ?? COLORES.tinta);
     s.fill(ruta);
     return { escala, tema, color, sombra, ancho, alto };
   }
@@ -1728,9 +1770,9 @@ export class Lienzo {
    */
   private dibujarPieza(cuerpo: CuerpoVisible, ahora: number, sombra: boolean, giroExtra = 0, pivote = 0): void {
     const { ctx, tema } = this;
-    const { pieza, x, y, angulo, cementada = false, especial } = cuerpo;
+    const { pieza, x, y, angulo, cementada = false, especial, hielo } = cuerpo;
     // Cementada, cualquier pieza es piedra (también una especial): lo de abajo ya no se mueve.
-    const imagen = this.imagenPieza(pieza, cementada ? "piedra" : (especial ?? "normal"));
+    const imagen = this.imagenPieza(pieza, cementada ? "piedra" : (especial ?? (hielo ? "hielo" : "normal")));
     const deformacion = this.efectos?.deformacion(pieza, ahora) ?? { x: 1, y: 1 };
     ctx.save();
     ctx.translate(x + (sombra ? SOMBRA_X : 0), y + (sombra ? SOMBRA_Y : 0) + pivote);
@@ -1743,7 +1785,7 @@ export class Lienzo {
     if (!sombra && especial && !cementada) {
       pintarOjosEspecial(ctx, pieza, especial);
       if (especial === "dorada") this.dibujarDestello(pieza, ahora);
-    } else if (!sombra && tema.ojos && !cementada && (pieza.forma === "bloque" || pieza.forma === "cuadrado")) {
+    } else if (!sombra && tema.ojos && !cementada && !hielo && (pieza.forma === "bloque" || pieza.forma === "cuadrado")) {
       this.dibujarOjos(pieza, ahora, Math.abs(angulo + giroExtra) > SUSTO, giroExtra);
     }
     ctx.restore();
@@ -1870,7 +1912,7 @@ export class Lienzo {
     ctx.lineTo(x, ganchoY + 0.12);
     ctx.stroke();
     this.anotarColgada(xMundo, y, pieza, ganchoY + 0.16);
-    const cuerpo: CuerpoVisible = colgada.especial ? { pieza, x, y, angulo: 0, especial: colgada.especial } : { pieza, x, y, angulo: 0 };
+    const cuerpo: CuerpoVisible = { pieza, x, y, angulo: 0, especial: colgada.especial, hielo: colgada.hielo };
     const pivote = ganchoY - y;
     this.dibujarPieza(cuerpo, ahora, true, this.inclinacion, pivote);
     this.dibujarPieza(cuerpo, ahora, false, this.inclinacion, pivote);

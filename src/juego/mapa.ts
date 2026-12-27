@@ -346,7 +346,7 @@ export class PanelNiveles {
     porId("ficha-nivel-objetivo").textContent = textoObjetivo({ objetivo: nivel.objetivo, vidas: vidas ?? nivel.vidas }, idiomaActual());
     const simbolos = porId("ficha-nivel-mecanica");
     simbolos.replaceChildren(
-      ...([["viento", nivel.viento, "conViento"], ["plataforma", nivel.plataforma, "plataformaMovil"]] as const).filter(([, hay]) => hay).map(([id, , nombre]) => {
+      ...([["viento", nivel.viento, "conViento"], ["plataforma", nivel.plataforma, "plataformaMovil"], ["hielo", nivel.hielo, "conHielo"]] as const).filter(([, hay]) => hay).map(([id, , nombre]) => {
         const svg = iconoSimbolo(id);
         svg.removeAttribute("aria-hidden");
         svg.setAttribute("role", "img");

@@ -11,6 +11,7 @@
 // por dentro, así que el resultado solo se garantiza igual en el mismo motor.
 import { Box, Polygon, Vec2, WeldJoint, World, type Body, type Fixture } from "planck";
 import { especialDe, MONEDAS_DORADA, type Especial } from "./especiales.ts";
+import { esDeHielo, type OpcionHielo } from "./hielo.ts";
 import { Secuencia, verticesPieza, type Forma, type FormasSecuencia, type Pieza } from "./piezas.ts";
 import { calidadDeSuelta, Marcador, VIDAS_INICIALES, type Calidad } from "./puntuacion.ts";
 import { siguienteRitmo, velocidadDe, VEL_INICIAL } from "./ritmo.ts";
@@ -89,8 +90,8 @@ export const FRICCION = 0.8;
 
 export type Fase = "apuntando" | "esperando" | "asentando" | "fin";
 
-/** `especial`: dorada, pegajosa o cemento (H1); sin el campo, una pieza normal. */
-export type CuerpoVisible = { pieza: Pieza; x: number; y: number; angulo: number; cementada?: boolean; especial?: Especial };
+/** `especial`: dorada, pegajosa o cemento (H1); sin el campo, una pieza normal. `hielo`: resbala (4.1, sexta versión); nunca con `especial`. */
+export type CuerpoVisible = { pieza: Pieza; x: number; y: number; angulo: number; cementada?: boolean; especial?: Especial; hielo?: true };
 
 export type EstadoPartida = {
   fase: Fase;
@@ -117,7 +118,7 @@ export type EstadoPartida = {
   /** Piezas que siguen en el mundo; las caídas se retiran al cerrar cada episodio. */
   cuerpos: CuerpoVisible[];
   /** Pieza apartada con `guardar()` (A3), o `null`. */
-  guardada: { pieza: Pieza; especial?: Especial } | null;
+  guardada: { pieza: Pieza; especial?: Especial; hielo?: true } | null;
   /**
    * Reloj de arena (C11): piezas que aún frena, contando la que cuelga, de
    * `total` (`RELOJ_PIEZAS`, salvo con su ventaja). Sin reloj activo, `quedan` es 0. `acabando`:
@@ -203,6 +204,8 @@ export type OpcionesPartida = {
   viento?: OpcionViento;
   /** Plataforma que va y viene (A2, quinta versión; por defecto, quieta). */
   plataforma?: OpcionPlataforma;
+  /** Piezas de hielo que resbalan (4.1, sexta versión; por defecto, ninguna). */
+  hielo?: OpcionHielo;
   /** Se puede guardar una pieza para después (A3, quinta versión; por defecto, no). */
   guardar?: boolean;
   /** Reglas que cambia lo equipado (D3, sexta versión): solo en la libre y en los niveles; por defecto, nada. */
@@ -303,12 +306,13 @@ export function objetivoDe(piezas: Array<{ x: number; cima: number }>): number {
   return objetivo;
 }
 
-/** Con el campo `especial` solo si lo es: las piezas normales quedan igual que antes de H1. */
-function conEspecial<T extends object>(valor: T, especial: Especial | null): T & { especial?: Especial } {
-  return especial ? { ...valor, especial } : valor;
+/** Con el campo `especial` o `hielo` solo si lo es: las piezas normales quedan igual que antes de H1. */
+function conEspecial<T extends object>(valor: T, especial: Especial | null, hielo: boolean = false): T & { especial?: Especial; hielo?: true } {
+  if (especial) return { ...valor, especial };
+  return hielo ? { ...valor, hielo } : valor;
 }
 
-type Soltada = { pieza: Pieza; cuerpo: Body; fixture: Fixture; cementada: boolean; especial: Especial | null; indice: number };
+type Soltada = { pieza: Pieza; cuerpo: Body; fixture: Fixture; cementada: boolean; especial: Especial | null; hielo: boolean; indice: number };
 
 /** Pieza soltada que aún no cuenta como colocada. `tocado`: ya ha tocado la torre (o la plataforma), para el cemento (C17). */
 type EnEspera = { indice: number; calidad: Calidad; soltada: Soltada; tocado: boolean };
@@ -379,6 +383,7 @@ export class Partida {
   private readonly relojTotal: number;
   private readonly viento: OpcionViento | undefined;
   private readonly plataforma: OpcionPlataforma | undefined;
+  private readonly hielo: OpcionHielo | undefined;
   /** Pieza que cae con viento y los metros que se desvía (A1); `null` sin viento o acabado el desvío. */
   private empujada: { cuerpo: Body; desvio: number } | null = null;
 
@@ -396,6 +401,7 @@ export class Partida {
     const { viento } = opciones;
     this.viento = viento && this.ventajas.viento !== undefined ? { fuerza: viento.fuerza * this.ventajas.viento } : viento;
     this.plataforma = opciones.plataforma;
+    this.hielo = opciones.hielo;
     this.conGuardar = opciones.guardar ?? false;
     const plataforma = this.mundo.createBody({ type: "static", position: new Vec2(0, -PLATAFORMA_ALTO / 2) });
     plataforma.createFixture({ shape: new Box(PLATAFORMA_MEDIO_ANCHO, PLATAFORMA_ALTO / 2), friction: FRICCION });
@@ -430,14 +436,15 @@ export class Partida {
     const calidad = calidadDeSuelta(Math.abs(xColgada + desvio - objetivo), this.turno, this.ventajas);
     const x = calidad === "perfecto" ? objetivo - desvio : xColgada;
     const destino = calidad === "perfecto" ? objetivo : xColgada + desvio;
+    const hielo = this.hieloEn(this.indice);
     const cuerpo = this.mundo.createBody({ type: "dynamic", position: new Vec2(x, this.colgadaY), angle: 0 });
     const fixture = cuerpo.createFixture({
       shape: new Polygon(verticesPieza(pieza).map((v) => new Vec2(v.x, v.y))),
       density: DENSIDAD,
-      friction: this.ventajas.rozamiento ?? FRICCION,
+      friction: hielo ? this.hielo!.friccion : (this.ventajas.rozamiento ?? FRICCION),
       restitution: 0,
     });
-    const soltada: Soltada = { pieza, cuerpo, fixture, cementada: false, especial: this.especialActual(), indice: this.indice };
+    const soltada: Soltada = { pieza, cuerpo, fixture, cementada: false, especial: this.especialActual(), hielo, indice: this.indice };
     this.soltadas.push(soltada);
     this.empujada = desvio !== 0 ? { cuerpo, desvio } : null;
     this.yaGuardada = false;
@@ -571,13 +578,13 @@ export class Partida {
       plataforma: posicionPlataforma(this.pasosHechos, this.plataforma),
       colgada:
         this.faseActual === "apuntando"
-          ? conEspecial({ pieza, x: this.xColgada(), y: this.colgadaY, angulo: 0, velocidad: this.velocidadColgada }, this.especialActual())
+          ? conEspecial({ pieza, x: this.xColgada(), y: this.colgadaY, angulo: 0, velocidad: this.velocidadColgada }, this.especialActual(), this.hieloEn(this.indice))
           : null,
-      cuerpos: this.soltadas.map(({ pieza, cuerpo, cementada, especial }) => {
+      cuerpos: this.soltadas.map(({ pieza, cuerpo, cementada, especial, hielo }) => {
         const p = cuerpo.getPosition();
-        return conEspecial({ pieza, x: p.x, y: p.y, angulo: cuerpo.getAngle(), cementada }, especial);
+        return conEspecial({ pieza, x: p.x, y: p.y, angulo: cuerpo.getAngle(), cementada }, especial, hielo);
       }),
-      guardada: this.indiceGuardado === null ? null : conEspecial({ pieza: this.secuencia.pieza(this.indiceGuardado) }, this.especialEn(this.indiceGuardado)),
+      guardada: this.indiceGuardado === null ? null : conEspecial({ pieza: this.secuencia.pieza(this.indiceGuardado) }, this.especialEn(this.indiceGuardado), this.hieloEn(this.indiceGuardado)),
       reloj: { quedan: this.relojPiezas, total: this.relojTotal, acabando: this.relojAcabado && this.faseActual !== "apuntando" },
     };
   }
@@ -630,6 +637,11 @@ export class Partida {
   private especialEn(indice: number): Especial | null {
     if (this.cementoUsado.has(indice)) return "cemento";
     return especialDe(this.semilla, indice, { especiales: this.conEspeciales, reglas: REGLAS });
+  }
+
+  /** ¿Es de hielo la pieza `indice`? (4.1) Una especial, tampoco la de cemento por el objeto, nunca lo es. */
+  private hieloEn(indice: number): boolean {
+    return this.hielo !== undefined && this.especialEn(indice) === null && esDeHielo(this.semilla, indice, this.hielo);
   }
 
   /** Distancia recorrida por la pieza que cuelga hasta este paso. */

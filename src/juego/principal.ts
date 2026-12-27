@@ -52,7 +52,7 @@ import { compartir, descargar, ImagenCompartida, puedeCompartirArchivos } from "
 import { formasParaImagen, type DatosImagen } from "./imagen.ts";
 import { cambiarEstado, copiar, iconoSimbolo, nombreMedalla, ofrecerDescarga, pintarBarraObjetos, pintarFin, pintarHud, pintarInicio, pintarInterruptor, pintarLibreAmigo, pintarPausa, pintarReto, pintarSeguir, ui, type DatosFin as DatosPantallaFin } from "./pantallas.ts";
 import { PanelRetos } from "./retos.ts";
-import { ESPECIALES_DIBUJO, escenarioPorId, temaPorId } from "./temas.ts";
+import { ESPECIALES_DIBUJO, escenarioPorId, HIELO_DIBUJO, temaPorId } from "./temas.ts";
 
 /**
  * Opciones de la partida libre y del reto diario; van en `data-opciones` para
@@ -482,6 +482,7 @@ function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: stri
   ui.avisoToque().hidden = guardado.actual.ajustes.tutorialVisto;
   ocultarAvisoEspecial();
   delete juego.dataset.especial;
+  delete juego.dataset.hielo;
   aplicarEquipado();
   lienzo.ponerSueloMovil(opciones.plataforma !== undefined);
   lienzo.ponerRecord(modo === "libre" ? guardado.actual.libre.alturaRecord : null);
@@ -924,11 +925,11 @@ function actualizarBarra(actual: Partida): void {
   const guardar = actual.puedeGuardar();
   if (visible) avisarObjetos(p);
   if (guardar) avisarMecanica("guardar");
-  const clave = `${visible}|${conGuardar}|${guardar}|${guardada ? `${guardada.pieza.forma}${guardada.pieza.ancho}${guardada.pieza.alto}${guardada.pieza.color}${guardada.especial}` : ""}|${reloj}|${cemento}|${p.objetos.reloj}|${p.objetos.cemento}|${p.objetos.desbloqueados.join()}|${anillo.quedan}|${anillo.acabando}`;
+  const clave = `${visible}|${conGuardar}|${guardar}|${guardada ? `${guardada.pieza.forma}${guardada.pieza.ancho}${guardada.pieza.alto}${guardada.pieza.color}${guardada.especial}${guardada.hielo}` : ""}|${reloj}|${cemento}|${p.objetos.reloj}|${p.objetos.cemento}|${p.objetos.desbloqueados.join()}|${anillo.quedan}|${anillo.acabando}`;
   if (clave === barraPintada) return;
   barraPintada = clave;
   const de = (objeto: "reloj" | "cemento") => ({ desbloqueado: visible && p.objetos.desbloqueados.includes(objeto), cuantos: p.objetos[objeto], activo: objeto === "reloj" ? reloj : cemento });
-  const relleno = guardada && (guardada.especial ? ESPECIALES_DIBUJO[guardada.especial].relleno : temaPorId(equipado(p).tema).piezas[guardada.pieza.color]!);
+  const relleno = guardada && (guardada.especial ? ESPECIALES_DIBUJO[guardada.especial].relleno : guardada.hielo ? HIELO_DIBUJO.relleno : temaPorId(equipado(p).tema).piezas[guardada.pieza.color]!);
   pintarBarraObjetos(
     { reloj: de("reloj"), cemento: de("cemento") },
     conGuardar ? { activo: guardar, guardada: guardada && relleno ? { pieza: guardada.pieza, relleno } : null } : null,
@@ -1160,6 +1161,8 @@ function avanzar(pasos: number): void {
   juego.dataset.punteria = estado.punteria.toFixed(2);
   if (colgada && estado.viento !== 0) avisarMecanica("viento");
   if (colgada && estado.plataforma !== 0) avisarMecanica("plataforma");
+  // La primera pieza de hielo, al colgar (sexta versión).
+  if (colgada?.hielo) avisarMecanica("hielo");
   // Velocidad de la pieza que cuelga (B1, reglas 3): la calcula la partida con el ritmo.
   juego.dataset.velocidad = colgada ? String(colgada.velocidad) : "";
   // La capa de la música sigue al combo, la altura y la velocidad (D3); cambia al empezar el compás.
@@ -1173,6 +1176,8 @@ function avanzar(pasos: number): void {
   } else {
     delete juego.dataset.especial;
   }
+  if (colgada?.hielo) juego.dataset.hielo = "";
+  else delete juego.dataset.hielo;
   if (pasos > 0) observar(estado, pasos);
   actualizarHud();
   actualizarBarra(actual);

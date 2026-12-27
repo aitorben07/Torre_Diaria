@@ -10,6 +10,7 @@ import { premioNivel } from "./economia.ts";
 import type { Progreso } from "./progreso.ts";
 import type { Objetivo, OpcionesPartida, OpcionPlataforma } from "./simulacion.ts";
 import type { FormasSecuencia } from "./piezas.ts";
+import type { OpcionHielo } from "./hielo.ts";
 import { VIDAS_INICIALES, VIDAS_MAX } from "./puntuacion.ts";
 import { t, type Idioma } from "./idioma.ts";
 import type { OpcionViento } from "./viento.ts";
@@ -42,6 +43,8 @@ export type Nivel = {
   viento?: OpcionViento;
   /** Plataforma móvil de la partida (C1); sin el campo, está quieta. */
   plataforma?: OpcionPlataforma;
+  /** Piezas de hielo de la partida (sexta versión); sin el campo, no hay. */
+  hielo?: OpcionHielo;
   /**
    * Con qué se ganan las estrellas, además de cumplir el objetivo. Por piezas,
    * menos es mejor: donde los puntos ya vienen dados al ganar o premian jugar
@@ -196,6 +199,7 @@ export function opcionesDeNivel(deLaTabla: Nivel, derrotas: number = 0): Opcione
   const opciones: OpcionesPartida = { vidas: nivel.vidas, velocidad: nivel.velocidad, formas: nivel.formas, objetivo: nivel.objetivo, modo: "nivel" };
   if (nivel.viento) opciones.viento = nivel.viento;
   if (nivel.plataforma) opciones.plataforma = nivel.plataforma;
+  if (nivel.hielo) opciones.hielo = nivel.hielo;
   if (nivel.numero >= NIVEL_GUARDAR) opciones.guardar = true;
   // Sin piezas especiales hasta el nivel 4 (H1, Anexo G).
   return nivel.numero < NIVEL_ESPECIALES ? { ...opciones, especiales: false } : opciones;
