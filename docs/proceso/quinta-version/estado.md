@@ -1,5 +1,5 @@
 Estado: en curso
-Actualizado: 2026-12-27T15:30:31+01:00
+Actualizado: 2026-12-27T15:56:16+01:00
 Rama: quinta-version
 Paso actual: probador repite lo afectado por la vuelta 1 (en marcha), sobre 2410286
 Siguiente paso: documentador y revisión final. Si algo grave falla, vuelta 2 de desarrollador
@@ -38,4 +38,3 @@ Probador: FALLA sobre 95e8b92, solo por fotogramas (detalle en pruebas.md y medi
 - Menor: a 320 px el botón de guardar tapa el final de «PERFECTO ×2»
 Vuelta 1 de correcciones, terminada (574cf53 a 2410286): los tres hallazgos del revisor y los tres del probador, corregidos
 - Fotogramas en móvil emulado: libre 6 de 6, nivel 40 5 de 6, experto 5 de 6. Margen justo: puede fallar alguna vez en este equipo
-- Pendiente del usuario: cerrar un servidor de pruebas que quedó abierto en el puerto 4329 (PID 10432, 9956, 2232 y 14008); bloquea `npm run e2e`
