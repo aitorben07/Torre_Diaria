@@ -159,7 +159,7 @@ test("la tarjeta comprada late, y sin animación con movimiento reducido (C2)", 
   expect(animacion).toBe("none");
 });
 
-test("el dibujo del congelador mide lo mismo que el del reloj y se ve el hielo; las casillas de Retos no cambian (C3)", async ({ page }) => {
+test("el dibujo del congelador mide lo mismo que el del reloj y se ve el hielo; las casillas de Racha llevan rayas si están vacías (C3)", async ({ page }) => {
   await preparar(page);
   for (const [ancho, alto] of [
     [390, 844],
@@ -180,11 +180,12 @@ test("el dibujo del congelador mide lo mismo que el del reloj y se ve el hielo; 
     expect(hielo.height).toBeGreaterThanOrEqual(0.5 * c.height);
     await page.keyboard.press("Escape");
   }
-  // Las casillas de congeladores de Retos siguen de 24×24 px, con rayas si están vacías.
+  // Las casillas de congeladores de Retos, en Racha, miden 40×40 px para que quepa su copo (sexta versión), con rayas si están vacías.
   await abrirRetos(page);
+  await page.locator("#pestana-racha").click();
   const casilla = page.locator("#congeladores .congelador").first();
   const caja = (await casilla.boundingBox())!;
-  expect(Math.round(caja.width)).toBe(24);
-  expect(Math.round(caja.height)).toBe(24);
+  expect(Math.round(caja.width)).toBe(40);
+  expect(Math.round(caja.height)).toBe(40);
   expect(await casilla.evaluate((el) => getComputedStyle(el).borderStyle)).toBe("dashed");
 });
