@@ -14,7 +14,7 @@ import { cobrarLibre, hitosDeAltura, monedasDePartida, sumarEstadisticas, type P
 import { opcionesExperto, registrarExperto, semillaExperto } from "../src/logica/experto.ts";
 import { funcionAbierta } from "../src/logica/funciones.ts";
 import { cobrarLogros, LOGROS } from "../src/logica/logros.ts";
-import { ESTRELLAS_POR_NIVEL, estrellasDe, estrellasGuardadas, nivelDisponible, nivelPasado, nivelPorNumero, NIVELES, opcionesDeNivel, registrarNivel, type Nivel } from "../src/logica/niveles.ts";
+import { contarDerrota, derrotasSeguidas, ESTRELLAS_POR_NIVEL, estrellasDe, estrellasGuardadas, nivelDisponible, nivelPasado, nivelPorNumero, NIVELES, opcionesDeNivel, registrarNivel, type Nivel } from "../src/logica/niveles.ts";
 import { CATALOGO_OBJETOS, comprarObjeto, estaDesbloqueado, MAX_OBJETO } from "../src/logica/objetos.ts";
 import { premiarPartida } from "../src/logica/premios.ts";
 import { progresoVacio, v5Vacio, type Progreso } from "../src/logica/progreso.ts";
@@ -38,7 +38,8 @@ export type PartidaMuestra = Pick<Medida, "segundos" | "puntos" | "piezas" | "pe
 
 /** Las partidas de nivel y del experto de un perfil, jugadas de verdad (F1). Sin ellas, solo reto y libres, como hasta la v4. */
 export type Jugadas = {
-  nivel(numero: number, intento: number): PartidaMuestra & { victoria: boolean };
+  /** `derrotas`: las seguidas en ese nivel, para su ayuda. */
+  nivel(numero: number, intento: number, derrotas: number): PartidaMuestra & { victoria: boolean };
   experto(dia: number): PartidaMuestra;
 };
 
@@ -153,8 +154,8 @@ export function simular(muestra: readonly PartidaMuestra[], minutosAlDia: number
       if (!nivel) break;
       const intento = (intentos.get(nivel.numero) ?? 0) + 1;
       intentos.set(nivel.numero, intento);
-      const medida = jugadas.nivel(nivel.numero, intento);
-      restante -= jugar(dia, medida, (q, partida) => sumarEstadisticas(registrarNivel(q, nivel.numero, estrellasDe(nivel, medida), medida.victoria).progreso, partida), medida.victoria);
+      const medida = jugadas.nivel(nivel.numero, intento, derrotasSeguidas(p, nivel.numero));
+      restante -= jugar(dia, medida, (q, partida) => sumarEstadisticas(contarDerrota(registrarNivel(q, nivel.numero, estrellasDe(nivel, medida), medida.victoria).progreso, nivel.numero, medida.victoria), partida), medida.victoria);
       if (ritmo.diaExperto === null && funcionAbierta(p, "experto")) ritmo.diaExperto = dia;
     }
     while (restante > 0) restante -= jugar(dia, muestra[siguiente++ % muestra.length]!, (q, partida) => cobrarLibre(q, partida).progreso);
@@ -190,10 +191,11 @@ export function jugadasDe(perfil: Perfil): Jugadas {
     return medida;
   };
   return {
-    nivel(numero, intento) {
+    nivel(numero, intento, derrotas) {
       const nivel = nivelPorNumero(numero)!;
       const i = ((intento - 1) % INTENTOS_NIVEL) + 1;
-      return recordar(`${numero}|${i}`, () => jugarConPerfil(nivel.semilla, perfil, opcionesDeNivel(nivel), i));
+      const opciones = opcionesDeNivel(nivel, derrotas);
+      return recordar(`${numero}|${i}|${JSON.stringify(opciones)}`, () => jugarConPerfil(nivel.semilla, perfil, opciones, i));
     },
     experto(dia) {
       const d = ((dia - 1) % DIAS_EXPERTO) + 1;

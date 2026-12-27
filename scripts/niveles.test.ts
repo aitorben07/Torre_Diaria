@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { nivelesDe, nivelPorNumero } from "../src/logica/niveles.ts";
 import { PERFILES, type Medida } from "./duracion.ts";
-import { dificultadDe, fallos, fallosDeMundo, fallosDeNivel, intentosDe, medirNivel, medirPuertas, recorrer, redondear50, umbrales, type MedidaNivel } from "./niveles.ts";
+import { dificultadDe, fallos, fallosDeAyuda, fallosDeMundo, fallosDeNivel, intentosDe, medirNivel, medirPuertas, recorrer, redondear50, umbrales, type MedidaNivel } from "./niveles.ts";
 
 const perfil = (nombre: string) => PERFILES.find((p) => p.nombre === nombre)!;
 
@@ -48,6 +48,7 @@ describe("validación de los niveles (E2)", () => {
   it("señala cada requisito que no se cumple", () => {
     const errores = fallos([
       medida("novato", 2, { ganadas: 5 }),
+      medida("novato", 7, { ganadas: 3 }),
       medida("novato", 9, { ganadas: 0 }),
       medida("medio", 10, { ganadas: 4, medidas: [] }),
       medida("medio", 3, { ganadas: 5 }),
@@ -55,10 +56,18 @@ describe("validación de los niveles (E2)", () => {
     ]);
     expect(errores).toEqual([
       "novato gana el nivel 2 5/10",
+      "novato gana el nivel 7 3/10",
       "medio gana el nivel 3 5/10 (< 6)",
       "experto con 3 estrellas en el nivel 7 2/10",
       "duración mediana del medio al ganar 0.0 s (fuera de 30 a 120)",
     ]);
+  });
+});
+
+describe("novato con ayuda (sexta versión)", () => {
+  it("señala los niveles que gana menos de 3 de 20 veces, salvo los declarados", () => {
+    const con = (nivel: number, ganadas: number) => medida("novato", nivel, { intentos: 20, ganadas });
+    expect(fallosDeAyuda([con(8, 3), con(9, 2), con(40, 0)])).toEqual(["novato con ayuda gana el nivel 9 2/20"]);
   });
 });
 

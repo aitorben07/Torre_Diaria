@@ -4,7 +4,7 @@
 // los que van por piezas, de la sexta versión): los calcula `umbrales`.
 // Los mundos de la quinta versión (C) se miden con más intentos y con sus
 // propios requisitos: dificultad de cada nivel, reparto por mundo y duración.
-import { estrellasDe, MUNDOS, NIVELES, nivelesDe, opcionesDeNivel, type Mundo, type Nivel } from "../src/logica/niveles.ts";
+import { DERROTAS_FRENO, estrellasDe, MUNDOS, NIVELES, nivelesDe, opcionesDeNivel, type Mundo, type Nivel } from "../src/logica/niveles.ts";
 import { jugarConPerfil, mediana, percentil, PERFILES, type Medida, type Perfil } from "./duracion.ts";
 
 export const INTENTOS = 10;
@@ -80,7 +80,7 @@ export function umbrales({ estrellasPor }: Pick<Nivel, "estrellasPor">, medio: M
 
 /**
  * Requisitos del Puerto, los de E2 con el recorte de impacto: el novato gana los niveles 1 a 5
- * en 6 de 10 o más; el medio gana cada nivel en 6 de 10 o más, salvo el jefe
+ * en 6 de 10 o más y el 7, en 4 (sexta versión); el medio gana cada nivel en 6 de 10 o más, salvo el jefe
  * (4 de 10); el experto saca 3 estrellas en 3 de 10 o más en cada nivel; y la
  * mediana de duración de las partidas ganadas por el medio va de 30 a 120 s.
  */
@@ -88,6 +88,7 @@ export function fallos(medidas: MedidaNivel[]): string[] {
   const de = (perfil: string) => medidas.filter((m) => m.perfil === perfil);
   const errores: string[] = [];
   for (const m of de("novato")) if (m.nivel <= 5 && m.ganadas < 6) errores.push(`novato gana el nivel ${m.nivel} ${m.ganadas}/10`);
+  for (const m of de("novato")) if (m.nivel === 7 && m.ganadas < 4) errores.push(`novato gana el nivel 7 ${m.ganadas}/10`);
   for (const m of de("medio")) {
     const minimo = NIVELES[m.nivel - 1]!.jefe ? 4 : 6;
     if (m.ganadas < minimo) errores.push(`medio gana el nivel ${m.nivel} ${m.ganadas}/10 (< ${minimo})`);
@@ -149,6 +150,19 @@ export function fallosDeMundo(mundo: Exclude<Mundo, "puerto">, medidas: MedidaNi
 
 /** Estrellas que pedirá la puerta del Glaciar, tras el 40. Pasa a `MUNDOS` cuando exista el mundo. */
 export const PUERTA_GLACIAR = 75;
+/** Derrotas con las que el novato se mide con toda la ayuda, y desde qué nivel (sexta versión). */
+export const AYUDA_MAXIMA = DERROTAS_FRENO;
+export const NIVEL_AYUDADO = 8;
+/** El novato, con toda la ayuda, gana cada nivel en 3 de 20 o más. */
+export const AYUDADAS_MIN = 0.15;
+/** No llegan a `AYUDADAS_MIN`: requisito no cumplido, con sus cifras en `mediciones.md` de la sexta versión. */
+export const SIN_LLEGAR: readonly number[] = [25, 38, 39, 40];
+
+/** Niveles donde al novato no le basta la ayuda, fuera de los ya sabidos. */
+export function fallosDeAyuda(ayudado: readonly MedidaNivel[]): string[] {
+  return ayudado.filter((m) => m.ganadas < AYUDADAS_MIN * m.intentos && !SIN_LLEGAR.includes(m.nivel)).map((m) => `novato con ayuda gana el nivel ${m.nivel} ${m.ganadas}/${m.intentos}`);
+}
+
 /** Las puertas que hay que medir: el último nivel de antes y las estrellas que piden. */
 export const PUERTAS: ReadonlyArray<{ tras: number; estrellas: number }> = [
   ...MUNDOS.filter((m) => m.estrellas > 0).map((m) => ({ tras: m.desde - 1, estrellas: m.estrellas })),

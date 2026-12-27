@@ -7,7 +7,7 @@
 // Uso: npm run medir:niveles [-- --mundo=puerto|ciudad|nubes] [--hilos=3]
 import { estrellasDe, MUNDOS, nivelesDe, opcionesDeNivel, type Nivel } from "../src/logica/niveles.ts";
 import { mediana, PERFILES } from "./duracion.ts";
-import { dificultadDe, fallos, fallosDeMundo, intentosDe, medirPuertas, resumir, umbrales, type MedidaNivel } from "./niveles.ts";
+import { AYUDA_MAXIMA, dificultadDe, fallos, fallosDeAyuda, fallosDeMundo, INTENTOS_NUEVOS, intentosDe, medirPuertas, NIVEL_AYUDADO, resumir, umbrales, type MedidaNivel } from "./niveles.ts";
 import { HILOS, jugarRepartido, type Tarea } from "./reparto.ts";
 
 const pedido = process.argv.find((a) => a.startsWith("--mundo="))?.slice("--mundo=".length);
@@ -32,7 +32,14 @@ for (const { id: mundo } of mundos) {
   const tareas = nivelesDe(mundo).flatMap((nivel) =>
     PERFILES.flatMap((perfil) => Array.from({ length: intentosDe(nivel) }, (_, i): Tarea => ({ semilla: nivel.semilla, perfil: perfil.nombre, opciones: opcionesDeNivel(nivel), intento: i + 1 }))),
   );
-  const jugadas = await jugarRepartido(tareas, hilos);
+  // El novato otra vez, con toda la ayuda por derrotas.
+  const conAyuda = nivelesDe(mundo).filter((nivel) => nivel.numero >= NIVEL_AYUDADO);
+  const deAyuda = conAyuda.flatMap((nivel) =>
+    Array.from({ length: INTENTOS_NUEVOS }, (_, i): Tarea => ({ semilla: nivel.semilla, perfil: "novato", opciones: opcionesDeNivel(nivel, AYUDA_MAXIMA), intento: i + 1 })),
+  );
+  const jugadas = await jugarRepartido([...tareas, ...deAyuda], hilos);
+  const novato = PERFILES.find((p) => p.nombre === "novato")!;
+  const ayudado = conAyuda.map((nivel, i) => resumir(nivel, novato, jugadas.slice(tareas.length + i * INTENTOS_NUEVOS, tareas.length + (i + 1) * INTENTOS_NUEVOS)));
   let recogidas = 0;
   for (const nivel of nivelesDe(mundo)) {
     const delNivel = PERFILES.map((perfil) => resumir(nivel, perfil, jugadas.slice(recogidas, (recogidas += intentosDe(nivel)))));
@@ -48,6 +55,7 @@ for (const { id: mundo } of mundos) {
         ...Object.fromEntries(
           delNivel.map((m) => [m.perfil, { ganadas: m.ganadas, estrellas: cuentaEstrellas(nivel, m), puntos: m.puntosGanadas, segundos: m.segundosGanadas?.toFixed(1) ?? null }]),
         ),
+        conAyuda: ayudado.find((m) => m.nivel === nivel.numero)?.ganadas ?? null,
         por: nivel.estrellasPor,
         tabla,
         propuestos,
@@ -56,7 +64,7 @@ for (const { id: mundo } of mundos) {
   }
   delMedio.push(...medidas.filter((m) => m.perfil === "medio"));
   const segundos = medidas.filter((m) => m.perfil === "medio").flatMap((m) => m.medidas.filter((x) => x.victoria).map((x) => x.segundos));
-  const errores = mundo === "puerto" ? fallos(medidas) : fallosDeMundo(mundo, medidas);
+  const errores = [...(mundo === "puerto" ? fallos(medidas) : fallosDeMundo(mundo, medidas)), ...fallosDeAyuda(ayudado)];
   console.log(
     JSON.stringify({
       mundo,

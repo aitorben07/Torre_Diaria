@@ -10,7 +10,7 @@ import { premioNivel } from "./economia.ts";
 import type { Progreso } from "./progreso.ts";
 import type { Objetivo, OpcionesPartida, OpcionPlataforma } from "./simulacion.ts";
 import type { FormasSecuencia } from "./piezas.ts";
-import { VIDAS_INICIALES } from "./puntuacion.ts";
+import { VIDAS_INICIALES, VIDAS_MAX } from "./puntuacion.ts";
 import { t, type Idioma } from "./idioma.ts";
 import type { OpcionViento } from "./viento.ts";
 
@@ -81,6 +81,8 @@ const P08: OpcionPlataforma = { amplitud: 0.8, velocidad: 0.4 };
 // a 1,1 m/s (la primera pieza llega al centro en 2,4 s en lugar de 2,9; la
 // libre, en 2,0). Para volver a 30 s o más: el 4 pide 14 piezas a 1,5 m/s (con
 // 16 a 1,7 el novato solo ganaba 3 de 10), el 7 pide 16 y el 8, 750 puntos.
+// Sexta versión: el 7 pasa de 1 vida y 1,8 m/s a 3 y 1,4. Con 2 vidas el novato
+// no llegaba a ganar 4 de cada 10 ni a 1,2 m/s.
 const FILAS: Fila[] = [
   { vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "piezas", piezas: 5 }, p1: 100, p2: 150, p3: 200 },
   { vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "altura", metros: 3 }, p1: 50, p2: 70, p3: 100 },
@@ -88,7 +90,7 @@ const FILAS: Fila[] = [
   { vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "piezas", piezas: 14 }, p1: 600, p2: 750, p3: 800 },
   { vidas: 3, velocidad: 1.0, formas: "todas", objetivo: { tipo: "combo", combo: 4 }, p1: 8, p2: 6, p3: 5 },
   { vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "altura", metros: 8 }, p1: 600, p2: 800, p3: 850 },
-  { vidas: 1, velocidad: 1.8, formas: "todas", objetivo: { tipo: "piezas", piezas: 16 }, p1: 600, p2: 800, p3: 1050 },
+  { vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "piezas", piezas: 16 }, p1: 800, p2: 1000, p3: 1050 },
   { vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 750 }, p1: 18, p2: 16, p3: 15 },
   { vidas: 3, velocidad: 1.7, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 10, piezas: 18 }, p1: 650, p2: 850, p3: 950 },
   { vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "altura", metros: 14 }, p1: 950, p2: 1200, p3: 1250 },
@@ -163,8 +165,34 @@ export function nivelPorNumero(numero: number): Nivel | null {
   return NIVELES[numero - 1] ?? null;
 }
 
-/** Opciones de la partida del nivel: van en `data-opciones` y bastan para repetirla con `jugar` (G3). */
-export function opcionesDeNivel(nivel: Nivel): OpcionesPartida {
+/** Primer nivel con ayuda para quien pierde varias veces seguidas (sexta versión). */
+export const NIVEL_AYUDA = 4;
+/** Derrotas seguidas en el mismo nivel que dan una vida más, y las que además frenan la pieza y el viento. */
+export const DERROTAS_VIDA = 3;
+export const DERROTAS_FRENO = 6;
+/**
+ * Con el freno, la primera pieza va como mucho a esta velocidad y el viento,
+ * a la mitad. Medido con `medir:niveles`: multiplicar la velocidad por 0,85,
+ * sin tocar el viento, solo abría 12 de los 33 niveles del 8 al 40 al novato.
+ */
+export const VELOCIDAD_AYUDA = 0.7;
+export const VIENTO_AYUDA = 0.5;
+
+/** Lo que cambia en el nivel tras `derrotas` seguidas en él. */
+function conAyuda(nivel: Nivel, derrotas: number): Nivel {
+  if (nivel.numero < NIVEL_AYUDA || derrotas < DERROTAS_VIDA) return nivel;
+  const conVida = { ...nivel, vidas: Math.min(VIDAS_MAX, nivel.vidas + 1) };
+  if (derrotas < DERROTAS_FRENO) return conVida;
+  return {
+    ...conVida,
+    velocidad: Math.min(VELOCIDAD_AYUDA, nivel.velocidad),
+    ...(nivel.viento ? { viento: { fuerza: nivel.viento.fuerza * VIENTO_AYUDA } } : {}),
+  };
+}
+
+/** Opciones de la partida del nivel, con la ayuda de quien lleva `derrotas` seguidas en él: van en `data-opciones` y bastan para repetirla con `jugar` (G3). */
+export function opcionesDeNivel(deLaTabla: Nivel, derrotas: number = 0): OpcionesPartida {
+  const nivel = conAyuda(deLaTabla, derrotas);
   const opciones: OpcionesPartida = { vidas: nivel.vidas, velocidad: nivel.velocidad, formas: nivel.formas, objetivo: nivel.objetivo, modo: "nivel" };
   if (nivel.viento) opciones.viento = nivel.viento;
   if (nivel.plataforma) opciones.plataforma = nivel.plataforma;
@@ -247,6 +275,18 @@ export function registrarNivel(p: Progreso, numero: number, estrellas: number, v
   const mundoCompletado = !mundoCompleto(p, nivel.mundo) && mundoCompleto(conNivel, nivel.mundo);
   const monedas = premioNivel(nuevas, mundoCompletado);
   return { progreso: { ...conNivel, monedas: conNivel.monedas + monedas }, nuevas, monedas, mundoCompletado };
+}
+
+/** Derrotas seguidas en el nivel `numero`, para su ayuda. */
+export function derrotasSeguidas({ v6 }: Progreso, numero: number): number {
+  return v6.derrotas.nivel === numero ? v6.derrotas.seguidas : 0;
+}
+
+/** Tras un nivel: una derrota suma en ese nivel (y olvida las de otro); una victoria las pone a 0. */
+export function contarDerrota(p: Progreso, numero: number, victoria: boolean): Progreso {
+  if (victoria && p.v6.derrotas.seguidas === 0) return p;
+  const derrotas = victoria ? { nivel: 0, seguidas: 0 } : { nivel: numero, seguidas: derrotasSeguidas(p, numero) + 1 };
+  return { ...p, v6: { ...p.v6, derrotas } };
 }
 
 /** El objetivo en una frase corta, como mucho 40 caracteres (E3): «Llega a 6 m con 2 vidas». En `idioma` (C27). */

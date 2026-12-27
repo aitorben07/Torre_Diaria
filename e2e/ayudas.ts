@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
-import type { Progreso, ProgresoV5 } from "../src/logica/progreso.ts";
+import type { Progreso, ProgresoV5, ProgresoV6 } from "../src/logica/progreso.ts";
 import type { Ayuda, OpcionesPartida } from "../src/logica/simulacion.ts";
 
 /** Fecha fijada en las pruebas: el día 16 (`2026-11-20`). */
@@ -370,6 +370,11 @@ export async function sembrarProgreso(page: Page, progreso: Record<string, unkno
 export const CLAVE_V5 = "torre-diaria:v5";
 /** Lo de la sexta. */
 export const CLAVE_V6 = "torre-diaria:v6";
+
+export async function leerV6(page: Page): Promise<ProgresoV6 | null> {
+  const texto = await page.evaluate((clave) => localStorage.getItem(clave), CLAVE_V6);
+  return texto ? (JSON.parse(texto) as ProgresoV6) : null;
+}
 
 export async function leerV5(page: Page): Promise<ProgresoV5 | null> {
   const texto = await page.evaluate((clave) => localStorage.getItem(clave), CLAVE_V5);

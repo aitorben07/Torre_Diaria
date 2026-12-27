@@ -3,7 +3,7 @@
 // maquetación va en escritorio (R17).
 import { expect, test, type Page } from "@playwright/test";
 import { jugar } from "../src/logica/simulacion.ts";
-import { abrirNiveles, CLAVE_PROGRESO, conTactil, datosFin, empezarHoy, esperarFinListo, juego, jugarHastaElFin, jugarLibre, jugarNivel, leerProgreso, pausar, preparar, sembrarProgreso, VISTOS_DE_PRUEBA } from "./ayudas.ts";
+import { abrirNiveles, CLAVE_PROGRESO, CLAVE_V6, conTactil, datosFin, empezarHoy, esperarFinListo, juego, jugarHastaElFin, jugarLibre, jugarNivel, leerProgreso, leerV6, pausar, preparar, sembrarProgreso, VISTOS_DE_PRUEBA } from "./ayudas.ts";
 
 test("con progreso nuevo solo el nivel 1 se puede pulsar (E3)", async ({ page }) => {
   const vigilancia = await preparar(page);
@@ -129,13 +129,13 @@ test("perder un nivel ofrece Repetir y Mapa; el nivel en pantalla equivale a jug
   await sembrarProgreso(page, { niveles: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 } });
   await page.goto("/");
   await abrirNiveles(page);
-  // El 7: una sola vida; dos piezas centradas y la tercera en el extremo, que cae.
+  // El 7: dos piezas centradas y las demás en el extremo, que caen.
   await jugarNivel(page, 7);
   await jugarHastaElFin(page, conTactil(testInfo), { centradas: 2 });
   await expect(juego(page)).toHaveAttribute("data-victoria", "false");
   await expect(page.locator("#boton-otra-vez")).toHaveText("Repetir");
   await expect(page.locator("#boton-mapa")).toBeVisible();
-  await expect(page.locator("#fin-objetivo")).toHaveText("Sin superar: Coloca 16 piezas con 1 vida");
+  await expect(page.locator("#fin-objetivo")).toHaveText("Sin superar: Coloca 16 piezas");
 
   const fin = await datosFin(page);
   expect(fin.semilla).toBe("nivel-7");
@@ -144,9 +144,21 @@ test("perder un nivel ofrece Repetir y Mapa; el nivel en pantalla equivale a jug
   expect(enNode.victoria).toBe(false);
   expect(enNode.puntos).toBe(fin.puntos);
   expect(enNode.altura).toBeCloseTo(fin.altura, 9);
-  // Perder no guarda estrellas.
+  // Perder no guarda el nivel, y cuenta para la ayuda (sexta versión).
   expect((await leerProgreso(page))?.niveles[7]).toBeUndefined();
+  expect((await leerV6(page))?.derrotas).toEqual({ nivel: 7, seguidas: 1 });
   expect(vigilancia.errores).toEqual([]);
+});
+
+test("tras 3 derrotas seguidas en un nivel, se empieza con una vida más (sexta versión)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
+  await preparar(page);
+  await sembrarProgreso(page, { niveles: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 } });
+  await page.addInitScript(([clave, valor]) => localStorage.setItem(clave, valor), [CLAVE_V6, JSON.stringify({ derrotas: { nivel: 6, seguidas: 3 } })] as const);
+  await page.goto("/");
+  await abrirNiveles(page);
+  await jugarNivel(page, 6);
+  await expect(juego(page)).toHaveAttribute("data-vidas", "3");
 });
 
 type Caja = { x: number; y: number; width: number; height: number };

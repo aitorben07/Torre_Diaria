@@ -4,6 +4,8 @@ Todas las cifras son de la nube (4 núcleos, Node 22). Las de estrellas y victor
 
 ## Bloque 1. Niveles
 
+Cifras finales, con el nivel 7 de 1.5.
+
 ### 1.3 Umbrales de estrellas
 
 `npm run medir:niveles -- --hilos=3`: 10 intentos por perfil en el Puerto, 20 en los demás; unos 45 s. Los umbrales de la tabla son los que propone el script (0 distintos, 0 fallos).
@@ -18,10 +20,49 @@ Diez recorridos del medio, con los mismos intentos de la tabla: pasa los niveles
 
 | Puerta | Pide | Estrellas con las que llega | Partidas repetidas |
 |---|---|---|---|
-| Ciudad (tras el 10) | 15 de 30 | 21 a 27 | 0 en los 10 |
-| Nubes (tras el 25) | 40 de 75 | 49 a 62 | 0 en los 10 |
-| Glaciar (tras el 40) | 75 de 120 | 81 a 97 | 0 en los 10 |
+| Ciudad (tras el 10) | 15 de 30 | 24 a 28 | 0 en los 10 |
+| Nubes (tras el 25) | 40 de 75 | 52 a 64 | 0 en los 10 |
+| Glaciar (tras el 40) | 75 de 120 | 84 a 99 | 0 en los 10 |
 
 Requisito: 3 niveles repetidos o menos en 8 de 10. No hace falta bajar ninguna. La del Glaciar está en `scripts/niveles.ts` (`PUERTA_GLACIAR`) hasta que exista el mundo.
 
 Economía con las puertas y el 0 (J13): sin cambios de fondo respecto a la v5 y sin fallos.
+
+**El novato, fuera del requisito:** se queda parado en las puertas algunas veces (4 a 6 carreras simuladas de 250 partidas, con la ayuda de 1.5). Llega a la Ciudad con 13 a 19 estrellas, y a las Nubes, con 31 a 40. Repitiendo los niveles menos jugados, 2 de 4 no juntan las 40 de las Nubes en unas 90 a 120 repeticiones. Con la puerta de las Nubes en 30 habrían entrado todos.
+
+### 1.5 Dificultad
+
+**Nivel 7: 3 vidas y 1,4 m/s, no 2 y 1,6.** El novato, 20 intentos:
+
+| Vidas | 1,2 m/s | 1,3 | 1,4 | 1,5 | 1,6 |
+|---|---|---|---|---|---|
+| 2 | 7 | 6 | 5 | 3 | 0 |
+| 3 | 16 | 13 | **13** | 7 | 8 |
+
+Con 2 vidas no llega a 4 de 10 ni a 1,2 m/s. En la medida normal (10 intentos): novato 7, medio 10, experto 10.
+
+**Ayuda por derrotas.** Con 6 seguidas, la del plan (velocidad × 0,85) solo dejaba al novato en 3 de 20 o más en 12 de los 33 niveles del 8 al 40. Bajar la velocidad del nivel para todos haría fáciles los medios y rompería `REPARTO`. Se cambia solo la ayuda, en dos ajustes: la primera pieza va a 0,7 m/s como mucho y el viento, a la mitad. Pasan 29 de 33.
+
+| Nivel | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Novato con ayuda, de 20 | 20 | 17 | 15 | 20 | 20 | 20 | 15 | 14 | 19 | 18 | 16 |
+
+| Nivel | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Novato con ayuda, de 20 | 10 | 13 | 5 | 10 | 6 | 9 | **1** | 20 | 20 | 20 | 10 |
+
+| Nivel | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Novato con ayuda, de 20 | 6 | 14 | 4 | 5 | 3 | 9 | 5 | 5 | **0** | **1** | **1** |
+
+**No cumplido: niveles 25 (1 de 20), 38 (0), 39 (1) y 40 (1).** Son dos jefes, uno con dos mecánicas y otro con tope de piezas. Más lento no basta (el 40, 0 de 20 también a 0,8 m/s); haría falta tocar el objetivo. Están en `SIN_LLEGAR` (`scripts/niveles.ts`): `medir:niveles` falla si se suma otro.
+
+El medio cumple sus mínimos en los 40 y `REPARTO` sigue igual (Ciudad 6, 6 y 3; Nubes 4, 7 y 4).
+
+**Economía** (`medir:economia`, sin fallos): con la ayuda, el novato pasa 29 niveles en 45 días (antes, 6) y abre el reto experto el día 43 (antes, nunca).
+
+| Perfil | 1.ª compra (min) | Artículos el día 7 | Catálogo (día) | Monedas al día |
+|---|---|---|---|---|
+| Novato | 6,7 | 2 | 44 | 554 |
+| Medio | 3,2 | 4 | 20 | 1.269 |
+| Experto | 4,5 | 5 | 10 | 2.661 |

@@ -14,7 +14,7 @@ import { cobrarLogros, textoLogro } from "../logica/logros.ts";
 import { corregirDiaMisiones, quedanMisiones, textoCofre, type PartidaContada } from "../logica/misiones.ts";
 import { premiarPartida, type PremiosDePartida } from "../logica/premios.ts";
 import { cambiarPermiso, contarFallo } from "../logica/medida.ts";
-import { estrellasDe, mundoDe, nivelDisponible, nivelPorNumero, opcionesDeNivel, registrarNivel, textoMeta, textoObjetivo, totalEstrellas, ultimoDisponible, type NivelRegistrado } from "../logica/niveles.ts";
+import { contarDerrota, derrotasSeguidas, estrellasDe, mundoDe, nivelDisponible, nivelPorNumero, opcionesDeNivel, registrarNivel, textoMeta, textoObjetivo, totalEstrellas, ultimoDisponible, type NivelRegistrado } from "../logica/niveles.ts";
 import { comprarObjeto, gastarObjeto, nombreObjeto, objetoPorId, objetosNuevos, pagarSeguir, pagosSeguir, REGALO_DESBLOQUEO, type PagoSeguir } from "../logica/objetos.ts";
 import { cobrarObjetoVideo, cobrarVideoMonedas, corregirReloj, MONEDAS_VIDEO } from "../logica/recompensas.ts";
 import { leerLibre, leerReto } from "../logica/reto.ts";
@@ -461,7 +461,7 @@ function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: stri
   const nivel = modo === "nivel" ? nivelPorNumero(numeroNivel) : null;
   const experto = esExperto(modo);
   const semilla = nivel ? nivel.semilla : modo === "libre" ? semillaLibre(codigo) : experto ? semillaExperto(dia) : fechaDeDia(dia);
-  const opciones = nivel ? opcionesDeNivel(nivel) : modo === "libre" ? opcionesDeLibre() : experto ? opcionesExperto(dia) : OPCIONES_RETO;
+  const opciones = nivel ? opcionesDeNivel(nivel, derrotasSeguidas(guardado.actual, nivel.numero)) : modo === "libre" ? opcionesDeLibre() : experto ? opcionesExperto(dia) : OPCIONES_RETO;
   // Si el reto oficial anterior no llegó a acabar, la racha pendiente se revisa ahora.
   if (rachaPendiente) {
     rachaPendiente = false;
@@ -776,7 +776,7 @@ function cobrarNivel(actual: Partida, numero: number): Premios {
       comboMax: r.comboMax,
       alturaMax: r.alturaMax,
     };
-    ganado = premiar(p, sumarEstadisticas(registro.progreso, acabada), { ...acabada, nivelGanado: r.victoria });
+    ganado = premiar(p, sumarEstadisticas(contarDerrota(registro.progreso, numero, r.victoria), acabada), { ...acabada, nivelGanado: r.victoria });
     return MEDICION_ACTIVA ? contarFallo(p, ganado.progreso, numero, r.victoria) : ganado.progreso;
   });
   const hecho = registro as NivelRegistrado | null;

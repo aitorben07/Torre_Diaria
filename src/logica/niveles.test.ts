@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PREMIO_ESTRELLA, PREMIO_MUNDO } from "./economia.ts";
 import {
+  contarDerrota,
+  derrotasSeguidas,
   estrellasDe,
   mundoAbierto,
   mundoDe,
@@ -51,7 +53,7 @@ describe("tabla de niveles (E1)", () => {
     expect(NIVELES.filter((n) => n.jefe).map((n) => n.numero)).toEqual([10, 25, 40]);
   });
 
-  it("los objetivos parten del ejemplo del Anexo 1, 6, más largos desde el 4 (E2; 4, 7 y 8 alargados en L2)", () => {
+  it("los objetivos parten del ejemplo del Anexo 1, 6, más largos desde el 4 (E2; 4, 7 y 8 alargados en L2; el 7, con 3 vidas desde la sexta versión)", () => {
     expect(nivelesDe("puerto").map((n) => textoObjetivo(n))).toEqual([
       "Coloca 5 piezas",
       "Llega a 3 m",
@@ -59,7 +61,7 @@ describe("tabla de niveles (E1)", () => {
       "Coloca 14 piezas",
       "Haz un combo de 4",
       "Llega a 8 m con 2 vidas",
-      "Coloca 16 piezas con 1 vida",
+      "Coloca 16 piezas",
       "Consigue 750 puntos",
       "Llega a 10 m en 18 piezas",
       "Llega a 14 m con 2 vidas",
@@ -92,7 +94,7 @@ describe("tabla de niveles (E1)", () => {
 
 describe("mundos (C de la quinta versión)", () => {
   it("los niveles 1 a 10 son los de siempre: semilla y opciones", () => {
-    // Copia fija: quien ya los jugó tiene que encontrar los mismos.
+    // Copia fija: quien ya los jugó tiene que encontrar los mismos. Solo el 7 cambia en la sexta versión (vidas y velocidad).
     const comun = { modo: "nivel" };
     const DE_SIEMPRE = [
       { semilla: "nivel-1", opciones: { ...comun, vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "piezas", piezas: 5 }, especiales: false } },
@@ -101,7 +103,7 @@ describe("mundos (C de la quinta versión)", () => {
       { semilla: "nivel-4", opciones: { ...comun, vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "piezas", piezas: 14 } } },
       { semilla: "nivel-5", opciones: { ...comun, vidas: 3, velocidad: 1.0, formas: "todas", objetivo: { tipo: "combo", combo: 4 } } },
       { semilla: "nivel-6", opciones: { ...comun, vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "altura", metros: 8 } } },
-      { semilla: "nivel-7", opciones: { ...comun, vidas: 1, velocidad: 1.8, formas: "todas", objetivo: { tipo: "piezas", piezas: 16 } } },
+      { semilla: "nivel-7", opciones: { ...comun, vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "piezas", piezas: 16 } } },
       { semilla: "nivel-8", opciones: { ...comun, vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 750 } } },
       { semilla: "nivel-9", opciones: { ...comun, vidas: 3, velocidad: 1.7, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 10, piezas: 18 } } },
       { semilla: "nivel-10", opciones: { ...comun, vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "altura", metros: 14 } } },
@@ -179,7 +181,7 @@ describe("objetivos de la partida (E1)", () => {
   });
 
   it("sin vidas el nivel acaba sin victoria", () => {
-    const nivel = nivelPorNumero(7)!;
+    const nivel = nivelPorNumero(17)!;
     // Una sola vida y la primera pieza soltada en el extremo: cae y se acaba.
     const r = jugar(nivel.semilla, [0], { ...opcionesDeNivel(nivel), maxPasos: 5000 });
     expect(r).toMatchObject({ terminada: true, victoria: false, vidas: 0 });
@@ -205,6 +207,41 @@ describe("objetivos de la partida (E1)", () => {
       victoria: true,
     });
     expect(r.altura).toBeCloseTo(3.535045, 6);
+  });
+});
+
+describe("ayuda por derrotas seguidas (sexta versión)", () => {
+  const conDerrotas = (numero: number, derrotas: number) => opcionesDeNivel(nivelPorNumero(numero)!, derrotas);
+
+  it("con 3, una vida más sin pasar de 3; con 6, además la pieza más lenta y medio viento; antes del 4, nada", () => {
+    const quince = opcionesDeNivel(nivelPorNumero(15)!);
+    expect(quince).toMatchObject({ vidas: 2, velocidad: 1.5, viento: { fuerza: 0.4 } });
+    for (const n of [0, 1, 2]) expect(conDerrotas(15, n)).toEqual(quince);
+    for (const n of [3, 5]) expect(conDerrotas(15, n)).toEqual({ ...quince, vidas: 3 });
+    for (const n of [6, 60]) expect(conDerrotas(15, n)).toEqual({ ...quince, vidas: 3, velocidad: 0.7, viento: { fuerza: 0.2 } });
+    // Con 3 vidas ya no hay sitio para otra; sin viento, el campo no aparece.
+    expect(conDerrotas(9, 3)).toEqual(opcionesDeNivel(nivelPorNumero(9)!));
+    expect(conDerrotas(9, 6)).toEqual({ ...opcionesDeNivel(nivelPorNumero(9)!), velocidad: 0.7 });
+    for (const n of [1, 2, 3]) expect(conDerrotas(n, 9)).toEqual(opcionesDeNivel(nivelPorNumero(n)!));
+  });
+
+  it("con plataforma, la pieza ayudada no va a la par de la plataforma: fuera de 1,1 a 1,5 m/s", () => {
+    for (const n of nivelesDe("nubes")) {
+      const { velocidad } = conDerrotas(n.numero, 6);
+      expect(velocidad! <= 1.1 || velocidad! >= 1.5, `nivel ${n.numero}`).toBe(true);
+    }
+  });
+
+  it("cuenta las seguidas en un mismo nivel, y ganar las pone a 0", () => {
+    let p = progresoVacio();
+    for (let i = 0; i < 3; i++) p = contarDerrota(p, 9, false);
+    expect(derrotasSeguidas(p, 9)).toBe(3);
+    expect(derrotasSeguidas(p, 10)).toBe(0);
+    // Perder en otro empieza de nuevo.
+    expect(contarDerrota(p, 10, false).v6.derrotas).toEqual({ nivel: 10, seguidas: 1 });
+    const ganado = contarDerrota(p, 9, true);
+    expect(ganado.v6.derrotas).toEqual({ nivel: 0, seguidas: 0 });
+    expect(contarDerrota(ganado, 9, true)).toBe(ganado);
   });
 });
 
