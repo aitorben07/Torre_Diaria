@@ -4,7 +4,7 @@
 // los que van por piezas, de la sexta versión): los calcula `umbrales`.
 // Los mundos de la quinta versión (C) se miden con más intentos y con sus
 // propios requisitos: dificultad de cada nivel, reparto por mundo y duración.
-import { estrellasDe, NIVELES, nivelesDe, opcionesDeNivel, type Mundo, type Nivel } from "../src/logica/niveles.ts";
+import { estrellasDe, MUNDOS, NIVELES, nivelesDe, opcionesDeNivel, type Mundo, type Nivel } from "../src/logica/niveles.ts";
 import { jugarConPerfil, mediana, percentil, PERFILES, type Medida, type Perfil } from "./duracion.ts";
 
 export const INTENTOS = 10;
@@ -145,6 +145,69 @@ export function fallosDeMundo(mundo: Exclude<Mundo, "puerto">, medidas: MedidaNi
     if (i > 0 && !nivel.jefe && dificultades[i] === "dificil" && dificultades[i - 1] === "dificil") errores.push(`${mundo}: difíciles seguidos, ${nivel.numero - 1} y ${nivel.numero}`);
   }
   return errores;
+}
+
+/** Estrellas que pedirá la puerta del Glaciar, tras el 40. Pasa a `MUNDOS` cuando exista el mundo. */
+export const PUERTA_GLACIAR = 75;
+/** Las puertas que hay que medir: el último nivel de antes y las estrellas que piden. */
+export const PUERTAS: ReadonlyArray<{ tras: number; estrellas: number }> = [
+  ...MUNDOS.filter((m) => m.estrellas > 0).map((m) => ({ tras: m.desde - 1, estrellas: m.estrellas })),
+  { tras: 40, estrellas: PUERTA_GLACIAR },
+];
+export const RECORRIDOS = 10;
+/** Niveles que se pueden repetir como mucho para abrir una puerta, y en cuántos recorridos. */
+export const REPETIR_MAX = 3;
+export const RECORRIDOS_MIN = 8;
+
+/** Al llegar a una puerta: estrellas que se llevan y partidas repetidas hasta abrirla (`null` si no se abre en 50). */
+export type EnPuerta = { tras: number; estrellas: number; repetidas: number | null };
+
+/**
+ * Un jugador que pasa los niveles en orden, con las estrellas de su primera
+ * victoria en cada uno, y en cada puerta repite los de menos estrellas hasta
+ * abrirla. `medidas`: las de un perfil, por orden de nivel; no juega nada: el
+ * recorrido `r` empieza cada nivel por el intento `r` y sigue por los demás.
+ */
+export function recorrer(medidas: readonly MedidaNivel[], r: number, puertas: typeof PUERTAS = PUERTAS): EnPuerta[] {
+  const estrellas = new Map<number, number>();
+  const jugadas = new Map<number, number>();
+  const jugar = (m: MedidaNivel): Medida => {
+    const n = jugadas.get(m.nivel) ?? 0;
+    jugadas.set(m.nivel, n + 1);
+    const medida = m.medidas[(r + n) % m.medidas.length]!;
+    if (medida.victoria) estrellas.set(m.nivel, Math.max(estrellas.get(m.nivel) ?? 0, estrellasDe(NIVELES[m.nivel - 1]!, medida)));
+    return medida;
+  };
+  const total = () => [...estrellas.values()].reduce((suma, n) => suma + n, 0);
+  const enPuertas: EnPuerta[] = [];
+  for (const m of medidas) {
+    while (!jugar(m).victoria) if (jugadas.get(m.nivel)! > m.medidas.length) throw new Error(`No gana nunca el nivel ${m.nivel}`);
+    const puerta = puertas.find((p) => p.tras === m.nivel);
+    if (!puerta) continue;
+    const alLlegar = total();
+    const repetidos = new Map<number, number>();
+    let repetidas = 0;
+    while (total() < puerta.estrellas && repetidas < 50) {
+      // El de menos estrellas y, entre iguales, el que menos se haya repetido.
+      const pasados = medidas.filter((x) => estrellas.has(x.nivel) && estrellas.get(x.nivel)! < 3);
+      const elegido = pasados.sort((a, b) => estrellas.get(a.nivel)! - estrellas.get(b.nivel)! || (repetidos.get(a.nivel) ?? 0) - (repetidos.get(b.nivel) ?? 0) || a.nivel - b.nivel)[0]!;
+      jugar(elegido);
+      repetidos.set(elegido.nivel, (repetidos.get(elegido.nivel) ?? 0) + 1);
+      repetidas++;
+    }
+    enPuertas.push({ tras: puerta.tras, estrellas: alLlegar, repetidas: total() >= puerta.estrellas ? repetidas : null });
+  }
+  return enPuertas;
+}
+
+/** Los recorridos del medio puerta a puerta, y si alguna pide repetir demasiado. */
+export function medirPuertas(medio: readonly MedidaNivel[]): Array<{ tras: number; pide: number; estrellas: number[]; repetidas: Array<number | null>; bien: boolean }> {
+  const recorridos = Array.from({ length: RECORRIDOS }, (_, r) => recorrer(medio, r));
+  return PUERTAS.filter((p) => medio.some((m) => m.nivel === p.tras)).map(({ tras, estrellas: pide }) => {
+    const llegadas = recorridos.map((r) => r.find((p) => p.tras === tras)!);
+    const repetidas = llegadas.map((l) => l.repetidas);
+    return { tras, pide, estrellas: llegadas.map((l) => l.estrellas), repetidas, bien: repetidas.filter((n) => n !== null && n <= REPETIR_MAX).length >= RECORRIDOS_MIN };
+  });
 }
 
 export function medirTodo(niveles: readonly Nivel[] = NIVELES): MedidaNivel[] {

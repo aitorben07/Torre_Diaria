@@ -14,7 +14,7 @@ import { cobrarLibre, hitosDeAltura, monedasDePartida, sumarEstadisticas, type P
 import { opcionesExperto, registrarExperto, semillaExperto } from "../src/logica/experto.ts";
 import { funcionAbierta } from "../src/logica/funciones.ts";
 import { cobrarLogros, LOGROS } from "../src/logica/logros.ts";
-import { estrellasDe, nivelPasado, nivelPorNumero, NIVELES, opcionesDeNivel, registrarNivel } from "../src/logica/niveles.ts";
+import { ESTRELLAS_POR_NIVEL, estrellasDe, estrellasGuardadas, nivelDisponible, nivelPasado, nivelPorNumero, NIVELES, opcionesDeNivel, registrarNivel, type Nivel } from "../src/logica/niveles.ts";
 import { CATALOGO_OBJETOS, comprarObjeto, estaDesbloqueado, MAX_OBJETO } from "../src/logica/objetos.ts";
 import { premiarPartida } from "../src/logica/premios.ts";
 import { progresoVacio, v5Vacio, type Progreso } from "../src/logica/progreso.ts";
@@ -69,6 +69,21 @@ export type Ritmo = {
   final: Progreso;
 };
 
+/**
+ * El primer nivel sin pasar que se puede jugar; con la puerta de un mundo
+ * cerrada, el de menos estrellas de los pasados (entre iguales, el menos
+ * jugado), para abrirla. `null` con todos pasados.
+ */
+export function nivelQueToca(p: Progreso, intentos: ReadonlyMap<number, number>): Nivel | null {
+  const pendientes = NIVELES.filter((n) => !nivelPasado(p, n.numero));
+  if (pendientes.length === 0) return null;
+  const abierto = pendientes.find((n) => nivelDisponible(p, n.numero));
+  if (abierto) return abierto;
+  const jugados = (n: Nivel) => intentos.get(n.numero) ?? 0;
+  const mejorables = NIVELES.filter((n) => nivelPasado(p, n.numero) && estrellasGuardadas(p, n.numero) < ESTRELLAS_POR_NIVEL);
+  return mejorables.sort((a, b) => estrellasGuardadas(p, a.numero) - estrellasGuardadas(p, b.numero) || jugados(a) - jugados(b))[0] ?? null;
+}
+
 /** Mediana de monedas por partida de la muestra, con las doradas (L3: para comparar con el precio del reloj). */
 export function monedasMedianas(muestra: readonly PartidaMuestra[]): number {
   return mediana(muestra.map((p) => monedasDePartida({ ...p, hitos: hitosDeAltura(p.alturaMax) })));
@@ -76,8 +91,8 @@ export function monedasMedianas(muestra: readonly PartidaMuestra[]): number {
 
 /**
  * Cada día: primero el reto diario oficial, los vídeos del plan, el reto
- * experto si está abierto, hasta `NIVELES_AL_DIA` partidas del primer nivel sin
- * completar y después libres, hasta gastar los minutos. Todo sale de los mismos
+ * experto si está abierto, hasta `NIVELES_AL_DIA` partidas del nivel que toca
+ * (`nivelQueToca`) y después libres, hasta gastar los minutos. Todo sale de los mismos
  * minutos. En cuanto le llegan las monedas compra primero los objetos del día
  * del plan y después el tema más barato que falte.
  */
@@ -134,7 +149,7 @@ export function simular(muestra: readonly PartidaMuestra[], minutosAlDia: number
       restante -= jugar(dia, jugadas.experto(dia), (q, partida) => registrarExperto(q, dia, dia, { ...partida, altura: partida.alturaMax }).progreso);
     }
     for (let i = 0; jugadas && i < NIVELES_AL_DIA && restante > 0; i++) {
-      const nivel = NIVELES.find((n) => !nivelPasado(p, n.numero));
+      const nivel = nivelQueToca(p, intentos);
       if (!nivel) break;
       const intento = (intentos.get(nivel.numero) ?? 0) + 1;
       intentos.set(nivel.numero, intento);

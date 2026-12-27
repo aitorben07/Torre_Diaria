@@ -7,7 +7,7 @@
 // Uso: npm run medir:niveles [-- --mundo=puerto|ciudad|nubes] [--hilos=3]
 import { estrellasDe, MUNDOS, nivelesDe, opcionesDeNivel, type Nivel } from "../src/logica/niveles.ts";
 import { mediana, PERFILES } from "./duracion.ts";
-import { dificultadDe, fallos, fallosDeMundo, intentosDe, resumir, umbrales, type MedidaNivel } from "./niveles.ts";
+import { dificultadDe, fallos, fallosDeMundo, intentosDe, medirPuertas, resumir, umbrales, type MedidaNivel } from "./niveles.ts";
 import { HILOS, jugarRepartido, type Tarea } from "./reparto.ts";
 
 const pedido = process.argv.find((a) => a.startsWith("--mundo="))?.slice("--mundo=".length);
@@ -17,6 +17,9 @@ if (mundos.length === 0) {
   console.error(`No existe el mundo «${pedido}».`);
   process.exit(1);
 }
+
+/** Las del medio en todos los mundos medidos, para las puertas. */
+const delMedio: MedidaNivel[] = [];
 
 /** Victorias con 0, 1, 2 y 3 estrellas. */
 const cuentaEstrellas = (nivel: Nivel, { medidas }: MedidaNivel) => [0, 1, 2, 3].map((n) => medidas.filter((m) => m.victoria && estrellasDe(nivel, m) === n).length);
@@ -51,6 +54,7 @@ for (const { id: mundo } of mundos) {
       }),
     );
   }
+  delMedio.push(...medidas.filter((m) => m.perfil === "medio"));
   const segundos = medidas.filter((m) => m.perfil === "medio").flatMap((m) => m.medidas.filter((x) => x.victoria).map((x) => x.segundos));
   const errores = mundo === "puerto" ? fallos(medidas) : fallosDeMundo(mundo, medidas);
   console.log(
@@ -63,4 +67,12 @@ for (const { id: mundo } of mundos) {
     }),
   );
   if (errores.length > 0 || distintos > 0) process.exitCode = 1;
+}
+
+// Las puertas suman las estrellas desde el nivel 1: solo se miden con los mundos anteriores.
+if (delMedio[0]?.nivel === 1) {
+  for (const puerta of medirPuertas(delMedio)) {
+    console.log(JSON.stringify({ puerta }));
+    if (!puerta.bien) process.exitCode = 1;
+  }
 }

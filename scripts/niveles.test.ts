@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { nivelesDe, nivelPorNumero } from "../src/logica/niveles.ts";
 import { PERFILES, type Medida } from "./duracion.ts";
-import { dificultadDe, fallos, fallosDeMundo, fallosDeNivel, intentosDe, medirNivel, redondear50, umbrales, type MedidaNivel } from "./niveles.ts";
+import { dificultadDe, fallos, fallosDeMundo, fallosDeNivel, intentosDe, medirNivel, medirPuertas, recorrer, redondear50, umbrales, type MedidaNivel } from "./niveles.ts";
 
 const perfil = (nombre: string) => PERFILES.find((p) => p.nombre === nombre)!;
 
@@ -59,6 +59,33 @@ describe("validación de los niveles (E2)", () => {
       "experto con 3 estrellas en el nivel 7 2/10",
       "duración mediana del medio al ganar 0.0 s (fuera de 30 a 120)",
     ]);
+  });
+});
+
+describe("puertas de los mundos (sexta versión)", () => {
+  /** Los 10 del Puerto: cada intento gana con las estrellas dadas (`null`, pierde), en bucle. */
+  const puerto = (deNivel: (nivel: number) => Array<number | null>) =>
+    nivelesDe("puerto").map((n) => {
+      const jugadas = deNivel(n.numero).map((estrellas) => {
+        const umbral = [n.estrellasPor === "piezas" ? n.p1 + 1 : 0, n.p1, n.p2, n.p3][estrellas ?? 0]!;
+        return { victoria: estrellas !== null, puntos: umbral, piezas: umbral } as Medida;
+      });
+      return medida("medio", n.numero, { medidas: jugadas });
+    });
+  const PUERTA = [{ tras: 10, estrellas: 15 }];
+
+  it("cuenta la primera victoria de cada nivel y repite los de menos estrellas hasta abrir", () => {
+    expect(recorrer(puerto(() => [2]), 0, PUERTA)).toEqual([{ tras: 10, estrellas: 20, repetidas: 0 }]);
+    // Una derrota se vuelve a jugar; no cuenta como repetición.
+    expect(recorrer(puerto(() => [null, 2]), 0, PUERTA)).toEqual([{ tras: 10, estrellas: 20, repetidas: 0 }]);
+    // 10 estrellas, y cada repetición suma 2: tres.
+    expect(recorrer(puerto(() => [1, 3]), 0, PUERTA)).toEqual([{ tras: 10, estrellas: 10, repetidas: 3 }]);
+    expect(recorrer(puerto(() => [1]), 0, PUERTA)).toEqual([{ tras: 10, estrellas: 10, repetidas: null }]);
+  });
+
+  it("una puerta está bien si en 8 de 10 recorridos basta con repetir 3 o menos", () => {
+    expect(medirPuertas(puerto(() => [2]))).toMatchObject([{ tras: 10, pide: 15, bien: true }]);
+    expect(medirPuertas(puerto(() => [1]))).toMatchObject([{ tras: 10, bien: false }]);
   });
 });
 

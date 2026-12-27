@@ -17,11 +17,15 @@ import type { OpcionViento } from "./viento.ts";
 /** Los mundos, con el mismo identificador que su escenario (`catalogo.ts`). */
 export type Mundo = "puerto" | "ciudad" | "nubes";
 
-/** Cada mundo, con su primer y su último nivel. En orden. */
-export const MUNDOS: ReadonlyArray<{ id: Mundo; desde: number; hasta: number }> = [
-  { id: "puerto", desde: 1, hasta: 10 },
-  { id: "ciudad", desde: 11, hasta: 25 },
-  { id: "nubes", desde: 26, hasta: 40 },
+/**
+ * Cada mundo, con su primer y su último nivel y las estrellas que pide su
+ * puerta, sumando las de todos los anteriores (sexta versión). En orden. Las
+ * puertas se comprueban con `medir:niveles`.
+ */
+export const MUNDOS: ReadonlyArray<{ id: Mundo; desde: number; hasta: number; estrellas: number }> = [
+  { id: "puerto", desde: 1, hasta: 10, estrellas: 0 },
+  { id: "ciudad", desde: 11, hasta: 25, estrellas: 15 },
+  { id: "nubes", desde: 26, hasta: 40, estrellas: 40 },
 ];
 
 export type Nivel = {
@@ -190,10 +194,21 @@ export function totalEstrellas(p: Progreso): number {
   return NIVELES.reduce((suma, n) => suma + estrellasGuardadas(p, n.numero), 0);
 }
 
-/** El nivel 1 siempre; el n+1, al pasar el n (impacto: sin condiciones de estrellas por mundo). */
+/**
+ * ¿Está abierta la puerta del mundo? Con sus estrellas, si ya se podía jugar
+ * antes de que hubiera puertas (`v6.mundos`) o si se ha pasado alguno de sus
+ * niveles: quien ha entrado no se queda fuera.
+ */
+export function mundoAbierto(p: Progreso, mundo: Mundo): boolean {
+  const { estrellas } = MUNDOS.find((m) => m.id === mundo)!;
+  return totalEstrellas(p) >= estrellas || p.v6.mundos.includes(mundo) || nivelesDe(mundo).some((n) => nivelPasado(p, n.numero));
+}
+
+/** El nivel 1 siempre; el n+1, al pasar el n; el primero de un mundo, además, con su puerta abierta. */
 export function nivelDisponible(p: Progreso, numero: number): boolean {
-  if (!nivelPorNumero(numero)) return false;
-  return numero === 1 || nivelPasado(p, numero - 1);
+  const nivel = nivelPorNumero(numero);
+  if (!nivel) return false;
+  return numero === 1 || (nivelPasado(p, numero - 1) && (nivelesDe(nivel.mundo)[0] !== nivel || mundoAbierto(p, nivel.mundo)));
 }
 
 /** El último nivel que se puede jugar: el que se centra al abrir el mapa (E3). */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fallosEconomia, logrosAtrasados, monedasMedianas, simular, TOPE_LOGROS, type Jugadas, type PartidaMuestra } from "./economia.ts";
+import { progresoVacio } from "../src/logica/progreso.ts";
+import { fallosEconomia, logrosAtrasados, monedasMedianas, nivelQueToca, simular, TOPE_LOGROS, type Jugadas, type PartidaMuestra } from "./economia.ts";
 
 // Partida sintética: 60 s, 20 piezas, 5 perfectos y 10,5 m (2 hitos) = 35 monedas, sin medalla.
 const partida: PartidaMuestra = { segundos: 60, puntos: 300, piezas: 20, perfectos: 5, alturaMax: 10.5 };
@@ -45,21 +46,34 @@ describe("ritmo de la economía (C5)", () => {
 });
 
 describe("niveles, misiones, experto y logros en la economía (F1, quinta versión)", () => {
-  /** Gana cada nivel al segundo intento con una estrella; el experto, sin medalla. */
+  /** Gana cada nivel al segundo intento con tres estrellas; el experto, sin medalla. */
   const jugadas: Jugadas = {
-    nivel: (_numero, intento) => ({ ...partida, segundos: 30, puntos: 100, piezas: 5, perfectos: 0, alturaMax: 3, victoria: intento === 2 }),
+    nivel: (_numero, intento) => ({ ...partida, segundos: 30, puntos: 9999, piezas: 5, perfectos: 0, alturaMax: 3, victoria: intento === 2 }),
     experto: () => ({ ...partida, puntos: 0 }),
   };
 
   it("juega 3 niveles al día dentro de los mismos minutos, perdiendo los que se pierden", () => {
-    // 3 min: el reto (60 s), 3 niveles (90 s, uno ganado) y una libre: 60 + 20 + 35.
+    // 3 min: el reto (60 s), 3 niveles (90 s, uno ganado) y una libre: 60 + 60 + 35.
     const ritmo = simular([partida], 3, 1, { jugadas });
-    expect(ritmo).toMatchObject({ niveles: 1, monedasAlDia: 60 + 20 + 35, diaExperto: null, cofres: 0 });
+    expect(ritmo).toMatchObject({ niveles: 1, monedasAlDia: 60 + 60 + 35, diaExperto: null, cofres: 0 });
     // 50 partidas para completar el 25: el día 17. Hay cofres desde que se completa el 5.
     const largo = simular([{ ...partida, comboMax: 5, alturaMax: 13 }], 10, 20, { jugadas });
     expect(largo.diaExperto).toBe(17);
     expect(largo.cofres).toBeGreaterThan(5);
     expect(Object.keys(largo.final.v5.experto).map(Number)).toEqual([18, 19, 20]);
+  });
+
+  it("un nivel pasado con 0 no se repite, y con la puerta cerrada se repiten los de menos estrellas hasta abrirla (J13)", () => {
+    const con = (niveles: Record<number, number>) => ({ ...progresoVacio(), niveles });
+    const toca = (niveles: Record<number, number>, intentos: Array<[number, number]> = []) => nivelQueToca(con(niveles), new Map(intentos))?.numero ?? null;
+    expect(toca({})).toBe(1);
+    expect(toca({ 1: 0, 2: 3 })).toBe(3);
+    const diez = { 1: 3, 2: 3, 3: 1, 4: 0, 5: 3, 6: 0, 7: 1, 8: 1, 9: 1, 10: 1 };
+    expect(toca(diez)).toBe(4);
+    expect(toca(diez, [[4, 2], [6, 1]])).toBe(6);
+    expect(toca({ ...diez, 4: 1 })).toBe(11);
+    // Todos los del 1 al 40, con 3 estrellas: nada que jugar.
+    expect(toca(Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, 3])))).toBeNull();
   });
 
   it("los logros atrasados se cobran de golpe, y nunca más de 2.100 monedas", () => {

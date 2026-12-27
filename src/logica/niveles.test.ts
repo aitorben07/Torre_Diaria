@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { PREMIO_ESTRELLA, PREMIO_MUNDO } from "./economia.ts";
 import {
   estrellasDe,
+  mundoAbierto,
   mundoDe,
   MUNDOS,
   NIVELES,
@@ -19,7 +20,7 @@ import {
 import { especialDe } from "./especiales.ts";
 import { METROS_HITO, PUNTOS_COLOCADA, PUNTOS_HITO } from "./puntuacion.ts";
 import { generarSecuencia, Secuencia } from "./piezas.ts";
-import { progresoVacio, type Progreso } from "./progreso.ts";
+import { CLAVE_PROGRESO, Guardado, progresoVacio, type Progreso } from "./progreso.ts";
 import { evaluarObjetivo, jugar, Partida, type Evento } from "./simulacion.ts";
 
 const conEstrellas = (niveles: Record<number, number>): Progreso => ({ ...progresoVacio(), niveles });
@@ -257,6 +258,49 @@ describe("estrellas, desbloqueo y premios (E1)", () => {
     expect(ultimoDisponible(conTres)).toBe(4);
     expect(nivelDisponible(conTres, 11)).toBe(false);
     expect(nivelDisponible(conTres, 0)).toBe(false);
+  });
+
+  it("con el 10 pasado, el 11 se abre con 15 estrellas; con el 25, el 26 con 40", () => {
+    /** Niveles 1 a `hasta` pasados con `total` estrellas entre todos. */
+    const pasados = (hasta: number, total: number) => {
+      const niveles: Record<number, number> = {};
+      for (let n = 1, quedan = total; n <= hasta; n++) quedan -= niveles[n] = Math.min(3, quedan);
+      return conEstrellas(niveles);
+    };
+    for (const [hasta, estrellas, mundo] of [[10, 15, "ciudad"], [25, 40, "nubes"]] as const) {
+      const cerrado = pasados(hasta, estrellas - 1);
+      expect([totalEstrellas(cerrado), mundoAbierto(cerrado, mundo), nivelDisponible(cerrado, hasta + 1), ultimoDisponible(cerrado)]).toEqual([estrellas - 1, false, false, hasta]);
+      const abierto = pasados(hasta, estrellas);
+      expect([totalEstrellas(abierto), mundoAbierto(abierto, mundo), nivelDisponible(abierto, hasta + 1), ultimoDisponible(abierto)]).toEqual([estrellas, true, true, hasta + 1]);
+      // Con las estrellas pero sin pasar el anterior, la puerta está abierta y el nivel no.
+      const { [hasta]: _ultimo, ...sinPasar } = pasados(hasta - 1, estrellas).niveles;
+      expect(nivelDisponible(conEstrellas(sinPasar), hasta + 1)).toBe(false);
+    }
+    expect(mundoAbierto(progresoVacio(), "puerto")).toBe(true);
+  });
+
+  it("quien ya había entrado en un mundo, o lo hereda de la v5, entra con cualquier número de estrellas", () => {
+    const heredado = { ...conEstrellas(Object.fromEntries(Array.from({ length: 25 }, (_, i) => [i + 1, 1]))), v6: { ...progresoVacio().v6, mundos: ["ciudad", "nubes"] } };
+    expect(totalEstrellas(heredado)).toBe(25);
+    expect(nivelDisponible(heredado, 11) && nivelDisponible(heredado, 26)).toBe(true);
+    // Pasado algún nivel de dentro, también sin herencia.
+    expect(nivelDisponible(conEstrellas({ 10: 0, 11: 0 }), 11)).toBe(true);
+    expect(nivelDisponible(conEstrellas({ 10: 0 }), 11)).toBe(false);
+  });
+
+  it("un guardado de la v5 con el 10 superado y 14 estrellas o menos sigue entrando en la Ciudad tras guardar y recargar", () => {
+    const datos = new Map([[CLAVE_PROGRESO, JSON.stringify({ version: 3, niveles: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, 1])) })]]);
+    const almacen = { getItem: (clave: string) => datos.get(clave) ?? null, setItem: (clave: string, texto: string) => void datos.set(clave, texto), removeItem: (clave: string) => void datos.delete(clave) };
+    const guardado = new Guardado(almacen);
+    expect(nivelDisponible(guardado.actual, 11)).toBe(true);
+    guardado.cambiar((p) => ({ ...p, monedas: 5 }));
+    expect(nivelDisponible(new Guardado(almacen).actual, 11)).toBe(true);
+    // Alguien nuevo con las mismas estrellas, no.
+    datos.clear();
+    const nuevo = new Guardado(almacen);
+    nuevo.cambiar((p) => ({ ...p, monedas: 5 }));
+    nuevo.cambiar((p) => ({ ...p, niveles: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, 1])) }));
+    expect(nivelDisponible(new Guardado(almacen).actual, 11)).toBe(false);
   });
 
   it("mejorar de 1 a 3 estrellas da el premio de 2 estrellas nuevas, y repetir con 3 no da nada", () => {
