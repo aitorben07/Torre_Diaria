@@ -1,6 +1,6 @@
 # Prueba en la nube (2026-12-27)
 
-El juego se puede probar entero en la nube, con dos problemas: las pruebas de navegador no arrancan sin una variable añadida a mano, y la primera subida a GitHub falló por falta de permiso.
+El juego se puede probar entero en la nube y se pueden subir cambios. Los dos problemas encontrados, el arranque de las pruebas de navegador y el permiso para subir, están resueltos.
 
 | Paso | Resultado | Tiempo |
 |---|---|---|
@@ -14,6 +14,9 @@ El juego se puede probar entero en la nube, con dos problemas: las pruebas de na
 | `npm run e2e:ci` completa, con la variable | 385 pasan, 190 se saltan, 0 fallan | 13 min 32 s |
 | Agentes de `.claude/agents/` | Los 6 aparecen disponibles | – |
 | Primer `git push` a `preparar-nube` | **Falla** con error 403: la aplicación de Claude para GitHub no tiene acceso al repositorio | 0,4 s |
+| `git push`, con la aplicación instalada | Correcto | – |
+| `csp` en escritorio, tras el arreglo y sin la variable | 2 pasan | 18,8 s |
+| `demo`, tras el arreglo y sin la variable | 7 pasan | 21,2 s |
 
 ## Entorno
 
@@ -22,16 +25,17 @@ El juego se puede probar entero en la nube, con dos problemas: las pruebas de na
 - Chrome 159.0.8154.112, 4 núcleos y 15 GB de memoria.
 - `navigator.share` no existe en ese Chrome: el caso de «Copiado» pasa.
 
-## Pendiente: `astro preview` pasa a segundo plano
+## Resuelto: `astro preview` pasaba a segundo plano
 
 Error: `Process from config.webServer exited early.`
 
-Astro 7.4.5 detecta que lo lanza un agente de IA y deja `astro preview` en segundo plano. El comando termina y Playwright cree que el servidor se ha cerrado. Le ocurre al primer servidor de `playwright.config.ts`; los otros dos llevan `--ignore-lock`, que lo evita. El servidor queda abierto: se para con `npx astro preview stop`.
+Astro 7.4.5 detecta que lo lanza un agente de IA y deja `astro preview` en segundo plano. El comando termina y Playwright cree que el servidor se ha cerrado. Le ocurría solo al primer servidor de `playwright.config.ts`, porque los otros dos ya llevaban `--ignore-lock`, que lo evita.
 
-Para medir se ha usado `ASTRO_PREVIEW_BACKGROUND=1` delante de cada comando de Playwright, sin cambiar archivos. Es una variable interna de Astro. Un arreglo posible, sin probar, es añadir `--ignore-lock` también al primer servidor.
+Arreglo: el primer servidor lleva también `--ignore-lock`. La suite completa se midió antes, con `ASTRO_PREVIEW_BACKGROUND=1` delante del comando; ya no hace falta.
 
 ## Sin comprobar
 
+- La suite completa tras el arreglo: solo se han repetido `csp` y `demo`.
 - El hook de inicio al abrir la sesión: no está en `main`, así que el script se lanzó a mano.
 - El funcionamiento de los agentes: no se han lanzado.
 - Las pruebas de rendimiento, Firefox y WebKit.

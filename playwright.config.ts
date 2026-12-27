@@ -43,11 +43,12 @@ export default defineConfig({
   },
   // Las tres compilaciones van una tras otra, cada una en su carpeta: Playwright
   // arranca cada `webServer` cuando el anterior ya responde, así que no se
-  // pisan `.astro/`. Los demás `astro preview` no miran el cerrojo del primero
-  // (`--ignore-lock`).
+  // pisan `.astro/`. Con `--ignore-lock`, ningún `astro preview` mira el cerrojo
+  // de otro ni pasa a segundo plano cuando lo lanza un agente de IA: Playwright
+  // lo tomaría por un servidor que se ha cerrado.
   webServer: [
     {
-      command: `npm run build && npx astro preview --port ${PUERTO}`,
+      command: `npm run build && npx astro preview --port ${PUERTO} --ignore-lock`,
       url: `http://localhost:${PUERTO}`,
       reuseExistingServer: false,
       timeout: 120_000,
