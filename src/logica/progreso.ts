@@ -15,12 +15,16 @@
 // empieza vacío. Las monedas y los objetos ganados siguen en la principal, así
 // que se escribe antes `v5` (lo ya cobrado): un fallo a medias pierde un
 // premio, pero no lo paga dos veces.
+//
+// Lo de la sexta va en `Progreso.v6` y en `torre-diaria:v6`, por lo mismo. Las
+// tres claves se escriben juntas o no cambia ninguna (J1 de su impacto).
 import { avisosHeredados } from "./avisos.ts";
 import { leerRegistroLibre, leerResultadoV1, type Almacen } from "./registro.ts";
 
 export const CLAVE_PROGRESO = "torre-diaria:progreso";
 export const VERSION_PROGRESO = 3;
 export const CLAVE_V5 = "torre-diaria:v5";
+export const CLAVE_V6 = "torre-diaria:v6";
 
 /** Objetos de ayuda (Anexo H): como mucho `MAX_OBJETO` de cada uno. */
 export const OBJETOS = ["reloj", "cemento", "corazon"] as const;
@@ -32,6 +36,10 @@ export const MAX_TRANSACCIONES = 50;
 const MAX_VISTOS = 16;
 /** Logros ya pagados: el tope es contra datos raros. */
 const MAX_LOGROS = 64;
+/** Cofres y premios de la semana que se recuerdan: los últimos cobrados. */
+export const MAX_COBRADOS = 16;
+/** Mundos abiertos por herencia, y adornos: el tope es contra datos raros. */
+const MAX_LISTA_V6 = 64;
 /** Mayor número de día que se acepta. */
 const DIA_MAXIMO = 999_999;
 /** 2100-01-01 en ms: una fecha mayor no es real (vídeos y compras). */
@@ -85,6 +93,26 @@ export type ProgresoV5 = {
   ajustes: { medicion: boolean };
 };
 
+/** Lo que añade la sexta versión: se guarda en `CLAVE_V6`. */
+export type ProgresoV6 = {
+  /** Mundos abiertos sin contar estrellas: los que ya se podían jugar antes de que hubiera puertas. */
+  mundos: string[];
+  /** Derrotas seguidas en el nivel `nivel`, para la ayuda. */
+  derrotas: { nivel: number; seguidas: number };
+  /** El precio más alto que se podía pagar al abrir la Tienda por última vez. */
+  tiendaVisto: number;
+  /** Días con el cofre ya cobrado, por orden de cobro: los últimos `MAX_COBRADOS`. */
+  cofres: number[];
+  /** Regla de la semana: `marca`, la mejor de la semana `numero`; `ultima`, la última partida cobrada; `premiadas`, como `cofres`. */
+  semana: { numero: number; marca: number; ultima: string; premiadas: number[] };
+  /** Gancho, estela y adorno en uso; `adorno` vacío, ninguno. */
+  equipado: { gancho: string; estela: string; adorno: string };
+  /** Lo hecho en la temporada `id`: sumas, salvo `altura`, que es la mejor en una partida. */
+  temporada: { id: string; contadores: { partidas: number; piezas: number; perfectos: number; retos: number; cofres: number; altura: number } };
+  /** Adornos ganados. */
+  adornos: string[];
+};
+
 export type Progreso = {
   version: number;
   monedas: number;
@@ -93,7 +121,7 @@ export type Progreso = {
   /** Por número de día. */
   diarios: Record<number, DiaJugado>;
   racha: { actual: number; mejor: number; ultimoDia: number; congeladores: number };
-  /** Estrellas por nivel (bloque E). */
+  /** Estrellas por nivel (bloque E). Desde la sexta versión, 0 es «pasado sin estrellas». */
   niveles: Record<number, number>;
   /**
    * `sonido` son los efectos; desde la v3 la música va aparte (Decisión T7).
@@ -114,6 +142,8 @@ export type Progreso = {
   vistos: string[];
   /** Lo de la quinta versión, que se guarda aparte (`CLAVE_V5`). */
   v5: ProgresoV5;
+  /** Lo de la sexta versión, que se guarda aparte (`CLAVE_V6`). */
+  v6: ProgresoV6;
 };
 
 export function v5Vacio(): ProgresoV5 {
@@ -125,6 +155,19 @@ export function v5Vacio(): ProgresoV5 {
     experto: {},
     medida: { ultimoDia: 0, fallos: 0 },
     ajustes: { medicion: false },
+  };
+}
+
+export function v6Vacio(): ProgresoV6 {
+  return {
+    mundos: [],
+    derrotas: { nivel: 0, seguidas: 0 },
+    tiendaVisto: 0,
+    cofres: [],
+    semana: { numero: 0, marca: 0, ultima: "", premiadas: [] },
+    equipado: { gancho: "gancho-clasico", estela: "estela-ninguna", adorno: "" },
+    temporada: { id: "", contadores: { partidas: 0, piezas: 0, perfectos: 0, retos: 0, cofres: 0, altura: 0 } },
+    adornos: [],
   };
 }
 
@@ -145,6 +188,7 @@ export function progresoVacio(): Progreso {
     compras: { transacciones: [] },
     vistos: [],
     v5: v5Vacio(),
+    v6: v6Vacio(),
   };
 }
 
@@ -285,7 +329,63 @@ export function normalizarV5(valor: unknown): ProgresoV5 {
   return v5;
 }
 
-/** Lo legible de un valor ya analizado como JSON (la clave principal, sin `v5`); `null` si no es un progreso. */
+/** Ids válidos y sin repetir. */
+function leerIds(valor: unknown): string[] {
+  return Array.isArray(valor) ? [...new Set(valor.filter(esId))].slice(0, MAX_LISTA_V6) : [];
+}
+
+/**
+ * Números de día o de semana ya cobrados. Se quedan los últimos por orden de
+ * cobro, no los mayores (J5 de impacto): con el reloj adelantado muchas veces,
+ * los futuros echarían al de hoy, que se volvería a cobrar.
+ */
+function leerCobrados(valor: unknown): number[] {
+  const esNumero = (n: unknown): n is number => entero(n, -1) >= 0 && (n as number) <= DIA_MAXIMO;
+  return Array.isArray(valor) ? [...new Set(valor.filter(esNumero))].slice(-MAX_COBRADOS) : [];
+}
+
+/** Lo legible de lo guardado en `CLAVE_V6`, campo a campo; `null` si no es un objeto. */
+export function normalizarV6(valor: unknown): ProgresoV6 | null {
+  if (!esObjeto(valor)) return null;
+  const v6 = v6Vacio();
+  v6.mundos = leerIds(valor.mundos);
+  if (esObjeto(valor.derrotas)) v6.derrotas = { nivel: entero(valor.derrotas.nivel, 0), seguidas: entero(valor.derrotas.seguidas, 0) };
+  v6.tiendaVisto = entero(valor.tiendaVisto, 0);
+  v6.cofres = leerCobrados(valor.cofres);
+  if (esObjeto(valor.semana)) {
+    const s = valor.semana;
+    v6.semana = {
+      numero: leerNumeroDia(s.numero),
+      marca: entero(s.marca, 0),
+      ultima: typeof s.ultima === "string" && s.ultima.length <= 64 ? s.ultima : "",
+      premiadas: leerCobrados(s.premiadas),
+    };
+  }
+  if (esObjeto(valor.equipado)) {
+    const { gancho, estela, adorno } = valor.equipado;
+    if (esId(gancho)) v6.equipado.gancho = gancho;
+    if (esId(estela)) v6.equipado.estela = estela;
+    if (esId(adorno)) v6.equipado.adorno = adorno;
+  }
+  if (esObjeto(valor.temporada)) {
+    const c = esObjeto(valor.temporada.contadores) ? valor.temporada.contadores : {};
+    v6.temporada = {
+      id: esId(valor.temporada.id) ? valor.temporada.id : "",
+      contadores: {
+        partidas: entero(c.partidas, 0),
+        piezas: entero(c.piezas, 0),
+        perfectos: entero(c.perfectos, 0),
+        retos: entero(c.retos, 0),
+        cofres: entero(c.cofres, 0),
+        altura: real(c.altura, 0),
+      },
+    };
+  }
+  v6.adornos = leerIds(valor.adornos);
+  return v6;
+}
+
+/** Lo legible de un valor ya analizado como JSON (la clave principal, sin `v5` ni `v6`); `null` si no es un progreso. */
 export function normalizar(valor: unknown): Progreso | null {
   if (!esObjeto(valor) || entero(valor.version, 0) < 2) return null;
   const p = progresoVacio();
@@ -402,13 +502,46 @@ function leerV5(almacen: Almacen): ProgresoV5 {
   }
 }
 
-/** Lo que hay en la clave (v2 o v3), con su `v5`: el progreso, `"falta"` si no existe o `"ilegible"` si falla o está corrupta. */
+/** Lo que hay en `CLAVE_V6`, o `null` si no existe o está corrupto. */
+function leerV6(almacen: Almacen): ProgresoV6 | null {
+  const texto = almacen.getItem(CLAVE_V6);
+  if (texto === null) return null;
+  try {
+    return normalizarV6(JSON.parse(texto));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Mundos que hasta la v5 se abrían al completar un nivel. Lista fija, no
+ * `MUNDOS` (J3 de impacto): los que lleguen después piden su puerta a todos.
+ */
+const MUNDOS_HEREDADOS = [
+  { mundo: "ciudad", nivel: 10 },
+  { mundo: "nubes", nivel: 25 },
+] as const;
+
+/**
+ * El `v6` de un progreso ya leído. Si aún no hay ninguno, empieza vacío y con
+ * los mundos que ya se podían jugar. Apunta también el cofre que haya cobrado
+ * una pestaña con la v5, que no conoce `cofres` (J4 de impacto).
+ */
+function completarV6(guardado: ProgresoV6 | null, principal: Progreso, { misiones }: ProgresoV5): ProgresoV6 {
+  const v6 = guardado ?? { ...v6Vacio(), mundos: MUNDOS_HEREDADOS.filter((m) => (principal.niveles[m.nivel] ?? 0) >= 1).map((m) => m.mundo) };
+  if (!misiones.cofre || misiones.dia === 0 || v6.cofres.includes(misiones.dia)) return v6;
+  return { ...v6, cofres: [...v6.cofres, misiones.dia].slice(-MAX_COBRADOS) };
+}
+
+/** Lo que hay en la clave (v2 o v3), con su `v5` y su `v6`: el progreso, `"falta"` si no existe o `"ilegible"` si falla o está corrupta. */
 function leerClave(almacen: Almacen | null): Progreso | "falta" | "ilegible" {
   try {
     const texto = almacen?.getItem(CLAVE_PROGRESO);
     if (texto === null || texto === undefined) return almacen ? "falta" : "ilegible";
     const p = normalizar(JSON.parse(texto));
-    return p ? { ...p, v5: leerV5(almacen!) } : "ilegible";
+    if (!p) return "ilegible";
+    const v5 = leerV5(almacen!);
+    return { ...p, v5, v6: completarV6(leerV6(almacen!), p, v5) };
   } catch {
     return "ilegible";
   }
@@ -451,23 +584,26 @@ export function leerProgreso(almacen: Almacen | null): Progreso {
 }
 
 /**
- * Escribe `v5` en su clave, solo si cambia, y después la principal, sin `v5`
- * (B1). Si la principal falla, deja `v5` como estaba. Devuelve `false` si no
- * se ha podido.
+ * Escribe `v6`, `v5` y la principal, sin ellos, en ese orden: lo ya cobrado va
+ * antes que las monedas. `v5` y `v6` se escriben solo si cambian; `v6`, también
+ * si no existe, aunque sea igual al vacío: sin la clave, un jugador nuevo
+ * parecería uno de la v5 y heredaría los mundos (J2 de impacto). Si falla
+ * alguna, las tres quedan como estaban. Devuelve `false` si no se ha podido.
  */
 export function escribirProgreso(almacen: Almacen | null, progreso: Progreso): boolean {
   if (!almacen) return false;
-  const { v5, ...principal } = progreso;
-  const vacio = JSON.stringify(v5Vacio());
-  const texto = JSON.stringify(v5);
+  const { v5, v6, ...principal } = progreso;
   try {
-    const antes = almacen.getItem(CLAVE_V5) ?? vacio;
-    // También quita lo que quedase de una principal borrada: `v5` depende de ella.
-    if (texto !== antes) almacen.setItem(CLAVE_V5, texto);
+    const antes = [CLAVE_V6, CLAVE_V5, CLAVE_PROGRESO].map((clave) => ({ clave, texto: almacen.getItem(clave) }));
+    const textoV6 = JSON.stringify(v6);
+    const textoV5 = JSON.stringify(v5);
     try {
+      if (textoV6 !== antes[0]!.texto) almacen.setItem(CLAVE_V6, textoV6);
+      // También quita lo que quedase de una principal borrada: `v5` depende de ella.
+      if (textoV5 !== (antes[1]!.texto ?? JSON.stringify(v5Vacio()))) almacen.setItem(CLAVE_V5, textoV5);
       almacen.setItem(CLAVE_PROGRESO, JSON.stringify({ ...principal, version: VERSION_PROGRESO }));
     } catch (error) {
-      if (texto !== antes) almacen.setItem(CLAVE_V5, antes);
+      for (const { clave, texto } of antes) restaurar(almacen, clave, texto);
       throw error;
     }
     return true;
@@ -476,11 +612,22 @@ export function escribirProgreso(almacen: Almacen | null, progreso: Progreso): b
   }
 }
 
+/** Deja una clave como estaba (`null`: no existía). Si falla, sigue: quedan otras por restaurar. */
+function restaurar(almacen: Almacen, clave: string, texto: string | null): void {
+  try {
+    if (almacen.getItem(clave) === texto) return;
+    if (texto === null) almacen.removeItem(clave);
+    else almacen.setItem(clave, texto);
+  } catch {
+    // Nada más que hacer con esta clave.
+  }
+}
+
 /** Un cambio puro del progreso: recibe uno y devuelve otro, sin tocar el que recibe. */
 export type Cambio = (progreso: Progreso) => Progreso;
 
 /**
- * El progreso de la página. `cambiar` relee las dos claves, aplica el cambio sobre lo
+ * El progreso de la página. `cambiar` relee las tres claves, aplica el cambio sobre lo
  * leído y lo guarda; si no se puede leer, lo aplica sobre la copia en memoria.
  */
 export class Guardado {
@@ -502,6 +649,14 @@ export class Guardado {
     const leido = leerClave(this.almacen);
     if (typeof leido !== "string") this.memoria = leido;
     return this.memoria;
+  }
+
+  /**
+   * Al abrir la página: si hay progreso y aún no tiene `v6`, lo guarda ya, para
+   * fijar los mundos heredados antes de que se pase otro nivel (J3 de impacto).
+   */
+  fijarV6(): void {
+    if (typeof leerClave(this.almacen) !== "string" && leerV6(this.almacen!) === null) this.cambiar((p) => p);
   }
 
   /** Aplica `cambio` y guarda. Devuelve `false` si no se ha podido guardar (el cambio queda en memoria). */

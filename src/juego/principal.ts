@@ -85,8 +85,9 @@ if (DEMO) {
 const reto = leerReto(location.search, hoy);
 /** Partida libre del enlace de un amigo (F2); si hay reto, manda el reto. */
 const libreAmigo = reto ? null : leerLibre(location.search);
-/** Progreso guardado (C1): una sola clave; si el almacenamiento falla, queda en memoria. */
+/** Progreso guardado (C1): si el almacenamiento falla, queda en memoria. */
 const guardado = new Guardado(almacen);
+guardado.fijarV6();
 // El idioma (C29): el de Ajustes o, en «auto», el primero del navegador que sea español o inglés.
 // Los textos fijos y `<html lang>` se escriben ya; `data-idioma` deja ver la página (I12).
 ponerIdioma(idiomaDeAjuste(guardado.actual.ajustes.idioma, lenguasDelNavegador()));

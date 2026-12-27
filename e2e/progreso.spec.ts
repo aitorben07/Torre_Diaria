@@ -1,7 +1,7 @@
 // Bloque C: guardado v2, migración de la v1, monedas, récord, colección y
 // ajustes guardados.
 import { expect, test } from "@playwright/test";
-import { abrirAjustes, abrirTienda, abrirRetos, CLAVE_PROGRESO, CLAVE_V5, conTactil, DIA, empezarHoy, esperarFinListo, esperarInicio, irAlInicio, juego, jugarHastaElFin, jugarLibre, leerProgreso, preparar, sembrarProgreso, tocar } from "./ayudas.ts";
+import { abrirAjustes, abrirTienda, abrirRetos, CLAVE_PROGRESO, CLAVE_V5, CLAVE_V6, conTactil, DIA, empezarHoy, esperarFinListo, esperarInicio, irAlInicio, juego, jugarHastaElFin, jugarLibre, leerProgreso, preparar, sembrarProgreso, tocar } from "./ayudas.ts";
 
 test("solo se escriben torre-diaria:progreso y torre-diaria:v5, y un día de la v1 se ve en piezas, sin medalla (C1)", async ({ page }, testInfo) => {
   const v1 = JSON.stringify({ dia: DIA, puntos: 7, altura: 4.2, formas: [{ forma: "bloque", color: 0 }] });
@@ -38,8 +38,8 @@ test("solo se escriben torre-diaria:progreso y torre-diaria:v5, y un día de la 
   await expect(page.locator("#tarjeta")).toContainText("7 piezas");
   await expect(page.locator("#tarjeta")).not.toContainText("reto=");
   const escritas = await page.evaluate(() => JSON.parse(sessionStorage.getItem("escritas") ?? "[]") as string[]);
-  // Desde la quinta versión, al acabar la partida se guardan las misiones del día en su propia clave (E2). Ninguna más.
-  expect(new Set(escritas)).toEqual(new Set([CLAVE_PROGRESO, CLAVE_V5]));
+  // Desde la quinta versión, al acabar la partida se guardan las misiones del día en su propia clave (E2); desde la sexta, también v6. Ninguna más.
+  expect(new Set(escritas)).toEqual(new Set([CLAVE_PROGRESO, CLAVE_V5, CLAVE_V6]));
   expect(await page.evaluate(() => localStorage.getItem("torre-diaria:resultado"))).toBe(v1);
   expect((await leerProgreso(page))!.diarios[DIA]).toMatchObject({ piezas: 7, puntos: 0, reglas: 1 });
   expect(errores).toEqual([]);

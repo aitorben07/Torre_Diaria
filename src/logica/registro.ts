@@ -7,7 +7,7 @@ import { FORMAS, PALETA, type Forma } from "./piezas.ts";
 export const CLAVE = "torre-diaria:resultado";
 
 /** Lo mínimo de `Storage` que se usa: en el navegador, `localStorage`. */
-export type Almacen = Pick<Storage, "getItem" | "setItem">;
+export type Almacen = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export type ResultadoDia = {
   dia: number;

@@ -7,6 +7,7 @@ function almacenEnMemoria(): Almacen & { datos: Map<string, string> } {
     datos,
     getItem: (clave) => datos.get(clave) ?? null,
     setItem: (clave, valor) => void datos.set(clave, valor),
+    removeItem: (clave) => void datos.delete(clave),
   };
 }
 
@@ -27,6 +28,9 @@ const roto: Almacen = {
   },
   setItem: () => {
     throw new Error("QuotaExceededError");
+  },
+  removeItem: () => {
+    throw new Error("SecurityError");
   },
 };
 

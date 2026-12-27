@@ -10,6 +10,7 @@ function almacenCon(valor: unknown): Almacen {
   return {
     getItem: (clave) => datos.get(clave) ?? null,
     setItem: (clave, texto) => void datos.set(clave, texto),
+    removeItem: (clave) => void datos.delete(clave),
   };
 }
 
