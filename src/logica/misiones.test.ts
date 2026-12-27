@@ -108,6 +108,45 @@ describe("misiones del día (E2)", () => {
     expect(corregirDiaMisiones({ ...corregido, v5: { ...corregido.v5, primerDia: DIA + 5 } }, DIA).v5.primerDia).toBe(DIA);
   });
 
+  it("mover el reloj no paga dos veces el cofre de un día (sexta versión)", () => {
+    /** Los retos de esos días jugados: con ellos, dos partidas enormes completan las misiones de cualquiera. */
+    const conRetos = (...dias: number[]) => abierto({ diarios: Object.fromEntries(dias.map((d) => [d, conReto.diarios![DIA]!])) });
+    /** El reloj pasa a `dia` y se juega: como la página al abrir. */
+    const jugarEl = (p: Progreso, dia: number) => completar(corregirDiaMisiones(p, dia), dia);
+
+    // Cobrar el D, pasar a D+1, jugar sin cobrar, volver al D y completar.
+    let p = jugarEl(conRetos(DIA, DIA + 1), DIA).progreso;
+    expect(p.v6.cofres).toEqual([DIA]);
+    p = contarPartida(p, DIA + 1, partida()).progreso;
+    expect(jugarEl(p, DIA).cofre).toBeNull();
+    expect(jugarEl(p, DIA).progreso.v5.cofres).toBe(1);
+    expect(quedanMisiones(corregirDiaMisiones(p, DIA), DIA)).toBe(false);
+
+    // Cobrar D+1 adelantado, volver y que llegue D+1.
+    p = jugarEl(conRetos(DIA, DIA + 1), DIA + 1).progreso;
+    p = jugarEl(p, DIA).progreso;
+    const alLlegar = jugarEl(p, DIA + 1);
+    expect(alLlegar.cofre).toBeNull();
+    expect(alLlegar.progreso.v5.cofres).toBe(1);
+  });
+
+  it("adelantar 30 días y volver no bloquea los cofres de los días siguientes, ni con la lista llena de futuros (J5)", () => {
+    const dias = Array.from({ length: 40 }, (_, i) => DIA + i);
+    const base = abierto({ diarios: Object.fromEntries(dias.map((d) => [d, conReto.diarios![DIA]!])) });
+    let p = corregirDiaMisiones(completar(base, DIA + 30).progreso, DIA);
+    for (const dia of [DIA + 1, DIA + 2, DIA + 3]) {
+      const { progreso, cofre } = completar(p, dia);
+      expect(cofre, `día ${dia}`).not.toBeNull();
+      p = progreso;
+    }
+    p = { ...base, v6: { ...base.v6, cofres: Array.from({ length: 16 }, (_, i) => 500 + i) } };
+    p = completar(p, DIA).progreso;
+    expect(p.v6.cofres).toHaveLength(16);
+    expect(p.v6.cofres.at(-1)).toBe(DIA);
+    // Aunque la marca del día se pierda, no se vuelve a cobrar.
+    expect(completar({ ...p, v5: { ...p.v5, misiones: { ...p.v5.misiones, cofre: false } } }, DIA).cofre).toBeNull();
+  });
+
   it("cada misión tiene su texto en los dos idiomas", () => {
     expect([...CORTAS, ...DE_HABILIDAD, ...LARGAS].map((m) => textoMision(m))).toEqual([
       "Coloca 40 piezas",

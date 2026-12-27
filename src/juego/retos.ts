@@ -12,7 +12,7 @@ import { cuadriculaMes, estadoDia, MAX_CONGELADORES, medallaDe, mesVisible, rach
 import { mecanicaDe, medallaExperto } from "../logica/experto.ts";
 import { condicionFuncion, funcionAbierta, nombreFuncion, type Funcion } from "../logica/funciones.ts";
 import { LOGROS, logroConseguido, textoLogro } from "../logica/logros.ts";
-import { cofreDe, contadoresDe, estadoMisiones, textoCofre, textoMision } from "../logica/misiones.ts";
+import { cofreCobrado, cofreDe, estadoMisiones, textoCofre, textoMision } from "../logica/misiones.ts";
 import type { Progreso } from "../logica/progreso.ts";
 import { fechaDeDia } from "../logica/semilla.ts";
 import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos, idiomaActual, mayuscula, tx } from "./idioma.ts";
@@ -245,7 +245,7 @@ export class PanelRetos {
         return filaMeta(textoMision(mision, idiomaActual()), cuanto, mision.completa);
       }),
     );
-    cofre.textContent = contadoresDe(p, hoy).cofre ? tx("cofreConseguido") : tx("cofrePremio", { cofre: textoCofre(cofreDe(p, hoy), idiomaActual()) });
+    cofre.textContent = cofreCobrado(p, hoy) ? tx("cofreConseguido") : tx("cofrePremio", { cofre: textoCofre(cofreDe(p, hoy), idiomaActual()) });
   }
 
   /** Reto experto de hoy (E3): su mecánica y, ya jugado, su medalla. */

@@ -8,7 +8,7 @@ import type { PartidaAcabada } from "./economia.ts";
 import { funcionAbierta } from "./funciones.ts";
 import { t, type Clave, type Idioma } from "./idioma.ts";
 import { estaDesbloqueado, MAX_OBJETO, nombreObjeto, OBJETOS, type Objeto } from "./objetos.ts";
-import { v5Vacio, type Progreso, type ProgresoV5 } from "./progreso.ts";
+import { MAX_COBRADOS, v5Vacio, type Progreso, type ProgresoV5 } from "./progreso.ts";
 import { crearGenerador, fechaDeDia } from "./semilla.ts";
 
 /** Lo que cuenta cada misión; dos del mismo tipo no salen el mismo día. */
@@ -103,9 +103,17 @@ export function textoCofre({ monedas, objeto }: Cofre, idioma: Idioma = "es"): s
   return objeto ? t(idioma, "cofreConObjeto", { monedas: deMonedas, objeto: nombreObjeto(objeto, idioma) }) : deMonedas;
 }
 
+/**
+ * ¿Está cobrado el cofre del día? La marca del día en curso o la lista
+ * `v6.cofres`, que lo recuerda aunque se mueva el reloj (sexta versión).
+ */
+export function cofreCobrado(p: Progreso, dia: number): boolean {
+  return contadoresDe(p, dia).cofre || p.v6.cofres.includes(dia);
+}
+
 /** ¿Queda alguna misión del día? Con las misiones aún cerradas, no. */
 export function quedanMisiones(p: Progreso, dia: number): boolean {
-  return funcionAbierta(p, "misiones") && !contadoresDe(p, dia).cofre;
+  return funcionAbierta(p, "misiones") && !cofreCobrado(p, dia);
 }
 
 /** Lo que cuenta de una partida para las misiones. `nivelGanado`: ha superado un nivel, también repetido. */
@@ -142,6 +150,7 @@ export function contarPartida(p: Progreso, dia: number, partida: PartidaContada)
     monedas: contado.monedas + cofre.monedas,
     objetos: cofre.objeto ? { ...contado.objetos, [cofre.objeto]: contado.objetos[cofre.objeto] + 1 } : contado.objetos,
     v5: { ...contado.v5, cofres: contado.v5.cofres + 1, misiones: { ...contado.v5.misiones, cofre: true } },
+    v6: { ...contado.v6, cofres: [...contado.v6.cofres, dia].slice(-MAX_COBRADOS) },
   };
   return { progreso, cofre };
 }
