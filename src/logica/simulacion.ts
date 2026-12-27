@@ -401,7 +401,7 @@ export class Partida {
     const { viento } = opciones;
     this.viento = viento && this.ventajas.viento !== undefined ? { fuerza: viento.fuerza * this.ventajas.viento } : viento;
     this.plataforma = opciones.plataforma;
-    this.hielo = opciones.hielo;
+    this.hielo = opciones.hielo && this.ventajas.hielo !== undefined ? { ...opciones.hielo, friccion: this.ventajas.hielo } : opciones.hielo;
     this.conGuardar = opciones.guardar ?? false;
     const plataforma = this.mundo.createBody({ type: "static", position: new Vec2(0, -PLATAFORMA_ALTO / 2) });
     plataforma.createFixture({ shape: new Box(PLATAFORMA_MEDIO_ANCHO, PLATAFORMA_ALTO / 2), friction: FRICCION });

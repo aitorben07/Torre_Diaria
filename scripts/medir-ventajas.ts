@@ -3,7 +3,7 @@
 // día, frente a no llevar ninguna) y otra por cada juego de ventajas en los
 // niveles; los niveles que bajan se repasan con más intentos. Al final, los
 // fallos. Sale con código 1 si hay alguno.
-// Uso: npm run medir:ventajas [-- --hilos=3] [--solo=libre|niveles] [--equipo=neon+]
+// Uso: npm run medir:ventajas [-- --hilos=3] [--solo=libre|niveles] [--equipo=neon+|+glaciar]
 import { nivelPorNumero, NIVELES, opcionesDeNivel, type Nivel } from "../src/logica/niveles.ts";
 import { mediana, PERFILES } from "./duracion.ts";
 import { conEquipo, conExtra, jugadasDe, MINUTOS_AL_DIA, simular, type Equipo } from "./economia.ts";
@@ -14,7 +14,7 @@ const opcion = (nombre: string) => process.argv.find((a) => a.startsWith(`--${no
 const hilos = Number(opcion("hilos") ?? HILOS);
 const solo = opcion("solo");
 const pedido = opcion("equipo");
-const elegidas = (equipos: readonly Equipo[]) => equipos.filter((e) => !pedido || nombreEquipo(e).startsWith(pedido));
+const elegidas = (equipos: readonly Equipo[]) => equipos.filter((e) => !pedido || nombreEquipo(e).includes(pedido));
 /** Días de juego de la economía: los de la v5, de sobra para una media. */
 const DIAS_MEDIA = 45;
 

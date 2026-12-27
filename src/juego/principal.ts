@@ -223,7 +223,7 @@ function esExperto(modo: Modo): boolean {
   return modo === "experto" || modo === "repeticionExperto";
 }
 
-/** Escenario que se ve: el equipado (C3) o, en los niveles de la Ciudad y las Nubes, el de su mundo (D1), sin cambiar el equipado. */
+/** Escenario que se ve: el equipado (C3) o, en los niveles desde el 11, el de su mundo (D1), sin cambiar el equipado. */
 function escenarioALaVista(modo: Modo): string {
   const mundo = modo === "nivel" ? mundoDe(flujo.nivel).id : "puerto";
   return mundo === "puerto" ? equipado(guardado.actual).escenario : mundo;
@@ -769,7 +769,7 @@ function cobrarNivel(actual: Partida, numero: number): Premios {
   const hecho = registro as NivelRegistrado | null;
   // Lo que se abre con este nivel (D4); guardar se explica en la primera partida que lo tenga.
   const abiertas = FUNCIONES.map((f) => f.id).filter((id) => !funcionAbierta(antes, id) && funcionAbierta(guardado.actual, id));
-  const completado = { puerto: "puertoCompletado", ciudad: "ciudadCompletada", nubes: "nubesCompletadas" } as const;
+  const completado = { puerto: "puertoCompletado", ciudad: "ciudadCompletada", nubes: "nubesCompletadas", glaciar: "glaciarCompletado" } as const;
   const logros = [
     ...abiertas.map((id) => tx("novedadFuncion", { nombre: nombreFuncion(id, idiomaActual()) })),
     ...(hecho?.mundoCompletado ? [tx(completado[nivel.mundo])] : []),

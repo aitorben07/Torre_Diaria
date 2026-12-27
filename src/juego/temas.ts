@@ -284,8 +284,8 @@ export type Escenario = {
   id: string;
   nombre: string;
   /** Qué hay en la capa lejana, qué sostiene la torre y qué hay debajo (C3). */
-  lejos: "puerto" | "ciudad" | "nubes";
-  suelo: "muelle" | "azotea" | "isla";
+  lejos: "puerto" | "ciudad" | "nubes" | "glaciar";
+  suelo: "muelle" | "azotea" | "isla" | "tempano";
   mar: "agua" | "nubes";
   /** Sol de dos tintas, algo desplazadas. */
   sol: readonly [string, string];
@@ -381,8 +381,34 @@ export const ESCENARIO_NUBES: Escenario = {
   estrellas: COLORES.estrella,
 };
 
+/** Glaciar (sexta versión): un témpano en un mar helado, con picos nevados y aurora. */
+export const ESCENARIO_GLACIAR: Escenario = {
+  id: "glaciar",
+  nombre: "Glaciar",
+  lejos: "glaciar",
+  suelo: "tempano",
+  mar: "agua",
+  sol: [COLORES.estrella, COLORES.amarillo],
+  cielo: [
+    { metros: 0, color: COLORES.papel },
+    { metros: 6, color: "#DCEBEA" },
+    { metros: 14, color: "#B4DCE8" },
+    { metros: 30, color: "#6E9FDB" },
+    { metros: 60, color: "#3E3A7A" },
+    { metros: 100, color: "#1A1840" },
+  ],
+  agua: mezclar(COLORES.tarde, COLORES.azul, 0.3),
+  espuma: COLORES.papel,
+  siluetas: mezclar(COLORES.papel, COLORES.azul, 0.38),
+  nubes: "#FBF6EC",
+  superficie: "#FBF6EC",
+  frente: mezclar(COLORES.tarde, COLORES.papel, 0.25),
+  soportes: mezclar(COLORES.tarde, COLORES.azul, 0.25),
+  estrellas: COLORES.estrella,
+};
+
 /** Escenarios por id, en el orden del catálogo (C3). */
-export const ESCENARIOS_DIBUJO: readonly Escenario[] = [ESCENARIO_PUERTO, ESCENARIO_CIUDAD, ESCENARIO_NUBES];
+export const ESCENARIOS_DIBUJO: readonly Escenario[] = [ESCENARIO_PUERTO, ESCENARIO_CIUDAD, ESCENARIO_NUBES, ESCENARIO_GLACIAR];
 
 export function escenarioPorId(id: string): Escenario {
   return ESCENARIOS_DIBUJO.find((e) => e.id === id) ?? ESCENARIO_PUERTO;

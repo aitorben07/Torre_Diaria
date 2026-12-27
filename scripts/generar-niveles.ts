@@ -1,15 +1,16 @@
-// Propone niveles para la Ciudad y las Nubes (C2). Cada nivel tiene un plano
+// Propone niveles para la Ciudad, las Nubes (C2) y el Glaciar (sexta versión). Cada nivel tiene un plano
 // escrito a mano: qué se pide, con qué mecánica, qué dificultad debe tener y,
 // a veces, un rasgo de sus piezas (muchas columnas, tablones o especiales). El
 // script prueba semillas y valores de ese plano con los tres perfiles, descarta
 // pronto lo que no llega y escribe cada candidato válido, con sus umbrales y
 // sus medidas, en cuanto sale. Los elegidos se copian a mano a `niveles.ts`.
-// Uso: node scripts/generar-niveles.ts --mundo=ciudad|nubes
+// Uso: node scripts/generar-niveles.ts --mundo=ciudad|nubes|glaciar
 //        [--niveles=14,15] [--validos=4] [--segundos=150] [--salida=ruta]
 import { appendFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { especialDe } from "../src/logica/especiales.ts";
+import { FRICCION_HIELO } from "../src/logica/hielo.ts";
 import { estrellasPorDe, mundoDe, opcionesDeNivel, type Nivel } from "../src/logica/niveles.ts";
 import { Secuencia, type FormasSecuencia } from "../src/logica/piezas.ts";
 import { crearGenerador } from "../src/logica/semilla.ts";
@@ -33,6 +34,8 @@ type Plano = {
   rasgo?: Rasgo;
   viento?: number;
   plataforma?: OpcionPlataforma;
+  /** Una de cada tantas piezas es de hielo. */
+  hielo?: number;
 };
 
 const piezas = (...n: number[]): Objetivo[] => n.map((v) => ({ tipo: "piezas", piezas: v }));
@@ -83,6 +86,22 @@ const PLANOS: Plano[] = [
   { numero: 38, dificultad: "dificil", vidas: [1], velocidad: [1.6, 1.8, 2.0], objetivos: piezas(18, 20, 22), plataforma: P08, viento: 0.4 },
   { numero: 39, dificultad: "medio", vidas: [3], velocidad: [1.4, 1.5], objetivos: alturaEn(13, 14), margen: [4, 7, 10], rasgo: "columnas", plataforma: P08 },
   { numero: 40, dificultad: "dificil", vidas: [2, 3], velocidad: [1.4, 1.5], objetivos: altura(16, 18), rasgo: "columnas", plataforma: P08, viento: 0.4 },
+  // Glaciar: 41 a 43 enseñan el hielo; 46 y 50, de respiro tras las subidas; el jefe lo junta todo.
+  { numero: 41, dificultad: "facil", vidas: [3], velocidad: [1.2, 1.3], formas: "faciles", objetivos: altura(7, 8), hielo: 4 },
+  { numero: 42, dificultad: "facil", vidas: [3], velocidad: [1.2, 1.3], objetivos: piezas(12, 14), hielo: 4 },
+  { numero: 43, dificultad: "facil", vidas: [3], velocidad: [1.2, 1.3], objetivos: perfectos(9, 10), hielo: 4 },
+  { numero: 44, dificultad: "medio", vidas: [2, 3], velocidad: [1.6, 1.7, 1.8], objetivos: alturaEn(10, 11), margen: [1, 2, 3], hielo: 3 },
+  { numero: 45, dificultad: "medio", vidas: [2], velocidad: [1.6, 1.7, 1.8], objetivos: puntos(1000, 1200), rasgo: "doradas", hielo: 3 },
+  { numero: 46, dificultad: "facil", vidas: [3], velocidad: [1.2, 1.3], objetivos: combo(9, 10), rasgo: "tablones", hielo: 3 },
+  { numero: 47, dificultad: "dificil", vidas: [1, 2], velocidad: [1.5, 1.6, 1.7], objetivos: piezas(18, 20), hielo: 3, viento: 0.4 },
+  { numero: 48, dificultad: "medio", vidas: [2], velocidad: [1.6, 1.7, 1.8], objetivos: perfectos(18, 20), rasgo: "columnas", hielo: 3 },
+  { numero: 49, dificultad: "dificil", vidas: [2, 3], velocidad: [1.6, 1.7, 1.8], objetivos: alturaEn(11, 12), margen: [2, 4], hielo: 3, plataforma: P06 },
+  { numero: 50, dificultad: "medio", vidas: [3], velocidad: [1.4, 1.5], objetivos: altura(9, 10, 11), rasgo: "especiales", hielo: 2 },
+  { numero: 51, dificultad: "medio", vidas: [3], velocidad: [1.3, 1.4, 1.5], objetivos: combo(10, 12), hielo: 2, viento: 0.25 },
+  { numero: 52, dificultad: "medio", vidas: [2, 3], velocidad: [1.5, 1.6], objetivos: puntos(1200, 1400), rasgo: "doradas", hielo: 2 },
+  { numero: 53, dificultad: "dificil", vidas: [1, 2], velocidad: [1.5, 1.6, 1.7], objetivos: piezas(18, 20), hielo: 2, plataforma: P06 },
+  { numero: 54, dificultad: "medio", vidas: [3], velocidad: [1.3, 1.4, 1.5], objetivos: alturaEn(12, 13), margen: [4, 7, 10], rasgo: "columnas", hielo: 2, viento: 0.4 },
+  { numero: 55, dificultad: "dificil", vidas: [3], velocidad: [1.4, 1.5], objetivos: altura(16), rasgo: "columnas", hielo: 2, viento: 0.25, plataforma: P06 },
 ];
 
 const perfil = (nombre: string) => PERFILES.find((p) => p.nombre === nombre)!;
@@ -118,6 +137,7 @@ function candidato(plano: Plano, k: number): Nivel | null {
     objetivo: uno(plano.objetivos),
     ...(plano.viento ? { viento: { fuerza: plano.viento } } : {}),
     ...(plano.plataforma ? { plataforma: plano.plataforma } : {}),
+    ...(plano.hielo ? { hielo: { cada: plano.hielo, friccion: FRICCION_HIELO } } : {}),
     estrellasPor: "puntos",
     p1: 0,
     p2: 0,
@@ -159,7 +179,7 @@ function medir(nivel: Nivel, nombre: string): MedidaNivel {
 
 const argumento = (nombre: string) => process.argv.find((a) => a.startsWith(`--${nombre}=`))?.split("=")[1];
 const mundo = argumento("mundo");
-if (mundo !== "ciudad" && mundo !== "nubes") throw new Error("Uso: node scripts/generar-niveles.ts --mundo=ciudad|nubes");
+if (mundo !== "ciudad" && mundo !== "nubes" && mundo !== "glaciar") throw new Error("Uso: node scripts/generar-niveles.ts --mundo=ciudad|nubes|glaciar");
 const soloNiveles = argumento("niveles")?.split(",").map(Number);
 const validosPedidos = Number(argumento("validos") ?? 4);
 const segundosPorNivel = Number(argumento("segundos") ?? 150);

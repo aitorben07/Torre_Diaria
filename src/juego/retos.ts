@@ -121,11 +121,17 @@ function dibujoHito(id: string): SVGSVGElement {
             [COLORES.amarillo, "M30 5a10 10 0 1 0 .01 0z"],
             [COLORES.papel, "M13 41a8.5 8.5 0 0 1-1-16.9A12.5 12.5 0 0 1 35 21a10 10 0 0 1 1 20z"],
           ]
-        : [
-            [temaPorId(id).piezas[0]!, "M5 31h38v13H5z"],
-            [temaPorId(id).piezas[3]!, "M10 18h25v13H10z"],
-            [temaPorId(id).piezas[2]!, "M17 5h19v13H17z"],
-          ];
+        : id === "glaciar"
+          ? [
+              [COLORES.tarde, "M20 44 33 16l12 28z"],
+              [COLORES.tarde, "M3 44 18 5l16 39z"],
+              [COLORES.papel, "M18 5l7 17-4-3-3 5-3-5-4 4z"],
+            ]
+          : [
+              [temaPorId(id).piezas[0]!, "M5 31h38v13H5z"],
+              [temaPorId(id).piezas[3]!, "M10 18h25v13H10z"],
+              [temaPorId(id).piezas[2]!, "M17 5h19v13H17z"],
+            ];
   for (const [color, d] of formas) {
     const ruta = document.createElementNS(SVG, "path");
     ruta.setAttribute("d", d);

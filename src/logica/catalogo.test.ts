@@ -34,7 +34,7 @@ describe("catálogo (C3 con el recorte I1)", () => {
   it("tiene 13 temas, 3 escenarios, 6 ganchos, 5 estelas y el congelador, sin ids repetidos", () => {
     expect(TEMAS).toHaveLength(13);
     expect([GANCHOS.length, ESTELAS.length]).toEqual([6, 5]);
-    expect(ESCENARIOS.map((e) => e.id)).toEqual(["puerto", "ciudad", "nubes"]);
+    expect(ESCENARIOS.map((e) => e.id)).toEqual(["puerto", "ciudad", "nubes", "glaciar"]);
     const ids = CATALOGO.map((a) => a.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -130,6 +130,7 @@ describe("catálogo (C3 con el recorte I1)", () => {
     expect(loTiene(conRacha(3), "ciudad")).toBe(true);
     expect(loTiene(conRacha(3), "nubes")).toBe(false);
     expect(loTiene(conRacha(7), "nubes")).toBe(true);
+    expect([loTiene(conRacha(13), "glaciar"), loTiene(conRacha(14), "glaciar"), loTiene(conAltura(74), "glaciar"), loTiene(conAltura(75), "glaciar")]).toEqual([false, true, false, true]);
   });
 
   it("solo se equipa lo que se tiene", () => {
@@ -177,6 +178,6 @@ describe("catálogo (C3 con el recorte I1)", () => {
   });
 
   it("los hitos de la racha son 3, 7, 30, 100 y 365 días, cada uno con lo que da (sexta versión)", () => {
-    expect(HITOS_RACHA.map((h) => [h.dias, h.articulo.id])).toEqual([[3, "ciudad"], [7, "nubes"], [30, "coral"], [100, "aurora"], [365, "cometa"]]);
+    expect(HITOS_RACHA.map((h) => [h.dias, h.articulo.id])).toEqual([[3, "ciudad"], [7, "nubes"], [14, "glaciar"], [30, "coral"], [100, "aurora"], [365, "cometa"]]);
   });
 });

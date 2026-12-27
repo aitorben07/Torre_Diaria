@@ -2159,14 +2159,15 @@ svg.estrella.llena path {
 
 /*
  * El fondo del mapa (sexta versión): un tramo por mundo, uno encima de otro,
- * de 10, 15 y 15 filas de 6.5rem. El color en que acaba el cielo de cada uno es
+ * de 10 filas de 6.5rem el Puerto y de 15 los demás. El color en que acaba el cielo de cada uno es
  * la misma variable con la que empieza el siguiente.
  */
 .mapa {
   --cielo-puerto: var(--papel);
   --cielo-ciudad: var(--tarde);
   --cielo-nubes: color-mix(in srgb, var(--violeta) 45%, var(--papel));
-  --cielo-final: color-mix(in srgb, var(--tarde) 45%, var(--papel));
+  --cielo-glaciar: color-mix(in srgb, var(--tarde) 45%, var(--papel));
+  --cielo-final: color-mix(in srgb, var(--azul) 45%, var(--tinta));
   /* Lo que hay encima de la última fila: aire o, con la del mundo siguiente cerrada, su puerta. */
   --cabeza: 6.5rem;
 }
@@ -2201,6 +2202,10 @@ svg.estrella.llena path {
 }
 
 .mapa-camino:has(.mapa-tramo.nubes) {
+  --cielo-siguiente: var(--cielo-glaciar);
+}
+
+.mapa-camino:has(.mapa-tramo.glaciar) {
   --cielo-siguiente: var(--cielo-final);
 }
 
@@ -2223,7 +2228,23 @@ svg.estrella.llena path {
 
 /* Nubes: de la tarde lila al azul claro. */
 .mapa-tramo.nubes {
-  background: linear-gradient(to top, var(--cielo-nubes), color-mix(in srgb, var(--tarde) 85%, var(--papel)) 50%, var(--cielo-final));
+  background: linear-gradient(to top, var(--cielo-nubes), color-mix(in srgb, var(--tarde) 85%, var(--papel)) 50%, var(--cielo-glaciar));
+}
+
+/* Glaciar: del azul claro a la noche, con una aurora sobre el jefe. */
+.mapa-tramo.glaciar {
+  background: linear-gradient(to top, var(--cielo-glaciar), color-mix(in srgb, var(--azul) 35%, var(--tarde)) 55%, var(--cielo-final));
+}
+
+.mapa-tramo.glaciar::before {
+  content: "";
+  position: absolute;
+  inset: -6.5rem 0 auto;
+  height: 32rem;
+  background:
+    radial-gradient(60% 34% at 28% 30%, color-mix(in srgb, var(--verde) 75%, transparent), transparent),
+    radial-gradient(55% 30% at 74% 42%, color-mix(in srgb, var(--turquesa) 85%, transparent), transparent),
+    radial-gradient(70% 26% at 52% 62%, color-mix(in srgb, var(--violeta) 75%, transparent), transparent);
 }
 
 /* Lejos: la silueta de cada mundo, de borde a borde, que se deshace hacia abajo en cada repetición (cuatro filas). */
@@ -2249,6 +2270,10 @@ svg.estrella.llena path {
   opacity: 0.7;
 }
 
+.mapa-tramo.glaciar .lejos {
+  opacity: 0.4;
+}
+
 .m-lejos {
   fill: var(--azul);
 }
@@ -2257,7 +2282,7 @@ svg.estrella.llena path {
   fill: var(--violeta);
 }
 
-#lejos-nubes .m-lejos {
+:is(#lejos-nubes, #lejos-glaciar) .m-lejos {
   fill: var(--papel);
 }
 
@@ -2379,6 +2404,13 @@ svg.estrella.llena path {
 
 .mapa-tramo.nubes .nombre-tramo {
   background: var(--amarillo);
+}
+
+/* El 40, justo debajo, está a la izquierda. */
+.mapa-tramo.glaciar .nombre-tramo {
+  left: auto;
+  right: 0.75rem;
+  background: var(--tarde);
 }
 
 .mapa-dibujos {

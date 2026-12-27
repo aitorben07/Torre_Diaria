@@ -60,7 +60,7 @@ describe("medida del día (H1)", () => {
 });
 
 describe("nivel pendiente y sus derrotas", () => {
-  it("es el primero sin completar, y el 41 con todos hechos", () => {
+  it("es el primero sin completar, y el 56 con todos hechos", () => {
     const p = progresoVacio();
     expect(nivelPendiente(p)).toBe(1);
     p.niveles = completados(11);
@@ -68,7 +68,7 @@ describe("nivel pendiente y sus derrotas", () => {
     p.niveles = { ...completados(11), 12: 0 };
     expect(nivelPendiente(p)).toBe(13);
     p.niveles = completados(NIVELES.length);
-    expect(nivelPendiente(p)).toBe(41);
+    expect(nivelPendiente(p)).toBe(56);
   });
 
   it("cuenta las derrotas del pendiente, no las de otro, y vuelve a 0 al superarlo", () => {

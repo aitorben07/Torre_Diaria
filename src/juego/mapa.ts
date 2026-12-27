@@ -120,6 +120,7 @@ const EN_EL_MAPA: Readonly<Record<Mundo, { nombre: Clave; puerta: Clave | null }
   puerto: { nombre: "escenarioPuerto", puerta: null },
   ciudad: { nombre: "escenarioCiudad", puerta: "puertaCiudad" },
   nubes: { nombre: "escenarioNubes", puerta: "puertaNubes" },
+  glaciar: { nombre: "escenarioGlaciar", puerta: "puertaGlaciar" },
 };
 
 /** Lo que tardan en apartarse las nubes de un mundo recién abierto, con algo de margen. */

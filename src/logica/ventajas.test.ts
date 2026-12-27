@@ -95,6 +95,15 @@ describe("ventajas de temas y lugares (D3)", () => {
     expect(reloj(VENTAJAS.aurora!.juego!)).toMatchObject({ quedan: 7, total: 7 });
   });
 
+  it("el Glaciar deja el hielo con más agarre y no toca lo demás", () => {
+    expect(ventajasDe("riso", "glaciar")).toEqual({ hielo: 0.2 });
+    const HIELO = { cada: 1, friccion: 0.05 };
+    const { toques } = centradas(12, { hielo: HIELO });
+    // Es lo mismo que jugar con ese rozamiento desde el principio, y sin hielo no hace nada.
+    expect(jugar(SEMILLA, toques, { hielo: HIELO, ventajas: { hielo: 0.2 } })).toEqual(jugar(SEMILLA, toques, { hielo: { cada: 1, friccion: 0.2 } }));
+    expect(jugar(SEMILLA, toques, { ventajas: { hielo: 0.2 } })).toEqual(jugar(SEMILLA, toques));
+  });
+
   it("sin ventajas, o con ellas vacías, la partida es la misma paso a paso; con ellas se repite igual con `jugar`", () => {
     const { toques } = centradas(12, {});
     expect(jugar(SEMILLA, toques, { ventajas: {} })).toEqual(jugar(SEMILLA, toques));

@@ -1,7 +1,7 @@
 // Dibujo procedural en <canvas> con la dirección de arte «Riso» (A2, Anexo 1,
 // 1.3 y 1.4): piezas de tinta plana con contorno, sombra de impresión
 // desplazada, color algo fuera de registro y trama de puntos; escenario (puerto,
-// ciudad o nubes, C3) con capas en paralaje, cielo que oscurece con la altura y
+// ciudad, nubes o glaciar, C3) con capas en paralaje, cielo que oscurece con la altura y
 // grano de papel. Todo lo caro
 // (degradado, tramas, capas, grano y la imagen de cada pieza) se crea al
 // ajustar o la primera vez que hace falta, no por fotograma; el fondo se
@@ -331,7 +331,7 @@ export function pintarHielo(c: CanvasRenderingContext2D, pieza: Pick<Pieza, "anc
   c.fill();
   c.restore();
   // El copo: seis brazos con sus puntas.
-  const radio = Math.min(0.24, Math.min(pieza.ancho, pieza.alto) * 0.36);
+  const radio = Math.min(0.24, Math.min(pieza.ancho, pieza.alto) * 0.42);
   c.strokeStyle = COLORES.tinta;
   c.lineWidth = Math.min(0.045, radio * 0.24);
   c.lineCap = "round";
@@ -829,7 +829,7 @@ export class Lienzo {
 
   /**
    * Capa lejana (paralaje 0,3), en silueta: el sol de dos tintas y, según el
-   * escenario, el puerto, la ciudad o las islas flotantes.
+   * escenario, el puerto, la ciudad, las islas flotantes o los picos nevados.
    */
   private crearLejos(escala: number): HTMLCanvasElement {
     const alto = 3.6 * escala;
@@ -860,6 +860,7 @@ export class Lienzo {
     }
     if (this.escenario.lejos === "ciudad") this.pintarCiudad(c, medio, azar);
     else if (this.escenario.lejos === "nubes") this.pintarIslas(c, medio, azar);
+    else if (this.escenario.lejos === "glaciar") this.pintarPicos(c, medio, azar);
     else this.pintarPuerto(c, medio, azar);
     return aparte;
   }
@@ -1089,6 +1090,60 @@ export class Lienzo {
     banco(0, 0);
   }
 
+  /** Picos nevados en dos filas, con pinos al pie, y una aurora de tres tintas detrás. */
+  private pintarPicos(c: CanvasRenderingContext2D, medio: number, azar: () => number): void {
+    const { siluetas, nubes, cielo } = this.escenario;
+    c.lineWidth = 0.26;
+    c.lineCap = "butt";
+    for (const [i, color] of [COLORES.verde, COLORES.turquesa, COLORES.violeta].entries()) {
+      c.globalAlpha = 0.3;
+      c.strokeStyle = color;
+      c.beginPath();
+      for (let x = -medio; x <= medio + 0.3; x += 0.3) c.lineTo(x, 2.75 + i * 0.25 + Math.sin(x * 0.9 + i * 0.35) * 0.26);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+    /** Un pico con su nieve: la cima, y hacia abajo en zigzag. */
+    const pico = (x: number, alto: number, ancho: number, color: string) => {
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(x - ancho, 0);
+      c.lineTo(x - ancho * 0.35, alto * 0.62);
+      c.lineTo(x, alto);
+      c.lineTo(x + ancho * 0.42, alto * 0.55);
+      c.lineTo(x + ancho, 0);
+      c.fill();
+      c.fillStyle = nubes;
+      c.beginPath();
+      c.moveTo(x, alto);
+      c.lineTo(x - ancho * 0.24, alto * 0.74);
+      c.lineTo(x - ancho * 0.12, alto * 0.64);
+      c.lineTo(x - ancho * 0.02, alto * 0.75);
+      c.lineTo(x + ancho * 0.12, alto * 0.58);
+      c.lineTo(x + ancho * 0.18, alto * 0.7);
+      c.lineTo(x + ancho * 0.28, alto * 0.7);
+      c.fill();
+    };
+    const atras = mezclar(cielo[0]!.color, siluetas, 0.55);
+    // El centro, que se ve en el móvil, a mano; los lados, del azar visual.
+    for (const [x, alto, ancho] of [[-4.2, 2.5, 1.7], [0.4, 2.75, 1.9], [4.1, 2.6, 1.8]] as const) pico(x, alto, ancho, atras);
+    for (const lado of [-1, 1]) for (let d = 7 + azar(); d < medio + 2; d += entreVisual(azar, 2.6, 3.6)) pico(lado * d, entreVisual(azar, 2.1, 2.9), entreVisual(azar, 1.5, 2), atras);
+    for (const [x, alto, ancho] of [[-2.4, 1.75, 1.5], [2.2, 2.05, 1.6]] as const) pico(x, alto, ancho, siluetas);
+    for (const lado of [-1, 1]) for (let d = 5.6 + azar(); d < medio + 2; d += entreVisual(azar, 2.8, 4)) pico(lado * d, entreVisual(azar, 1.3, 2.1), entreVisual(azar, 1.2, 1.7), siluetas);
+    // Pinos y una orilla de nieve de lado a lado.
+    c.fillStyle = mezclar(siluetas, COLORES.verde, 0.45);
+    for (let x = -medio; x < medio; x += entreVisual(azar, 0.3, 0.9)) {
+      const alto = entreVisual(azar, 0.35, 0.65);
+      c.beginPath();
+      c.moveTo(x - alto * 0.32, 0.15);
+      c.lineTo(x, 0.2 + alto);
+      c.lineTo(x + alto * 0.32, 0.15);
+      c.fill();
+    }
+    c.fillStyle = nubes;
+    c.fillRect(-medio, 0, medio * 2, 0.24);
+  }
+
   /** Nubes de papel (paralaje 0,6) en un lienzo que se repite hacia arriba; sombra fuera de registro. */
   private crearNubes(escala: number): HTMLCanvasElement {
     const alto = 16 * escala;
@@ -1255,10 +1310,11 @@ export class Lienzo {
     }
   }
 
-  /** Lo que sostiene la torre según el escenario: muelle, azotea o isla flotante. */
+  /** Lo que sostiene la torre según el escenario: muelle, azotea, isla flotante o témpano. */
   private dibujarSuelo(ctx: CanvasRenderingContext2D, abajo: number): void {
     if (this.escenario.suelo === "azotea") this.dibujarAzotea(ctx, abajo);
     else if (this.escenario.suelo === "isla") this.dibujarIsla(ctx);
+    else if (this.escenario.suelo === "tempano") this.dibujarTempano(ctx, abajo);
     else this.dibujarMuelle(ctx, abajo);
   }
 
@@ -1411,6 +1467,70 @@ export class Lienzo {
     ctx.moveTo(-medio, -0.21);
     ctx.lineTo(medio, -0.21);
     ctx.stroke();
+  }
+
+  /** Témpano: nieve arriba, con carámbanos, y un bloque de hielo con sus caras que se hunde en el mar. */
+  private dibujarTempano(ctx: CanvasRenderingContext2D, abajo: number): void {
+    const { escenario } = this;
+    const medio = PLATAFORMA_MEDIO_ANCHO;
+    const fondo = Math.min(abajo, -1);
+    const hielo = new Path2D();
+    hielo.moveTo(-medio, -0.12);
+    hielo.lineTo(-medio + 0.14, -0.75);
+    hielo.lineTo(-medio + 0.06, fondo);
+    hielo.lineTo(medio - 0.12, fondo);
+    hielo.lineTo(medio - 0.2, -0.65);
+    hielo.lineTo(medio, -0.12);
+    hielo.closePath();
+    ctx.lineJoin = "round";
+    ctx.lineWidth = CONTORNO;
+    ctx.save();
+    ctx.translate(SOMBRA_X, SOMBRA_Y);
+    ctx.fillStyle = COLORES.tinta;
+    ctx.fill(hielo);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(REGISTRO_X, REGISTRO_Y);
+    ctx.fillStyle = escenario.frente;
+    ctx.fill(hielo);
+    // Caras en sombra y brillos en diagonal.
+    ctx.clip(hielo);
+    ctx.fillStyle = escenario.soportes;
+    for (const [x, ancho] of [[-1.25, 0.75], [0.55, 0.95]] as const) {
+      ctx.beginPath();
+      ctx.moveTo(x, -0.1);
+      ctx.lineTo(x + ancho, -0.1);
+      ctx.lineTo(x + ancho * 0.7, fondo);
+      ctx.lineTo(x + ancho * 0.35, fondo);
+      ctx.fill();
+    }
+    ctx.fillStyle = COLORES.papel;
+    for (const [x, ancho] of [[-1.75, 0.13], [-0.1, 0.18], [0.2, 0.07]] as const) {
+      ctx.beginPath();
+      ctx.moveTo(x, -0.95);
+      ctx.lineTo(x + ancho, -0.95);
+      ctx.lineTo(x + ancho + 0.32, -0.35);
+      ctx.lineTo(x + 0.32, -0.35);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.strokeStyle = COLORES.tinta;
+    ctx.stroke(hielo);
+    // La nieve: recta donde se apoya la torre y con carámbanos por debajo.
+    const nieve = new Path2D();
+    nieve.moveTo(-medio, 0);
+    nieve.lineTo(medio, 0);
+    nieve.lineTo(medio, -0.16);
+    for (const [x, largo] of [[1.72, 0.3], [1.45, 0.17], [1.05, 0.42], [0.72, 0.18], [0.3, 0.27], [-0.1, 0.17], [-0.5, 0.36], [-0.85, 0.17], [-1.25, 0.31], [-1.6, 0.18]] as const) {
+      nieve.lineTo(x + 0.12, -0.17);
+      nieve.lineTo(x, -largo);
+      nieve.lineTo(x - 0.1, -0.17);
+    }
+    nieve.lineTo(-medio, -0.16);
+    nieve.closePath();
+    ctx.fillStyle = escenario.superficie;
+    ctx.fill(nieve);
+    ctx.stroke(nieve);
   }
 
   /** Isla flotante: hierba, franja de tierra y roca colgante con vetas, raíces y una cascada. */

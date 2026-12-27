@@ -8,7 +8,7 @@ import { DERROTAS_FRENO, estrellasDe, MUNDOS, NIVELES, nivelesDe, opcionesDeNive
 import { jugarConPerfil, mediana, percentil, PERFILES, type Medida, type Perfil } from "./duracion.ts";
 
 export const INTENTOS = 10;
-/** Intentos por perfil en los niveles de Ciudad y Nubes (C2): sus cifras son porcentajes más finos. */
+/** Intentos por perfil en los niveles desde el 11 (C2): sus cifras son porcentajes más finos. */
 export const INTENTOS_NUEVOS = 20;
 
 export function intentosDe(nivel: Pick<Nivel, "mundo">): number {
@@ -111,14 +111,15 @@ export function dificultadDe(medio: Pick<MedidaNivel, "ganadas" | "intentos">): 
 }
 
 /** Niveles que enseñan la mecánica de su mundo: el novato tiene que ganarlos (C3). */
-export const NIVELES_DE_APRENDER: readonly number[] = [11, 12, 13, 26, 27, 28];
+export const NIVELES_DE_APRENDER: readonly number[] = [11, 12, 13, 26, 27, 28, 41, 42, 43];
 /** Niveles de cada dificultad en los mundos nuevos, con el jefe (C3). */
 export const REPARTO: Readonly<Record<Exclude<Mundo, "puerto">, Readonly<Record<Dificultad, number>>>> = {
   ciudad: { facil: 6, medio: 6, dificil: 3 },
   nubes: { facil: 4, medio: 7, dificil: 4 },
+  glaciar: { facil: 4, medio: 7, dificil: 4 },
 };
 
-/** Requisitos de C3 para un nivel de Ciudad o Nubes, con las medidas de los tres perfiles. */
+/** Requisitos de C3 para un nivel desde el 11, con las medidas de los tres perfiles. */
 export function fallosDeNivel(nivel: Nivel, novato: MedidaNivel, medio: MedidaNivel, experto: MedidaNivel): string[] {
   const errores: string[] = [];
   const cifra = (m: MedidaNivel, n: number = m.ganadas) => `${n}/${m.intentos}`;
@@ -148,8 +149,6 @@ export function fallosDeMundo(mundo: Exclude<Mundo, "puerto">, medidas: MedidaNi
   return errores;
 }
 
-/** Estrellas que pedirá la puerta del Glaciar, tras el 40. Pasa a `MUNDOS` cuando exista el mundo. */
-export const PUERTA_GLACIAR = 75;
 /** Derrotas con las que el novato se mide con toda la ayuda, y desde qué nivel (sexta versión). */
 export const AYUDA_MAXIMA = DERROTAS_FRENO;
 export const NIVEL_AYUDADO = 8;
@@ -164,10 +163,7 @@ export function fallosDeAyuda(ayudado: readonly MedidaNivel[]): string[] {
 }
 
 /** Las puertas que hay que medir: el último nivel de antes y las estrellas que piden. */
-export const PUERTAS: ReadonlyArray<{ tras: number; estrellas: number }> = [
-  ...MUNDOS.filter((m) => m.estrellas > 0).map((m) => ({ tras: m.desde - 1, estrellas: m.estrellas })),
-  { tras: 40, estrellas: PUERTA_GLACIAR },
-];
+export const PUERTAS: ReadonlyArray<{ tras: number; estrellas: number }> = MUNDOS.filter((m) => m.estrellas > 0).map((m) => ({ tras: m.desde - 1, estrellas: m.estrellas }));
 export const RECORRIDOS = 10;
 /** Niveles que se pueden repetir como mucho para abrir una puerta, y en cuántos recorridos. */
 export const REPETIR_MAX = 3;

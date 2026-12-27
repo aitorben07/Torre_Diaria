@@ -4,19 +4,20 @@
 // `p1` y los que van por piezas, de la sexta versión), no a ojo (S26). Todo es puro: la página aplica
 // `registrarNivel` al progreso con `Guardado.cambiar`.
 // La quinta versión (C) añade dos mundos de 15 niveles, cada uno con su
-// mecánica: la Ciudad, con viento, y las Nubes, con plataforma móvil. Los
+// mecánica: la Ciudad, con viento, y las Nubes, con plataforma móvil; la
+// sexta, el Glaciar, con piezas de hielo. Los
 // propone `scripts/generar-niveles.ts` y los comprueba `medir:niveles`.
 import { premioNivel } from "./economia.ts";
 import type { Progreso } from "./progreso.ts";
 import type { Objetivo, OpcionesPartida, OpcionPlataforma } from "./simulacion.ts";
 import type { FormasSecuencia } from "./piezas.ts";
-import type { OpcionHielo } from "./hielo.ts";
+import { FRICCION_HIELO, type OpcionHielo } from "./hielo.ts";
 import { VIDAS_INICIALES, VIDAS_MAX } from "./puntuacion.ts";
 import { t, type Idioma } from "./idioma.ts";
 import type { OpcionViento } from "./viento.ts";
 
 /** Los mundos, con el mismo identificador que su escenario (`catalogo.ts`). */
-export type Mundo = "puerto" | "ciudad" | "nubes";
+export type Mundo = "puerto" | "ciudad" | "nubes" | "glaciar";
 
 /**
  * Cada mundo, con su primer y su último nivel y las estrellas que pide su
@@ -27,6 +28,7 @@ export const MUNDOS: ReadonlyArray<{ id: Mundo; desde: number; hasta: number; es
   { id: "puerto", desde: 1, hasta: 10, estrellas: 0 },
   { id: "ciudad", desde: 11, hasta: 25, estrellas: 15 },
   { id: "nubes", desde: 26, hasta: 40, estrellas: 30 },
+  { id: "glaciar", desde: 41, hasta: 55, estrellas: 45 },
 ];
 
 export type Nivel = {
@@ -68,6 +70,8 @@ type Fila = Omit<Nivel, "numero" | "mundo" | "semilla" | "jefe" | "estrellasPor"
 const P04: OpcionPlataforma = { amplitud: 0.4, velocidad: 0.2 };
 const P06: OpcionPlataforma = { amplitud: 0.6, velocidad: 0.3 };
 const P08: OpcionPlataforma = { amplitud: 0.8, velocidad: 0.4 };
+/** Hielo del Glaciar: una de cada `cada` piezas. */
+const hielo = (cada: number): OpcionHielo => ({ cada, friccion: FRICCION_HIELO });
 
 // Parten del Anexo 1, 6: 1) coloca 5; 2) 3 m; 3) 4 perfectos; 4) coloca 12; 5)
 // combo de 4; 6) 8 m con 2 vidas; 7) coloca 12 con 1 vida; 8) 600 puntos; 9) 10
@@ -137,6 +141,25 @@ const FILAS: Fila[] = [
   { semilla: "nivel-38-23", vidas: 1, velocidad: 1.6, formas: "todas", objetivo: { tipo: "piezas", piezas: 20 }, viento: { fuerza: 0.4 }, plataforma: P08, p1: 800, p2: 1000, p3: 1350 },
   { semilla: "nivel-39-142", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 13, piezas: 24 }, plataforma: P08, p1: 800, p2: 1000, p3: 1050 },
   { semilla: "nivel-40-357", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "altura", metros: 18 }, viento: { fuerza: 0.4 }, plataforma: P08, p1: 1250, p2: 1600, p3: 1650 },
+  // Glaciar (sexta versión): 41 a 43 enseñan el hielo, una de cada 4 piezas y nada
+  // más; 44 a 49, una de cada 3; desde el 50, una de cada 2. El 47, el 51 y el 54
+  // suman viento; el 49 y el 53, plataforma, y el jefe lo junta todo. De respiro, el
+  // 46 y el 50.
+  { semilla: "nivel-41-4", vidas: 3, velocidad: 1.2, formas: "faciles", objetivo: { tipo: "altura", metros: 7 }, hielo: hielo(4), p1: 450, p2: 600, p3: 650 },
+  { semilla: "nivel-42-4", vidas: 3, velocidad: 1.3, formas: "todas", objetivo: { tipo: "piezas", piezas: 12 }, hielo: hielo(4), p1: 500, p2: 650, p3: 700 },
+  { semilla: "nivel-43-6", vidas: 3, velocidad: 1.3, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 9 }, hielo: hielo(4), p1: 13, p2: 11, p3: 10 },
+  { semilla: "nivel-44-4", vidas: 3, velocidad: 1.7, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 10, piezas: 19 }, hielo: hielo(3), p1: 600, p2: 750, p3: 1000 },
+  { semilla: "nivel-45-36", vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "puntos", puntos: 1000 }, hielo: hielo(3), p1: 23, p2: 19, p3: 17 },
+  { semilla: "nivel-46-43", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "combo", combo: 9 }, hielo: hielo(3), p1: 13, p2: 11, p3: 10 },
+  { semilla: "nivel-47-3", vidas: 1, velocidad: 1.5, formas: "todas", objetivo: { tipo: "piezas", piezas: 18 }, viento: { fuerza: 0.4 }, hielo: hielo(3), p1: 650, p2: 900, p3: 1100 },
+  { semilla: "nivel-48-15", vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 18 }, hielo: hielo(3), p1: 22, p2: 20, p3: 19 },
+  { semilla: "nivel-49-10", vidas: 3, velocidad: 1.8, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 11, piezas: 19 }, plataforma: P06, hielo: hielo(3), p1: 650, p2: 850, p3: 1050 },
+  { semilla: "nivel-50-25388", vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "altura", metros: 10 }, hielo: hielo(2), p1: 800, p2: 1050, p3: 1100 },
+  { semilla: "nivel-51-11", vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "combo", combo: 10 }, viento: { fuerza: 0.25 }, hielo: hielo(2), p1: 14, p2: 12, p3: 11 },
+  { semilla: "nivel-52-201", vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 1200 }, hielo: hielo(2), p1: 28, p2: 22, p3: 18 },
+  { semilla: "nivel-53-6", vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "piezas", piezas: 20 }, plataforma: P06, hielo: hielo(2), p1: 650, p2: 850, p3: 1250 },
+  { semilla: "nivel-54-262", vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 12, piezas: 24 }, viento: { fuerza: 0.4 }, hielo: hielo(2), p1: 650, p2: 850, p3: 900 },
+  { semilla: "nivel-55-281", vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "altura", metros: 16 }, viento: { fuerza: 0.25 }, plataforma: P06, hielo: hielo(2), p1: 1200, p2: 1550, p3: 1600 },
 ];
 
 export const NIVELES: readonly Nivel[] = FILAS.map((fila, i) => {

@@ -75,6 +75,50 @@ const NUBE = `${bultos([...ARRIBA, ...ABAJO])}z`;
 const NUBE_SOMBRA = `${bultos([...fila(FUERA, -60, 80, 180, 3), [-40, 168], [6, 172], [40, 180], [74, 166], [108, 174], [140, 168], [166, 174], ...ABAJO.map(([x, y]): [number, number] => [x - 1, y - 2])])}z`;
 const CRISTALES = [[62, 122, 40], [84, 124, 60], [104, 130, 36], [126, 138, 48], [146, 146, 28], [-20, 50, 52], [6, 48, 34], [-130, 66, 60], [-160, 66, 40], [-330, 66, 66], [-560, 66, 56], [-590, 66, 40], [-800, 66, 60], [-1040, 66, 60]]
   .map(([x, y, alto]) => { const a = Math.min(alto!, x! > 47 ? y! - 96 : 60); return `M${x} ${y! + 4}l-3 ${-a * 0.8} 8 ${-a * 0.32} 9 ${a * 0.3} 1 ${a * 0.82}z`; }).join("");
+
+/** El Glaciar: picos y valles alternos, de izquierda a derecha, y al acabar la vuelta por debajo con carámbanos. */
+const CRESTA: [number, number][] = [
+  ...fila(FUERA, -80, 64, 0, 13).map(([x, y], i): [number, number] => [x, i % 2 === 0 ? 84 + y : 30 + y * 2]),
+  [-76, 82], [-38, 20], [-6, 76], [18, 40], [50, 122], [80, 106], [102, 132], [124, 113], [144, 148], [158, 137], [173, 172],
+];
+const CARAMBANOS: [number, number][] = [[158, 178], [150, 198], [138, 182], [120, 204], [104, 188], [84, 212], [70, 196], [46, 222], [40, 262], [22, 244], [4, 284], [-18, 256], ...fila(-50, FUERA, -34, 0, 17).map(([x, y], i): [number, number] => [x, i % 2 === 0 ? 286 + y : 256 + y]), [FUERA, 262]];
+const recta = (puntos: ReadonlyArray<readonly [number, number]>) => puntos.map(([x, y], i) => `${i === 0 ? "M" : "L"}${Math.round(x)} ${Math.round(y)}`).join("");
+const cimas = CRESTA.flatMap((cima, i) => (i > 0 && i < CRESTA.length - 1 && cima[1] < CRESTA[i - 1]![1] ? [[CRESTA[i - 1]!, cima, CRESTA[i + 1]!] as const] : []));
+/** A la parte `t` del camino de `a` a `b`. */
+const entre = (a: readonly [number, number], b: readonly [number, number], t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+/** Una arista suelta: de una en una, para que tres seguidas no hagan un hueco en el relleno. */
+const arista = (a: readonly [number, number], b: readonly [number, number]) => `M${Math.round(a[0])} ${Math.round(a[1])}L${Math.round(b[0])} ${Math.round(b[1])}`;
+/** La pared, con una arista que baja de cada cima. */
+const PARED = `${recta([...CRESTA, ...CARAMBANOS])}z${cimas.map(([, [x, y]], i) => {
+  const largo = i === cimas.length - 1 ? 0.45 : 1;
+  const codo: [number, number] = [x + (i % 2 === 0 ? 7 : -5) * largo, y + 38 * largo];
+  return arista([x, y], codo) + arista(codo, [codo[0] + (i % 2 === 0 ? -5 : 8) * largo, codo[1] + 26 * largo]);
+}).join("")}`;
+/** La nieve de cada cima, con el borde de abajo en zigzag. */
+const NIEVE = cimas.map(([a, cima, b]) => {
+  const [izquierda, derecha] = [entre(cima, a, 0.62), entre(cima, b, 0.62)];
+  const [x, y] = entre(izquierda, derecha, 0.5);
+  const alto = (y - cima[1]) * 0.35;
+  return `${recta([cima, derecha, [entre([x, y], derecha, 0.5)[0], y - alto], [x, y + alto], [entre([x, y], izquierda, 0.5)[0], y - alto], izquierda])}z`;
+}).join("");
+const ABETO = (x: number, y: number, alto: number) => `M${x} ${y}v-${Math.round(alto * 0.2)}h${Math.round(-alto * 0.3)}l${Math.round(alto * 0.18)} ${Math.round(-alto * 0.38)}h${Math.round(-alto * 0.06)}l${Math.round(alto * 0.22)} ${Math.round(-alto * 0.42)} ${Math.round(alto * 0.22)} ${Math.round(alto * 0.42)}h${Math.round(-alto * 0.06)}l${Math.round(alto * 0.18)} ${Math.round(alto * 0.38)}h${Math.round(-alto * 0.3)}v${Math.round(alto * 0.2)}z`;
+const ABETOS = [[-52, 176, 74], [-14, 196, 88], [26, 188, 70], [62, 186, 52], [92, 190, 60], [124, 184, 46], [148, 176, 26], [-130, 170, 80], [-176, 190, 64], [-330, 176, 84], [-372, 194, 62], [-560, 172, 76], [-760, 184, 84], [-800, 196, 60], [-1000, 176, 80], [-1200, 186, 70]].map(([x, y, alto]) => ABETO(x!, y!, alto!)).join("");
+/** El iceberg: su borde de arriba y el de abajo, y entre los dos una línea de aristas con la que cada punto hace una cara. */
+const HELERO: [number, number][] = [
+  ...fila(FUERA, -80, 74, 0, 29).map(([x, y], i): [number, number] => [x, (i % 3 === 0 ? 62 : 36) + y * 1.5]),
+  [-70, 40], [-24, 22], [16, 34], [42, 70], [54, 108], [96, 104], [126, 122], [152, 124], [172, 154],
+];
+const QUILLA: [number, number][] = [
+  ...fila(FUERA, -80, 74, 0, 31).map(([x, y], i): [number, number] => [x, (i % 2 === 0 ? 282 : 256) + y]),
+  [-60, 288], [-18, 262], [16, 278], [40, 236], [58, 206], [88, 214], [112, 194], [148, 198], [172, 154],
+];
+const CARAS = `${recta([...HELERO, ...[...QUILLA].reverse()])}z${HELERO.slice(1, -1).map(([x, y], i) => {
+  const [, abajo] = QUILLA[i + 1]!;
+  const [siguiente, final] = [HELERO[i + 2]!, QUILLA[i + 2]!];
+  // La arista: en medio de cada tramo, más arriba o más abajo por turnos.
+  const [ax, ay] = [(x + siguiente[0]) / 2 - 6, y + (abajo - y) * (i % 2 === 0 ? 0.38 : 0.58)];
+  return i === HELERO.length - 3 ? "" : [[x, y], siguiente, final].map((punto) => arista([ax, ay], punto as [number, number])).join("");
+}).join("")}`;
 ---
 
 <svg class="mapa-dibujos" aria-hidden="true" width="0" height="0">
@@ -97,6 +141,10 @@ const CRISTALES = [[62, 122, 40], [84, 124, 60], [104, 130, 36], [126, 138, 48],
   </pattern>
   <pattern id="lejos-nubes" patternUnits="userSpaceOnUse" width="416" height="416">
     <path class="m-lejos" d="M0 120c14-30 52-32 66-6 16-34 74-30 84 4 18-16 50-10 56 8 14-24 54-22 64 0 12-28 60-26 72 2 14-18 56-24 74-8V416H0zM0 300c10-26 54-28 66-4 20-34 76-28 88 6 16-18 54-14 62 4 14-22 60-24 74-2 16-20 50-16 58 2 14-20 52-22 68-6V416H0z" />
+  </pattern>
+
+  <pattern id="lejos-glaciar" patternUnits="userSpaceOnUse" width="416" height="416">
+    <path class="m-lejos" d="M0 150l34-52 22 20 44-78 40 66 26-24 48 60 40-88 34 46 22-18 52 74 28-38 26 32V416H0zM0 320l46-70 30 34 40-62 50 72 34-34 30 40 46-84 44 66 26-26 40 50 30-26V416H0z" />
   </pattern>
 
   {/* Puerto: casas en la ladera, el faro entre pinos y el dique con su grúa. */}
@@ -147,5 +195,18 @@ const CRISTALES = [[62, 122, 40], [84, 124, 60], [104, 130, 36], [126, 138, 48],
   <symbol id="masa-nubes-2" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
     <path class="m-hielo" d={CRISTALES} />
     <use href="#masa-nubes-0" width="176" height="312" />
+  </symbol>
+
+  {/* Glaciar: una pared de picos nevados, la misma con abetos delante y un iceberg. */}
+  <symbol id="masa-glaciar-0" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
+    <path class="m-hielo" d={PARED} />
+    <path class="m-papel" d={NIEVE} />
+  </symbol>
+  <symbol id="masa-glaciar-1" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
+    <use href="#masa-glaciar-0" width="176" height="312" />
+    <path class="m-pino" d={ABETOS} />
+  </symbol>
+  <symbol id="masa-glaciar-2" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
+    <path class="m-hielo" d={CARAS} />
   </symbol>
 </svg>

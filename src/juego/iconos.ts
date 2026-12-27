@@ -94,4 +94,5 @@ export const ICONOS_VENTAJA = {
   ],
   altura: ICONOS_META.altura,
   viento: SIMBOLOS.viento,
+  hielo: SIMBOLOS.hielo,
 } as const satisfies Record<IconoVentaja, ReadonlyArray<readonly [string, string]>>;

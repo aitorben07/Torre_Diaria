@@ -25,7 +25,7 @@ LEFT JOIN retencion AS d30 ON d30.fecha = date(l.fecha, '+30 days') AND d30.vida
 WHERE l.vida = 0
 ORDER BY l.fecha;
 
--- Dónde se atascan: personas y día con cada nivel pendiente (41, todos hechos) y sus derrotas.
+-- Dónde se atascan: personas y día con cada nivel pendiente (56, todos hechos) y sus derrotas.
 SELECT
   nivel,
   sum(personas) AS personas_dia,

@@ -4,7 +4,7 @@
 // tabla, y al final los fallos y el tiempo. Sale con código 1 si hay alguno o si la tabla no coincide
 // con lo propuesto. Juega en dos hilos (`reparto.ts`): la Ciudad tarda
 // unos 70 s y las Nubes, 80 (en un equipo de 2 núcleos).
-// Uso: npm run medir:niveles [-- --mundo=puerto|ciudad|nubes] [--hilos=3]
+// Uso: npm run medir:niveles [-- --mundo=puerto|ciudad|nubes|glaciar] [--hilos=3]
 import { estrellasDe, MUNDOS, nivelesDe, opcionesDeNivel, type Nivel } from "../src/logica/niveles.ts";
 import { mediana, PERFILES } from "./duracion.ts";
 import { AYUDA_MAXIMA, dificultadDe, fallos, fallosDeAyuda, fallosDeMundo, INTENTOS_NUEVOS, intentosDe, medirPuertas, NIVEL_AYUDADO, resumir, umbrales, type MedidaNivel } from "./niveles.ts";

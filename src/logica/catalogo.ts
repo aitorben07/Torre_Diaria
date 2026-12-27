@@ -1,5 +1,5 @@
 // Catálogo de la colección (C3, Anexo 1, 4.4 y 5, con el recorte I1 de
-// impacto): 6 temas de piezas que se compran con monedas, 3 escenarios que se
+// impacto): 6 temas de piezas que se compran con monedas, 4 escenarios que se
 // desbloquean por altura en la partida libre o por racha, y el congelador de
 // racha. Precios de los temas ×1,5 sobre los de la v2 (revisión final de la
 // v3), y el Oro de 6.300 a 7.000 con las reglas 4 (C22: el experto simulado
@@ -60,6 +60,7 @@ export const ESCENARIOS: readonly EscenarioArticulo[] = [
   { tipo: "escenario", id: "puerto", nombre: "Puerto", conArticulo: "el Puerto", altura: 0, racha: 0 },
   { tipo: "escenario", id: "ciudad", nombre: "Ciudad", conArticulo: "la Ciudad", altura: 25, racha: 3 },
   { tipo: "escenario", id: "nubes", nombre: "Nubes", conArticulo: "las Nubes", altura: 50, racha: 7 },
+  { tipo: "escenario", id: "glaciar", nombre: "Glaciar", conArticulo: "el Glaciar", altura: 75, racha: 14 },
 ];
 
 export const GANCHOS: readonly Grua[] = [
@@ -203,6 +204,7 @@ const NOMBRES: Readonly<Record<string, Clave>> = {
   puerto: "escenarioPuerto",
   ciudad: "escenarioCiudad",
   nubes: "escenarioNubes",
+  glaciar: "escenarioGlaciar",
   "gancho-clasico": "ganchoClasico",
   "gancho-ancla": "ganchoAncla",
   "gancho-iman": "ganchoIman",
@@ -217,12 +219,12 @@ const NOMBRES: Readonly<Record<string, Clave>> = {
   congelador: "congelador",
 };
 
-const ARTICULOS: Readonly<Record<string, Clave>> = { puerto: "articuloPuerto", ciudad: "articuloCiudad", nubes: "articuloNubes" };
+const ARTICULOS: Readonly<Record<string, Clave>> = { puerto: "articuloPuerto", ciudad: "articuloCiudad", nubes: "articuloNubes", glaciar: "articuloGlaciar" };
 
 /** Un hito de la racha: los días y el escenario o el tema que da. */
 export type HitoRacha = { dias: number; articulo: EscenarioArticulo | Tema };
 
-/** Lo que da la racha, por días: 3, 7, 30, 100 y 365. */
+/** Lo que da la racha, por días: 3, 7, 14, 30, 100 y 365. */
 export const HITOS_RACHA: readonly HitoRacha[] = [...ESCENARIOS, ...TEMAS]
   .flatMap((articulo) => (articulo.racha ? [{ dias: articulo.racha, articulo }] : []))
   .sort((a, b) => a.dias - b.dias);

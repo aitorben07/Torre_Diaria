@@ -48,9 +48,11 @@ export const LOGROS: readonly Logro[] = [
   { id: "retos-100", monedas: MONEDAS_LOGRO_GRANDE, meta: 100, valor: (p) => Object.keys(p.diarios).length, texto: "logroRetos" },
   { id: "oros-10", monedas: MONEDAS_LOGRO_GRANDE, meta: 10, valor: (p) => Object.values(p.diarios).filter((d) => medallaDe(d) === "oro").length, texto: "logroOros" },
   { id: "niveles-40", monedas: MONEDAS_LOGRO_GRANDE, meta: 40, valor: (p) => NIVELES.filter((n) => n.numero <= 40 && nivelPasado(p, n.numero)).length, texto: "logroNiveles" },
+  { id: "niveles-55", monedas: MONEDAS_LOGRO_GRANDE, meta: 55, valor: (p) => NIVELES.filter((n) => n.numero <= 55 && nivelPasado(p, n.numero)).length, texto: "logroNiveles" },
   estrellas("estrellas-puerto", "puerto", "escenarioPuerto"),
   estrellas("estrellas-ciudad", "ciudad", "escenarioCiudad"),
   estrellas("estrellas-nubes", "nubes", "escenarioNubes"),
+  estrellas("estrellas-glaciar", "glaciar", "escenarioGlaciar"),
 ];
 
 /** ¿Conseguido? Uno ya pagado lo sigue estando. */

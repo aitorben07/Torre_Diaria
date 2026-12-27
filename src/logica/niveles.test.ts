@@ -28,13 +28,14 @@ import { evaluarObjetivo, jugar, Partida, type Evento } from "./simulacion.ts";
 const conEstrellas = (niveles: Record<number, number>): Progreso => ({ ...progresoVacio(), niveles });
 
 describe("tabla de niveles (E1)", () => {
-  it("hay 40 niveles en tres mundos, cada uno con objetivo válido, tres umbrales en orden y semilla distinta", () => {
-    expect(NIVELES).toHaveLength(40);
-    expect(new Set(NIVELES.map((n) => n.semilla)).size).toBe(40);
+  it("hay 55 niveles en cuatro mundos, cada uno con objetivo válido, tres umbrales en orden y semilla distinta", () => {
+    expect(NIVELES).toHaveLength(55);
+    expect(new Set(NIVELES.map((n) => n.semilla)).size).toBe(55);
     expect(MUNDOS.map(({ id }) => nivelesDe(id).map((n) => n.numero))).toEqual([
       Array.from({ length: 10 }, (_, i) => i + 1),
       Array.from({ length: 15 }, (_, i) => i + 11),
       Array.from({ length: 15 }, (_, i) => i + 26),
+      Array.from({ length: 15 }, (_, i) => i + 41),
     ]);
     for (const [i, nivel] of NIVELES.entries()) {
       expect(nivel.numero).toBe(i + 1);
@@ -50,7 +51,7 @@ describe("tabla de niveles (E1)", () => {
       expect(valores.length).toBeGreaterThan(0);
       for (const valor of valores) expect(Number.isInteger(valor) && (valor as number) > 0).toBe(true);
     }
-    expect(NIVELES.filter((n) => n.jefe).map((n) => n.numero)).toEqual([10, 25, 40]);
+    expect(NIVELES.filter((n) => n.jefe).map((n) => n.numero)).toEqual([10, 25, 40, 55]);
   });
 
   it("los objetivos parten del ejemplo del Anexo 1, 6, más largos desde el 4 (E2; 4, 7 y 8 alargados en L2; el 7, con 3 vidas desde la sexta versión)", () => {
@@ -118,15 +119,20 @@ describe("mundos (C de la quinta versión)", () => {
     expect(nivelesDe("ciudad").every((n) => plataforma(n.numero) === 0)).toBe(true);
     expect(nivelesDe("nubes").map((n) => plataforma(n.numero))).toEqual([0.4, 0.4, 0.4, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8]);
     expect(Object.fromEntries(nivelesDe("nubes").filter((n) => n.viento).map((n) => [n.numero, viento(n.numero)]))).toEqual({ 33: 0.25, 36: 0.25, 38: 0.4, 40: 0.4 });
+    // El Glaciar, cada vez más hielo, con viento en tres niveles, plataforma en dos y todo en el jefe.
+    expect(nivelesDe("glaciar").map((n) => opcionesDeNivel(n).hielo?.cada)).toEqual([4, 4, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2]);
+    expect(NIVELES.filter((n) => n.numero <= 40 && opcionesDeNivel(n).hielo)).toEqual([]);
+    expect(nivelesDe("glaciar").filter((n) => n.viento).map((n) => n.numero)).toEqual([47, 51, 54, 55]);
+    expect(nivelesDe("glaciar").filter((n) => n.plataforma).map((n) => n.numero)).toEqual([49, 53, 55]);
     for (const n of NIVELES) expect(opcionesDeNivel(n).guardar, `nivel ${n.numero}`).toBe(n.numero >= 11 ? true : undefined);
   });
 
   it("con plataforma móvil la pieza va siempre a más de 1,3 m/s: a esa velocidad se cruzan siempre en el mismo sitio", () => {
-    for (const n of nivelesDe("nubes")) expect(n.velocidad, `nivel ${n.numero}`).toBeGreaterThan(1.3);
+    for (const n of NIVELES.filter((n) => n.plataforma)) expect(n.velocidad, `nivel ${n.numero}`).toBeGreaterThan(1.3);
   });
 
   it("cada mundo nuevo tiene 5 tipos de objetivo o más, ninguno en más de 4 niveles ni dos veces seguidas", () => {
-    for (const mundo of ["ciudad", "nubes"] as const) {
+    for (const mundo of ["ciudad", "nubes", "glaciar"] as const) {
       const tipos = nivelesDe(mundo).map((n) => n.objetivo.tipo);
       const veces = new Map<string, number>();
       for (const tipo of tipos) veces.set(tipo, (veces.get(tipo) ?? 0) + 1);
@@ -137,7 +143,7 @@ describe("mundos (C de la quinta versión)", () => {
   });
 
   it("mundoDe da el mundo de cada nivel", () => {
-    expect([1, 10, 11, 25, 26, 40].map((n) => mundoDe(n).id)).toEqual(["puerto", "puerto", "ciudad", "ciudad", "nubes", "nubes"]);
+    expect([1, 10, 11, 25, 26, 40, 41, 55].map((n) => mundoDe(n).id)).toEqual(["puerto", "puerto", "ciudad", "ciudad", "nubes", "nubes", "glaciar", "glaciar"]);
   });
 });
 
@@ -226,7 +232,7 @@ describe("ayuda por derrotas seguidas (sexta versión)", () => {
   });
 
   it("con plataforma, la pieza ayudada no va a la par de la plataforma: fuera de 1,1 a 1,5 m/s", () => {
-    for (const n of nivelesDe("nubes")) {
+    for (const n of NIVELES.filter((n) => n.plataforma)) {
       const { velocidad } = conDerrotas(n.numero, 6);
       expect(velocidad! <= 1.1 || velocidad! >= 1.5, `nivel ${n.numero}`).toBe(true);
     }
@@ -256,14 +262,14 @@ describe("estrellas, desbloqueo y premios (E1)", () => {
   });
 
   it("en los de puntos, combo y perfectos cuentan las piezas, y menos es mejor", () => {
-    expect(NIVELES.filter((n) => n.estrellasPor === "piezas").map((n) => n.numero)).toEqual([3, 5, 8, 13, 14, 16, 18, 21, 23, 28, 30, 32, 35, 36, 37]);
+    expect(NIVELES.filter((n) => n.estrellasPor === "piezas").map((n) => n.numero)).toEqual([3, 5, 8, 13, 14, 16, 18, 21, 23, 28, 30, 32, 35, 36, 37, 43, 45, 46, 48, 51, 52]);
     const ocho = nivelPorNumero(8)!;
     const con = (piezas: number, victoria = true) => estrellasDe(ocho, { victoria, puntos: 750, piezas });
     expect([ocho.p1 + 1, ocho.p1, ocho.p2 + 1, ocho.p2, ocho.p3 + 1, ocho.p3].map((n) => con(n))).toEqual([0, 1, 1, 2, 2, 3]);
     expect(con(1, false)).toBe(0);
   });
 
-  it("en los 40 niveles se puede ganar con 0 estrellas", () => {
+  it("en todos los niveles se puede ganar con 0 estrellas", () => {
     for (const n of NIVELES) {
       // Todas las piezas mal puestas (sin perfectos ni buenos), una encima de otra, hasta cumplir el objetivo.
       const secuencia = new Secuencia(n.semilla, { formas: n.formas });
@@ -297,14 +303,14 @@ describe("estrellas, desbloqueo y premios (E1)", () => {
     expect(nivelDisponible(conTres, 0)).toBe(false);
   });
 
-  it("con el 10 pasado, el 11 se abre con 15 estrellas; con el 25, el 26 con 30", () => {
+  it("con el 10 pasado, el 11 se abre con 15 estrellas; con el 25, el 26 con 30, y con el 40, el 41 con 45", () => {
     /** Niveles 1 a `hasta` pasados con `total` estrellas entre todos. */
     const pasados = (hasta: number, total: number) => {
       const niveles: Record<number, number> = {};
       for (let n = 1, quedan = total; n <= hasta; n++) quedan -= niveles[n] = Math.min(3, quedan);
       return conEstrellas(niveles);
     };
-    for (const [hasta, estrellas, mundo] of [[10, 15, "ciudad"], [25, 30, "nubes"]] as const) {
+    for (const [hasta, estrellas, mundo] of [[10, 15, "ciudad"], [25, 30, "nubes"], [40, 45, "glaciar"]] as const) {
       const cerrado = pasados(hasta, estrellas - 1);
       expect([totalEstrellas(cerrado), mundoAbierto(cerrado, mundo), nivelDisponible(cerrado, hasta + 1), ultimoDisponible(cerrado)]).toEqual([estrellas - 1, false, false, hasta]);
       const abierto = pasados(hasta, estrellas);
@@ -323,6 +329,14 @@ describe("estrellas, desbloqueo y premios (E1)", () => {
     // Pasado algún nivel de dentro, también sin herencia.
     expect(nivelDisponible(conEstrellas({ 10: 0, 11: 0 }), 11)).toBe(true);
     expect(nivelDisponible(conEstrellas({ 10: 0 }), 11)).toBe(false);
+  });
+
+  it("quien ya jugó los 40 niveles conserva todo y entra en el Glaciar con 45 estrellas; con menos, ve su puerta y no pierde nada", () => {
+    const con = (estrellas: number) => conEstrellas(Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, estrellas])));
+    expect([totalEstrellas(con(2)), ultimoDisponible(con(2))]).toEqual([80, 41]);
+    const corto = { ...con(1), v6: { ...progresoVacio().v6, mundos: ["ciudad", "nubes"] } };
+    expect([totalEstrellas(corto), ultimoDisponible(corto), mundoAbierto(corto, "glaciar")]).toEqual([40, 40, false]);
+    expect(NIVELES.filter((n) => nivelDisponible(corto, n.numero))).toHaveLength(40);
   });
 
   it("un guardado de la v5 con el 10 superado y 14 estrellas o menos sigue entrando en la Ciudad tras guardar y recargar", () => {
@@ -395,7 +409,7 @@ describe("estrellas, desbloqueo y premios (E1)", () => {
 
   it("no guarda niveles que no existen", () => {
     const p = progresoVacio();
-    expect(registrarNivel(p, 41, 3, true).progreso).toBe(p);
+    expect(registrarNivel(p, 56, 3, true).progreso).toBe(p);
     expect(registrarNivel(p, 0, 3, true).progreso).toBe(p);
   });
 });

@@ -11,12 +11,12 @@ export const FALLOS_MAX = 50;
 
 /**
  * Lo único que sale del navegador. `vida`: días desde la primera partida;
- * `nivel`: el pendiente (41, todos completados); `fallos`: derrotas en él desde
+ * `nivel`: el pendiente (56, todos completados); `fallos`: derrotas en él desde
  * el último envío.
  */
 export type Medida = { v: 1; vida: number; nivel: number; fallos: number };
 
-/** El nivel que toca superar: el último disponible o, si ya está completado, el siguiente (el 41 no existe). */
+/** El nivel que toca superar: el último disponible o, si ya está completado, el siguiente (el 56 no existe). */
 export function nivelPendiente(p: Progreso): number {
   const ultimo = ultimoDisponible(p);
   return nivelPasado(p, ultimo) ? ultimo + 1 : ultimo;

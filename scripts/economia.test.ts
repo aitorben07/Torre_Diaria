@@ -81,12 +81,12 @@ describe("niveles, misiones, experto y logros en la economía (F1, quinta versi�
     expect(toca(diez)).toBe(4);
     expect(toca(diez, [[4, 2], [6, 1]])).toBe(6);
     expect(toca({ ...diez, 4: 1 })).toBe(11);
-    // Todos los del 1 al 40, con 3 estrellas: nada que jugar.
-    expect(toca(Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, 3])))).toBeNull();
+    // Todos los del 1 al 55, con 3 estrellas: nada que jugar.
+    expect(toca(Object.fromEntries(Array.from({ length: 55 }, (_, i) => [i + 1, 3])))).toBeNull();
   });
 
-  it("los logros atrasados se cobran de golpe, y nunca más de 2.100 monedas", () => {
-    expect(TOPE_LOGROS).toBe(2100);
+  it("los logros atrasados se cobran de golpe, y nunca más de 2.350 monedas", () => {
+    expect(TOPE_LOGROS).toBe(2350);
     // 10 días de 10 partidas: 2.000 piezas, 500 perfectos y racha de 10.
     expect(logrosAtrasados([partida], 10, 10)).toEqual({ logros: 3, monedas: 300 });
   });

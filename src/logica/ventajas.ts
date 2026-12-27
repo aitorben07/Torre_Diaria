@@ -28,6 +28,8 @@ export type Ventajas = {
   puntosHito?: number;
   /** Lo que multiplica la fuerza del viento (Ciudad). */
   viento?: number;
+  /** Rozamiento de las piezas de hielo, en lugar del suyo (Glaciar). */
+  hielo?: number;
   /** Velocidad máxima, en lugar de `VEL_TOPE` (Nubes). */
   tope?: number;
 };
@@ -46,7 +48,7 @@ export type VentajaMonedas = {
 export const PIEZAS_PREMIO = 30;
 
 /** Dibujo de cada ventaja en la Tienda (`VENTAJAS_DIBUJO` en `iconos.ts`). */
-export type IconoVentaja = "agarre" | "puntos" | "velocidad" | "calma" | "moneda" | "diana" | "vida" | "reloj" | "altura" | "viento";
+export type IconoVentaja = "agarre" | "puntos" | "velocidad" | "calma" | "moneda" | "diana" | "vida" | "reloj" | "altura" | "viento" | "hielo";
 
 type Ventaja = { icono: IconoVentaja; texto: Clave; juego?: Ventajas; monedas?: VentajaMonedas };
 
@@ -71,6 +73,8 @@ export const VENTAJAS: Readonly<Record<string, Ventaja>> = {
   puerto: { icono: "moneda", texto: "ventajaPuerto", monedas: { porPartida: 3 } },
   ciudad: { icono: "viento", texto: "ventajaCiudad", juego: { viento: 0.85 } },
   nubes: { icono: "velocidad", texto: "ventajaNubes", juego: { tope: 3.2 } },
+  // Mezclado con el de una pieza normal, 0,4 en lugar de 0,2: resbala la mitad.
+  glaciar: { icono: "hielo", texto: "ventajaGlaciar", juego: { hielo: 0.2 } },
 };
 
 /** Lo que cambian de las reglas el tema y el lugar equipados, o `null` si nada: así las opciones de la partida quedan como siempre. */
