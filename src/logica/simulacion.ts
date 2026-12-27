@@ -447,7 +447,7 @@ export class Partida {
    * no cambia nada) si no se puede: sin pieza colgando, en el reto diario
    * (R13), el reloj con otro activo o el cemento sobre una especial.
    * - Reloj: la pieza que cuelga y las `RELOJ_PIEZAS - 1` siguientes van a la
-   *   velocidad × `RELOJ_MULT`. La que cuelga sigue desde donde está.
+   *   velocidad × `RELOJ_MULT` (con plataforma móvil, algo menos si irían a la par). La que cuelga sigue desde donde está.
    * - Cemento: la pieza que cuelga pasa a ser de cemento (H2).
    */
   usar(objeto: Objeto): boolean {
@@ -660,7 +660,7 @@ export class Partida {
 
   /** Velocidad de la pieza que se cuelga con el ritmo, el combo y el reloj de ahora (B1, I1). */
   private velocidadDeColgar(): number {
-    return velocidadDe(this.ritmo, { inicial: this.velocidadInicial, combo: this.marcador.combo, reloj: this.relojPiezas > 0 });
+    return velocidadDe(this.ritmo, { inicial: this.velocidadInicial, combo: this.marcador.combo, reloj: this.relojPiezas > 0, plataforma: this.plataforma !== undefined });
   }
 
   private objetivo(): number {

@@ -990,6 +990,41 @@ describe("plataforma móvil (A2, quinta versión)", () => {
     }
   });
 
+  const LAS_TRES = [
+    { amplitud: 0.4, velocidad: 0.2 },
+    { amplitud: 0.6, velocidad: 0.3 },
+    { amplitud: 0.8, velocidad: 0.4 },
+  ];
+
+  it("con el reloj, la partida no va a la par de ninguna plataforma: fuera de 1,1 a 1,5 m/s (sexta versión)", () => {
+    for (const plataforma of LAS_TRES) {
+      const partida = new Partida(SEMILLA, { velocidad: 2.2, plataforma, modo: "nivel" });
+      expect(partida.usar("reloj")).toBe(true);
+      expect(partida.estado().colgada!.velocidad).toBe(1.1);
+      // Sin plataforma, el freno de siempre.
+      const quieta = new Partida(SEMILLA, { velocidad: 2.2, modo: "nivel" });
+      quieta.usar("reloj");
+      expect(quieta.estado().colgada!.velocidad).toBe(2.2 * RELOJ_MULT);
+    }
+  });
+
+  it("a 1,1 m/s, el punto en que se cruzan se mueve 0,5 m o más en 10 vaivenes; a 1,3 m/s, casi nada (sexta versión)", () => {
+    /** Lo que se mueve, en el mundo, el cruce de la pieza con el centro de la plataforma, yendo siempre en el mismo sentido. */
+    const recorrido = (velocidad: number, plataforma: (typeof LAS_TRES)[number]) => {
+      const pieza = (paso: number) => posicionVaiven(paso * velocidad * PASO, false);
+      const separacion = (paso: number) => pieza(paso) - posicionPlataforma(paso, plataforma);
+      const cruces: number[] = [];
+      const pasos = (10 * 4 * AMPLITUD) / (velocidad * PASO);
+      for (let paso = 0; paso < pasos; paso++) if (separacion(paso) < 0 && separacion(paso + 1) >= 0) cruces.push(pieza(paso));
+      expect(cruces.length).toBeGreaterThanOrEqual(8);
+      return Math.max(...cruces) - Math.min(...cruces);
+    };
+    for (const plataforma of LAS_TRES) {
+      expect(recorrido(1.1, plataforma), `amplitud ${plataforma.amplitud}`).toBeGreaterThanOrEqual(0.5);
+      expect(recorrido(1.3, plataforma)).toBeLessThan(0.1);
+    }
+  });
+
   it("prueba dorada con plataforma: una partida fija da siempre los mismos valores", () => {
     const opciones: OpcionesPartida = { plataforma: { amplitud: 0.6, velocidad: 0.3 }, modo: "nivel" };
     const toques = [142, 311, 459, 588, 738, 894, 1060, 1252, 1635, 1817];

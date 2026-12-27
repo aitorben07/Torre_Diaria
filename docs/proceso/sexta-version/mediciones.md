@@ -28,7 +28,7 @@ Requisito: 3 niveles repetidos o menos en 8 de 10. No hace falta bajar ninguna. 
 
 Economía con las puertas y el 0 (J13): sin cambios de fondo respecto a la v5 y sin fallos.
 
-**El novato, fuera del requisito:** se queda parado en las puertas algunas veces (4 a 6 carreras simuladas de 250 partidas, con la ayuda de 1.5). Llega a la Ciudad con 13 a 19 estrellas, y a las Nubes, con 31 a 40. Repitiendo los niveles menos jugados, 2 de 4 no juntan las 40 de las Nubes en unas 90 a 120 repeticiones. Con la puerta de las Nubes en 30 habrían entrado todos.
+**El novato, fuera del requisito:** puede quedarse parado en las puertas (6 carreras simuladas de 250 partidas, con la ayuda de 1.5). Llega a la Ciudad con 13 a 19 estrellas y la abre con 5 repeticiones como mucho. A las Nubes llega con 31 a 40: repitiendo los niveles menos jugados, dos carreras necesitan 37 y 70 partidas y otras dos no la abren en más de 90. Con la puerta de las Nubes en 30 habrían entrado todas sin repetir.
 
 ### 1.5 Dificultad
 
@@ -66,3 +66,7 @@ El medio cumple sus mínimos en los 40 y `REPARTO` sigue igual (Ciudad 6, 6 y 3;
 | Novato | 6,7 | 2 | 44 | 554 |
 | Medio | 3,2 | 4 | 20 | 1.269 |
 | Experto | 4,5 | 5 | 10 | 2.661 |
+
+### 1.6 Reloj de arena con plataforma
+
+Con el reloj, ninguna velocidad queda entre 1,1 y 1,5 m/s (ritmos de 0 a 60, tres plataformas). En 10 vaivenes a 1,1 m/s, el cruce se mueve más de 0,5 m con las tres; a 1,3 m/s, menos de 0,1 m. Las doradas no cambian.

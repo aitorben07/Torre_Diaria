@@ -54,6 +54,23 @@ describe("velocidad por ritmo (B1, tercera versión)", () => {
     }
   });
 
+  it("con reloj y plataforma ninguna velocidad queda entre 1,1 y 1,5 m/s; sin el reloj o sin ella, nada cambia (sexta versión)", () => {
+    let frenadas = 0;
+    for (let ritmo = 0; ritmo <= 60; ritmo++) {
+      for (const inicial of [1.1, 1.4, 1.6, 1.8, 2.2]) {
+        for (const combo of [0, RACHA_COMBO]) {
+          const sin = velocidadDe(ritmo, { inicial, combo, reloj: true });
+          const con = velocidadDe(ritmo, { inicial, combo, reloj: true, plataforma: true });
+          expect(con <= 1.1 || con >= 1.5).toBe(true);
+          expect(con).toBe(sin > 1.1 && sin < 1.5 ? 1.1 : sin);
+          frenadas += Number(con !== sin);
+          expect(velocidadDe(ritmo, { inicial, combo, plataforma: true })).toBe(velocidadDe(ritmo, { inicial, combo }));
+        }
+      }
+    }
+    expect(frenadas).toBeGreaterThan(0);
+  });
+
   it("soltar sube el ritmo 1; caer lo baja RESPIRO_CAIDA y seguir RESPIRO_SEGUIR, sin bajar de 0", () => {
     expect(siguienteRitmo(0, "soltada")).toBe(1);
     expect(siguienteRitmo(10, "caida")).toBe(10 - RESPIRO_CAIDA);
