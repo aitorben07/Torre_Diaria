@@ -2,7 +2,7 @@
 // verlos desde Ajustes. Estas pruebas empiezan sin los avisos sembrados
 // (`introduccion: true`) o con los suyos propios.
 import { expect, test, type Page } from "@playwright/test";
-import { abrirAjustes, abrirNiveles, abrirRetos, abrirTienda, CLAVE_PROGRESO, conTactil, DIA, esperarInicio, esperarLibre, juego, leerProgreso, pausar, preparar, pulsarEnSeguir, sembrarProgreso, soltarEnExtremo } from "./ayudas.ts";
+import { abrirAjustes, CLAVE_PROGRESO, conTactil, DIA, esperarInicio, esperarLibre, juego, leerProgreso, pausar, preparar, pulsarEnSeguir, sembrarProgreso, soltarEnExtremo } from "./ayudas.ts";
 
 const vistos = async (page: Page) => (await leerProgreso(page))?.vistos ?? [];
 
@@ -214,69 +214,6 @@ test("la primera vez que sale «¿Seguir?» explica el corazón, y la segunda ya
   await expect(page.locator("#seguir-novedad")).toBeHidden();
 });
 
-test("la primera vez que se abren la Tienda, Niveles y Retos sale su nota; «Entendido» la guarda y al recargar no vuelve (C25)", async ({ page }) => {
-  await preparar(page, undefined, { introduccion: true });
-  await sembrarProgreso(page, { version: 3, vistos: ["tutorial"] });
-  for (const [panel, abrirlo, aviso] of [
-    ["tienda", abrirTienda, "seccion-tienda"],
-    ["niveles", abrirNiveles, "seccion-niveles"],
-    ["retos", abrirRetos, "seccion-retos"],
-  ] as const) {
-    await page.goto("/");
-    await abrirlo(page);
-    const nota = page.locator(`#nota-${panel}`);
-    await expect(nota).toBeVisible();
-    await nota.getByRole("button", { name: "Entendido" }).click();
-    await expect(nota).toBeHidden();
-    expect(await vistos(page)).toContain(aviso);
-    await page.reload();
-    await abrirlo(page);
-    await expect(nota).toBeHidden();
-  }
-});
-
-test("a quien ya jugaba en la v3, la nota de Retos le explica que los días pasados solo se ven (C25, I17)", async ({ page }) => {
-  await preparar(page, undefined, { introduccion: true });
-  await sembrarProgreso(page, { version: 3, estadisticas: { piezas: 40, perfectos: 3, comboMax: 2, alturaMax: 9, partidas: 5 }, vistos: ["dorada"] });
-  await page.goto("/");
-  await abrirRetos(page);
-  await expect(page.locator("#nota-retos")).toContainText("Cada reto se juega solo en su día. Los días pasados se pueden ver.");
-  await page.locator("#nota-retos").getByRole("button", { name: "Entendido" }).click();
-  await page.reload();
-  await abrirRetos(page);
-  await expect(page.locator("#nota-retos")).toBeHidden();
-});
-
-test("en 320×568, la nota de cada sección no tapa el botón de cerrar ni lo primero del panel, y «Entendido» mide 44 px o más (C25)", async ({ page }, testInfo) => {
-  test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (I15)");
-  await page.setViewportSize({ width: 320, height: 568 });
-  await preparar(page, undefined, { introduccion: true });
-  await sembrarProgreso(page, { version: 3, vistos: ["tutorial"] }, false);
-  for (const [panel, abrirlo, cerrar] of [
-    ["tienda", abrirTienda, "#cerrar-tienda"],
-    ["niveles", abrirNiveles, "#cerrar-niveles"],
-    ["retos", abrirRetos, "#cerrar-retos"],
-  ] as const) {
-    await page.goto("/");
-    await abrirlo(page);
-    const m = await page.evaluate(
-      ([panel, cerrar]) => {
-        const caja = (el: Element | null) => el!.getBoundingClientRect().toJSON() as DOMRect;
-        const nota = document.getElementById(`nota-${panel}`)!;
-        // Lo primero útil del panel tras la nota.
-        let siguiente = nota.nextElementSibling;
-        while (siguiente && !(siguiente as HTMLElement).checkVisibility()) siguiente = siguiente.nextElementSibling;
-        return { nota: caja(nota), cerrar: caja(document.querySelector(cerrar)), siguiente: siguiente ? caja(siguiente) : null, entendido: caja(nota.querySelector("button")) };
-      },
-      [panel, cerrar] as const,
-    );
-    const cruzan = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-    expect(cruzan(m.nota, m.cerrar), `${panel}: tapa «Cerrar»`).toBe(false);
-    if (m.siguiente) expect(cruzan(m.nota, m.siguiente), `${panel}: tapa lo primero`).toBe(false);
-    expect(Math.min(m.entendido.width, m.entendido.height), panel).toBeGreaterThanOrEqual(44);
-  }
-});
-
 test("Ajustes → «Cómo se juega» enseña las tres pantallas y vuelve a Ajustes sin pasar por una partida (C26)", async ({ page }) => {
   await preparar(page);
   await page.goto("/");
@@ -296,7 +233,7 @@ test("Ajustes → «Cómo se juega» enseña las tres pantallas y vuelve a Ajust
   expect(estados).not.toContain("jugando");
 });
 
-test("«Volver a ver los avisos» olvida las novedades, no el tutorial ni el progreso, y la nota de la Tienda vuelve a salir (C26)", async ({ page }) => {
+test("«Volver a ver los avisos» olvida las novedades, no el tutorial ni el progreso (C26)", async ({ page }) => {
   await preparar(page);
   await sembrarProgreso(page, { version: 3, monedas: 120, niveles: { 1: 2 }, vistos: ["tutorial", "dorada", "objeto-reloj", "seccion-tienda", "seccion-retos"] });
   await page.goto("/");
@@ -307,9 +244,6 @@ test("«Volver a ver los avisos» olvida las novedades, no el tutorial ni el pro
   expect(p?.vistos).toEqual(["tutorial"]);
   expect(p?.monedas).toBe(120);
   expect(p?.niveles).toEqual({ 1: 2 });
-  await page.keyboard.press("Escape");
-  await abrirTienda(page);
-  await expect(page.locator("#nota-tienda")).toBeVisible();
 });
 
 test("en la pausa del reto oficial, Ajustes → «Cómo se juega» vuelve a la pausa con la partida igual (C26)", async ({ page }) => {

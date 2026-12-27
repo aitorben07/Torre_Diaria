@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { formatearNumero } from "../logica/tarjeta.ts";
 import { elegirNovedades, escalonCifras } from "./pantallas.ts";
 
-describe("novedades del fin (E2 y E4, quinta versión)", () => {
+describe("novedades del fin (sexta versión)", () => {
   const desbloqueo = { id: "ciudad", texto: "Nuevo escenario: Ciudad" };
-  it("como mucho dos, por orden: escenario o tema, nivel, cofre, objeto y logros", () => {
-    expect(elegirNovedades({ desbloqueo, logro: "l", cofre: "c", objeto: "o", logros: "g" })).toEqual({ desbloqueo, logro: "l" });
-    expect(elegirNovedades({ desbloqueo: null, logro: null, cofre: "c", objeto: "o", logros: "g" })).toEqual({ cofre: "c", objeto: "o" });
-    expect(elegirNovedades({ desbloqueo, objeto: null, logros: "g" })).toEqual({ desbloqueo, logros: "g" });
+  it("solo una, por orden: lo del nivel, logros, cofre, escenario o tema y objeto", () => {
+    expect(elegirNovedades({ desbloqueo, logro: "l", cofre: "c", objeto: "o", logros: "g" })).toEqual({ logro: "l" });
+    expect(elegirNovedades({ desbloqueo, logro: null, cofre: "c", objeto: "o", logros: "g" })).toEqual({ logros: "g" });
+    expect(elegirNovedades({ desbloqueo, cofre: "c", objeto: "o" })).toEqual({ cofre: "c" });
+    expect(elegirNovedades({ desbloqueo, objeto: "o", logros: null })).toEqual({ desbloqueo });
     expect(elegirNovedades({})).toEqual({});
   });
 });

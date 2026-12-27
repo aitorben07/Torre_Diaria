@@ -5,14 +5,6 @@ import type { Clave, Texto } from "./es.ts";
 export const EN: Record<Clave, Texto> = {
   puntos: { uno: "{n} point", otros: "{n} points" },
   piezas: { uno: "{n} piece", otros: "{n} pieces" },
-  // Próximos desbloqueos (C9)
-  desbloqueoProximo: "Next unlock",
-  desbloqueoListo: "You can buy",
-  condicionMonedas: "{n} more coins",
-  condicionAltura: "reach {n} m",
-  condicionRacha: "{n}-day streak",
-  condicionTemaListo: "piece theme",
-  condicionNivel: "complete level {nivel}",
   funcionMisiones: "Daily missions",
   funcionGuardar: "Hold piece",
   funcionExperto: "Expert challenge",
@@ -43,7 +35,6 @@ export const EN: Record<Clave, Texto> = {
   conseguido: "Achieved",
   finLogro: "Award: {logro}, +{n} coins",
   finLogros: "{cuantos} awards: +{n} coins",
-  logrosAtrasados: { uno: "{n} award: +{monedas} coins", otros: "{n} awards: +{monedas} coins" },
   // Ajustes (C4)
   version: "Version {n}",
   // Retos (C21)
@@ -65,12 +56,7 @@ export const EN: Record<Clave, Texto> = {
   avisoPlataforma: "The tower moves: drop when the piece passes over it",
   avisoGuardar: "Hold: set this piece aside and bring it back when it suits you",
   novedadFuncion: "New: {nombre}",
-  novedadGuardar: "Set the hanging piece aside and bring it back when it suits you",
   avisoCorazon: "New: with a heart you go on with 1 life",
-  notaRetos: "Each challenge can only be played on its day. Past days can be viewed.",
-  notaNiveles: "Beat each level to unlock the next. Tap a circle to see its goal.",
-  notaTienda: "Spend your coins on items, pieces and scenery. You earn coins by playing.",
-  entendido: "Got it",
   comoSeJuega: "How to play",
   volverAvisos: "Show tips again",
   avisosOlvidados: "Tips will show again",
@@ -268,6 +254,7 @@ export const EN: Record<Clave, Texto> = {
   retoDeHoy: "Today's challenge",
   niveles: "Levels",
   ariaTarjetaTienda: "Shop: items, pieces and scenes",
+  ariaTiendaNovedades: "Shop: something new",
   tienda: "Shop",
   seguir: "Resume",
   seguirTitulo: "Keep going?",

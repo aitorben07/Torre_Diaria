@@ -3,11 +3,11 @@
 // `flujo.ts`; aquí solo se conectan con el DOM (B5). El progreso (monedas,
 // récord, retos diarios, niveles, colección, C, D y E) se cambia solo con
 // funciones puras de `src/logica/` aplicadas por `Guardado.cambiar`.
-import { comprar, CONGELADOR, equipado, equipar, nombreDe, nuevosEscenarios, nuevosTemas, siguienteObjetivo } from "../logica/catalogo.ts";
+import { comprar, CONGELADOR, equipado, equipar, hayNovedadEnTienda, nombreDe, nuevosEscenarios, nuevosTemas, verTienda } from "../logica/catalogo.ts";
 import { actualizarRacha, medallaDe, medallaDePuntos, rachaDeHoy, registrarOficial, type Oficial } from "../logica/diarios.ts";
 import { cobrarLibre, sumarEstadisticas, type LibreCobrada, type Medalla, type PartidaAcabada } from "../logica/economia.ts";
 import { opcionesExperto, registrarExperto, semillaExperto, type ExpertoRegistrado } from "../logica/experto.ts";
-import { FUNCIONES, funcionAbierta, nombreFuncion, type Funcion } from "../logica/funciones.ts";
+import { FUNCIONES, funcionAbierta, nombreFuncion } from "../logica/funciones.ts";
 import { marcar, olvidarNovedades, visto, type Aviso } from "../logica/avisos.ts";
 import { avisoEspecial, especialDe, REGLAS_CON_ESPECIALES, type Especial } from "../logica/especiales.ts";
 import { cobrarLogros, textoLogro } from "../logica/logros.ts";
@@ -31,7 +31,7 @@ import { escribirTextosFijos, formatearAltura, formatearPuntos, idiomaActual, id
 import { acreditarCompra, productoDisponible, productoPorId } from "../logica/tienda.ts";
 import { Bucle, PASO_MS } from "./bucle.ts";
 import { PanelTienda, vaciarMensaje } from "./tienda.ts";
-import { mostrarNota, NOTAS, Tutorial } from "./introduccion.ts";
+import { Tutorial } from "./introduccion.ts";
 import { PanelNiveles } from "./mapa.ts";
 import { enviarMedida, MEDICION_ACTIVA } from "./medicion.ts";
 import { Lienzo, NIVEL_AGUA, ratioDePantalla } from "./dibujo.ts";
@@ -96,15 +96,8 @@ escribirTextosFijos();
 if (corregirReloj(guardado.actual, Date.now()) !== guardado.actual) guardado.cambiar((p) => corregirReloj(p, Date.now()));
 // Lo mismo con las misiones si estaba adelantado (E2, quinta versión).
 corregirMisiones();
-/** Logros que ya se tenían al llegar la quinta versión, pagados al abrir (E4): los dice una vez la nota del inicio. */
-let logrosAtrasados: { n: number; monedas: number } | null = null;
-if (cobrarLogros(guardado.actual).nuevos.length > 0) {
-  guardado.cambiar((p) => {
-    const { progreso, nuevos, monedas } = cobrarLogros(p);
-    logrosAtrasados = nuevos.length > 0 ? { n: nuevos.length, monedas } : null;
-    return progreso;
-  });
-}
+// Los logros que ya se tenían al llegar la quinta versión se pagan al abrir (E4); se ven en Retos.
+if (cobrarLogros(guardado.actual).nuevos.length > 0) guardado.cambiar((p) => cobrarLogros(p).progreso);
 
 const lienzo = new Lienzo(ui.lienzo(), ui.grano());
 // Sonido, música y vibración (A4, D1): encendidos por defecto y guardados en `ajustes` (C1).
@@ -164,12 +157,6 @@ let toques: number[] = [];
 let ayudas: Ayuda[] = [];
 /** ¿La partida en marcha deja guardar una pieza (D2)? */
 let conGuardar = false;
-/** Funciones anunciadas en el fin de su nivel, para no repetirlas en el inicio de esta visita (D4). */
-const anunciadas = new Set<Funcion>();
-/** Las que enseña ahora la nota del inicio (D4). */
-let novedades: Funcion[] = [];
-/** Los logros atrasados que enseña ahora la nota del inicio (E4). */
-let logrosEnNota: { n: number; monedas: number } | null = null;
 /** ¿Se ha ofrecido ya «¿Seguir?» en esta partida? Solo una vez (I3). */
 let seguirOfrecido = false;
 /** Lo último pintado en la barra de objetos, para repintarla solo cuando cambia. */
@@ -189,8 +176,6 @@ let temporizadoresEstrellas: number[] = [];
 let temporizadorAviso = 0;
 /** Momento en que se mostró el inicio, para el vaivén de su pieza (E2). */
 let inicioDesde = performance.now();
-/** ¿Se ha mostrado ya el inicio en esta página? Al volver a él se recuerda el objetivo cercano (Anexo B). */
-let inicioVisto = false;
 /** Botón que abrió el panel o la pausa: al cerrarlos, el foco vuelve a él. */
 let abridor: HTMLElement | null = null;
 
@@ -237,7 +222,7 @@ function aplicarEquipado(): void {
   ui.juego().dataset.escenario = aLaVista;
 }
 
-/** Monedas, reto de hoy, niveles y objetivo cercano de la pantalla de inicio (E2). */
+/** Monedas, reto de hoy, niveles y Tienda de la pantalla de inicio (E2). */
 function pintarInicioActual(): void {
   const p = guardado.actual;
   const deHoy = resultadoDe(hoy);
@@ -249,7 +234,7 @@ function pintarInicioActual(): void {
     quedan: { misiones: quedanMisiones(p, hoy), experto: funcionAbierta(p, "experto") && !p.v5.experto[hoy] },
     nivel: ultimoDisponible(p),
     estrellas: totalEstrellas(p),
-    siguiente: inicioVisto ? siguienteObjetivo(p, idiomaActual()) : null,
+    enTienda: hayNovedadEnTienda(p),
   });
 }
 
@@ -376,37 +361,9 @@ function mostrarReto(): void {
  */
 function mostrarInicio(): void {
   prepararInicio();
-  anunciarNovedades();
   cambiarEstado("inicio");
   hudPintado = "";
   ui.botonJugar().focus();
-}
-
-/**
- * Quien ya tenía hechos los niveles 5, 10 o 25 ve una vez, en el inicio, lo que
- * abren (D4). Al verla se da por vista; `guardar` lleva también su explicación.
- */
-function anunciarNovedades(): void {
-  const p = guardado.actual;
-  novedades = FUNCIONES.map((f) => f.id).filter((id) => funcionAbierta(p, id) && !visto(p, id) && !anunciadas.has(id));
-  if (novedades.length > 0) guardado.cambiar((q) => novedades.reduce((hasta, id) => marcar(hasta, id), q));
-  logrosEnNota = logrosAtrasados;
-  logrosAtrasados = null;
-  pintarNovedades();
-}
-
-function pintarNovedades(): void {
-  ui.notaInicio().hidden = novedades.length === 0 && !logrosEnNota;
-  // Guardar, la última: detrás va su explicación.
-  const nombres = [...novedades]
-    .sort((a, b) => Number(a === "guardar") - Number(b === "guardar"))
-    .map((id) => nombreFuncion(id, idiomaActual()))
-    .join(", ");
-  ui.notaInicioTexto().textContent = [
-    ...(novedades.length > 0 ? [tx("novedadFuncion", { nombre: nombres })] : []),
-    ...(novedades.includes("guardar") ? [tx("novedadGuardar")] : []),
-    ...(logrosEnNota ? [tx("logrosAtrasados", logrosEnNota)] : []),
-  ].join(". ");
 }
 
 /** Deja la partida y el fin y pinta el inicio, sin mostrarlo aún (también bajo el mapa abierto desde el fin, C13). */
@@ -428,7 +385,6 @@ function prepararInicio(): void {
   // La música del inicio; en la primera visita no suena hasta el primer toque (autoplay, impacto §5).
   musica.poner("inicio");
   pintarInicioActual();
-  inicioVisto = true;
 }
 
 /** Pausa (E3): la partida se queda quieta con su panel; en el reto diario, sin «Inicio» (R-3). */
@@ -684,7 +640,7 @@ function textosExtra(extra: Extra): Pick<Premios, "cofre" | "logros"> {
  * Cobra la partida acabada (C2, D1): la libre suma monedas y récord; la
  * oficial guarda el día con su medalla, racha y premio; el reto experto, el suyo
  * sin racha (E3, quinta versión); las repeticiones, nada.
- * Avisa de los escenarios que se desbloquean y del siguiente objetivo.
+ * Avisa de los escenarios que se desbloquean.
  */
 function cobrar(actual: Partida, modo: Modo, dia: number): Premios {
   const r = actual.resultado();
@@ -780,12 +736,8 @@ function cobrarNivel(actual: Partida, numero: number): Premios {
     return MEDICION_ACTIVA ? contarFallo(p, ganado.progreso, numero, r.victoria) : ganado.progreso;
   });
   const hecho = registro as NivelRegistrado | null;
-  // Lo que se abre con este nivel (D4). Las misiones y el reto experto quedan vistos; guardar se explica en la primera partida que lo tenga.
+  // Lo que se abre con este nivel (D4); guardar se explica en la primera partida que lo tenga.
   const abiertas = FUNCIONES.map((f) => f.id).filter((id) => !funcionAbierta(antes, id) && funcionAbierta(guardado.actual, id));
-  for (const id of abiertas) {
-    anunciadas.add(id);
-    if (id !== "guardar") guardado.cambiar((p) => marcar(p, id));
-  }
   const completado = { puerto: "puertoCompletado", ciudad: "ciudadCompletada", nubes: "nubesCompletadas" } as const;
   const logros = [
     ...abiertas.map((id) => tx("novedadFuncion", { nombre: nombreFuncion(id, idiomaActual()) })),
@@ -961,8 +913,8 @@ function mostrarPanel(panel: Panel, nivel?: number): void {
   }
   cambiarEstado(panel, flujo.debajo);
   ui.avisoToque().hidden = true;
-  // La primera vez que se abre cada sección, su nota con «Entendido» (C25).
-  for (const nota of NOTAS) if (nota.panel === panel) mostrarNota(panel, !visto(guardado.actual, nota.aviso));
+  // Lo que ya se puede comprar queda visto: el punto de la Tienda se va (sexta versión).
+  if (panel === "tienda" && verTienda(guardado.actual) !== guardado.actual) guardado.cambiar(verTienda);
   if (panel === "retos") panelRetos.abrir();
   else if (panel === "niveles") panelNiveles.abrir(nivel);
   else if (panel === "tienda") panelTienda.abrir(guardado.actual);
@@ -1398,8 +1350,8 @@ function pedirSoltar(): void {
 
 /**
  * En el inicio (y con un panel abierto encima), la pieza que se mece; si no,
- * nada. La pieza va en el hueco entre el borde inferior del logo y lo más alto
- * del aviso del objetivo o de «Jugar», y su cable sale bajo el logo (C6).
+ * nada. La pieza va en el hueco entre el borde inferior del logo y «Jugar», y
+ * su cable sale bajo el logo (C6).
  */
 function escenaInicio(ahora: number): EstadoPartida | null {
   if (flujo.pantalla !== "inicio" && flujo.debajo !== "inicio") {
@@ -1407,9 +1359,7 @@ function escenaInicio(ahora: number): EstadoPartida | null {
     return null;
   }
   const logo = ui.logo().getBoundingClientRect().bottom;
-  const siguiente = ui.inicioSiguiente();
-  const nota = ui.notaInicio();
-  const debajo = (!nota.hidden ? nota : siguiente.hidden ? ui.botonJugar() : siguiente).getBoundingClientRect().top;
+  const debajo = ui.botonJugar().getBoundingClientRect().top;
   const hueco = { arriba: lienzo.metrosDeFila(logo), abajo: lienzo.metrosDeFila(debajo) };
   lienzo.ponerCableDesde(hueco.arriba);
   return estadoDeInicio((ahora - inicioDesde) / 1000, hueco);
@@ -1461,7 +1411,6 @@ function pintarIdiomas(): void {
 function aplicarIdioma(): void {
   ponerIdioma(idiomaDeAjuste(guardado.actual.ajustes.idioma, lenguasDelNavegador()));
   escribirTextosFijos();
-  pintarNovedades();
   ui.ajustesVersion().textContent = tx("version", { n: String(REGLAS) });
   pintarInicioActual();
   const debajo = esPanel(flujo.pantalla) ? flujo.debajo : flujo.pantalla;
@@ -1516,25 +1465,13 @@ if (MEDICION_ACTIVA) {
     pintarAjustes();
   });
 }
-// Introducción (C24-C26): el tutorial, las notas de las secciones y, en Ajustes, volver a verlos.
+// Introducción (C24-C26): el tutorial y, en Ajustes, volver a ver los avisos.
 const tutorial = new Tutorial({
   acabar: () => {
     guardado.cambiar((p) => marcar(p, "tutorial"));
     actuar({ tipo: "acabarTutorial" });
   },
 });
-ui.notaInicioEntendido().addEventListener("click", () => {
-  novedades = [];
-  logrosEnNota = null;
-  pintarNovedades();
-  ui.botonJugar().focus();
-});
-for (const nota of NOTAS) {
-  document.getElementById(`nota-${nota.panel}-entendido`)?.addEventListener("click", () => {
-    guardado.cambiar((p) => marcar(p, nota.aviso));
-    mostrarNota(nota.panel, false);
-  });
-}
 prepararInstalar(ui.ajustesInstalar(), ui.instalarIphone());
 ui.ajustesTutorial().addEventListener("click", () => actuar({ tipo: "verTutorial" }));
 ui.ajustesAvisos().addEventListener("click", () => {
@@ -1745,6 +1682,5 @@ ajustarLienzo();
 bucle.iniciar();
 // Jugar sin conexión (G3, quinta versión): solo en la web compilada, no en desarrollo ni en la demostración.
 if (import.meta.env.MODE === "production") {
-  // La nota del inicio sale una sola vez: mientras se ve, tampoco se recarga.
-  void registrarServiceWorker({ puedeRecargar: () => flujo.pantalla === "inicio" && ui.notaInicio().hidden === true, busqueda: location.search });
+  void registrarServiceWorker({ puedeRecargar: () => flujo.pantalla === "inicio", busqueda: location.search });
 }

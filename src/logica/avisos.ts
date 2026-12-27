@@ -1,7 +1,10 @@
 // Avisos vistos (C23): el tutorial de la primera partida y el aviso corto de
 // cada novedad (las tres especiales, los tres objetos, las tres secciones del
 // inicio y, desde la quinta versión, las mecánicas y las funciones) se recuerdan en `Progreso.vistos`, con los mismos identificadores que
-// ya guardaba la v3 para las especiales. Puro: sin DOM ni reloj.
+// ya guardaba la v3 para las especiales. La sexta versión ya no enseña los de las
+// secciones ni los de las misiones y el experto: sus identificadores se quedan,
+// porque están guardados. Con «hielo» son 16, el tope de la v4 y la v5: no cabe
+// ninguno más. Puro: sin DOM ni reloj.
 import type { Progreso } from "./progreso.ts";
 
 export const AVISOS = [
@@ -20,6 +23,7 @@ export const AVISOS = [
   "guardar",
   "misiones",
   "experto",
+  "hielo",
 ] as const;
 export type Aviso = (typeof AVISOS)[number];
 
@@ -41,9 +45,8 @@ export function olvidarNovedades(p: Progreso): Progreso {
  * Migración al leer, solo añadiendo (C23, I16): quien ya jugó en la v3
  * (`tutorialVisto` o alguna partida) tiene el tutorial visto, y los objetos que
  * ya tenía desbloqueados, sus avisos. Solo se hace mientras falte «tutorial»:
- * después, «Volver a ver los avisos» no se deshace al releer. Las notas de las
- * secciones no se marcan: la de Retos explica a quien ya juega que no hay días
- * atrasados (I17). Devuelve los identificadores que hay que añadir delante.
+ * después, «Volver a ver los avisos» no se deshace al releer. Devuelve los
+ * identificadores que hay que añadir delante.
  */
 export function avisosHeredados(p: Progreso): Aviso[] {
   if (visto(p, "tutorial") || (!p.ajustes.tutorialVisto && p.estadisticas.partidas <= 0)) return [];

@@ -35,9 +35,9 @@ test("Retos se abre en Hoy, con las misiones y el reto experto cerrados y su con
   await abrirRetos(page);
   const pestana = (nombre: string) => page.locator("#retos").getByRole("tab", { name: nombre });
   await expect(pestana("Hoy")).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("#misiones-bloqueo")).toHaveText("Completa el nivel 5");
-  await expect(page.locator("#experto-bloqueo")).toHaveText("Completa el nivel 25");
-  await expect(page.locator("#retos svg.candado:visible")).toHaveCount(3); // el tercero, el del próximo desbloqueo por racha
+  await expect(page.locator("#misiones-bloqueo")).toHaveText("Nivel 5");
+  await expect(page.locator("#experto-bloqueo")).toHaveText("Nivel 25");
+  await expect(page.locator("#retos svg.candado:visible")).toHaveCount(2);
   await expect(page.locator("#misiones-lista")).toBeHidden();
   await expect(page.locator("#experto-jugar")).toBeHidden();
   await expect(page.locator("#calendario")).toBeHidden();
@@ -149,18 +149,15 @@ test("si se corrige un reloj adelantado con la página abierta, las misiones vue
   await expect(fila(page, "Termina 2 partidas").locator(".lleva")).toHaveText("1 de 2");
 });
 
-test("los logros de antes se pagan una vez al abrir, con su nota, y se ven en su pestaña (E4)", async ({ page }, testInfo) => {
+test("los logros de antes se pagan una vez al abrir y se ven en su pestaña (E4)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
   await sembrarProgreso(page, { version: 3, monedas: 5, estadisticas: { piezas: 1250, perfectos: 510, comboMax: 9, alturaMax: 30, partidas: 40 }, objetos: { reloj: 0, cemento: 0, corazon: 0, desbloqueados } });
   const { errores } = await preparar(page);
   await page.goto("/");
   await esperarInicio(page);
-  await expect(page.locator("#nota-inicio-texto")).toHaveText("2 logros conseguidos: +200 monedas");
   await expect(juego(page)).toHaveAttribute("data-monedas", "205");
-  await page.locator("#nota-inicio-entendido").click();
   await page.reload();
   await esperarInicio(page);
-  await expect(page.locator("#nota-inicio")).toBeHidden();
   expect((await leerProgreso(page))!.monedas).toBe(205);
   expect((await leerV5(page))!.logros).toEqual(["piezas-1000", "perfectos-500"]);
   await abrirRetos(page);

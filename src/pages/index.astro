@@ -158,12 +158,6 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             </svg>
           </h1>
           <div class="inicio-abajo">
-            {/* Lo que ya se tenía abierto al llegar la quinta versión (D4): una vez, en el sitio del próximo desbloqueo. */}
-            <aside id="nota-inicio" class="nota-novedad" hidden>
-              <p id="nota-inicio-texto"></p>
-              <button id="nota-inicio-entendido" type="button" data-t="entendido">Entendido</button>
-            </aside>
-            <p id="inicio-siguiente" class="siguiente" hidden></p>
             <button id="inicio-jugar" type="button" class="principal jugar" data-t="jugar">Jugar</button>
             <div class="tarjetas">
               {/* Tarjetas sencillas (C8): un icono grande, el nombre y como mucho una insignia; el detalle va en `aria-label`. */}
@@ -182,9 +176,11 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
                 </span>
                 <span class="tarjeta-nombre" aria-hidden="true" data-t="niveles">Niveles</span>
               </button>
-              <button id="tarjeta-tienda" type="button" class="tarjeta" data-t-aria="ariaTarjetaTienda" aria-label="Tienda: objetos, piezas y escenarios">
+              <button id="tarjeta-tienda" type="button" class="tarjeta" aria-label="Tienda: objetos, piezas y escenarios">
                 <span class="tarjeta-icono" aria-hidden="true">
                   <svg class="bolsa" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2" /></svg>
+                  {/* Algo nuevo que se puede comprar (sexta versión), hasta que se abre la Tienda. */}
+                  <span id="tarjeta-tienda-marca" class="punto" hidden></span>
                 </span>
                 <span class="tarjeta-nombre" aria-hidden="true" data-t="tienda">Tienda</span>
               </button>
@@ -238,7 +234,7 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             <p id="fin-objetivo" class="objetivo"></p>
             <div id="fin-estrellas" class="estrellas grandes" role="img"></div>
           </div>
-          {/* Premios (C2, D1): sello de récord, medalla y racha, monedas ganadas, desbloqueo y siguiente objetivo. */}
+          {/* Premios (C2, D1): sello de récord, medalla y racha y monedas ganadas. */}
           <div class="premios">
             <p id="fin-nuevo-record" class="sello" data-t="nuevoRecord" hidden>¡Nuevo récord!</p>
             <p id="fin-medalla" class="premio" hidden><span id="fin-medalla-icono" class="medalla" aria-hidden="true"></span><span id="fin-medalla-texto"></span></p>
@@ -253,7 +249,7 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             <p id="fin-desbloqueo-texto"></p>
             <button id="boton-equipar-nuevo" type="button" data-t="usar">Usar</button>
           </div>
-          {/* Como mucho dos líneas de novedades a la vez (`elegirNovedades`, E2 y E4 de la quinta versión). */}
+          {/* Una sola línea de novedades a la vez (`elegirNovedades`, sexta versión). */}
           <p id="fin-cofre" class="destacado" hidden></p>
           <p id="fin-objeto" class="destacado" hidden></p>
           <p id="fin-reto" class="destacado" hidden></p>
@@ -283,11 +279,6 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
           </div>
-          {/* Nota de la primera vez (C25). */}
-          <aside id="nota-retos" class="nota-novedad" hidden>
-            <p data-t="notaRetos">Cada reto se juega solo en su día. Los días pasados se pueden ver.</p>
-            <button id="nota-retos-entendido" type="button" data-t="entendido">Entendido</button>
-          </aside>
           {/* Tres pestañas (E1, quinta versión). La ficha del día es la misma en Hoy y en Calendario. */}
           <div class="pestanas" role="tablist" data-t-aria="secciones" aria-label="Secciones">
             <button id="pestana-hoy" type="button" role="tab" aria-selected="true" aria-controls="retos-panel" data-t="pestanaHoy">Hoy</button>
@@ -304,7 +295,6 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             </div>
             <div class="racha-pie" data-de="hoy">
               <button id="comprar-congelador" type="button">Congelador de racha</button>
-              <p id="racha-siguiente" class="siguiente" hidden></p>
             </div>
             <div id="ficha" class="ficha" data-de="hoy calendario">
               <h3 id="ficha-titulo"></h3>
@@ -366,11 +356,6 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               </p>
             </div>
           </div>
-          {/* Nota de la primera vez (C25). */}
-          <aside id="nota-niveles" class="nota-novedad" hidden>
-            <p data-t="notaNiveles">Supera cada nivel para abrir el siguiente. Toca un círculo para ver su objetivo.</p>
-            <button id="nota-niveles-entendido" type="button" data-t="entendido">Entendido</button>
-          </aside>
           <div id="mapa" class="mapa">
             <div class="mapa-camino">
               {/* Tres tramos (D3), de arriba abajo, cada uno con su cielo, su dibujo y su nombre. */}
@@ -477,11 +462,6 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
           </div>
-          {/* Nota de la primera vez (C25). */}
-          <aside id="nota-tienda" class="nota-novedad" hidden>
-            <p data-t="notaTienda">Gasta tus monedas en objetos, piezas y escenarios. Las monedas se ganan jugando.</p>
-            <button id="nota-tienda-entendido" type="button" data-t="entendido">Entendido</button>
-          </aside>
           <div class="pestanas" role="tablist" data-t-aria="tipo" aria-label="Tipo">
             <button id="pestana-objetos" type="button" role="tab" aria-selected="true" aria-controls="articulos" data-t="pestanaObjetos">Objetos</button>
             <button id="pestana-piezas" type="button" role="tab" aria-selected="false" aria-controls="articulos" data-t="pestanaPiezas">Piezas</button>

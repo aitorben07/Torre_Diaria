@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { equipar, loTiene, siguienteObjetivo, textoDesbloqueo } from "./catalogo.ts";
-import { condicionFuncion, funcionAbierta, FUNCIONES, nombreFuncion, siguienteFuncion } from "./funciones.ts";
+import { equipar, loTiene } from "./catalogo.ts";
+import { funcionAbierta, FUNCIONES, nivelDeFuncion, nombreFuncion } from "./funciones.ts";
 import { normalizar, progresoVacio, type Progreso } from "./progreso.ts";
 
 /** Con los niveles 1 a `hasta` completados con una estrella. */
@@ -30,30 +30,10 @@ describe("funciones por nivel (B2, quinta versión)", () => {
     expect(abiertas(leer(10))).toEqual(["misiones", "guardar"]);
   });
 
-  it("la siguiente función y los niveles que faltan", () => {
-    expect(siguienteFuncion(progresoVacio())).toEqual({ id: "misiones", nivel: 5, faltan: 5 });
-    expect(siguienteFuncion(conNiveles(3))).toEqual({ id: "misiones", nivel: 5, faltan: 2 });
-    expect(siguienteFuncion(conNiveles(5))).toEqual({ id: "guardar", nivel: 10, faltan: 5 });
-    expect(siguienteFuncion(conNiveles(10))).toEqual({ id: "experto", nivel: 25, faltan: 15 });
-    expect(siguienteFuncion(conNiveles(25))).toBeNull();
-  });
-
-  it("siguienteObjetivo la ofrece si faltan 3 niveles o menos; si no, lo de siempre", () => {
-    const texto = (p: Progreso) => textoDesbloqueo(siguienteObjetivo(p)!);
-    expect(texto(conNiveles(1))).toBe("Madera: te faltan 450 monedas");
-    expect(siguienteObjetivo(conNiveles(2))).toEqual({ tipo: "funcion", nombre: "Misiones diarias", condicion: "completa el nivel 5", listo: false });
-    expect(texto(conNiveles(4, { monedas: 450 }))).toBe("Misiones diarias: completa el nivel 5");
-    expect(texto(conNiveles(6))).toBe("Madera: te faltan 450 monedas");
-    expect(texto(conNiveles(7))).toBe("Guardar pieza: completa el nivel 10");
-    expect(texto(conNiveles(10))).toBe("Madera: te faltan 450 monedas");
-    expect(texto(conNiveles(22))).toBe("Reto experto: completa el nivel 25");
-    expect(textoDesbloqueo(siguienteObjetivo(conNiveles(22), "en")!)).toBe("Expert challenge: complete level 25");
-  });
-
-  it("los nombres y las condiciones, en los dos idiomas", () => {
+  it("los nombres y su nivel, en los dos idiomas", () => {
     expect(FUNCIONES.map((f) => nombreFuncion(f.id))).toEqual(["Misiones diarias", "Guardar pieza", "Reto experto"]);
     expect(FUNCIONES.map((f) => nombreFuncion(f.id, "en"))).toEqual(["Daily missions", "Hold piece", "Expert challenge"]);
-    expect(condicionFuncion("experto")).toBe("completa el nivel 25");
+    expect(nivelDeFuncion("experto")).toBe(25);
   });
 
   it("Ciudad y Nubes ya desbloqueadas siguen así, y equipadas, sin haber completado niveles", () => {

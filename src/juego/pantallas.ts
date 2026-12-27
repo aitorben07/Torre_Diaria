@@ -1,13 +1,12 @@
 // HUD, pantalla de inicio, aviso del reto de un amigo, pantalla de fin y copiar
 // (compartir y descargar la imagen, en `compartir.ts`). Todo texto que viene del enlace o del almacenamiento se escribe
 // con `textContent`, nunca como HTML.
-import { textoDesbloqueo, type Desbloqueo } from "../logica/catalogo.ts";
 import { verticesPieza, type Pieza } from "../logica/piezas.ts";
 import type { Medalla } from "../logica/economia.ts";
 import { nombreObjeto } from "../logica/objetos.ts";
 import type { Clave } from "../logica/idioma.ts";
 import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos, idiomaActual, mayuscula, tx } from "./idioma.ts";
-import { RUTA_CANDADO, RUTA_CORAZON, RUTA_LLAVE } from "./iconos.ts";
+import { RUTA_CANDADO, RUTA_CORAZON } from "./iconos.ts";
 import type { Reto } from "../logica/reto.ts";
 import type { Pantalla } from "./flujo.ts";
 import { pintarEstrellas } from "./mapa.ts";
@@ -35,11 +34,6 @@ export const ui = {
   inicioMonedas: () => elemento<HTMLButtonElement>("inicio-monedas"),
   inicioMonedasNumero: () => elemento("inicio-monedas-numero"),
   inicioAjustes: () => elemento<HTMLButtonElement>("inicio-ajustes"),
-  inicioSiguiente: () => elemento("inicio-siguiente"),
-  /** Funciones nuevas para quien ya tenía hechos sus niveles (D4, quinta versión). */
-  notaInicio: () => elemento("nota-inicio"),
-  notaInicioTexto: () => elemento("nota-inicio-texto"),
-  notaInicioEntendido: () => elemento<HTMLButtonElement>("nota-inicio-entendido"),
   logo: () => document.querySelector<HTMLElement>("#inicio .logo")!,
   botonJugar: () => elemento<HTMLButtonElement>("inicio-jugar"),
   tarjetaReto: () => elemento<HTMLButtonElement>("tarjeta-reto"),
@@ -48,6 +42,7 @@ export const ui = {
   tarjetaNiveles: () => elemento<HTMLButtonElement>("tarjeta-niveles"),
   tarjetaEstrellas: () => elemento("tarjeta-estrellas"),
   tarjetaTienda: () => elemento<HTMLButtonElement>("tarjeta-tienda"),
+  tarjetaTiendaMarca: () => elemento("tarjeta-tienda-marca"),
   pausa: () => elemento("pausa"),
   pausaTexto: () => elemento("pausa-texto"),
   pausaObjetivo: () => elemento("pausa-objetivo"),
@@ -261,16 +256,16 @@ export type DatosInicio = {
   /** Siguiente nivel disponible y estrellas totales. */
   nivel: number;
   estrellas: number;
-  /** Próximo desbloqueo («Madera: te faltan 120 monedas»), o `null` (Anexo B, C9). */
-  siguiente: Desbloqueo | null;
+  /** ¿Hay algo nuevo que se pueda comprar? Un punto en la tarjeta de la Tienda (sexta versión). */
+  enTienda: boolean;
 };
 
 /**
  * Pantalla de inicio (E2, Anexo B): monedas, reto de hoy (sin jugar con un
  * punto rosa, o su medalla y puntos; la racha sobre la llama), niveles
- * (siguiente nivel y estrellas) y el objetivo cercano. También para lectores.
+ * (siguiente nivel y estrellas) y Tienda. También para lectores.
  */
-export function pintarInicio({ monedas, racha, hoy, jugadoHoy, quedan, nivel, estrellas, siguiente }: DatosInicio): void {
+export function pintarInicio({ monedas, racha, hoy, jugadoHoy, quedan, nivel, estrellas, enTienda }: DatosInicio): void {
   const textoMonedas = formatearNumero(monedas);
   ui.inicioMonedasNumero().textContent = textoMonedas;
   ui.inicioMonedas().setAttribute("aria-label", tx("tiendaMonedas", { monedas: tx("monedas", { n: monedas }) }));
@@ -284,7 +279,8 @@ export function pintarInicio({ monedas, racha, hoy, jugadoHoy, quedan, nivel, es
   ui.tarjetaReto().setAttribute("aria-label", tx("inicioReto", { dia: String(hoy), estado: estadoReto, racha: textoRacha }) + textoQuedan);
   ui.tarjetaEstrellas().textContent = String(estrellas);
   ui.tarjetaNiveles().setAttribute("aria-label", tx("inicioNiveles", { nivel: String(nivel), n: estrellas }));
-  pintarDesbloqueo(ui.inicioSiguiente(), siguiente);
+  ui.tarjetaTiendaMarca().hidden = !enTienda;
+  ui.tarjetaTienda().setAttribute("aria-label", tx(enTienda ? "ariaTiendaNovedades" : "ariaTarjetaTienda"));
   ui.juego().dataset.monedas = String(monedas);
   ui.juego().dataset.racha = String(racha);
 }
@@ -303,30 +299,6 @@ function iconoTrazo(clase: string, trazado: string): SVGSVGElement {
 /** Candado de lo que aún no se ha abierto. */
 export function iconoCandado(): SVGSVGElement {
   return iconoTrazo("candado", RUTA_CANDADO);
-}
-
-/**
- * Próximo desbloqueo (C9), siempre igual: candado (o llave, si ya se puede),
- * la etiqueta «Próximo desbloqueo» (o «Ya puedes comprar») y debajo
- * «Nombre: condición», con borde de rayas para que se lea como algo
- * pendiente. Con `null`, oculto.
- */
-export function pintarDesbloqueo(nodo: HTMLElement, desbloqueo: Desbloqueo | null): void {
-  nodo.hidden = desbloqueo === null;
-  if (!desbloqueo) {
-    nodo.replaceChildren();
-    return;
-  }
-  nodo.classList.add("proximo-desbloqueo");
-  nodo.classList.toggle("listo", desbloqueo.listo);
-  const svg = desbloqueo.listo ? iconoTrazo("llave", RUTA_LLAVE) : iconoCandado();
-  const etiqueta = document.createElement("span");
-  etiqueta.className = "etiqueta";
-  etiqueta.textContent = tx(desbloqueo.listo ? "desbloqueoListo" : "desbloqueoProximo");
-  const texto = document.createElement("span");
-  texto.className = "texto";
-  texto.textContent = textoDesbloqueo(desbloqueo);
-  nodo.replaceChildren(svg, etiqueta, texto);
 }
 
 /** Pausa (E3): en el reto diario no hay «Inicio» (R-3) y se recuerda que cuenta al acabar. */
@@ -504,13 +476,13 @@ export function ofrecerDescarga(descarga: boolean): void {
   if (descarga && conFoco) ui.botonDescargar().focus();
 }
 
-/** Líneas de novedades que caben en el fin sin tapar la torre en pantallas pequeñas. */
-export const MAX_NOVEDADES = 2;
+/** Líneas de novedades en el fin: una, para que se lea (sexta versión). */
+export const MAX_NOVEDADES = 1;
 type Novedades = Pick<DatosFin, "desbloqueo" | "logro" | "cofre" | "objeto" | "logros">;
 
-/** Las dos novedades que más importan: escenario o tema nuevo, lo que abre o completa el nivel, cofre, objeto y logros. Las demás se ven en Retos o en la Tienda. */
+/** La novedad que más importa: lo que abre o completa el nivel, logros, cofre, escenario o tema nuevo y objeto. Las demás se ven en Retos o en la Tienda. */
 export function elegirNovedades(datos: Novedades): Novedades {
-  const orden = ["desbloqueo", "logro", "cofre", "objeto", "logros"] as const;
+  const orden = ["logro", "logros", "cofre", "desbloqueo", "objeto"] as const;
   return Object.fromEntries(orden.filter((id) => datos[id]).slice(0, MAX_NOVEDADES).map((id) => [id, datos[id]]));
 }
 

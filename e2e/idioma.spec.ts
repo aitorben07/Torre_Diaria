@@ -142,10 +142,9 @@ test.describe("con el navegador en inglés (en-US)", () => {
     await page.locator("#boton-inicio").click();
     await esperarInicio(page);
 
-    // Retos, con su nota, y el fin del reto de hoy.
+    // Retos y el fin del reto de hoy.
     await page.locator("#tarjeta-reto").click();
     await expect(juego(page)).toHaveAttribute("data-estado", "retos");
-    await expect(page.locator("#nota-retos")).toBeVisible();
     await expect(page.locator("#ficha-titulo")).toHaveText(`Today's challenge #${DIA}`);
     await expect(page.locator("#ficha-cuenta")).toHaveText(/^New challenge in /);
     await expect(page.locator("#retos .semana")).toHaveText("MTWTFSS");
@@ -160,10 +159,9 @@ test.describe("con el navegador en inglés (en-US)", () => {
     await page.locator("#boton-inicio").click();
     await esperarInicio(page);
 
-    // Niveles: mapa con su nota, ventana del nivel 1 y su fin.
+    // Niveles: mapa, ventana del nivel 1 y su fin.
     await page.locator("#tarjeta-niveles").click();
     await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
-    await expect(page.locator("#nota-niveles")).toBeVisible();
     await enIngles(page, "niveles");
     await page.locator("#nivel-1").click();
     await expect(page.locator("#ventana-nivel")).toBeVisible();
@@ -183,7 +181,6 @@ test.describe("con el navegador en inglés (en-US)", () => {
     // Tienda, en sus tres pestañas, y Ajustes.
     await page.locator("#tarjeta-tienda").click();
     await expect(juego(page)).toHaveAttribute("data-estado", "tienda");
-    await expect(page.locator("#nota-tienda")).toBeVisible();
     await expect(page.locator("#tienda-titulo")).toHaveText("Shop");
     for (const pestana of ["objetos", "piezas", "escenarios"]) {
       await page.locator(`#pestana-${pestana}`).click();

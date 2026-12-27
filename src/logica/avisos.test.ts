@@ -27,9 +27,9 @@ describe("textos de la introducción (C24, C25)", () => {
 });
 
 describe("avisos vistos (C23)", () => {
-  it("son 15, con los identificadores de las especiales de la v3, y caben en el tope de 16, que es el de la v4", () => {
-    expect(AVISOS).toHaveLength(15);
-    expect(AVISOS.slice(10)).toEqual(["viento", "plataforma", "guardar", "misiones", "experto"]);
+  it("son 16, con los identificadores de las especiales de la v3, y caben en el tope de 16, que es el de la v4", () => {
+    expect(AVISOS).toHaveLength(16);
+    expect(AVISOS.slice(10)).toEqual(["viento", "plataforma", "guardar", "misiones", "experto", "hielo"]);
     expect(AVISOS).toEqual(expect.arrayContaining(["tutorial", "dorada", "pegajosa", "cemento"]));
     expect(AVISOS.length).toBeLessThanOrEqual(16);
   });

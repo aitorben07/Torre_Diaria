@@ -4,7 +4,7 @@
 // escritorio (R17); la pausa y el inicio se prueban también en el móvil.
 import { expect, test, type Page } from "@playwright/test";
 import { REGLAS } from "../src/logica/simulacion.ts";
-import { abrirAjustes, conTactil, DIA, empezarHoy, esperarInicio, irAlInicio, juego, jugarHastaElFin, jugarLibre, pausar, preparar, sembrarProgreso } from "./ayudas.ts";
+import { abrirAjustes, abrirTienda, acelerar, conTactil, DIA, empezarHoy, esperarInicio, irAlInicio, juego, jugarHastaElFin, jugarLibre, pausar, preparar, sembrarProgreso } from "./ayudas.ts";
 
 /** Piezas soltadas en la partida en pantalla (contador de `data-efectos`). */
 const soltadas = (page: Page) => page.evaluate(() => (JSON.parse(document.getElementById("juego")!.dataset.efectos ?? "{}") as { soltada?: number }).soltada ?? 0);
@@ -217,7 +217,6 @@ test("desde el fin, «Inicio» lleva al inicio y Espacio sigue siendo «Otra vez
   await jugarHastaElFin(page, conTactil(testInfo));
   await expect(page.locator("#boton-inicio")).toBeVisible();
   await irAlInicio(page);
-  await expect(page.locator("#inicio-siguiente")).toBeVisible();
   if (conTactil(testInfo)) return;
   await jugarLibre(page);
   await jugarHastaElFin(page, false);
@@ -286,56 +285,48 @@ async function piezaInicio(page: Page): Promise<{ cable: number }> {
   return { cable: Number(await page.locator("#lienzo").getAttribute("data-inicio-cable")) };
 }
 
-for (const conAviso of [false, true]) {
-  test(`la pieza del inicio cuelga entre el logo y «Jugar»${conAviso ? " con el aviso del objetivo" : ""}, en los cinco tamaños y en tres momentos del vaivén (C6)`, async ({ page }, testInfo) => {
-    test.skip(conTactil(testInfo), "Los cinco tamaños los fija la prueba: basta con escritorio (I15)");
-    test.setTimeout(180_000);
-    await preparar(page);
-    for (const [ancho, alto] of [
-      [320, 568],
-      [360, 640],
-      [390, 844],
-      [1280, 800],
-      [1280, 600],
-    ] as const) {
-      await page.setViewportSize({ width: ancho, height: alto });
-      await page.goto("/");
-      await esperarInicio(page);
-      if (conAviso) {
-        await abrirAjustes(page);
-        await page.keyboard.press("Escape");
-        await esperarInicio(page);
-        await expect(page.locator("#inicio-siguiente")).toBeVisible();
-      }
-      await page.evaluate(() => document.fonts.ready);
-      const logo = (await page.locator("#inicio .logo").boundingBox())!;
-      const debajo = (await page.locator(conAviso ? "#inicio-siguiente" : "#inicio-jugar").boundingBox())!;
-      // Los dos extremos y el centro del vaivén: la pieza a la izquierda, a la derecha y en medio de la
-      // columna. Se mira fotograma a fotograma dentro de la página y se toma la caja de ese momento.
-      for (const nombre of ["izquierda", "derecha", "centro"] as const) {
-        await page.waitForFunction(
-          ([donde, anchoVentana, altoVentana]) => {
-            const c = (document.getElementById("lienzo")!.dataset.inicioPieza ?? "").split(",").map(Number);
-            const medio = (c[0]! + c[2]!) / 2 - anchoVentana / 2;
-            // La columna de juego (9:16 en escritorio) ve 9,2 m; el vaivén llega a ±2,6 m, el 28 % de la columna.
-            const tramo = 0.2 * Math.min(anchoVentana, (altoVentana * 9) / 16);
-            const cumple = donde === "izquierda" ? medio < -tramo : donde === "derecha" ? medio > tramo : Math.abs(medio) < 15;
-            if (cumple) (window as unknown as { cajaInicio: string }).cajaInicio = document.getElementById("lienzo")!.dataset.inicioPieza!;
-            return cumple;
-          },
-          [nombre, ancho, alto] as const,
-          { polling: "raf", timeout: 20_000 },
-        );
-        const caja = (await page.evaluate(() => (window as unknown as { cajaInicio: string }).cajaInicio)).split(",").map(Number);
-        const { cable } = await piezaInicio(page);
-        const donde = `${ancho}×${alto} ${nombre}`;
-        expect(caja[1]!, `${donde}: arriba de la pieza`).toBeGreaterThanOrEqual(logo.y + logo.height + 8);
-        expect(caja[3]!, `${donde}: abajo de la pieza`).toBeLessThanOrEqual(debajo.y - 8);
-        expect(cable, `${donde}: cable`).toBeGreaterThanOrEqual(logo.y + logo.height - 1);
-      }
+test("la pieza del inicio cuelga entre el logo y «Jugar», en los cinco tamaños y en tres momentos del vaivén (C6)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Los cinco tamaños los fija la prueba: basta con escritorio (I15)");
+  test.setTimeout(180_000);
+  await preparar(page);
+  for (const [ancho, alto] of [
+    [320, 568],
+    [360, 640],
+    [390, 844],
+    [1280, 800],
+    [1280, 600],
+  ] as const) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto("/");
+    await esperarInicio(page);
+    await page.evaluate(() => document.fonts.ready);
+    const logo = (await page.locator("#inicio .logo").boundingBox())!;
+    const debajo = (await page.locator("#inicio-jugar").boundingBox())!;
+    // Los dos extremos y el centro del vaivén: la pieza a la izquierda, a la derecha y en medio de la
+    // columna. Se mira fotograma a fotograma dentro de la página y se toma la caja de ese momento.
+    for (const nombre of ["izquierda", "derecha", "centro"] as const) {
+      await page.waitForFunction(
+        ([donde, anchoVentana, altoVentana]) => {
+          const c = (document.getElementById("lienzo")!.dataset.inicioPieza ?? "").split(",").map(Number);
+          const medio = (c[0]! + c[2]!) / 2 - anchoVentana / 2;
+          // La columna de juego (9:16 en escritorio) ve 9,2 m; el vaivén llega a ±2,6 m, el 28 % de la columna.
+          const tramo = 0.2 * Math.min(anchoVentana, (altoVentana * 9) / 16);
+          const cumple = donde === "izquierda" ? medio < -tramo : donde === "derecha" ? medio > tramo : Math.abs(medio) < 15;
+          if (cumple) (window as unknown as { cajaInicio: string }).cajaInicio = document.getElementById("lienzo")!.dataset.inicioPieza!;
+          return cumple;
+        },
+        [nombre, ancho, alto] as const,
+        { polling: "raf", timeout: 20_000 },
+      );
+      const caja = (await page.evaluate(() => (window as unknown as { cajaInicio: string }).cajaInicio)).split(",").map(Number);
+      const { cable } = await piezaInicio(page);
+      const donde = `${ancho}×${alto} ${nombre}`;
+      expect(caja[1]!, `${donde}: arriba de la pieza`).toBeGreaterThanOrEqual(logo.y + logo.height + 8);
+      expect(caja[3]!, `${donde}: abajo de la pieza`).toBeLessThanOrEqual(debajo.y - 8);
+      expect(cable, `${donde}: cable`).toBeGreaterThanOrEqual(logo.y + logo.height - 1);
     }
-  });
-}
+  }
+});
 
 test("las tarjetas del inicio son sencillas: sin línea de estado, del mismo tamaño y con el nombre centrado (C8)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo DOM y maquetación: basta con escritorio (I15)");
@@ -376,26 +367,46 @@ test("las tarjetas del inicio son sencillas: sin línea de estado, del mismo tam
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight && document.getElementById("inicio")!.getBoundingClientRect().bottom <= window.innerHeight)).toBe(true);
 });
 
-test("el próximo desbloqueo del inicio se reconoce: etiqueta, icono y texto, en dos líneas como mucho en 320×568 (C9)", async ({ page }, testInfo) => {
-  test.skip(conTactil(testInfo), "Solo DOM y maquetación: basta con escritorio (I15)");
-  await sembrarProgreso(page, { monedas: 180 });
+test("con monedas para algo nuevo, la Tienda lleva un punto; al abrirla se va y no vuelve con las mismas monedas (sexta versión)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
+  await sembrarProgreso(page, { version: 3, monedas: 500 });
   await preparar(page);
-  await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
-  await abrirAjustes(page);
+  await esperarInicio(page);
+  const punto = page.locator("#tarjeta-tienda .punto");
+  await expect(punto).toBeVisible();
+  await expect(page.locator("#tarjeta-tienda")).toHaveAccessibleName("Tienda: hay novedades");
+  await abrirTienda(page);
   await page.keyboard.press("Escape");
   await esperarInicio(page);
-  const aviso = page.locator("#inicio-siguiente");
-  await expect(aviso).toBeVisible();
-  await expect(aviso).toHaveClass(/proximo-desbloqueo/);
-  await expect(aviso.locator("svg")).toHaveCount(1);
-  await expect(aviso.locator(".etiqueta")).toHaveText("Próximo desbloqueo");
-  await expect(aviso.locator(".texto")).toHaveText("Madera: te faltan 270 monedas");
-  const m = await aviso.evaluate((el) => {
-    const texto = el.querySelector(".texto")!;
-    const alto = parseFloat(getComputedStyle(texto).lineHeight);
-    return { lineas: Math.round(texto.getBoundingClientRect().height / alto), desborda: el.scrollWidth > el.clientWidth };
-  });
-  expect(m.lineas).toBeLessThanOrEqual(2);
-  expect(m.desborda).toBe(false);
+  await expect(punto).toBeHidden();
+  await page.reload();
+  await esperarInicio(page);
+  await expect(punto).toBeHidden();
+  await expect(page.locator("#tarjeta-tienda")).toHaveAccessibleName("Tienda: objetos, piezas y escenarios");
 });
+
+for (const idioma of ["es", "en"] as const) {
+  test(`ni el inicio, ni Retos, ni el fin dicen lo que falta o se puede comprar, en ${idioma} (sexta versión)`, async ({ page }, testInfo) => {
+    test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
+    await sembrarProgreso(page, { version: 3, monedas: 460, niveles: { 1: 3, 2: 2, 3: 1 }, ajustes: { idioma, tutorialVisto: true } });
+    await preparar(page);
+    await acelerar(page);
+    await page.goto("/");
+    const mensajes = /te faltan|puedes comprar|desbloqueo|you can buy|more coins|next unlock/i;
+    await esperarInicio(page);
+    await expect(page.locator("#inicio")).not.toContainText(mensajes);
+    await page.locator("#tarjeta-reto").click();
+    await expect(juego(page)).toHaveAttribute("data-estado", "retos");
+    for (const pestana of await page.locator("#retos [role=tab]").all()) {
+      await pestana.click();
+      await expect(page.locator("#retos")).not.toContainText(mensajes);
+    }
+    await page.keyboard.press("Escape");
+    await jugarLibre(page);
+    await jugarHastaElFin(page, false);
+    await expect(page.locator("#fin")).not.toContainText(mensajes);
+    // Una sola línea de novedad como mucho.
+    expect(await page.locator("#fin :is(#fin-logro, #fin-logros, #fin-cofre, #fin-desbloqueo, #fin-objeto):visible").count()).toBeLessThanOrEqual(1);
+  });
+}

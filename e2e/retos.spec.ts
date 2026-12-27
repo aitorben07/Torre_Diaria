@@ -168,20 +168,6 @@ test("comprar un congelador con 250 monedas deja 50 y 1 congelador; con 2 el bot
   await expect(comprar).toBeDisabled();
 });
 
-test("la cabecera de Retos muestra el siguiente desbloqueo por racha como «Próximo desbloqueo» (impacto, D2, C9)", async ({ page }) => {
-  await preparar(page);
-  await page.goto("/");
-  await abrirRetos(page);
-  const aviso = page.locator("#racha-siguiente");
-  await expect(aviso).toHaveClass(/proximo-desbloqueo/);
-  await expect(aviso.locator("svg")).toHaveCount(1);
-  await expect(aviso.locator(".etiqueta")).toHaveText("Próximo desbloqueo");
-  await expect(aviso.locator(".texto")).toHaveText("Ciudad: racha de 3");
-  // La etiqueta va delante del texto.
-  const [etiqueta, texto] = [(await aviso.locator(".etiqueta").boundingBox())!, (await aviso.locator(".texto").boundingBox())!];
-  expect(etiqueta.y).toBeLessThan(texto.y);
-});
-
 test("abrir /?reto=<hoy>.500 sin haber jugado y acabar la partida la guarda como oficial de hoy y suma racha (D3)", async ({ page }, testInfo) => {
   await preparar(page);
   await page.goto(`/?reto=${DIA}.500`);

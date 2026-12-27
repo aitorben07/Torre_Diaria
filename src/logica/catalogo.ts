@@ -8,7 +8,6 @@
 // son puras: devuelven el mismo progreso si no se
 // puede.
 import { MAX_CONGELADORES } from "./diarios.ts";
-import { condicionFuncion, nombreFuncion, siguienteFuncion } from "./funciones.ts";
 import type { Progreso } from "./progreso.ts";
 import { t, type Clave, type Idioma } from "./idioma.ts";
 
@@ -125,49 +124,24 @@ export function nuevosTemas(antes: Progreso, despues: Progreso): Tema[] {
   return TEMAS.filter((a) => a.racha && !loTiene(antes, a.id) && loTiene(despues, a.id));
 }
 
-/** Siguiente escenario que se desbloquea por racha («Racha de 3: Ciudad»), o `null` si ya están todos. */
-export function siguienteDesbloqueoRacha(p: Progreso): EscenarioArticulo | null {
-  return ESCENARIOS.find((e) => !desbloqueado(p, e)) ?? null;
+/**
+ * ¿Hay algo a la venta que se pueda pagar y que no se podía al abrir la Tienda
+ * por última vez? Es el punto de su tarjeta en el inicio (sexta versión). Los
+ * consumibles no cuentan: están siempre.
+ */
+export function hayNovedadEnTienda(p: Progreso): boolean {
+  return precioMaximo(p) > p.v6.tiendaVisto;
 }
 
-/**
- * Un próximo desbloqueo (C9): qué es (tema, escenario o función, B2 de la quinta versión), su nombre, la
- * condición que falta y si ya se puede (un tema que ya se puede comprar). La
- * pantalla lo pinta siempre igual: «Próximo desbloqueo» (o «Ya puedes
- * comprar») y debajo «Nombre: condición».
- */
-export type Desbloqueo = { tipo: "tema" | "escenario" | "funcion"; nombre: string; condicion: string; listo: boolean };
-
-/** Niveles que faltan, como mucho, para que el siguiente objetivo sea una función (B2). */
-export const CERCA_FUNCION = 3;
-
-/**
- * El siguiente objetivo más cercano (Anexo 1, 2.6): una función a la que le
- * falten `CERCA_FUNCION` niveles o menos (B2); si no, un tema que ya se puede
- * comprar, o el que esté más cerca entre el tema más barato que falta y el
- * siguiente escenario por altura. `null` si no queda nada.
- */
-export function siguienteObjetivo(p: Progreso, idioma: Idioma = "es"): Desbloqueo | null {
-  const funcion = siguienteFuncion(p);
-  if (funcion && funcion.faltan <= CERCA_FUNCION) {
-    return { tipo: "funcion", nombre: nombreFuncion(funcion.id, idioma), condicion: condicionFuncion(funcion.id, idioma), listo: false };
-  }
-  const tema = TEMAS.find((a) => a.precio > 0 && !loTiene(p, a.id));
-  const escenario = ESCENARIOS.find((e) => !desbloqueado(p, e));
-  if (tema && p.monedas >= tema.precio) return { tipo: "tema", nombre: nombreDe(tema, idioma), condicion: t(idioma, "condicionTemaListo"), listo: true };
-  const faltaTema = tema ? (tema.precio - p.monedas) / tema.precio : Infinity;
-  const faltaEscenario = escenario ? (escenario.altura - p.libre.alturaRecord) / escenario.altura : Infinity;
-  if (tema && faltaTema <= faltaEscenario) {
-    return { tipo: "tema", nombre: nombreDe(tema, idioma), condicion: t(idioma, "condicionMonedas", { n: tema.precio - p.monedas }), listo: false };
-  }
-  if (escenario) return { tipo: "escenario", nombre: nombreDe(escenario, idioma), condicion: t(idioma, "condicionAltura", { n: escenario.altura }), listo: false };
-  return null;
+/** Al abrir la Tienda: se recuerda lo más caro que se puede pagar. Sin cambios, devuelve el mismo progreso. */
+export function verTienda(p: Progreso): Progreso {
+  const tiendaVisto = precioMaximo(p);
+  return tiendaVisto === p.v6.tiendaVisto ? p : { ...p, v6: { ...p.v6, tiendaVisto } };
 }
 
-/** El siguiente escenario por racha como próximo desbloqueo («Ciudad: racha de 3», C9), o `null`. */
-export function desbloqueoPorRacha(p: Progreso, idioma: Idioma = "es"): Desbloqueo | null {
-  const escenario = siguienteDesbloqueoRacha(p);
-  return escenario ? { tipo: "escenario", nombre: nombreDe(escenario, idioma), condicion: t(idioma, "condicionRacha", { n: escenario.racha }), listo: false } : null;
+/** Precio de lo más caro sin comprar que se puede pagar; 0, nada. */
+function precioMaximo(p: Progreso): number {
+  return Math.max(0, ...CATALOGO.map((a) => ("precio" in a && a.tipo !== "consumible" && a.precio <= p.monedas && !loTiene(p, a.id) ? a.precio : 0)));
 }
 
 /** Nombre de un tema, de un escenario o del congelador en `idioma` (C27); el `nombre` del catálogo es el español. */
@@ -200,8 +174,3 @@ const NOMBRES: Readonly<Record<string, Clave>> = {
 };
 
 const ARTICULOS: Readonly<Record<string, Clave>> = { puerto: "articuloPuerto", ciudad: "articuloCiudad", nubes: "articuloNubes" };
-
-/** «Ciudad: llega a 25 m»: el texto de un próximo desbloqueo, sin su etiqueta. */
-export function textoDesbloqueo(d: Desbloqueo): string {
-  return `${d.nombre}: ${d.condicion}`;
-}

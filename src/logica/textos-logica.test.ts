@@ -1,10 +1,9 @@
 // C27: los textos que salen de `src/logica/`, en español (como antes) y en inglés.
 import { describe, expect, it } from "vitest";
-import { conArticuloDe, ESCENARIOS, nombreDe, siguienteObjetivo, TEMAS, textoDesbloqueo } from "./catalogo.ts";
+import { conArticuloDe, ESCENARIOS, nombreDe, TEMAS } from "./catalogo.ts";
 import { avisoEspecial } from "./especiales.ts";
 import { NIVELES, textoMeta, textoObjetivo } from "./niveles.ts";
 import { nombreObjeto, OBJETOS, textoObjeto } from "./objetos.ts";
-import { progresoVacio } from "./progreso.ts";
 import { textoEspera } from "./recompensas.ts";
 import { jugar } from "./simulacion.ts";
 import { generarTarjeta, type DatosTarjeta } from "./tarjeta.ts";
@@ -23,15 +22,13 @@ describe("textos de la lógica en inglés (C27)", () => {
     expect(generarTarjeta({ modo: "diario", dia: 16, puntos: 1, altura: 3.44, racha: 1, origen: "https://x" })).toBe("Torre Diaria #16: 1 punto, 3,4 m, racha de 1 día.\n¿Me superas? https://x/?reto=16.1");
   });
 
-  it("el nivel, el reto con racha, siguienteObjetivo y los objetivos de los 10 niveles no llevan español", () => {
+  it("el nivel, el reto con racha y los objetivos de los 10 niveles no llevan español", () => {
     const textos = [
       generarTarjeta(LIBRE, "en"),
       generarTarjeta({ modo: "nivel", nivel: 3, estrellas: 2, victoria: true, origen: "https://x" }, "en"),
       generarTarjeta({ modo: "nivel", nivel: 3, estrellas: 0, victoria: false, origen: "https://x" }, "en"),
       generarTarjeta({ modo: "diario", dia: 16, puntos: 1240, altura: 3.44, racha: 4, origen: "https://x" }, "en"),
       generarTarjeta({ modo: "diario", dia: 16, puntos: 7, altura: 1, enPiezas: true, origen: "https://x" }, "en"),
-      textoDesbloqueo(siguienteObjetivo(progresoVacio(), "en")!),
-      textoDesbloqueo(siguienteObjetivo({ ...progresoVacio(), monedas: 5000 }, "en")!),
       ...NIVELES.flatMap((nivel) => [textoObjetivo(nivel, "en"), textoMeta(nivel, "en")]),
       ...TEMAS.map((tema) => nombreDe(tema, "en")),
       ...ESCENARIOS.flatMap((escenario) => [nombreDe(escenario, "en"), conArticuloDe(escenario, "en")]),

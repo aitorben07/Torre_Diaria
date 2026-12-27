@@ -1,8 +1,6 @@
 // Introducción (C24-C26): el tutorial de tres pantallas antes de la primera
-// partida (o desde «Cómo se juega» en Ajustes) y las notas de las secciones,
-// con «Entendido». Solo DOM: lo visto se guarda en `principal.ts` con
-// `avisos.ts`. Las pantallas y sus dibujos están en el HTML (`#tutorial`).
-import type { Aviso } from "../logica/avisos.ts";
+// partida (o desde «Cómo se juega» en Ajustes). Solo DOM: lo visto se guarda en
+// `principal.ts` con `avisos.ts`. Las pantallas y sus dibujos están en el HTML (`#tutorial`).
 import { tx } from "./idioma.ts";
 
 const porId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -52,16 +50,4 @@ export class Tutorial {
     porId("tutorial-cuenta").textContent = tx("tutorialCuenta", { n: this.paso + 1, total: PASOS_TUTORIAL });
     porId("tutorial-siguiente").textContent = tx(this.paso >= PASOS_TUTORIAL - 1 ? "tutorialJugar" : "tutorialSiguiente");
   }
-}
-
-/** Nota de cada sección la primera vez que se abre (C25): su `<aside>` y el aviso que la recuerda. */
-export const NOTAS: ReadonlyArray<{ panel: "retos" | "niveles" | "tienda"; aviso: Aviso }> = [
-  { panel: "retos", aviso: "seccion-retos" },
-  { panel: "niveles", aviso: "seccion-niveles" },
-  { panel: "tienda", aviso: "seccion-tienda" },
-];
-
-/** Muestra u oculta la nota de `panel`. */
-export function mostrarNota(panel: "retos" | "niveles" | "tienda", visible: boolean): void {
-  porId(`nota-${panel}`).hidden = !visible;
 }

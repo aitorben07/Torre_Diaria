@@ -7,14 +7,6 @@ export type Texto = string | { readonly uno: string; readonly otros: string };
 export const ES = {
   puntos: { uno: "{n} punto", otros: "{n} puntos" },
   piezas: { uno: "{n} pieza", otros: "{n} piezas" },
-  // Próximos desbloqueos (C9)
-  desbloqueoProximo: "Próximo desbloqueo",
-  desbloqueoListo: "Ya puedes comprar",
-  condicionMonedas: "te faltan {n} monedas",
-  condicionAltura: "llega a {n} m",
-  condicionRacha: "racha de {n}",
-  condicionTemaListo: "tema de piezas",
-  condicionNivel: "completa el nivel {nivel}",
   // Funciones que se abren al avanzar (B2, quinta versión)
   funcionMisiones: "Misiones diarias",
   funcionGuardar: "Guardar pieza",
@@ -49,7 +41,6 @@ export const ES = {
   conseguido: "Conseguido",
   finLogro: "Logro: {logro}, +{n} monedas",
   finLogros: "{cuantos} logros: +{n} monedas",
-  logrosAtrasados: { uno: "{n} logro conseguido: +{monedas} monedas", otros: "{n} logros conseguidos: +{monedas} monedas" },
   // Ajustes (C4)
   version: "Versión {n}",
   // Retos (C21)
@@ -73,12 +64,7 @@ export const ES = {
   avisoPlataforma: "La torre se mueve: suelta cuando la pieza pase por encima",
   avisoGuardar: "Guardar: aparta esta pieza y sácala cuando te venga bien",
   novedadFuncion: "Nuevo: {nombre}",
-  novedadGuardar: "Aparta la pieza que cuelga y sácala cuando te venga bien",
   avisoCorazon: "Nuevo: con un corazón sigues con 1 vida",
-  notaRetos: "Cada reto se juega solo en su día. Los días pasados se pueden ver.",
-  notaNiveles: "Supera cada nivel para abrir el siguiente. Toca un círculo para ver su objetivo.",
-  notaTienda: "Gasta tus monedas en objetos, piezas y escenarios. Las monedas se ganan jugando.",
-  entendido: "Entendido",
   // Ajustes (C26)
   comoSeJuega: "Cómo se juega",
   volverAvisos: "Volver a ver los avisos",
@@ -279,6 +265,7 @@ export const ES = {
   retoDeHoy: "Reto de hoy",
   niveles: "Niveles",
   ariaTarjetaTienda: "Tienda: objetos, piezas y escenarios",
+  ariaTiendaNovedades: "Tienda: hay novedades",
   tienda: "Tienda",
   seguir: "Seguir",
   seguirTitulo: "¿Seguir?",

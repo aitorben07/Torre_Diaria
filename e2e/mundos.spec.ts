@@ -123,8 +123,6 @@ test("la primera vez, guardar, el viento y la plataforma se explican con un avis
   const vistos = VISTOS_DE_PRUEBA.filter((id) => !["viento", "plataforma", "guardar"].includes(id));
   await sembrarProgreso(page, hechos(32, { vistos }));
   await page.goto("/");
-  // En el inicio, lo que ya estaba abierto; con «guardar», su explicación, así que en la partida ya no sale.
-  await expect(page.locator("#nota-inicio-texto")).toHaveText("Nuevo: Guardar pieza. Aparta la pieza que cuelga y sácala cuando te venga bien");
   await abrirNiveles(page);
   await jugarNivel(page, 33);
   const aviso = page.locator("#aviso-especial");
@@ -138,12 +136,11 @@ test("la primera vez, guardar, el viento y la plataforma se explican con un avis
   expect(ahora).toEqual(expect.arrayContaining(["viento", "plataforma", "guardar"]));
 });
 
-test("completar el nivel 5 dice «Nuevo: Misiones diarias» en el fin y no se repite en el inicio (D4)", async ({ page }) => {
+test("completar el nivel 5 dice «Nuevo: Misiones diarias» en el fin (D4)", async ({ page }) => {
   test.setTimeout(120_000);
   await preparar(page);
-  await sembrarProgreso(page, hechos(4, { vistos: VISTOS_DE_PRUEBA.filter((id) => id !== "misiones") }));
+  await sembrarProgreso(page, hechos(4));
   await page.goto("/");
-  await expect(page.locator("#nota-inicio")).toBeHidden();
   await abrirNiveles(page);
   await expect(page.locator("#nivel-5 ~ .desbloquea")).toHaveText("Desbloquea: Misiones diarias");
   await jugarNivel(page, 5);
@@ -151,23 +148,6 @@ test("completar el nivel 5 dice «Nuevo: Misiones diarias» en el fin y no se re
   await expect(juego(page)).toHaveAttribute("data-victoria", "true");
   await expect(page.locator("#fin-logro")).toHaveText("Nuevo: Misiones diarias");
   await irAlInicio(page);
-  await expect(page.locator("#nota-inicio")).toBeHidden();
   await abrirNiveles(page);
   await expect(page.locator("#nivel-5 ~ .desbloquea")).toHaveCount(0);
-  expect((await leerProgreso(page))?.vistos).toContain("misiones");
-});
-
-test("quien ya tenía hechos los niveles 5 y 10 ve lo nuevo una vez al abrir el inicio (D4)", async ({ page }, testInfo) => {
-  test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
-  await preparar(page);
-  await sembrarProgreso(page, hechos(10, { vistos: ["tutorial"] }));
-  await page.goto("/");
-  await expect(page.locator("#nota-inicio")).toBeVisible();
-  await expect(page.locator("#nota-inicio-texto")).toContainText("Nuevo: Misiones diarias, Guardar pieza");
-  await page.locator("#nota-inicio-entendido").click();
-  await expect(page.locator("#nota-inicio")).toBeHidden();
-  await expect(page.locator("#inicio-jugar")).toBeFocused();
-  await page.reload();
-  await expect(juego(page)).toHaveAttribute("data-estado", "inicio");
-  await expect(page.locator("#nota-inicio")).toBeHidden();
 });

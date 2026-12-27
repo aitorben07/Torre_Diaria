@@ -7,18 +7,18 @@
 // jugar no se pueden elegir y los jugados solo se ven y se comparten. La ficha
 // de hoy lleva la cuenta atrás hasta el reto siguiente, al minuto.
 // Todo el DOM se crea con `createElement` y `textContent`.
-import { CONGELADOR, desbloqueoPorRacha } from "../logica/catalogo.ts";
+import { CONGELADOR } from "../logica/catalogo.ts";
 import { cuadriculaMes, estadoDia, MAX_CONGELADORES, medallaDe, mesVisible, rachaDeHoy, textoCuentaAtras } from "../logica/diarios.ts";
 import { mecanicaDe, medallaExperto } from "../logica/experto.ts";
-import { condicionFuncion, funcionAbierta, nombreFuncion, type Funcion } from "../logica/funciones.ts";
+import { funcionAbierta, nivelDeFuncion, nombreFuncion, type Funcion } from "../logica/funciones.ts";
 import { LOGROS, logroConseguido, textoLogro } from "../logica/logros.ts";
 import { cofreCobrado, cofreDe, estadoMisiones, textoCofre, textoMision } from "../logica/misiones.ts";
 import type { Progreso } from "../logica/progreso.ts";
 import { fechaDeDia } from "../logica/semilla.ts";
-import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos, idiomaActual, mayuscula, tx } from "./idioma.ts";
+import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos, idiomaActual, tx } from "./idioma.ts";
 import { iconoMoneda } from "./tienda.ts";
 import { puedeCompartirArchivos } from "./compartir.ts";
-import { iconoCandado, nombreMedalla, pintarDesbloqueo, pintarMedalla } from "./pantallas.ts";
+import { iconoCandado, nombreMedalla, pintarMedalla } from "./pantallas.ts";
 import { conectarPestanas, marcarPestana, type Pestanas } from "./pestanas.ts";
 
 /** Los doce meses en el idioma de la página («enero»… o «January»…). */
@@ -222,12 +222,12 @@ export class PanelRetos {
     this.pintarFicha(p, hoy);
   }
 
-  /** Lo cerrado, con candado y «Completa el nivel 25» (E1). Devuelve si está abierto. */
+  /** Lo cerrado, con candado y «Nivel 25» (E1). Devuelve si está abierto. */
   private pintarBloqueo(id: string, p: Progreso, funcion: Funcion): boolean {
     const abierta = funcionAbierta(p, funcion);
     const nodo = porId(id);
     nodo.hidden = abierta;
-    nodo.replaceChildren(iconoCandado(), document.createTextNode(mayuscula(condicionFuncion(funcion, idiomaActual()))));
+    nodo.replaceChildren(iconoCandado(), document.createTextNode(tx("nivelN", { nivel: String(nivelDeFuncion(funcion)) })));
     return abierta;
   }
 
@@ -298,7 +298,6 @@ export class PanelRetos {
     comprar.replaceChildren(document.createTextNode(`${tx("congeladorCorto")} `), iconoMoneda(), document.createTextNode(formatearNumero(CONGELADOR.precio)));
     comprar.setAttribute("aria-label", tx("comprarCongelador", { n: CONGELADOR.precio }));
     comprar.disabled = congeladores >= MAX_CONGELADORES || p.monedas < CONGELADOR.precio;
-    pintarDesbloqueo(porId("racha-siguiente"), desbloqueoPorRacha(p, idiomaActual()));
   }
 
   private pintarFicha(p: Progreso, hoy: number): void {

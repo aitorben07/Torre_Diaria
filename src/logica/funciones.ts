@@ -20,21 +20,12 @@ export function funcionAbierta(p: Progreso, id: Funcion): boolean {
   return FUNCIONES.some((f) => f.id === id && nivelPasado(p, f.nivel));
 }
 
-/** La primera función sin abrir y los niveles que faltan por completar, o `null` si están todas. */
-export function siguienteFuncion(p: Progreso): { id: Funcion; nivel: number; faltan: number } | null {
-  const funcion = FUNCIONES.find((f) => !funcionAbierta(p, f.id));
-  if (!funcion) return null;
-  let completados = 0;
-  while (completados < funcion.nivel && nivelPasado(p, completados + 1)) completados++;
-  return { ...funcion, faltan: funcion.nivel - completados };
-}
-
 /** «Misiones diarias», «Guardar pieza», «Reto experto». */
 export function nombreFuncion(id: Funcion, idioma: Idioma = "es"): string {
   return t(idioma, NOMBRES[id]);
 }
 
-/** «completa el nivel 25»: la condición de una función, para lo que se ve con candado. */
-export function condicionFuncion(id: Funcion, idioma: Idioma = "es"): string {
-  return t(idioma, "condicionNivel", { nivel: FUNCIONES.find((f) => f.id === id)!.nivel });
+/** Nivel que hay que pasar para abrirla, para lo que se ve con candado. */
+export function nivelDeFuncion(id: Funcion): number {
+  return FUNCIONES.find((f) => f.id === id)!.nivel;
 }

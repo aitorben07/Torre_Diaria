@@ -9,11 +9,9 @@ import {
   nuevosEscenarios,
   nuevosTemas,
   PRECIO_CONGELADOR,
-  siguienteDesbloqueoRacha,
-  desbloqueoPorRacha,
-  textoDesbloqueo,
-  siguienteObjetivo,
+  hayNovedadEnTienda,
   TEMAS,
+  verTienda,
 } from "./catalogo.ts";
 import { normalizar, progresoVacio, type Progreso } from "./progreso.ts";
 
@@ -51,9 +49,8 @@ describe("catálogo (C3 con el recorte I1)", () => {
     expect(equipado(equipar(conRacha(100), "aurora")).tema).toBe("aurora");
     expect(nuevosTemas(conRacha(29), conRacha(30)).map((t) => t.id)).toEqual(["coral"]);
     expect(nuevosTemas(conRacha(30), conRacha(31))).toEqual([]);
-    // Nunca es «lo siguiente» por monedas.
-    const todoComprado = { ...conAltura(60), catalogo: { comprados: TEMAS.filter((t) => t.precio > 0).map((t) => t.id), equipado: { tema: "riso", escenario: "puerto" } } };
-    expect(siguienteObjetivo(todoComprado)).toBeNull();
+    // Con todo lo demás comprado, tampoco es una novedad de la Tienda.
+    expect(hayNovedadEnTienda({ ...rico, catalogo: { ...rico.catalogo, comprados: TEMAS.filter((t) => t.precio > 0).map((t) => t.id) } })).toBe(false);
   });
 
   it("quien compró temas a los precios de antes los conserva: el guardado lleva la posesión, no el precio", () => {
@@ -65,7 +62,6 @@ describe("catálogo (C3 con el recorte I1)", () => {
     expect(equipado(p).tema).toBe("oro");
     expect(equipar(p, "madera").catalogo.equipado.tema).toBe("madera");
     expect(comprar(p, "oro")).toBe(p);
-    expect(textoDesbloqueo(siguienteObjetivo(p)!)).toBe("Caramelo: te faltan 1.420 monedas");
   });
 
   it("comprar sin monedas suficientes no cambia el progreso", () => {
@@ -129,19 +125,19 @@ describe("catálogo (C3 con el recorte I1)", () => {
     expect(nuevosEscenarios(conAltura(26), conAltura(30))).toEqual([]);
   });
 
-  it("el siguiente desbloqueo por racha es Ciudad y luego Nubes", () => {
-    expect(siguienteDesbloqueoRacha(progresoVacio())?.nombre).toBe("Ciudad");
-    expect(siguienteDesbloqueoRacha(conRacha(3))?.nombre).toBe("Nubes");
-    expect(siguienteDesbloqueoRacha(conRacha(7))).toBeNull();
-  });
-
-  it("el siguiente objetivo es lo más cercano, con su tipo, nombre y condición (C9)", () => {
-    expect(siguienteObjetivo(conMonedas(180))).toEqual({ tipo: "tema", nombre: "Madera", condicion: "te faltan 270 monedas", listo: false });
-    expect(siguienteObjetivo(conMonedas(450))).toEqual({ tipo: "tema", nombre: "Madera", condicion: "tema de piezas", listo: true });
-    expect(siguienteObjetivo({ ...conAltura(22), monedas: 10 })).toEqual({ tipo: "escenario", nombre: "Ciudad", condicion: "llega a 25 m", listo: false });
-    expect(textoDesbloqueo(siguienteObjetivo({ ...conAltura(22), monedas: 10 })!)).toBe("Ciudad: llega a 25 m");
-    expect(textoDesbloqueo(desbloqueoPorRacha(progresoVacio())!)).toBe("Ciudad: racha de 3");
-    const todo = { ...conAltura(60), catalogo: { comprados: TEMAS.map((t) => t.id), equipado: { tema: "riso", escenario: "puerto" } } };
-    expect(siguienteObjetivo(todo)).toBeNull();
+  it("el punto de la Tienda sale con monedas para algo nuevo, se va al verla y no vuelve con las mismas (sexta versión)", () => {
+    expect(hayNovedadEnTienda(conMonedas(449))).toBe(false);
+    const p = conMonedas(450);
+    expect(hayNovedadEnTienda(p)).toBe(true);
+    const vista = verTienda(p);
+    expect(vista.v6.tiendaVisto).toBe(450);
+    expect(hayNovedadEnTienda(vista)).toBe(false);
+    expect(verTienda(vista)).toBe(vista);
+    // Con más monedas, hasta el siguiente precio no hay nada nuevo.
+    expect(hayNovedadEnTienda({ ...vista, monedas: 1469 })).toBe(false);
+    expect(hayNovedadEnTienda({ ...vista, monedas: 1470 })).toBe(true);
+    // Lo comprado no cuenta.
+    const { catalogo } = comprar({ ...vista, monedas: 1470 }, "caramelo");
+    expect(hayNovedadEnTienda({ ...vista, monedas: 1470, catalogo })).toBe(false);
   });
 });
