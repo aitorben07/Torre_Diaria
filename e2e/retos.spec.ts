@@ -228,9 +228,9 @@ test("Racha enseña el camino de los hitos: los conseguidos, el siguiente y lo q
   await preparar(page);
   await page.goto("/");
   await abrirCalendario(page);
-  await expect(page.locator("#hitos .dias")).toHaveText(["3", "7", "30", "100", "365"]);
-  await expect(page.locator("#hitos .nombre")).toHaveText(["Ciudad", "Nubes", "Coral", "Aurora", "Cometa"]);
+  await expect(page.locator("#hitos .dias")).toHaveText(["3", "7", "14", "30", "100", "365"]);
+  await expect(page.locator("#hitos .nombre")).toHaveText(["Ciudad", "Nubes", "Glaciar", "Coral", "Aurora", "Cometa"]);
   await expect(page.locator("#hitos .conseguido")).toHaveCount(2);
-  await expect(page.locator("#hitos .siguiente")).toHaveAttribute("data-hito", "30");
+  await expect(page.locator("#hitos .siguiente")).toHaveAttribute("data-hito", "14");
   await expect(page.locator('[data-hito="3"] .solo-lectores')).toHaveText("Ciudad, racha de 3 días: conseguido");
 });

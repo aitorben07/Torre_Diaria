@@ -74,6 +74,32 @@ test("el nivel 26, con plataforma móvil, acaba igual que jugar() en Node (D1)",
   expect(vigilancia.errores).toEqual([]);
 });
 
+test("el nivel 41, con hielo: el aviso sale con la primera pieza, que lleva su símbolo, y la partida acaba igual que jugar() en Node (sexta versión)", async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const vigilancia = await preparar(page);
+  await sembrarProgreso(page, hechos(40, { niveles: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, 2])), vistos: VISTOS_DE_PRUEBA.filter((id) => id !== "hielo") }));
+  await page.goto("/");
+  await abrirNiveles(page);
+  await jugarNivel(page, 41);
+  await expect(juego(page)).toHaveAttribute("data-escenario", "glaciar");
+  const deHielo = () => page.evaluate(() => "hielo" in document.getElementById("juego")!.dataset);
+  // Entre la 3 y la 6 de la secuencia hay una; antes, ninguna.
+  for (let i = 0; i < 6 && !(await deHielo()); i++) {
+    await expect(page.locator("#aviso-especial")).not.toHaveAttribute("data-aviso", "hielo");
+    await soltarSobreObjetivo(page);
+    await expect(juego(page)).toHaveAttribute("data-fase", "apuntando", { timeout: 20_000 });
+  }
+  expect(await deHielo()).toBe(true);
+  const aviso = page.locator("#aviso-especial");
+  await expect(aviso).toHaveAttribute("data-aviso", "hielo");
+  await expect(aviso).toHaveText("Cuidado: hielo");
+  await expect(aviso.locator("svg.simbolo.hielo")).toBeVisible();
+  expect((await leerProgreso(page))!.vistos).toContain("hielo");
+  await jugarHastaElFin(page, conTactil(testInfo), { centradas: 3 });
+  await igualQueEnNode(page);
+  expect(vigilancia.errores).toEqual([]);
+});
+
 test("guardar con la tecla G: la pieza se ve en el botón, una vez por pieza, y con otra se cambian (D2)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Teclado: basta con escritorio");
   test.setTimeout(60_000);

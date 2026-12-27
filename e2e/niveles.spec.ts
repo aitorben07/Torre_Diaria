@@ -425,7 +425,7 @@ test("en 320×568 la pausa del nivel 10, con el objetivo más largo, cabe sin de
   expect(pausa.abajo).toBeLessThanOrEqual(568);
 });
 
-test("al abrir el mapa se ve centrado el nivel actual en los tres mundos, y el título es el de su mundo (D3 de la quinta versión)", async ({ page }, testInfo) => {
+test("al abrir el mapa se ve centrado el nivel actual en los cuatro mundos, y el título es el de su mundo (D3 de la quinta versión)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (R17)");
   test.setTimeout(90_000);
   await preparar(page);
@@ -435,6 +435,8 @@ test("al abrir el mapa se ve centrado el nivel actual en los tres mundos, y el t
     [11, "Ciudad", "ciudad"],
     [26, "Nubes", "nubes"],
     [40, "Nubes", "nubes"],
+    [41, "Glaciar", "glaciar"],
+    [55, "Glaciar", "glaciar"],
   ] as const) {
     await page.evaluate(
       ([clave, n, vistos]) => localStorage.setItem(clave, JSON.stringify({ version: 3, vistos, niveles: Object.fromEntries(Array.from({ length: n - 1 }, (_, i) => [i + 1, 2])) })),
@@ -462,7 +464,7 @@ test("al abrir el mapa se ve centrado el nivel actual en los tres mundos, y el t
 
 test("los niveles 5, 10 y 25 dicen lo que desbloquean hasta completarlos, y la ventana, la mecánica del nivel (D3)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
-  await sembrarProgreso(page, { version: 3, niveles: Object.fromEntries(Array.from({ length: 32 }, (_, i) => [i + 1, 1])) }, false);
+  await sembrarProgreso(page, { version: 3, niveles: Object.fromEntries(Array.from({ length: 54 }, (_, i) => [i + 1, 1])) }, false);
   await preparar(page);
   await page.goto("/");
   await abrirNiveles(page);
@@ -472,11 +474,13 @@ test("los niveles 5, 10 y 25 dicen lo que desbloquean hasta completarlos, y la v
     [11, ["Con viento"]],
     [26, ["Plataforma móvil"]],
     [33, ["Con viento", "Plataforma móvil"]],
+    [41, ["Con hielo"]],
+    [55, ["Con viento", "Plataforma móvil", "Con hielo"]],
   ] as const) {
     await page.locator(`#nivel-${n}`).click();
     await expect(page.locator("#ficha-nivel-mecanica svg")).toHaveCount(nombres.length);
     for (const nombre of nombres) await expect(page.locator("#ficha-nivel-mecanica").getByRole("img", { name: nombre })).toBeVisible();
-    await expect(page.locator("#ventana-nivel")).not.toContainText(/viento|plataforma/i);
+    await expect(page.locator("#ventana-nivel")).not.toContainText(/viento|plataforma|hielo/i);
     await page.keyboard.press("Escape");
   }
   await page.locator("#nivel-3").click();
@@ -580,7 +584,7 @@ test("con la ayuda por derrotas, el objetivo dice las vidas con las que se juega
 const conEstrellas = (hasta: number, total: number) =>
   Object.fromEntries(Array.from({ length: hasta }, (_, i) => [i + 1, Math.min(3, Math.floor(total / hasta) + (i < total % hasta ? 1 : 0))]));
 
-test("la puerta de la Ciudad se abre con 15 estrellas y el 10 pasado, con sus nubes apartándose una vez; tras las Nubes no hay puerta (sexta versión)", async ({ page }, testInfo) => {
+test("la puerta de la Ciudad se abre con 15 estrellas y el 10 pasado, con sus nubes apartándose una vez; tras las Nubes, la del Glaciar, y después ninguna (sexta versión)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
   await sembrarV6(page, {});
   await sembrarProgreso(page, { niveles: conEstrellas(10, 12) });
@@ -619,8 +623,25 @@ test("la puerta de la Ciudad se abre con 15 estrellas y el 10 pasado, con sus nu
   await page.reload();
   await abrirNiveles(page);
   await expect(niveles).toHaveCount(40);
-  await expect(puerta).toBeHidden();
   await expect(page.locator("#niveles-estrellas-total")).toHaveText("/120");
+
+  // Los 40 pasados, sin llegar a 45: el Glaciar está cerrado y no se pierde nada.
+  await cambiar({ niveles: conEstrellas(40, 44) });
+  await page.reload();
+  await abrirNiveles(page);
+  await expect(niveles).toHaveCount(40);
+  await expect(puerta).toHaveAccessibleName("Glaciar, cerrado: 44 de 45 estrellas");
+  await expect(page.locator(".nivel-boton:disabled")).toHaveCount(0);
+
+  await cambiar({ niveles: conEstrellas(40, 45) });
+  await page.reload();
+  await abrirNiveles(page);
+  await expect(niveles).toHaveCount(55);
+  await expect(page.locator(".apertura")).toHaveCount(1);
+  await expect(page.locator("#nivel-41")).toBeEnabled();
+  await expect(puerta).toBeHidden();
+  await expect(page.locator("#niveles-estrellas-total")).toHaveText("/165");
+  await expect.poll(async () => (await leerV6(page))!.mundos).toContain("glaciar");
 });
 
 test("con movimiento reducido, un mundo recién abierto se ve sin apartar las nubes (sexta versión)", async ({ page }, testInfo) => {
@@ -640,11 +661,11 @@ for (const [ancho, alto] of [[320, 568], [390, 844], [1280, 800]] as const) {
   test(`a ${ancho} px, el paisaje del mapa nace de los bordes y no corta ningún nivel ni sus estrellas (sexta versión)`, async ({ page }, testInfo) => {
     test.skip(conTactil(testInfo), "El ancho lo fija la prueba: basta con escritorio (R17)");
     await page.setViewportSize({ width: ancho, height: alto });
-    await sembrarProgreso(page, { niveles: nivelesHasta(39) });
+    await sembrarProgreso(page, { niveles: nivelesHasta(54) });
     await preparar(page);
     await page.goto("/");
     await abrirNiveles(page);
-    await expect(page.locator(".nivel-boton")).toHaveCount(40);
+    await expect(page.locator(".nivel-boton")).toHaveCount(55);
     const fallos = await page.evaluate(() => {
       const lienzo = document.createElement("canvas").getContext("2d")!;
       /** Los trazados de un dibujo, con los de los que lleva dentro. */
@@ -684,23 +705,27 @@ for (const [ancho, alto] of [[320, 568], [390, 844], [1280, 800]] as const) {
       }
       return { masas: masas.length, malos };
     });
-    expect(fallos).toEqual({ masas: 20, malos: [] });
+    expect(fallos).toEqual({ masas: 27, malos: [] });
   });
 }
 
-test("el cielo de cada mundo empieza con el color en que acaba el de abajo, y el fondo no pasa de 90 nodos (sexta versión)", async ({ page }, testInfo) => {
+test("el cielo de cada mundo empieza con el color en que acaba el de abajo, y el fondo no pasa de 110 nodos, 50 los del mapa (sexta versión)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
-  await sembrarProgreso(page, { niveles: nivelesHasta(39) });
+  await sembrarProgreso(page, { niveles: nivelesHasta(54) });
   await preparar(page);
   await page.goto("/");
   await abrirNiveles(page);
-  const { cielos, nodos } = await page.evaluate(() => ({
+  const { cielos, nodos, delMapa } = await page.evaluate(() => ({
     // De abajo arriba, los colores de cada degradado («to top»).
     cielos: [...document.querySelectorAll(".mapa-tramo")].reverse().map((tramo) => getComputedStyle(tramo).backgroundImage.match(/(?:rgb|color)\([^)]*\)/g)!),
     // Todos: los del mapa, su pie y los dibujos que repite.
     nodos: document.querySelectorAll(["#mapa-fondo svg", ".mapa-puerto", ".mapa-dibujos"].flatMap((s) => [s, `${s} *`]).join()).length,
+    // Sin los dibujos: lo que crece con cada mundo.
+    delMapa: document.querySelectorAll(["#mapa-fondo svg", ".mapa-puerto"].flatMap((s) => [s, `${s} *`]).join()).length,
   }));
-  expect(cielos).toHaveLength(3);
+  console.log(`Fondo del mapa: ${nodos} nodos, ${delMapa} del mapa`);
+  expect(cielos).toHaveLength(4);
   for (let i = 1; i < cielos.length; i++) expect(cielos[i]![0]).toBe(cielos[i - 1]!.at(-1));
-  expect(nodos).toBeLessThanOrEqual(90);
+  expect(nodos).toBeLessThanOrEqual(110);
+  expect(delMapa).toBeLessThanOrEqual(50);
 });

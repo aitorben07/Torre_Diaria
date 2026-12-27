@@ -135,7 +135,7 @@ test("fotogramas en 20 s del reto experto con viento y plataforma móvil: los mi
 test("el mapa completo se abre en 300 ms o menos, mediana de 5 (sexta versión)", async ({ page }, testInfo) => {
   test.skip(!!process.env.CI, "Depende del equipo: no se mide en CI");
   test.skip(conTactil(testInfo), "El límite es del escritorio");
-  await sembrarProgreso(page, { niveles: nivelesHasta(39) });
+  await sembrarProgreso(page, { niveles: nivelesHasta(54) });
   await preparar(page);
   const tiempos: number[] = [];
   for (let i = 0; i < 5; i++) {
@@ -153,7 +153,7 @@ test("el mapa completo se abre en 300 ms o menos, mediana de 5 (sexta versión)"
           }),
       ),
     );
-    await expect(page.locator(".nivel-boton")).toHaveCount(40);
+    await expect(page.locator(".nivel-boton")).toHaveCount(55);
   }
   const mediana = tiempos.sort((a, b) => a - b)[2]!;
   console.log(`Abrir el mapa completo: mediana ${Math.round(mediana)} ms (${tiempos.map((t) => Math.round(t)).join(", ")})`);

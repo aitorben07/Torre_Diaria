@@ -204,6 +204,8 @@ test("cada tema y cada lugar enseña su ventaja con un símbolo y pocas palabras
   await page.getByRole("tab", { name: "Escenarios" }).click();
   await expect(ventaja("puerto")).toHaveText("30 piezas: +3 monedas");
   await expect(ventaja("ciudad")).toHaveText("Menos viento");
+  await expect(ventaja("glaciar")).toHaveText("El hielo resbala menos");
+  await expect(ventaja("glaciar").locator("svg")).toBeVisible();
 });
 
 test("un gancho y una estela se compran una vez, quedan puestos y siguen al recargar; sin monedas, no (3.2)", async ({ page }) => {

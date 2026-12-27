@@ -346,7 +346,7 @@ export const CLAVE_PROGRESO = "torre-diaria:progreso";
  * Avisos que las pruebas dan por vistos (I2): el tutorial, los objetos, las
  * secciones y lo de la quinta versión. Las especiales no, porque `especiales.spec.ts` prueba sus avisos.
  */
-export const VISTOS_DE_PRUEBA = ["tutorial", "objeto-reloj", "objeto-cemento", "objeto-corazon", "seccion-retos", "seccion-niveles", "seccion-tienda", "viento", "plataforma", "guardar", "misiones", "experto"];
+export const VISTOS_DE_PRUEBA = ["tutorial", "objeto-reloj", "objeto-cemento", "objeto-corazon", "seccion-retos", "seccion-niveles", "seccion-tienda", "viento", "plataforma", "hielo", "guardar", "misiones", "experto"];
 
 /** Progreso guardado (C1) tal como está en `localStorage`, o `null`. */
 export async function leerProgreso(page: Page): Promise<Progreso | null> {

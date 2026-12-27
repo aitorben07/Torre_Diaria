@@ -49,7 +49,7 @@ test("Retos se abre en Hoy, con las misiones y el reto experto cerrados y su con
   await expect(page.locator("#misiones")).toBeHidden();
   await page.keyboard.press("End");
   await expect(pestana("Metas")).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("#logros li")).toHaveCount(15);
+  await expect(page.locator("#logros li")).toHaveCount(17);
   await expect(page.locator("#reto-hoy")).toBeHidden();
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("#reto-hoy")).toBeVisible();
