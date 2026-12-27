@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   abrirRetos,
   abrirTienda,
+  acelerar,
   conTactil,
   DIA,
   esperarInicio,
@@ -62,6 +63,7 @@ test("acabar la partida que completa las tres misiones entrega el cofre, lo dice
   await sembrarProgreso(page, { version: 3, monedas: 10, niveles: nivelesHasta(5), diarios: { [DIA]: jugado }, objetos: { reloj: 0, cemento: 2, corazon: 0, desbloqueados } });
   await sembrarV5(page, { misiones: CASI });
   const { errores } = await preparar(page);
+  await acelerar(page);
   await page.goto("/");
   await esperarInicio(page);
   // El reto de hoy está jugado, pero quedan misiones.
@@ -99,17 +101,21 @@ test("con dos pestañas abiertas, el cofre se entrega una sola vez (E2)", async 
   await sembrarProgreso(page, { version: 3, niveles: nivelesHasta(5), objetos: { reloj: 0, cemento: 2, corazon: 0, desbloqueados } });
   await sembrarV5(page, { misiones: CASI });
   await preparar(page);
+  await acelerar(page);
   await page.goto("/");
   await jugarLibre(page);
   await page.keyboard.press("p");
   // La otra pestaña lee lo mismo y acaba antes.
   const otra = await context.newPage();
   await preparar(otra);
+  await acelerar(otra);
   await otra.goto("/");
   await jugarLibre(otra);
   await jugarHastaElFin(otra, false);
   await expect(otra.locator("#fin-cofre")).toBeVisible();
   const trasUna = (await leerProgreso(otra))!;
+  // Ya ha hecho su parte: abierta, seguiría gastando fotogramas.
+  await otra.close();
   await page.bringToFront();
   if ((await juego(page).getAttribute("data-estado")) === "pausa") await page.locator("#boton-seguir").click();
   await jugarHastaElFin(page, false);

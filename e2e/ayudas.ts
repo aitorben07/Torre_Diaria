@@ -194,6 +194,27 @@ export async function preparar(
   return vigilancia;
 }
 
+/**
+ * Para las pruebas que solo miran lo que se guarda al acabar: cada fotograma
+ * adelanta los 5 pasos que admite el bucle (`MAX_PASOS_POR_FOTOGRAMA`), así que
+ * la partida dura lo mismo en fotogramas, y no en segundos, aunque el equipo
+ * vaya cargado. La simulación es la misma, a paso fijo. Llamar tras `preparar`.
+ */
+export async function acelerar(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const pedir = window.requestAnimationFrame.bind(window);
+    let falso = 0;
+    let real = -1;
+    window.requestAnimationFrame = (hacer) =>
+      pedir((ahora) => {
+        // Las funciones de un mismo fotograma ven la misma hora.
+        if (ahora !== real) falso += 5 * (1000 / 60) + 0.01;
+        real = ahora;
+        hacer(falso);
+      });
+  });
+}
+
 /** Lo contado por el `AudioContext` falso de `preparar(…, { audioFalso: true })`. */
 export function cuentaAudio(page: Page): Promise<CuentaAudio> {
   return page.evaluate(() => ({ ...(window as unknown as { __audioFalso: CuentaAudio }).__audioFalso }));
