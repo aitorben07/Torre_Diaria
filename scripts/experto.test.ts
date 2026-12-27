@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { umbralesExperto } from "../src/logica/experto.ts";
-import { diferenciaMaxima, fallosExperto, percentil25, proponer, tareasExperto, type JugadaExperto } from "./experto.ts";
+import { percentil } from "./duracion.ts";
+import { diferenciaMaxima, fallosExperto, proponer, tareasExperto, type JugadaExperto } from "./experto.ts";
 
 /** Seis días en que cada perfil hace siempre los mismos puntos; el viento (días 1 y 4), multiplicado por `viento`. */
 const jugadas = (viento: number, puntos: Record<string, number> = { novato: 300, medio: 1500, experto: 4000 }): JugadaExperto[] =>
@@ -14,7 +15,7 @@ describe("umbrales del reto experto (E3)", () => {
   });
 
   it("mismos umbrales para todas si las medianas se parecen; por mecánica si difieren más del 25 %", () => {
-    expect(percentil25([40, 10, 30, 20])).toBe(10);
+    expect(percentil([40, 10, 30, 20], 0.25)).toBe(10);
     expect(proponer(jugadas(1.2))).toMatchObject({ viento: { bronce: 300 }, plataforma: { bronce: 300 }, ambas: { bronce: 300 } });
     expect(diferenciaMaxima(jugadas(1.5))).toBeCloseTo(0.5);
     expect(proponer(jugadas(1.5))).toEqual({

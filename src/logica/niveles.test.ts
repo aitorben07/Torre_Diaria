@@ -16,6 +16,8 @@ import {
   totalEstrellas,
   ultimoDisponible,
 } from "./niveles.ts";
+import { especialDe } from "./especiales.ts";
+import { METROS_HITO, PUNTOS_COLOCADA, PUNTOS_HITO } from "./puntuacion.ts";
 import { generarSecuencia, Secuencia } from "./piezas.ts";
 import { progresoVacio, type Progreso } from "./progreso.ts";
 import { evaluarObjetivo, jugar, Partida, type Evento } from "./simulacion.ts";
@@ -23,7 +25,7 @@ import { evaluarObjetivo, jugar, Partida, type Evento } from "./simulacion.ts";
 const conEstrellas = (niveles: Record<number, number>): Progreso => ({ ...progresoVacio(), niveles });
 
 describe("tabla de niveles (E1)", () => {
-  it("hay 40 niveles en tres mundos, cada uno con objetivo válido, p2 < p3 y semilla distinta", () => {
+  it("hay 40 niveles en tres mundos, cada uno con objetivo válido, tres umbrales en orden y semilla distinta", () => {
     expect(NIVELES).toHaveLength(40);
     expect(new Set(NIVELES.map((n) => n.semilla)).size).toBe(40);
     expect(MUNDOS.map(({ id }) => nivelesDe(id).map((n) => n.numero))).toEqual([
@@ -34,8 +36,11 @@ describe("tabla de niveles (E1)", () => {
     for (const [i, nivel] of NIVELES.entries()) {
       expect(nivel.numero).toBe(i + 1);
       expect(nivel.semilla).toMatch(new RegExp(`^nivel-${i + 1}${i < 10 ? "" : "-\\d+"}$`));
-      expect(nivel.p2).toBeGreaterThan(0);
-      expect(nivel.p2).toBeLessThan(nivel.p3);
+      // Por piezas, menos es mejor.
+      const [primero, segundo, tercero] = nivel.estrellasPor === "puntos" ? [nivel.p1, nivel.p2, nivel.p3] : [nivel.p3, nivel.p2, nivel.p1];
+      expect(primero).toBeGreaterThan(0);
+      expect(primero).toBeLessThan(segundo);
+      expect(segundo).toBeLessThan(tercero);
       expect(nivel.vidas).toBeGreaterThanOrEqual(1);
       expect(nivel.vidas).toBeLessThanOrEqual(3);
       const valores = Object.entries(nivel.objetivo).filter(([clave]) => clave !== "tipo").map(([, valor]) => valor);
@@ -85,22 +90,22 @@ describe("tabla de niveles (E1)", () => {
 });
 
 describe("mundos (C de la quinta versión)", () => {
-  it("los niveles 1 a 10 son los de siempre: semilla, opciones y umbrales", () => {
+  it("los niveles 1 a 10 son los de siempre: semilla y opciones", () => {
     // Copia fija: quien ya los jugó tiene que encontrar los mismos.
     const comun = { modo: "nivel" };
     const DE_SIEMPRE = [
-      { semilla: "nivel-1", opciones: { ...comun, vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "piezas", piezas: 5 }, especiales: false }, p2: 150, p3: 200 },
-      { semilla: "nivel-2", opciones: { ...comun, vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "altura", metros: 3 }, especiales: false }, p2: 50, p3: 100 },
-      { semilla: "nivel-3", opciones: { ...comun, vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "perfectos", perfectos: 4 }, especiales: false }, p2: 50, p3: 100 },
-      { semilla: "nivel-4", opciones: { ...comun, vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "piezas", piezas: 14 } }, p2: 750, p3: 800 },
-      { semilla: "nivel-5", opciones: { ...comun, vidas: 3, velocidad: 1.0, formas: "todas", objetivo: { tipo: "combo", combo: 4 } }, p2: 50, p3: 100 },
-      { semilla: "nivel-6", opciones: { ...comun, vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "altura", metros: 8 } }, p2: 800, p3: 850 },
-      { semilla: "nivel-7", opciones: { ...comun, vidas: 1, velocidad: 1.8, formas: "todas", objetivo: { tipo: "piezas", piezas: 16 } }, p2: 800, p3: 1050 },
-      { semilla: "nivel-8", opciones: { ...comun, vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 750 } }, p2: 750, p3: 900 },
-      { semilla: "nivel-9", opciones: { ...comun, vidas: 3, velocidad: 1.7, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 10, piezas: 18 } }, p2: 850, p3: 950 },
-      { semilla: "nivel-10", opciones: { ...comun, vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "altura", metros: 14 } }, p2: 1200, p3: 1250 },
+      { semilla: "nivel-1", opciones: { ...comun, vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "piezas", piezas: 5 }, especiales: false } },
+      { semilla: "nivel-2", opciones: { ...comun, vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "altura", metros: 3 }, especiales: false } },
+      { semilla: "nivel-3", opciones: { ...comun, vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "perfectos", perfectos: 4 }, especiales: false } },
+      { semilla: "nivel-4", opciones: { ...comun, vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "piezas", piezas: 14 } } },
+      { semilla: "nivel-5", opciones: { ...comun, vidas: 3, velocidad: 1.0, formas: "todas", objetivo: { tipo: "combo", combo: 4 } } },
+      { semilla: "nivel-6", opciones: { ...comun, vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "altura", metros: 8 } } },
+      { semilla: "nivel-7", opciones: { ...comun, vidas: 1, velocidad: 1.8, formas: "todas", objetivo: { tipo: "piezas", piezas: 16 } } },
+      { semilla: "nivel-8", opciones: { ...comun, vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 750 } } },
+      { semilla: "nivel-9", opciones: { ...comun, vidas: 3, velocidad: 1.7, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 10, piezas: 18 } } },
+      { semilla: "nivel-10", opciones: { ...comun, vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "altura", metros: 14 } } },
     ];
-    expect(nivelesDe("puerto").map((n) => ({ semilla: n.semilla, opciones: opcionesDeNivel(n), p2: n.p2, p3: n.p3 }))).toEqual(DE_SIEMPRE);
+    expect(nivelesDe("puerto").map((n) => ({ semilla: n.semilla, opciones: opcionesDeNivel(n) }))).toEqual(DE_SIEMPRE);
   });
 
   it("la Ciudad tiene viento cada vez más fuerte; las Nubes, plataforma cada vez más larga y viento en cuatro; desde el 11 se puede guardar", () => {
@@ -205,11 +210,41 @@ describe("objetivos de la partida (E1)", () => {
 describe("estrellas, desbloqueo y premios (E1)", () => {
   const nivel = nivelPorNumero(4)!;
 
-  it("1 estrella al cumplir, 2 con p2 puntos y 3 con p3; sin cumplir, ninguna", () => {
-    expect(estrellasDe(nivel, { victoria: false, puntos: 99_999 })).toBe(0);
-    expect(estrellasDe(nivel, { victoria: true, puntos: nivel.p2 - 1 })).toBe(1);
-    expect(estrellasDe(nivel, { victoria: true, puntos: nivel.p2 })).toBe(2);
-    expect(estrellasDe(nivel, { victoria: true, puntos: nivel.p3 })).toBe(3);
+  it("por puntos, 1, 2 y 3 estrellas con p1, p2 y p3; sin llegar a p1 o sin cumplir, ninguna", () => {
+    const con = (puntos: number, victoria = true) => estrellasDe(nivel, { victoria, puntos, piezas: 14 });
+    expect(nivel.estrellasPor).toBe("puntos");
+    expect([nivel.p1 - 1, nivel.p1, nivel.p2 - 1, nivel.p2, nivel.p3 - 1, nivel.p3].map((n) => con(n))).toEqual([0, 1, 1, 2, 2, 3]);
+    expect(con(99_999, false)).toBe(0);
+  });
+
+  it("en los de puntos, combo y perfectos cuentan las piezas, y menos es mejor", () => {
+    expect(NIVELES.filter((n) => n.estrellasPor === "piezas").map((n) => n.numero)).toEqual([3, 5, 8, 13, 14, 16, 18, 21, 23, 28, 30, 32, 35, 36, 37]);
+    const ocho = nivelPorNumero(8)!;
+    const con = (piezas: number, victoria = true) => estrellasDe(ocho, { victoria, puntos: 750, piezas });
+    expect([ocho.p1 + 1, ocho.p1, ocho.p2 + 1, ocho.p2, ocho.p3 + 1, ocho.p3].map((n) => con(n))).toEqual([0, 1, 1, 2, 2, 3]);
+    expect(con(1, false)).toBe(0);
+  });
+
+  it("en los 40 niveles se puede ganar con 0 estrellas", () => {
+    for (const n of NIVELES) {
+      // Todas las piezas mal puestas (sin perfectos ni buenos), una encima de otra, hasta cumplir el objetivo.
+      const secuencia = new Secuencia(n.semilla, { formas: n.formas });
+      const marca = { piezas: 0, altura: 0, perfectos: 0, combo: 0, puntos: 0 };
+      if (n.estrellasPor === "piezas") {
+        // Un acierto que llega tarde: el objetivo se cumple con más piezas de las que pide la primera estrella.
+        Object.assign(marca, { piezas: n.p1 + 1, perfectos: 100, combo: 100, puntos: 9999 });
+      } else {
+        while (evaluarObjetivo(n.objetivo, marca) === "sigue") {
+          const especial = opcionesDeNivel(n).especiales === false ? null : especialDe(n.semilla, marca.piezas);
+          marca.altura += secuencia.pieza(marca.piezas).alto;
+          marca.puntos += PUNTOS_COLOCADA * (especial === "dorada" ? 2 : 1);
+          marca.piezas++;
+        }
+        marca.puntos += PUNTOS_HITO * Math.floor(marca.altura / METROS_HITO);
+      }
+      expect(evaluarObjetivo(n.objetivo, marca), `nivel ${n.numero}`).toBe("cumplido");
+      expect(estrellasDe(n, { ...marca, victoria: true }), `nivel ${n.numero}`).toBe(0);
+    }
   });
 
   it("con progreso nuevo solo está el nivel 1; el n+1 se abre al completar el n", () => {

@@ -250,6 +250,7 @@ export const ES = {
   nivelJefe: "Nivel {nivel} · Jefe",
   completado3: "Completado con 3 estrellas",
   umbralesEstrellas: "2 estrellas: {p2} puntos · 3: {p3}",
+  umbralesPiezas: "2 estrellas: en {p2} piezas · 3: en {p3}",
   jugar: "Jugar",
   jugarNivel: "Jugar el nivel {nivel}",
   repetirNivel: "Repetir el nivel {nivel}",

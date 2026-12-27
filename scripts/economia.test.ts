@@ -47,7 +47,7 @@ describe("ritmo de la economía (C5)", () => {
 describe("niveles, misiones, experto y logros en la economía (F1, quinta versión)", () => {
   /** Gana cada nivel al segundo intento con una estrella; el experto, sin medalla. */
   const jugadas: Jugadas = {
-    nivel: (_numero, intento) => ({ ...partida, segundos: 30, puntos: 0, piezas: 5, perfectos: 0, alturaMax: 3, victoria: intento === 2 }),
+    nivel: (_numero, intento) => ({ ...partida, segundos: 30, puntos: 100, piezas: 5, perfectos: 0, alturaMax: 3, victoria: intento === 2 }),
     experto: () => ({ ...partida, puntos: 0 }),
   };
 

@@ -140,6 +140,11 @@ export function mediana(valores: number[]): number {
   return orden.length % 2 === 1 ? orden[medio]! : (orden[medio - 1]! + orden[medio]!) / 2;
 }
 
+/** El valor en el puesto `ceil(n · parte)` de menor a mayor: con 0,25, el percentil 25. */
+export function percentil(valores: readonly number[], parte: number): number {
+  return [...valores].sort((a, b) => a - b)[Math.max(0, Math.ceil(valores.length * parte) - 1)]!;
+}
+
 export type Medicion = { perfil: string; medianaS: number; medianaPuntos: number; medidas: Medida[] };
 
 /** Mide el perfil en `dias` días seguidos desde `desde` (número de día del reto). */

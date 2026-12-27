@@ -5,7 +5,7 @@
 // clásico (`diarios.ts`).
 import { MECANICAS, mecanicaDe, opcionesExperto, semillaExperto, umbralesExperto, type Mecanica } from "../src/logica/experto.ts";
 import type { Umbrales } from "../src/logica/diarios.ts";
-import { mediana, PERFILES } from "./duracion.ts";
+import { mediana, percentil, PERFILES } from "./duracion.ts";
 import { redondear50 } from "./niveles.ts";
 import type { Tarea } from "./reparto.ts";
 
@@ -22,16 +22,11 @@ export function tareasExperto(dias: number, desde: number = 1): Array<Tarea & { 
 
 const puntosDe = (jugadas: readonly JugadaExperto[], perfil: string) => jugadas.filter((j) => j.perfil === perfil).map((j) => j.puntos);
 
-/** Percentil 25: el valor en el puesto `ceil(n / 4)` de menor a mayor. */
-export function percentil25(valores: readonly number[]): number {
-  return [...valores].sort((a, b) => a - b)[Math.ceil(valores.length / 4) - 1]!;
-}
-
 export function umbralesDe(jugadas: readonly JugadaExperto[]): Umbrales {
   return {
     bronce: redondear50(mediana(puntosDe(jugadas, "novato"))),
     plata: redondear50(mediana(puntosDe(jugadas, "medio"))),
-    oro: redondear50(percentil25(puntosDe(jugadas, "experto"))),
+    oro: redondear50(percentil(puntosDe(jugadas, "experto"), 0.25)),
   };
 }
 

@@ -1,14 +1,11 @@
 // Validación de los niveles (E2) con los jugadores simulados de `duracion.ts`:
 // cada perfil juega cada nivel `INTENTOS` veces, con errores distintos en cada
-// intento. De ahí salen los umbrales de estrellas (S26): `p2`, la mediana de
-// puntos del medio cuando gana, y `p3`, la del experto, redondeadas a 50 hacia
-// abajo para que la mitad de las victorias del experto lleguen. A estas
-// velocidades el medio y el experto simulados aciertan casi siempre y empatan:
-// entonces `p2` queda 50 por debajo de `p3`.
+// intento. De ahí salen los umbrales de estrellas (S26; los de una estrella y
+// los que van por piezas, de la sexta versión): los calcula `umbrales`.
 // Los mundos de la quinta versión (C) se miden con más intentos y con sus
 // propios requisitos: dificultad de cada nivel, reparto por mundo y duración.
 import { estrellasDe, NIVELES, nivelesDe, opcionesDeNivel, type Mundo, type Nivel } from "../src/logica/niveles.ts";
-import { jugarConPerfil, mediana, PERFILES, type Medida, type Perfil } from "./duracion.ts";
+import { jugarConPerfil, mediana, percentil, PERFILES, type Medida, type Perfil } from "./duracion.ts";
 
 export const INTENTOS = 10;
 /** Intentos por perfil en los niveles de Ciudad y Nubes (C2): sus cifras son porcentajes más finos. */
@@ -51,12 +48,34 @@ export function resumir(nivel: Nivel, perfil: Perfil, medidas: Medida[]): Medida
 
 export const redondear50 = (puntos: number): number => Math.floor(puntos / 50) * 50;
 
-/** Umbrales propuestos para un nivel; `null` si el medio o el experto no ganan nunca o no hay hueco para dos umbrales. */
-export function umbrales(medio: MedidaNivel, experto: MedidaNivel): { p2: number; p3: number } | null {
-  if (medio.puntosGanadas === null || experto.puntosGanadas === null) return null;
-  const p3 = redondear50(experto.puntosGanadas);
-  const p2 = Math.min(redondear50(medio.puntosGanadas), p3 - 50);
-  return p2 > 0 ? { p2, p3 } : null;
+const redondear10 = (puntos: number): number => Math.floor(puntos / 10) * 10;
+
+export type Umbrales = Pick<Nivel, "p1" | "p2" | "p3">;
+
+/**
+ * Umbrales propuestos para un nivel; `null` si el medio o el experto no ganan
+ * nunca o no hay hueco para los tres. Salen de sus victorias:
+ * - Por puntos, redondeados a 50 hacia abajo: `p3`, la mediana del experto;
+ *   `p2`, la del medio, al menos 50 menos; `p1`, el percentil 25 del medio, sin
+ *   pasar de 0,8 · `p2`. Con `p3` de 100 o menos, `p2` y `p1` van de 10 en 10 y
+ *   `p2` queda 30 por debajo: con 50 menos, cualquier victoria daría una estrella.
+ * - Por piezas: `p3`, la mediana del experto y una más; `p2`, la del medio, al
+ *   menos una más; `p1`, el percentil 75 del medio, al menos dos más.
+ */
+export function umbrales({ estrellasPor }: Pick<Nivel, "estrellasPor">, medio: MedidaNivel, experto: MedidaNivel): Umbrales | null {
+  const alGanar = (m: MedidaNivel) => m.medidas.filter((x) => x.victoria).map((x) => x[estrellasPor]);
+  const [delMedio, delExperto] = [alGanar(medio), alGanar(experto)];
+  if (delMedio.length === 0 || delExperto.length === 0) return null;
+  if (estrellasPor === "piezas") {
+    const p3 = Math.floor(mediana(delExperto)) + 1;
+    const p2 = Math.max(Math.floor(mediana(delMedio)), p3 + 1);
+    return { p1: Math.max(percentil(delMedio, 0.75), p2 + 2), p2, p3 };
+  }
+  const p3 = redondear50(mediana(delExperto));
+  const [redondear, hueco] = p3 <= 100 ? [redondear10, 30] : [redondear50, 50];
+  const p2 = Math.min(redondear(mediana(delMedio)), p3 - hueco);
+  const p1 = (p2 <= 100 ? redondear10 : redondear50)(Math.min(percentil(delMedio, 0.25), 0.8 * p2));
+  return p1 > 0 ? { p1, p2, p3 } : null;
 }
 
 /**

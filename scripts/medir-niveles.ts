@@ -1,22 +1,25 @@
 // Juega cada nivel varias veces por perfil (E2; C2 en los mundos nuevos) y
 // comprueba los requisitos de `niveles.ts`. Escribe una línea por nivel con lo
-// medido y los umbrales `p2` y `p3` que propone (mediana del medio y del
-// experto al ganar, redondeadas a 50) junto a los de la tabla, y al final los
-// fallos y el tiempo. Sale con código 1 si hay alguno o si la tabla no coincide
+// medido y los umbrales de estrellas que propone (`umbrales`) junto a los de la
+// tabla, y al final los fallos y el tiempo. Sale con código 1 si hay alguno o si la tabla no coincide
 // con lo propuesto. Juega en dos hilos (`reparto.ts`): la Ciudad tarda
 // unos 70 s y las Nubes, 80 (en un equipo de 2 núcleos).
-// Uso: npm run medir:niveles [-- --mundo=puerto|ciudad|nubes]
-import { MUNDOS, nivelesDe, opcionesDeNivel } from "../src/logica/niveles.ts";
+// Uso: npm run medir:niveles [-- --mundo=puerto|ciudad|nubes] [--hilos=3]
+import { estrellasDe, MUNDOS, nivelesDe, opcionesDeNivel, type Nivel } from "../src/logica/niveles.ts";
 import { mediana, PERFILES } from "./duracion.ts";
 import { dificultadDe, fallos, fallosDeMundo, intentosDe, resumir, umbrales, type MedidaNivel } from "./niveles.ts";
-import { jugarRepartido, type Tarea } from "./reparto.ts";
+import { HILOS, jugarRepartido, type Tarea } from "./reparto.ts";
 
 const pedido = process.argv.find((a) => a.startsWith("--mundo="))?.slice("--mundo=".length);
+const hilos = Number(process.argv.find((a) => a.startsWith("--hilos="))?.slice("--hilos=".length) ?? HILOS);
 const mundos = MUNDOS.filter((m) => !pedido || m.id === pedido);
 if (mundos.length === 0) {
   console.error(`No existe el mundo «${pedido}».`);
   process.exit(1);
 }
+
+/** Victorias con 0, 1, 2 y 3 estrellas. */
+const cuentaEstrellas = (nivel: Nivel, { medidas }: MedidaNivel) => [0, 1, 2, 3].map((n) => medidas.filter((m) => m.victoria && estrellasDe(nivel, m) === n).length);
 
 for (const { id: mundo } of mundos) {
   const inicio = performance.now();
@@ -26,22 +29,24 @@ for (const { id: mundo } of mundos) {
   const tareas = nivelesDe(mundo).flatMap((nivel) =>
     PERFILES.flatMap((perfil) => Array.from({ length: intentosDe(nivel) }, (_, i): Tarea => ({ semilla: nivel.semilla, perfil: perfil.nombre, opciones: opcionesDeNivel(nivel), intento: i + 1 }))),
   );
-  const jugadas = await jugarRepartido(tareas);
+  const jugadas = await jugarRepartido(tareas, hilos);
   let recogidas = 0;
   for (const nivel of nivelesDe(mundo)) {
     const delNivel = PERFILES.map((perfil) => resumir(nivel, perfil, jugadas.slice(recogidas, (recogidas += intentosDe(nivel)))));
     medidas.push(...delNivel);
     const de = (perfil: string) => delNivel.find((m) => m.perfil === perfil)!;
-    const propuestos = umbrales(de("medio"), de("experto"));
-    if (!propuestos || propuestos.p2 !== nivel.p2 || propuestos.p3 !== nivel.p3) distintos++;
+    const propuestos = umbrales(nivel, de("medio"), de("experto"));
+    const tabla = { p1: nivel.p1, p2: nivel.p2, p3: nivel.p3 };
+    if (JSON.stringify(propuestos) !== JSON.stringify(tabla)) distintos++;
     console.log(
       JSON.stringify({
         nivel: nivel.numero,
         dificultad: dificultadDe(de("medio")),
         ...Object.fromEntries(
-          delNivel.map((m) => [m.perfil, { ganadas: m.ganadas, tresEstrellas: m.tresEstrellas, puntos: m.puntosGanadas, segundos: m.segundosGanadas?.toFixed(1) ?? null }]),
+          delNivel.map((m) => [m.perfil, { ganadas: m.ganadas, estrellas: cuentaEstrellas(nivel, m), puntos: m.puntosGanadas, segundos: m.segundosGanadas?.toFixed(1) ?? null }]),
         ),
-        tabla: { p2: nivel.p2, p3: nivel.p3 },
+        por: nivel.estrellasPor,
+        tabla,
         propuestos,
       }),
     );

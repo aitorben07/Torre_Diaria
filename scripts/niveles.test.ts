@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { nivelesDe, nivelPorNumero } from "../src/logica/niveles.ts";
-import { PERFILES } from "./duracion.ts";
+import { PERFILES, type Medida } from "./duracion.ts";
 import { dificultadDe, fallos, fallosDeMundo, fallosDeNivel, intentosDe, medirNivel, redondear50, umbrales, type MedidaNivel } from "./niveles.ts";
 
 const perfil = (nombre: string) => PERFILES.find((p) => p.nombre === nombre)!;
+
+/** Victorias con esos puntos y piezas, para los umbrales. */
+const victorias = (...jugadas: Array<{ puntos?: number; piezas?: number }>): Partial<MedidaNivel> => ({ medidas: jugadas.map((j) => ({ puntos: 0, piezas: 0, victoria: true, ...j }) as Medida) });
+const puntos = (...n: number[]) => victorias(...n.map((v) => ({ puntos: v })));
+const piezas = (...n: number[]) => victorias(...n.map((v) => ({ piezas: v })));
 
 function medida(perfilNombre: string, nivel: number, cambios: Partial<MedidaNivel> = {}): MedidaNivel {
   return { nivel, perfil: perfilNombre, intentos: 10, ganadas: 10, tresEstrellas: 10, puntosGanadas: 200, segundosGanadas: 40, medidas: [], ...cambios };
@@ -18,12 +23,26 @@ describe("validación de los niveles (E2)", () => {
     expect(a.medidas.every((m) => m.terminada)).toBe(true);
   }, 20_000);
 
-  it("p3 es la mediana del experto y p2 la del medio, redondeadas a 50 hacia abajo y con p2 < p3", () => {
+  it("por puntos: p3 es la mediana del experto; p2, la del medio, y p1, su percentil 25 sin pasar de 0,8 · p2, a 50 hacia abajo", () => {
+    const por = { estrellasPor: "puntos" } as const;
     expect(redondear50(449)).toBe(400);
-    expect(umbrales(medida("medio", 1, { puntosGanadas: 430 }), medida("experto", 1, { puntosGanadas: 720 }))).toEqual({ p2: 400, p3: 700 });
-    expect(umbrales(medida("medio", 1, { puntosGanadas: 140 }), medida("experto", 1, { puntosGanadas: 140 }))).toEqual({ p2: 50, p3: 100 });
-    expect(umbrales(medida("medio", 1, { puntosGanadas: null }), medida("experto", 1))).toBeNull();
-    expect(umbrales(medida("medio", 1, { puntosGanadas: 60 }), medida("experto", 1, { puntosGanadas: 90 }))).toBeNull();
+    expect(umbrales(por, medida("medio", 1, puntos(310, 420, 440, 600)), medida("experto", 1, puntos(720)))).toEqual({ p1: 300, p2: 400, p3: 700 });
+    expect(umbrales(por, medida("medio", 1, puntos(430)), medida("experto", 1, puntos(720)))).toEqual({ p1: 300, p2: 400, p3: 700 });
+    // Con poco hueco, de 10 en 10.
+    expect(umbrales(por, medida("medio", 1, puntos(140)), medida("experto", 1, puntos(140)))).toEqual({ p1: 50, p2: 70, p3: 100 });
+    // Una derrota no cuenta, por muchos puntos que tenga.
+    const conDerrota = medida("medio", 1, puntos(430));
+    conDerrota.medidas.push({ ...conDerrota.medidas[0]!, puntos: 9000, victoria: false });
+    expect(umbrales(por, conDerrota, medida("experto", 1, puntos(720)))).toEqual({ p1: 300, p2: 400, p3: 700 });
+    expect(umbrales(por, medida("medio", 1), medida("experto", 1, puntos(720)))).toBeNull();
+    expect(umbrales(por, medida("medio", 1, puntos(5)), medida("experto", 1, puntos(90)))).toBeNull();
+  });
+
+  it("por piezas, menos es mejor: experto + 1, mediana del medio y su percentil 75, con hueco entre ellos", () => {
+    const por = { estrellasPor: "piezas" } as const;
+    expect(umbrales(por, medida("medio", 8, piezas(14, 18, 20, 25)), medida("experto", 8, piezas(14, 15)))).toEqual({ p1: 21, p2: 19, p3: 15 });
+    expect(umbrales(por, medida("medio", 8, piezas(12, 13, 30, 31)), medida("experto", 8, piezas(12)))).toEqual({ p1: 30, p2: 21, p3: 13 });
+    expect(umbrales(por, medida("medio", 8, piezas(4)), medida("experto", 8, piezas(4)))).toEqual({ p1: 8, p2: 6, p3: 5 });
   });
 
   it("señala cada requisito que no se cumple", () => {

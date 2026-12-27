@@ -226,7 +226,7 @@ export class PanelNiveles {
     porId("ficha-nivel-mecanica").hidden = mecanica === null;
     pintarEstrellas(porId("ficha-nivel-estrellas"), estrellas);
     // Los umbrales, solo con el nivel ya pasado alguna vez (C14, V12): antes, solo el objetivo.
-    const detalle = estrellas >= ESTRELLAS_POR_NIVEL ? tx("completado3") : pasado ? tx("umbralesEstrellas", { p2: nivel.p2, p3: nivel.p3 }) : null;
+    const detalle = estrellas >= ESTRELLAS_POR_NIVEL ? tx("completado3") : pasado ? tx(nivel.estrellasPor === "piezas" ? "umbralesPiezas" : "umbralesEstrellas", { p2: nivel.p2, p3: nivel.p3 }) : null;
     const caja = porId("ficha-nivel-detalle");
     caja.textContent = detalle ?? "";
     caja.hidden = detalle === null;

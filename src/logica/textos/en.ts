@@ -239,6 +239,7 @@ export const EN: Record<Clave, Texto> = {
   nivelJefe: "Level {nivel} · Boss",
   completado3: "Completed with 3 stars",
   umbralesEstrellas: "2 stars: {p2} points · 3: {p3}",
+  umbralesPiezas: "2 stars: in {p2} pieces · 3: in {p3}",
   jugar: "Play",
   jugarNivel: "Play level {nivel}",
   repetirNivel: "Replay level {nivel}",

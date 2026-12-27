@@ -10,7 +10,7 @@ import { appendFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { especialDe } from "../src/logica/especiales.ts";
-import { mundoDe, opcionesDeNivel, type Nivel } from "../src/logica/niveles.ts";
+import { estrellasPorDe, mundoDe, opcionesDeNivel, type Nivel } from "../src/logica/niveles.ts";
 import { Secuencia, type FormasSecuencia } from "../src/logica/piezas.ts";
 import { crearGenerador } from "../src/logica/semilla.ts";
 import type { Objetivo, OpcionPlataforma } from "../src/logica/simulacion.ts";
@@ -118,10 +118,13 @@ function candidato(plano: Plano, k: number): Nivel | null {
     objetivo: uno(plano.objetivos),
     ...(plano.viento ? { viento: { fuerza: plano.viento } } : {}),
     ...(plano.plataforma ? { plataforma: plano.plataforma } : {}),
+    estrellasPor: "puntos",
+    p1: 0,
     p2: 0,
     p3: 0,
     jefe: plano.numero === mundo.hasta,
   };
+  nivel.estrellasPor = estrellasPorDe(nivel.objetivo);
   if (nivel.objetivo.tipo === "alturaConPiezas" && plano.margen) {
     const { metros } = nivel.objetivo;
     const sinTope = jugarConPerfil(semilla, perfil("experto"), { ...opcionesDeNivel(nivel), objetivo: { tipo: "altura", metros } });
@@ -179,9 +182,8 @@ for (const plano of PLANOS) {
       continue;
     }
     const experto = medir(base, "experto");
-    const estrellas = umbrales(medio, experto);
-    // Con puntos como objetivo, las 3 estrellas tienen que pedir más que ganar.
-    if (!estrellas || (base.objetivo.tipo === "puntos" && estrellas.p3 <= base.objetivo.puntos)) {
+    const estrellas = umbrales(base, medio, experto);
+    if (!estrellas) {
       descartes.umbrales = (descartes.umbrales ?? 0) + 1;
       continue;
     }

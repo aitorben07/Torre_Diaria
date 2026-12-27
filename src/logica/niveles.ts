@@ -1,8 +1,7 @@
 // Niveles tipo saga (E1, Anexo 1, 6, con el recorte I1 de impacto): los 10
 // primeros, en el Puerto, con semilla fija, objetivo corto y tres
-// estrellas. Los umbrales de estrellas `p2` y `p3` salen de `npm run
-// medir:niveles` (E2; con las reglas 3, L2, el 2026-11-10, y con las 4, C22,
-// el 2026-11-10: cambian los niveles 4, 7, 8 y 9), no a ojo (S26). Todo es puro: la página aplica
+// estrellas. Los umbrales de estrellas salen de `npm run medir:niveles` (E2;
+// `p1` y los que van por piezas, de la sexta versión), no a ojo (S26). Todo es puro: la página aplica
 // `registrarNivel` al progreso con `Guardado.cambiar`.
 // La quinta versión (C) añade dos mundos de 15 niveles, cada uno con su
 // mecánica: la Ciudad, con viento, y las Nubes, con plataforma móvil. Los
@@ -39,7 +38,14 @@ export type Nivel = {
   viento?: OpcionViento;
   /** Plataforma móvil de la partida (C1); sin el campo, está quieta. */
   plataforma?: OpcionPlataforma;
-  /** Puntos para 2 y 3 estrellas (además de cumplir el objetivo). */
+  /**
+   * Con qué se ganan las estrellas, además de cumplir el objetivo. Por piezas,
+   * menos es mejor: donde los puntos ya vienen dados al ganar o premian jugar
+   * peor (objetivos de puntos, combo y perfectos).
+   */
+  estrellasPor: "puntos" | "piezas";
+  /** Puntos o piezas colocadas para 1, 2 y 3 estrellas; sin llegar a `p1` se gana con 0. */
+  p1: number;
   p2: number;
   p3: number;
   /** El último del mundo: más largo. */
@@ -47,7 +53,7 @@ export type Nivel = {
 };
 
 /** Las filas desde el nivel 11 llevan su semilla escrita. */
-type Fila = Omit<Nivel, "numero" | "mundo" | "semilla" | "jefe"> & { semilla?: string };
+type Fila = Omit<Nivel, "numero" | "mundo" | "semilla" | "jefe" | "estrellasPor"> & { semilla?: string };
 
 // Las tres plataformas móviles (C3). Van y vienen en 8 s, igual que la pieza a
 // 1,3 m/s: ahí las dos se cruzan siempre en el mismo sitio, así que los niveles
@@ -66,70 +72,73 @@ const P08: OpcionPlataforma = { amplitud: 0.8, velocidad: 0.4 };
 // perfecto, empata con el experto y saca 3 estrellas siempre; así las 3
 // estrellas piden no fallar ningún perfecto y el medio gana cada nivel en 6 de
 // 10 o más, con una mediana de 30 s o más al ganar (E2).
-// En el 8 los puntos son el objetivo: ganar da 2 estrellas y 800, 3.
 // Reglas 3 (L2): con `AMPLITUD` 2,6 y `HUECO_COLGADA` 1,8 todo va más deprisa
 // y la mediana del medio al ganar bajó a 24 s. Los niveles 1 a 3 pasan de 0,9
 // a 1,1 m/s (la primera pieza llega al centro en 2,4 s en lugar de 2,9; la
 // libre, en 2,0). Para volver a 30 s o más: el 4 pide 14 piezas a 1,5 m/s (con
 // 16 a 1,7 el novato solo ganaba 3 de 10), el 7 pide 16 y el 8, 750 puntos.
 const FILAS: Fila[] = [
-  { vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "piezas", piezas: 5 }, p2: 150, p3: 200 },
-  { vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "altura", metros: 3 }, p2: 50, p3: 100 },
-  { vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "perfectos", perfectos: 4 }, p2: 50, p3: 100 },
-  { vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "piezas", piezas: 14 }, p2: 750, p3: 800 },
-  { vidas: 3, velocidad: 1.0, formas: "todas", objetivo: { tipo: "combo", combo: 4 }, p2: 50, p3: 100 },
-  { vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "altura", metros: 8 }, p2: 800, p3: 850 },
-  { vidas: 1, velocidad: 1.8, formas: "todas", objetivo: { tipo: "piezas", piezas: 16 }, p2: 800, p3: 1050 },
-  { vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 750 }, p2: 750, p3: 900 },
-  { vidas: 3, velocidad: 1.7, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 10, piezas: 18 }, p2: 850, p3: 950 },
-  { vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "altura", metros: 14 }, p2: 1200, p3: 1250 },
+  { vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "piezas", piezas: 5 }, p1: 100, p2: 150, p3: 200 },
+  { vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "altura", metros: 3 }, p1: 50, p2: 70, p3: 100 },
+  { vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "perfectos", perfectos: 4 }, p1: 8, p2: 6, p3: 5 },
+  { vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "piezas", piezas: 14 }, p1: 600, p2: 750, p3: 800 },
+  { vidas: 3, velocidad: 1.0, formas: "todas", objetivo: { tipo: "combo", combo: 4 }, p1: 8, p2: 6, p3: 5 },
+  { vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "altura", metros: 8 }, p1: 600, p2: 800, p3: 850 },
+  { vidas: 1, velocidad: 1.8, formas: "todas", objetivo: { tipo: "piezas", piezas: 16 }, p1: 600, p2: 800, p3: 1050 },
+  { vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 750 }, p1: 18, p2: 16, p3: 15 },
+  { vidas: 3, velocidad: 1.7, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 10, piezas: 18 }, p1: 650, p2: 850, p3: 950 },
+  { vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "altura", metros: 14 }, p1: 950, p2: 1200, p3: 1250 },
   // Ciudad (C3): 11 a 13 enseñan el viento, flojo y con objetivos cortos; 14 a 19,
   // viento medio, con dos subidas (17-19) y un respiro en el 16 y el 20; 20 a 25,
   // el más fuerte. El 14 y el 21 piden no fallar; el 17 y el 22, no caer; el 15, el
   // 19 y el 24, gastar pocas piezas, con muchos tablones el 19 y muchas columnas el
   // 24 (guardar pieza ayuda); el 16 y el 23, doradas. El jefe se queda en 15 m con
   // 3 vidas: con 18 m y 2, el medio simulado no lo ganaba casi nunca.
-  { semilla: "nivel-11-3", vidas: 3, velocidad: 1.2, formas: "faciles", objetivo: { tipo: "piezas", piezas: 12 }, viento: { fuerza: 0.25 }, p2: 600, p3: 650 },
-  { semilla: "nivel-12-3", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "altura", metros: 7 }, viento: { fuerza: 0.25 }, p2: 550, p3: 600 },
-  { semilla: "nivel-13-5", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 8 }, viento: { fuerza: 0.25 }, p2: 350, p3: 400 },
-  { semilla: "nivel-14-6", vidas: 3, velocidad: 1, formas: "faciles", objetivo: { tipo: "combo", combo: 7 }, viento: { fuerza: 0.4 }, p2: 300, p3: 350 },
-  { semilla: "nivel-15-2", vidas: 2, velocidad: 1.5, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 9, piezas: 18 }, viento: { fuerza: 0.4 }, p2: 750, p3: 900 },
-  { semilla: "nivel-16-198", vidas: 3, velocidad: 1.3, formas: "todas", objetivo: { tipo: "puntos", puntos: 700 }, viento: { fuerza: 0.4 }, p2: 700, p3: 750 },
-  { semilla: "nivel-17-3", vidas: 1, velocidad: 1.5, formas: "todas", objetivo: { tipo: "piezas", piezas: 14 }, viento: { fuerza: 0.4 }, p2: 750, p3: 800 },
-  { semilla: "nivel-18-55", vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 16 }, viento: { fuerza: 0.4 }, p2: 750, p3: 950 },
-  { semilla: "nivel-19-82", vidas: 3, velocidad: 1.7, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 9, piezas: 20 }, viento: { fuerza: 0.4 }, p2: 750, p3: 1150 },
-  { semilla: "nivel-20-61", vidas: 3, velocidad: 1.1, formas: "todas", objetivo: { tipo: "altura", metros: 9 }, viento: { fuerza: 0.55 }, p2: 550, p3: 650 },
-  { semilla: "nivel-21-2", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "combo", combo: 9 }, viento: { fuerza: 0.55 }, p2: 500, p3: 550 },
-  { semilla: "nivel-22-4", vidas: 1, velocidad: 2.2, formas: "todas", objetivo: { tipo: "piezas", piezas: 18 }, viento: { fuerza: 0.55 }, p2: 650, p3: 1050 },
-  { semilla: "nivel-23-299", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 1000 }, viento: { fuerza: 0.55 }, p2: 1000, p3: 1050 },
-  { semilla: "nivel-24-181", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 11, piezas: 24 }, viento: { fuerza: 0.55 }, p2: 850, p3: 950 },
-  { semilla: "nivel-25-31", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "altura", metros: 15 }, viento: { fuerza: 0.55 }, p2: 1200, p3: 1250 },
+  { semilla: "nivel-11-3", vidas: 3, velocidad: 1.2, formas: "faciles", objetivo: { tipo: "piezas", piezas: 12 }, viento: { fuerza: 0.25 }, p1: 450, p2: 600, p3: 650 },
+  { semilla: "nivel-12-3", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "altura", metros: 7 }, viento: { fuerza: 0.25 }, p1: 400, p2: 550, p3: 600 },
+  { semilla: "nivel-13-5", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 8 }, viento: { fuerza: 0.25 }, p1: 12, p2: 10, p3: 9 },
+  { semilla: "nivel-14-6", vidas: 3, velocidad: 1, formas: "faciles", objetivo: { tipo: "combo", combo: 7 }, viento: { fuerza: 0.4 }, p1: 11, p2: 9, p3: 8 },
+  { semilla: "nivel-15-2", vidas: 2, velocidad: 1.5, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 9, piezas: 18 }, viento: { fuerza: 0.4 }, p1: 600, p2: 750, p3: 900 },
+  { semilla: "nivel-16-198", vidas: 3, velocidad: 1.3, formas: "todas", objetivo: { tipo: "puntos", puntos: 700 }, viento: { fuerza: 0.4 }, p1: 16, p2: 14, p3: 13 },
+  { semilla: "nivel-17-3", vidas: 1, velocidad: 1.5, formas: "todas", objetivo: { tipo: "piezas", piezas: 14 }, viento: { fuerza: 0.4 }, p1: 500, p2: 750, p3: 800 },
+  { semilla: "nivel-18-55", vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 16 }, viento: { fuerza: 0.4 }, p1: 20, p2: 18, p3: 17 },
+  { semilla: "nivel-19-82", vidas: 3, velocidad: 1.7, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 9, piezas: 20 }, viento: { fuerza: 0.4 }, p1: 600, p2: 750, p3: 1150 },
+  { semilla: "nivel-20-61", vidas: 3, velocidad: 1.1, formas: "todas", objetivo: { tipo: "altura", metros: 9 }, viento: { fuerza: 0.55 }, p1: 400, p2: 550, p3: 650 },
+  { semilla: "nivel-21-2", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "combo", combo: 9 }, viento: { fuerza: 0.55 }, p1: 21, p2: 19, p3: 10 },
+  { semilla: "nivel-22-4", vidas: 1, velocidad: 2.2, formas: "todas", objetivo: { tipo: "piezas", piezas: 18 }, viento: { fuerza: 0.55 }, p1: 500, p2: 650, p3: 1050 },
+  { semilla: "nivel-23-299", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 1000 }, viento: { fuerza: 0.55 }, p1: 22, p2: 19, p3: 16 },
+  { semilla: "nivel-24-181", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 11, piezas: 24 }, viento: { fuerza: 0.55 }, p1: 650, p2: 850, p3: 950 },
+  { semilla: "nivel-25-31", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "altura", metros: 15 }, viento: { fuerza: 0.55 }, p1: 950, p2: 1200, p3: 1250 },
   // Nubes (C3): 26 a 28 enseñan la plataforma, corta y sin viento; 29 a 34, media,
   // con el 32 de respiro tras el difícil; 35 a 40, la más larga. El 33, el 36, el 38
   // y el 40 suman viento. El 31 y el 38, una sola vida; el 34 y el 39, pocas piezas.
   // El jefe, 18 m con 3 vidas en lugar de 20 con 2, por lo mismo.
-  { semilla: "nivel-26-2", vidas: 3, velocidad: 1.4, formas: "faciles", objetivo: { tipo: "altura", metros: 7 }, plataforma: P04, p2: 600, p3: 650 },
-  { semilla: "nivel-27-3", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "piezas", piezas: 12 }, plataforma: P04, p2: 650, p3: 700 },
-  { semilla: "nivel-28-219", vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 9 }, plataforma: P04, p2: 450, p3: 500 },
-  { semilla: "nivel-29-5763", vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 11, piezas: 17 }, plataforma: P06, p2: 900, p3: 950 },
-  { semilla: "nivel-30-12", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 1000 }, plataforma: P06, p2: 1000, p3: 1050 },
-  { semilla: "nivel-31-8", vidas: 1, velocidad: 1.8, formas: "todas", objetivo: { tipo: "piezas", piezas: 18 }, plataforma: P06, p2: 800, p3: 1100 },
-  { semilla: "nivel-32-2", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "combo", combo: 9 }, plataforma: P06, p2: 400, p3: 450 },
-  { semilla: "nivel-33-15", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "altura", metros: 12 }, viento: { fuerza: 0.25 }, plataforma: P06, p2: 950, p3: 1000 },
-  { semilla: "nivel-34-6", vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 13, piezas: 27 }, plataforma: P06, p2: 1300, p3: 1400 },
-  { semilla: "nivel-35-942", vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 20 }, plataforma: P08, p2: 1100, p3: 1300 },
-  { semilla: "nivel-36-14", vidas: 3, velocidad: 1.6, formas: "faciles", objetivo: { tipo: "combo", combo: 10 }, viento: { fuerza: 0.25 }, plataforma: P08, p2: 500, p3: 550 },
-  { semilla: "nivel-37-262", vidas: 2, velocidad: 1.8, formas: "todas", objetivo: { tipo: "puntos", puntos: 1300 }, plataforma: P08, p2: 1300, p3: 1350 },
-  { semilla: "nivel-38-23", vidas: 1, velocidad: 1.6, formas: "todas", objetivo: { tipo: "piezas", piezas: 20 }, viento: { fuerza: 0.4 }, plataforma: P08, p2: 1000, p3: 1350 },
-  { semilla: "nivel-39-142", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 13, piezas: 24 }, plataforma: P08, p2: 1000, p3: 1050 },
-  { semilla: "nivel-40-357", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "altura", metros: 18 }, viento: { fuerza: 0.4 }, plataforma: P08, p2: 1600, p3: 1650 },
+  { semilla: "nivel-26-2", vidas: 3, velocidad: 1.4, formas: "faciles", objetivo: { tipo: "altura", metros: 7 }, plataforma: P04, p1: 450, p2: 600, p3: 650 },
+  { semilla: "nivel-27-3", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "piezas", piezas: 12 }, plataforma: P04, p1: 500, p2: 650, p3: 700 },
+  { semilla: "nivel-28-219", vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 9 }, plataforma: P04, p1: 13, p2: 11, p3: 10 },
+  { semilla: "nivel-29-5763", vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 11, piezas: 17 }, plataforma: P06, p1: 650, p2: 900, p3: 950 },
+  { semilla: "nivel-30-12", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 1000 }, plataforma: P06, p1: 22, p2: 18, p3: 17 },
+  { semilla: "nivel-31-8", vidas: 1, velocidad: 1.8, formas: "todas", objetivo: { tipo: "piezas", piezas: 18 }, plataforma: P06, p1: 600, p2: 800, p3: 1100 },
+  { semilla: "nivel-32-2", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "combo", combo: 9 }, plataforma: P06, p1: 13, p2: 11, p3: 10 },
+  { semilla: "nivel-33-15", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "altura", metros: 12 }, viento: { fuerza: 0.25 }, plataforma: P06, p1: 750, p2: 950, p3: 1000 },
+  { semilla: "nivel-34-6", vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 13, piezas: 27 }, plataforma: P06, p1: 1000, p2: 1300, p3: 1400 },
+  { semilla: "nivel-35-942", vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 20 }, plataforma: P08, p1: 25, p2: 23, p3: 21 },
+  { semilla: "nivel-36-14", vidas: 3, velocidad: 1.6, formas: "faciles", objetivo: { tipo: "combo", combo: 10 }, viento: { fuerza: 0.25 }, plataforma: P08, p1: 25, p2: 12, p3: 11 },
+  { semilla: "nivel-37-262", vidas: 2, velocidad: 1.8, formas: "todas", objetivo: { tipo: "puntos", puntos: 1300 }, plataforma: P08, p1: 30, p2: 27, p3: 21 },
+  { semilla: "nivel-38-23", vidas: 1, velocidad: 1.6, formas: "todas", objetivo: { tipo: "piezas", piezas: 20 }, viento: { fuerza: 0.4 }, plataforma: P08, p1: 800, p2: 1000, p3: 1350 },
+  { semilla: "nivel-39-142", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 13, piezas: 24 }, plataforma: P08, p1: 800, p2: 1000, p3: 1050 },
+  { semilla: "nivel-40-357", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "altura", metros: 18 }, viento: { fuerza: 0.4 }, plataforma: P08, p1: 1250, p2: 1600, p3: 1650 },
 ];
 
 export const NIVELES: readonly Nivel[] = FILAS.map((fila, i) => {
   const numero = i + 1;
   const mundo = mundoDe(numero);
-  return { ...fila, numero, mundo: mundo.id, semilla: fila.semilla ?? `nivel-${numero}`, jefe: numero === mundo.hasta };
+  return { ...fila, numero, estrellasPor: estrellasPorDe(fila.objetivo), mundo: mundo.id, semilla: fila.semilla ?? `nivel-${numero}`, jefe: numero === mundo.hasta };
 });
+
+export function estrellasPorDe({ tipo }: Objetivo): Nivel["estrellasPor"] {
+  return tipo === "puntos" || tipo === "combo" || tipo === "perfectos" ? "piezas" : "puntos";
+}
 
 export const ESTRELLAS_POR_NIVEL = 3;
 /** Primer nivel con piezas especiales (H1). */
@@ -160,12 +169,11 @@ export function opcionesDeNivel(nivel: Nivel): OpcionesPartida {
   return nivel.numero < NIVEL_ESPECIALES ? { ...opciones, especiales: false } : opciones;
 }
 
-/** Estrellas de una partida: 0 sin cumplir el objetivo; 1 al cumplirlo; 2 con `p2` puntos; 3 con `p3`. */
-export function estrellasDe(nivel: Nivel, { victoria, puntos }: { victoria: boolean; puntos: number }): number {
+/** Estrellas de una partida: 0 sin cumplir el objetivo; al cumplirlo, 1, 2 o 3 si llega a `p1`, `p2` o `p3`, y si no, también 0. */
+export function estrellasDe({ estrellasPor, p1, p2, p3 }: Pick<Nivel, "estrellasPor" | "p1" | "p2" | "p3">, { victoria, puntos, piezas }: { victoria: boolean; puntos: number; piezas: number }): number {
   if (!victoria) return 0;
-  if (puntos >= nivel.p3) return 3;
-  if (puntos >= nivel.p2) return 2;
-  return 1;
+  const llega = (umbral: number) => (estrellasPor === "piezas" ? piezas <= umbral : puntos >= umbral);
+  return llega(p3) ? 3 : llega(p2) ? 2 : llega(p1) ? 1 : 0;
 }
 
 /** ¿Se ha superado alguna vez? También con 0 estrellas: basta con que el nivel esté guardado (D4 de la sexta versión). */
