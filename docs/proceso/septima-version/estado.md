@@ -1,7 +1,10 @@
 # Séptima versión: estado
 
-Estado: estudio terminado; espera las decisiones del usuario (apartado 8 de [estudio.md](estudio.md)). No se ha tocado el juego.
-
-Siguiente paso: con las decisiones, `planificador` prepara los requisitos empezando por el lote 1.
-
-Archivos: `estudio.md`, `boceto.jpg` y `muestras-musica.py` (rehace las dos muestras de música; no forma parte del juego).
+Estado: en curso
+Actualizado: 2026-12-28T11:00Z
+Rama: claude/fervent-bohr-zr2aa2
+Paso actual: desarrollo, bloque A (música)
+Siguiente paso: bloques de [tareas.md](tareas.md) en orden; después `probador` y `revisor` a la vez y `documentador`.
+Decisiones tomadas:
+- El usuario aprobó el [estudio](estudio.md) con los cambios de música e historia que recoge `tareas.md`.
+- `analista-impacto` no se lanza: el impacto en datos y servicios está en `tareas.md` y no hay servicios ni coste nuevos.
