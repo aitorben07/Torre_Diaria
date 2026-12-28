@@ -20,9 +20,10 @@ export const ESPERA_FIN_MS = 700;
  * `nivel`: un nivel del mapa (E3);
  * `experto` y `repeticionExperto`: el reto experto de hoy y su repetición (E3
  * de la quinta versión), con las mismas reglas que los dos del reto diario;
- * `semana`: la regla de la semana, las veces que se quiera (sexta versión).
+ * `semana`: la regla de la semana, las veces que se quiera (sexta versión);
+ * `perdida`: una Caja perdida del mapa, las veces que se quiera (séptima versión).
  */
-export type Modo = "libre" | "oficial" | "repeticion" | "nivel" | "experto" | "repeticionExperto" | "semana";
+export type Modo = "libre" | "oficial" | "repeticion" | "nivel" | "experto" | "repeticionExperto" | "semana" | "perdida";
 /**
  * `seguir`: «¿Seguir?» al perder la última vida en la libre, con la partida quieta (I3).
  * `tutorial`: las tres pantallas de la primera partida, o «Cómo se juega» desde Ajustes (C24, C26).
@@ -36,7 +37,7 @@ export type Flujo = {
   pantalla: Pantalla;
   modo: Modo;
   dia: number;
-  /** Número del nivel en el modo `nivel`; 0 en los demás. */
+  /** Número del nivel en el modo `nivel` y de la caja en el modo `perdida`; 0 en los demás. */
   nivel: number;
   /** Momento (en ms, del reloj que use la página) en que se mostró el fin o «¿Seguir?». */
   finDesde: number;
@@ -52,7 +53,7 @@ export type Flujo = {
 
 /** Lo que la página tiene que hacer tras la acción. */
 export type Orden =
-  /** `nivel` solo en el modo `nivel`; `codigo`, en la partida libre del enlace de un amigo (F2). */
+  /** `nivel` solo en los modos `nivel` y `perdida`; `codigo`, en la partida libre del enlace de un amigo (F2). */
   | { tipo: "jugar"; modo: Modo; dia: number; nivel?: number; codigo?: string }
   | { tipo: "resultado"; dia: number }
   | { tipo: "reto" }
@@ -97,6 +98,8 @@ export type Accion =
   | { tipo: "jugarReto"; reto: Reto }
   /** «Jugar» en la ficha de un nivel, o «Repetir» en su fin (E3). */
   | { tipo: "jugarNivel"; nivel: number }
+  /** «Jugar» en la ventana de una Caja perdida, o «Repetir» en su fin. */
+  | { tipo: "jugarPerdida"; caja: number }
   /** «Siguiente nivel» en el fin de un nivel ganado: abre el mapa con su ventana (C13). */
   | { tipo: "siguienteNivel" }
   | { tipo: "abrir"; panel: Panel }
@@ -122,6 +125,8 @@ export type Contexto = {
   jugado: (dia: number) => boolean;
   /** ¿Se puede jugar ya el nivel? (E1: el 1, o el siguiente a uno completado.) Sin ella, ninguno. */
   nivelDisponible?: (nivel: number) => boolean;
+  /** ¿Está abierta la Caja perdida, de 1 a 8? Sin ella, ninguna. */
+  perdidaAbierta?: (caja: number) => boolean;
   /** Reto experto (E3, quinta versión): si está abierto y si su día ya tiene intento. Sin él, no se juega. */
   experto?: { abierto: boolean; jugado: (dia: number) => boolean };
   /** ¿Falta ver el tutorial? Con `true`, la primera partida que se pida espera tras él (C24). */
@@ -150,7 +155,7 @@ export function enInicio(hoy: number): Flujo {
 
 /** Estado de una partida recién empezada. */
 export function empezar(modo: Modo, dia: number, nivel: number = 0): Flujo {
-  return { pantalla: "jugando", modo, dia, nivel: modo === "nivel" ? nivel : 0, finDesde: -Infinity, debajo: null };
+  return { pantalla: "jugando", modo, dia, nivel: modo === "nivel" || modo === "perdida" ? nivel : 0, finDesde: -Infinity, debajo: null };
 }
 
 /** Estado al mostrar un resultado ya guardado: sin espera, porque no viene de una partida. */
@@ -165,7 +170,7 @@ export function verResultado(dia: number): Flujo {
  * la semana sí: se repite cuanto se quiera y solo cuenta la mejor marca.
  */
 export function sinSalida(modo: Modo): boolean {
-  return modo !== "libre" && modo !== "nivel" && modo !== "semana";
+  return modo !== "libre" && modo !== "nivel" && modo !== "semana" && modo !== "perdida";
 }
 
 /** ¿Acepta la pantalla toques y botones? En el fin y en «¿Seguir?», solo pasados `ESPERA_FIN_MS`. */
@@ -196,7 +201,7 @@ export function transicion(flujo: Flujo, accion: Accion, contexto: Contexto): { 
   return siguiente;
 }
 
-function paso(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, nivelDisponible = () => false, experto }: Contexto): { flujo: Flujo; orden: Orden } {
+function paso(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, nivelDisponible = () => false, perdidaAbierta = () => false, experto }: Contexto): { flujo: Flujo; orden: Orden } {
   if (accion.tipo === "terminar") {
     if (flujo.pantalla !== "jugando" && flujo.pantalla !== "seguir") return { flujo, orden: NADA };
     return { flujo: { ...flujo, pantalla: "fin", finDesde: ahora }, orden: NADA };
@@ -231,6 +236,9 @@ function paso(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, nivelDisponibl
       return jugarDia(accion.reto.dia === hoy ? accion.reto.dia : hoy);
     case "jugarNivel":
       return jugarNivel(accion.nivel);
+    case "jugarPerdida":
+      if (!perdidaAbierta(accion.caja)) return { flujo, orden: NADA };
+      return { flujo: empezar("perdida", hoy, accion.caja), orden: { tipo: "jugar", modo: "perdida", dia: hoy, nivel: accion.caja } };
     case "siguienteNivel": {
       // C13: no empieza el nivel; abre el mapa con la ventana del siguiente, para leer su objetivo.
       if (flujo.pantalla !== "fin" || flujo.modo !== "nivel" || !nivelDisponible(flujo.nivel + 1)) return { flujo, orden: NADA };

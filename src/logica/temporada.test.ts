@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { premiarPartida } from "./premios.ts";
 import { progresoVacio, type Progreso } from "./progreso.ts";
 import { fechaDeDia, numeroDia } from "./semilla.ts";
-import { ADORNOS, adornoEquipado, condicionAdorno, contarTemporada, equiparAdorno, estadoAdornos, nombreAdorno, temporadaDe } from "./temporada.ts";
+import { ADORNOS, adornoEquipado, condicionAdorno, contarTemporada, equiparAdorno, estadoAdornos, finTemporada, nombreAdorno, temporadaDe } from "./temporada.ts";
 
 const DIA = numeroDia("2026-12-20");
 const partida = { puntos: 100, piezas: 20, perfectos: 5, comboMax: 3, alturaMax: 9.5 };
@@ -14,6 +14,11 @@ describe("temporada de invierno (5.2, sexta versión)", () => {
     expect([de("2026-11-30"), de("2026-12-01"), de("2026-12-31"), de("2027-01-01"), de("2027-02-28"), de("2027-03-01")]).toEqual([null, "invierno-2026", "invierno-2026", "invierno-2026", "invierno-2026", null]);
     expect([de("2028-02-29"), de("2028-03-01"), de("2027-07-01")]).toEqual(["invierno-2027", null, null]);
     expect(fechaDeDia(27)).toBe("2026-12-01");
+  });
+
+  it("acaba el último de febrero, se mire el día que se mire", () => {
+    for (const dia of ["2026-12-01", "2027-01-15", "2027-02-28"]) expect(fechaDeDia(finTemporada(numeroDia(dia))), dia).toBe("2027-02-28");
+    expect(fechaDeDia(finTemporada(numeroDia("2028-02-01")))).toBe("2028-02-29");
   });
 
   it("cada partida suma a sus contadores y da el adorno al llegar, una sola vez", () => {

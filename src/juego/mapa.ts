@@ -12,10 +12,13 @@
 import { FUNCIONES, funcionAbierta, nombreFuncion } from "../logica/funciones.ts";
 import type { Clave } from "../logica/idioma.ts";
 import { derrotasSeguidas, ESTRELLAS_POR_NIVEL, estrellasGuardadas, mundoAbierto, MUNDOS, NIVELES, nivelDisponible, nivelPasado, nivelPorNumero, opcionesDeNivel, textoObjetivo, totalEstrellas, ultimoDisponible, type Mundo, type Nivel } from "../logica/niveles.ts";
+import { PERDIDAS, perdidaAbierta, rescatada } from "../logica/perdidas.ts";
 import type { Progreso } from "../logica/progreso.ts";
+import { nombreDe } from "../logica/catalogo.ts";
 import type { NombreEscena } from "./escenas.ts";
 import { formatearPuntos, idiomaActual, tx } from "./idioma.ts";
 import { iconoSimbolo } from "./pantallas.ts";
+import { temaPorId } from "./temas.ts";
 
 const SVG = "http://www.w3.org/2000/svg";
 /** Estrella de cinco puntas en un `viewBox` de 24 (G11: nunca un carácter). */
@@ -104,6 +107,8 @@ export function rutaSendero(niveles: number, hasta: number = niveles, sigue = fa
 
 export type AccionesNiveles = {
   jugar(nivel: number): void;
+  /** Una Caja perdida, de 1 a 8. */
+  jugarPerdida(caja: number): void;
   /** Los mundos abiertos que se acaban de ver: se apuntan para no volver a apartar sus nubes. */
   verMundos(mundos: Mundo[]): void;
   /** Enseña una escena; al acabar, `seguir`. */
@@ -136,8 +141,10 @@ const NUBES_MS = 1200;
 const BAJADA_MS = 2600;
 
 export class PanelNiveles {
-  /** Nivel de la ventana abierta (o de la última que se abrió). */
-  private elegido = 1;
+  /** Lo que hace «Jugar» en la ventana abierta (o en la última que se abrió). */
+  private alJugar = () => {};
+  /** Nivel junto a la Caja perdida recién jugada: al volver, el mapa se abre por ahí. */
+  private junto = 0;
   /** Los mundos que están pintados en el fondo, de abajo arriba. */
   private pintados: Mundo[] = [];
   /** Lo que se está moviendo solo (la apertura de un mundo): se corta con un toque. */
@@ -151,7 +158,10 @@ export class PanelNiveles {
     private readonly acciones: AccionesNiveles,
     private readonly progreso: () => Progreso,
   ) {
-    porId("ficha-nivel-jugar").addEventListener("click", () => this.jugar(this.elegido));
+    porId("ficha-nivel-jugar").addEventListener("click", () => {
+      this.cerrarVentana();
+      this.alJugar();
+    });
     porId("ventana-nivel-cerrar").addEventListener("click", () => this.cerrarVentana());
     // Tocar fuera del papel (en el fondo oscurecido) también la cierra.
     const ventana = this.ventana();
@@ -203,12 +213,6 @@ export class PanelNiveles {
     if (this.ventanaAbierta()) this.ventana().close();
   }
 
-  private jugar(nivel: number): void {
-    if (!nivelDisponible(this.progreso(), nivel)) return;
-    this.cerrarVentana();
-    this.acciones.jugar(nivel);
-  }
-
   /**
    * Al abrir (con el panel ya visible): el último nivel disponible, centrado en
    * el mapa. Con `nivel` («Siguiente nivel» en el fin, C13), ese, con su ventana
@@ -221,7 +225,8 @@ export class PanelNiveles {
     this.saltar();
     this.pintar();
     const p = this.progreso();
-    const elegido = nivel !== undefined && nivelDisponible(p, nivel) ? nivel : ultimoDisponible(p);
+    const elegido = nivel !== undefined && nivelDisponible(p, nivel) ? nivel : this.junto || ultimoDisponible(p);
+    this.junto = 0;
     const acabar = () => {
       this.centrar(elegido);
       if (nivel === elegido) this.abrirVentana(elegido);
@@ -477,6 +482,13 @@ export class PanelNiveles {
           desbloquea.textContent = tx("desbloqueaFuncion", { nombre: nombreFuncion(funcion.id, idiomaActual()) });
           fila.append(desbloquea);
         }
+        const caja = PERDIDAS.find((c) => c.junto === nivel.numero);
+        if (caja) {
+          const [pasarela, perdida] = this.perdida(p, caja);
+          // La pasarela, debajo de las dos pegatinas que une.
+          fila.prepend(pasarela);
+          fila.append(perdida);
+        }
         // «Estás aquí»: la pieza con ojos espera sobre el último nivel disponible.
         if (nivel.numero === ultimo) {
           fila.classList.add("aqui");
@@ -496,6 +508,35 @@ export class PanelNiveles {
   }
 
   /**
+   * Una Caja perdida (séptima versión), al otro lado del camino, al final de
+   * una pasarela de tablas: gris con sus estrellas hasta que se abre, despierta
+   * mientras espera y contenta y con su marca cuando ya se ha rescatado.
+   */
+  private perdida(p: Progreso, caja: (typeof PERDIDAS)[number]): [HTMLElement, HTMLElement] {
+    const abierta = perdidaAbierta(p, caja);
+    const salva = rescatada(p, caja.id);
+    const pasarela = document.createElement("span");
+    pasarela.className = "pasarela";
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.id = `perdida-${caja.id}`;
+    boton.className = `perdida ${salva ? "rescatada" : abierta ? "espera" : "cerrada"}`;
+    boton.disabled = !abierta;
+    if (abierta) boton.setAttribute("aria-haspopup", "dialog");
+    const estado = salva ? tx("cajaRescatada") : abierta ? tx("cajaSinRescatar") : tx("cajaPide", { n: caja.estrellas });
+    boton.setAttribute("aria-label", tx("cajaEtiqueta", { nombre: nombreDe(caja, idiomaActual()), estado }));
+    boton.append(dibujoCaja(caja.id, salva, abierta));
+    if (!abierta) {
+      const pide = document.createElement("span");
+      pide.className = "pide";
+      pide.append(candado(), document.createTextNode(String(caja.estrellas)), iconoEstrella(true));
+      boton.append(pide);
+    }
+    boton.addEventListener("click", () => this.abrirPerdida(caja));
+    return [pasarela, boton];
+  }
+
+  /**
    * Ventana del nivel (F1): título, objetivo, los símbolos de lo que cambia y
    * «Jugar» o «Repetir». Los requisitos de las estrellas, solo con el nivel ya
    * pasado alguna vez (C14, V12): antes, nada más que leer.
@@ -503,13 +544,40 @@ export class PanelNiveles {
   private abrirVentana(numero: number): void {
     const p = this.progreso();
     if (!nivelDisponible(p, numero)) return;
-    this.elegido = numero;
     const nivel = nivelPorNumero(numero) ?? NIVELES[0]!;
     const pasado = nivelPasado(p, nivel.numero);
-    porId("ficha-nivel-titulo").textContent = tx(nivel.jefe ? "nivelJefe" : "nivelN", { nivel: String(nivel.numero) });
     // Con las vidas con las que se va a jugar: la ayuda por derrotas da alguna más.
     const { vidas } = opcionesDeNivel(nivel, derrotasSeguidas(p, nivel.numero));
-    porId("ficha-nivel-objetivo").textContent = textoObjetivo({ objetivo: nivel.objetivo, vidas: vidas ?? nivel.vidas }, idiomaActual());
+    const requisitos = porId("ficha-nivel-requisitos");
+    requisitos.hidden = !pasado;
+    if (pasado) pintarRequisitos(requisitos, nivel, estrellasGuardadas(p, nivel.numero));
+    else requisitos.replaceChildren();
+    porId("ficha-nivel-premio").hidden = true;
+    this.mostrarVentana(tx(nivel.jefe ? "nivelJefe" : "nivelN", { nivel: String(nivel.numero) }), { ...nivel, vidas: vidas ?? nivel.vidas }, pasado, tx(pasado ? "repetirNivel" : "jugarNivel", { nivel: String(nivel.numero) }));
+    this.alJugar = () => this.acciones.jugar(numero);
+  }
+
+  /** La misma ventana para una Caja perdida: en lugar de estrellas, lo que da. */
+  private abrirPerdida(caja: (typeof PERDIDAS)[number]): void {
+    const p = this.progreso();
+    if (!perdidaAbierta(p, caja)) return;
+    const salva = rescatada(p, caja.id);
+    porId("ficha-nivel-requisitos").hidden = true;
+    const premio = porId("ficha-nivel-premio");
+    premio.hidden = salva;
+    const texto = document.createElement("span");
+    texto.textContent = tx("cajaPremio", { nombre: nombreDe(caja, idiomaActual()) });
+    premio.replaceChildren(dibujoCaja(caja.id, true, true), texto);
+    this.mostrarVentana(tx("cajaPerdida"), { ...caja, vidas: 1 }, salva, null);
+    this.alJugar = () => {
+      this.junto = caja.junto;
+      this.acciones.jugarPerdida(PERDIDAS.indexOf(caja) + 1);
+    };
+  }
+
+  private mostrarVentana(titulo: string, nivel: Pick<Nivel, "objetivo" | "vidas" | "viento" | "plataforma" | "hielo">, repite: boolean, etiqueta: string | null): void {
+    porId("ficha-nivel-titulo").textContent = titulo;
+    porId("ficha-nivel-objetivo").textContent = textoObjetivo(nivel, idiomaActual());
     const simbolos = porId("ficha-nivel-mecanica");
     simbolos.replaceChildren(
       ...([["viento", nivel.viento, "conViento"], ["plataforma", nivel.plataforma, "plataformaMovil"], ["hielo", nivel.hielo, "conHielo"]] as const).filter(([, hay]) => hay).map(([id, , nombre]) => {
@@ -521,15 +589,33 @@ export class PanelNiveles {
       }),
     );
     simbolos.hidden = simbolos.childElementCount === 0;
-    const requisitos = porId("ficha-nivel-requisitos");
-    requisitos.hidden = !pasado;
-    if (pasado) pintarRequisitos(requisitos, nivel, estrellasGuardadas(p, nivel.numero));
-    else requisitos.replaceChildren();
     const jugar = porId<HTMLButtonElement>("ficha-nivel-jugar");
-    jugar.textContent = tx(pasado ? "repetir" : "jugar");
-    jugar.setAttribute("aria-label", tx(pasado ? "repetirNivel" : "jugarNivel", { nivel: String(nivel.numero) }));
+    jugar.textContent = tx(repite ? "repetir" : "jugar");
+    if (etiqueta) jugar.setAttribute("aria-label", etiqueta);
+    else jugar.removeAttribute("aria-label");
     this.ventana().showModal();
   }
+}
+
+/** Una caja con los colores de su tema: seria mientras espera, con los ojos cerrados de contenta cuando está a salvo. */
+function dibujoCaja(id: string, contenta: boolean, color: boolean): SVGSVGElement {
+  const tema = temaPorId(id);
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 40 40");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("caja-perdida");
+  const trazo = (clase: string, d: string, relleno?: string) => {
+    const ruta = document.createElementNS(SVG, "path");
+    ruta.classList.add(clase);
+    ruta.setAttribute("d", d);
+    if (relleno && color) ruta.style.fill = relleno;
+    svg.append(ruta);
+  };
+  trazo("sombra", "M8 9h28v28H8z");
+  trazo("cuerpo", "M4 5h28v28H4z", tema.piezas[0]);
+  trazo("cinta", "M4 5h28v7H4z", tema.piezas[1]);
+  trazo("cara", contenta ? "M10 20q2.5-3.5 5 0M21 20q2.5-3.5 5 0M15 25q3 3 6 0" : "M12.5 18v3M23.5 18v3M15.5 27q2.5-2.5 5 0");
+  return svg;
 }
 
 const mundoDe = (id: Mundo) => MUNDOS.find((m) => m.id === id)!;

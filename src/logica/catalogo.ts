@@ -11,6 +11,7 @@
 // puede.
 import { MAX_CONGELADORES } from "./diarios.ts";
 import type { Progreso } from "./progreso.ts";
+import { PERDIDAS, rescatada, TESORO } from "./perdidas.ts";
 import { t, type Clave, type Idioma } from "./idioma.ts";
 
 export type Tema = {
@@ -21,6 +22,8 @@ export type Tema = {
   precio: number;
   /** Mejor racha que lo desbloquea (E4, quinta versión): no se compra. */
   racha?: number;
+  /** Se gana en las Cajas perdidas (séptima versión): rescatando la suya o las ocho. Tampoco se compra, y no da ventaja. */
+  caja?: "suya" | "todas";
 };
 export type EscenarioArticulo = {
   tipo: "escenario";
@@ -52,6 +55,15 @@ export const TEMAS: readonly Tema[] = [
   { tipo: "tema", id: "coral", nombre: "Coral", precio: 0, racha: 30 },
   { tipo: "tema", id: "aurora", nombre: "Aurora", precio: 0, racha: 100 },
   { tipo: "tema", id: "cometa", nombre: "Cometa", precio: 0, racha: 365 },
+  { tipo: "tema", id: "faro", nombre: "Faro", precio: 0, caja: "suya" },
+  { tipo: "tema", id: "marinero", nombre: "Marinero", precio: 0, caja: "suya" },
+  { tipo: "tema", id: "ladrillo", nombre: "Ladrillo", precio: 0, caja: "suya" },
+  { tipo: "tema", id: "periodico", nombre: "Periódico", precio: 0, caja: "suya" },
+  { tipo: "tema", id: "algodon", nombre: "Algodón", precio: 0, caja: "suya" },
+  { tipo: "tema", id: "globo", nombre: "Globo", precio: 0, caja: "suya" },
+  { tipo: "tema", id: "escarcha", nombre: "Escarcha", precio: 0, caja: "suya" },
+  { tipo: "tema", id: "pinguino", nombre: "Pingüino", precio: 0, caja: "suya" },
+  { tipo: "tema", id: TESORO, nombre: "Tesoro", precio: 0, caja: "todas" },
 ];
 
 export const ESCENARIOS: readonly EscenarioArticulo[] = [
@@ -101,6 +113,7 @@ export function loTiene(p: Progreso, id: string): boolean {
   const a = articulo(id);
   if (!a) return false;
   if (a.tipo === "tema" && a.racha) return p.racha.mejor >= a.racha;
+  if (a.tipo === "tema" && a.caja) return a.caja === "todas" ? PERDIDAS.every((c) => rescatada(p, c.id)) : rescatada(p, id);
   if (a.tipo === "escenario") return desbloqueado(p, a);
   if (a.tipo === "consumible") return p.racha.congeladores > 0;
   return a.precio === 0 || p.catalogo.comprados.includes(id);
@@ -118,7 +131,7 @@ export function comprar(p: Progreso, id: string): Progreso {
     if (p.racha.congeladores >= a.maximo) return p;
     return { ...p, monedas: p.monedas - a.precio, racha: { ...p.racha, congeladores: p.racha.congeladores + 1 } };
   }
-  if ((a.tipo === "tema" && a.racha) || loTiene(p, id)) return p;
+  if ((a.tipo === "tema" && (a.racha || a.caja)) || loTiene(p, id)) return p;
   return { ...p, monedas: p.monedas - a.precio, catalogo: { ...p.catalogo, comprados: [...p.catalogo.comprados, id] } };
 }
 
@@ -148,9 +161,9 @@ export function nuevosEscenarios(antes: Progreso, despues: Progreso): EscenarioA
   return ESCENARIOS.filter((e) => !desbloqueado(antes, e) && desbloqueado(despues, e));
 }
 
-/** Temas de racha ganados en `despues` que no lo estaban en `antes` (E4), también para el aviso del fin. */
+/** Temas de racha o de Cajas perdidas ganados en `despues` que no lo estaban en `antes` (E4), también para el aviso del fin. */
 export function nuevosTemas(antes: Progreso, despues: Progreso): Tema[] {
-  return TEMAS.filter((a) => a.racha && !loTiene(antes, a.id) && loTiene(despues, a.id));
+  return TEMAS.filter((a) => (a.racha || a.caja) && !loTiene(antes, a.id) && loTiene(despues, a.id));
 }
 
 /**
@@ -193,6 +206,15 @@ const NOMBRES: Readonly<Record<string, Clave>> = {
   coral: "temaCoral",
   aurora: "temaAurora",
   cometa: "temaCometa",
+  faro: "temaFaro",
+  marinero: "temaMarinero",
+  ladrillo: "temaLadrillo",
+  periodico: "temaPeriodico",
+  algodon: "temaAlgodon",
+  globo: "temaGlobo",
+  escarcha: "temaEscarcha",
+  pinguino: "temaPinguino",
+  tesoro: "temaTesoro",
   puerto: "escenarioPuerto",
   ciudad: "escenarioCiudad",
   nubes: "escenarioNubes",

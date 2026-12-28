@@ -21,7 +21,7 @@ export const MAX_PIEZAS_IMAGEN = 40;
 
 
 export type DatosImagen = {
-  modo: "libre" | "diario" | "nivel" | "experto" | "semana";
+  modo: "libre" | "diario" | "nivel" | "experto" | "semana" | "perdida";
   /** Día del reto diario, del experto (E3, quinta versión) o de la partida de la semana. */
   dia?: number;
   /** Nivel y estrellas de esta partida. */
@@ -56,6 +56,7 @@ export function formasParaImagen<T extends { especial?: Especial }>(formas: read
 export function etiquetaModo(datos: Pick<DatosImagen, "modo" | "dia" | "nivel">, idioma: Idioma = idiomaActual()): string {
   if (datos.modo === "libre") return t(idioma, "imagenLibre");
   if (datos.modo === "nivel") return t(idioma, "imagenNivel", { nivel: String(datos.nivel ?? 0) });
+  if (datos.modo === "perdida") return t(idioma, "imagenCaja");
   if (datos.modo === "semana") return t(idioma, "imagenSemana", { regla: t(idioma, NOMBRE_REGLA[reglaDe(numeroSemana(datos.dia ?? 1))]).toUpperCase() });
   const fecha = fechaDeDia(datos.dia ?? 1);
   const mes = t(idioma, "mesesCortos").split(",")[Number(fecha.slice(5, 7)) - 1] ?? "";

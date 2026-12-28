@@ -54,6 +54,8 @@ export type DatosTarjeta =
   | { modo: "experto"; dia: number; puntos: number; altura: number; origen: string }
   /** Regla de la semana (sexta versión), con el nombre de la regla. */
   | { modo: "semana"; regla: string; puntos: number; altura: number; origen: string }
+  /** Caja perdida (séptima versión): solo cuenta si se ha rescatado. */
+  | { modo: "perdida"; victoria: boolean; origen: string }
   | { modo: "nivel"; nivel: number; estrellas: number; victoria: boolean; origen: string };
 
 function frase(datos: DatosTarjeta, idioma: Idioma): string {
@@ -62,6 +64,7 @@ function frase(datos: DatosTarjeta, idioma: Idioma): string {
     if (!datos.victoria) return t(idioma, "tarjetaNivelSinSuperar", { nivel: String(datos.nivel) });
     return t(idioma, "tarjetaNivel", { nivel: String(datos.nivel), n: datos.estrellas });
   }
+  if (datos.modo === "perdida") return t(idioma, datos.victoria ? "tarjetaCaja" : "tarjetaCajaSinRescatar");
   const altura = formatearAltura(datos.altura, idioma);
   if (datos.modo === "libre") return t(idioma, "tarjetaLibre", { puntos: formatearPuntos(datos.puntos, idioma), altura });
   if (datos.modo === "experto") return t(idioma, "tarjetaExperto", { dia: String(datos.dia), marca: formatearPuntos(datos.puntos, idioma), altura });
@@ -74,7 +77,7 @@ function frase(datos: DatosTarjeta, idioma: Idioma): string {
 
 /** El enlace no cambia con el idioma (C27): solo la frase de delante. */
 function enlace(datos: DatosTarjeta, idioma: Idioma): string {
-  if (datos.modo === "nivel") return t(idioma, "enlaceJuega", { url: `${datos.origen}/` });
+  if (datos.modo === "nivel" || datos.modo === "perdida") return t(idioma, "enlaceJuega", { url: `${datos.origen}/` });
   if (datos.modo === "libre") return t(idioma, "enlaceSuperas", { url: `${datos.origen}/${datos.codigo ? crearLibre(datos.codigo, datos.puntos) : ""}` });
   if (datos.modo === "experto" || datos.modo === "semana") return t(idioma, "enlaceSuperas", { url: `${datos.origen}/` });
   // En piezas (v1) o en una repetición la cifra no son puntos oficiales: se enlaza la página principal.

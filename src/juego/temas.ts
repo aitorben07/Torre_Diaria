@@ -95,7 +95,7 @@ export type Tema = {
   /** Bloque y cuadrado con ojos. */
   ojos: boolean;
   /** Dibujo encima del color: vetas de madera o de mármol, rayas de caramelo, trazos de tiza, plomos de vidriera o grietas de lava. */
-  textura?: { tipo: "madera" | "marmol" | "rayas" | "tiza" | "vidriera" | "lava"; color: string };
+  textura?: { tipo: "madera" | "marmol" | "rayas" | "tiza" | "vidriera" | "lava" | "franjas" | "rayitas" | "ladrillo" | "letras" | "rizos" | "gajos" | "copos" | "panza" | "remaches"; color: string };
   /** Línea de luz por dentro del contorno (neón, oro). */
   filo?: string;
 };
@@ -254,7 +254,19 @@ export const TEMA_COMETA: Tema = {
   filo: "#FFF6DA",
 };
 
-/** Temas de piezas por id, en el orden del catálogo (C3). */
+/** Los que se ganan en las Cajas perdidas (séptima versión), dos por mundo, y el Tesoro, con las ocho. */
+const TEMAS_PERDIDAS: readonly Tema[] = [
+  { id: "faro", nombre: "Faro", piezas: ["#D93A3A", "#E8574A", "#D43A4C", "#F06A52", "#CC4448", "#E04848", "#D8553F"], contorno: "#241423", trama: "#FFFFFF", piedra: COLORES.piedra, ojos: true, textura: { tipo: "franjas", color: "#FFF8EA" } },
+  { id: "marinero", nombre: "Marinero", piezas: ["#F7F4EC", "#E9F0F6", "#FFF1DC", "#DDE8F2", "#F4EDE2", "#E4EDE9", "#F1E6EA"], contorno: "#16274A", trama: "#FFFFFF", piedra: "#AEB6C2", ojos: true, textura: { tipo: "rayitas", color: "#2B4C8C" } },
+  { id: "ladrillo", nombre: "Ladrillo", piezas: ["#C8643F", "#D98A5B", "#B5523A", "#E09A6A", "#BF7350", "#A85A45", "#CF7A4A"], contorno: "#3A1D18", trama: "#FFE3C2", piedra: COLORES.piedra, ojos: true, textura: { tipo: "ladrillo", color: "#F3DEC4" } },
+  { id: "periodico", nombre: "Periódico", piezas: ["#F2EEE3", "#E4DFD0", "#F6E9D2", "#D9D8D0", "#EFE3DB", "#E1E5E0", "#EAE4EE"], contorno: "#23232B", trama: "#FFFFFF", piedra: "#A5A39B", ojos: true, textura: { tipo: "letras", color: "#4A4A55" } },
+  { id: "algodon", nombre: "Algodón", piezas: ["#FFC4DE", "#C9E4FF", "#FFDCEB", "#B8D8F8", "#E3D2FF", "#FFD0C9", "#D2F0EC"], contorno: "#5B4A78", trama: "#FFFFFF", piedra: "#CFC8D8", ojos: true, textura: { tipo: "rizos", color: "#FFFFFF" } },
+  { id: "globo", nombre: "Globo", piezas: ["#F2545B", "#F7B32B", "#2D9CDB", "#27AE8F", "#F2994A", "#7BC950", "#9B5DE5"], contorno: "#2A1E3F", trama: "#FFFFFF", piedra: "#B5AEBE", ojos: true, textura: { tipo: "gajos", color: "#FFF6E0" } },
+  { id: "escarcha", nombre: "Escarcha", piezas: ["#8FC9E8", "#B7E0F0", "#7AB4DC", "#A9CFEF", "#96D6DE", "#C4D9F2", "#84BFD6"], contorno: "#1D3557", trama: "#FFFFFF", piedra: "#9FB3C2", ojos: true, textura: { tipo: "copos", color: "#FFFFFF" }, filo: "#FFFFFF" },
+  { id: "pinguino", nombre: "Pingüino", piezas: ["#3F5573", "#4E6A8C", "#38506B", "#5A7390", "#46607F", "#54627E", "#3D6480"], contorno: "#101828", trama: "#C9DDF2", piedra: "#93A1B5", ojos: true, textura: { tipo: "panza", color: "#FBFAF4" } },
+  { id: "tesoro", nombre: "Tesoro", piezas: ["#FFD34E", "#F2B632", "#FFE07A", "#EBA72C", "#FFC83D", "#F7D774", "#F5BE45"], contorno: "#4A2A0A", trama: COLORES.estrella, piedra: "#B79E6A", ojos: true, textura: { tipo: "remaches", color: "#8C4A1C" }, filo: "#FFF6C8" },
+];
+
 /**
  * Aspecto de las piezas especiales (H3, Anexo G), igual en todos los temas:
  * dorada amarilla con brillo y estrella, pegajosa rosa con miel y cemento gris
@@ -269,7 +281,7 @@ export const ESPECIALES_DIBUJO: Record<Especial, { relleno: string; sombra: stri
 /** Las piezas de hielo del Glaciar (sexta versión), igual en todos los temas: `pintarHielo` les pone el brillo y el copo. */
 export const HIELO_DIBUJO = { relleno: mezclar(COLORES.tarde, COLORES.papel, 0.25), sombra: oscurecer(COLORES.tarde, 0.45) };
 
-export const TEMAS_DIBUJO: readonly Tema[] = [TEMA_RISO, TEMA_MADERA, TEMA_CARAMELO, TEMA_NEON, TEMA_TIZA, TEMA_MARMOL, TEMA_ORO, TEMA_MEDIANOCHE, TEMA_VIDRIERA, TEMA_VOLCAN, TEMA_CORAL, TEMA_AURORA, TEMA_COMETA];
+export const TEMAS_DIBUJO: readonly Tema[] = [TEMA_RISO, TEMA_MADERA, TEMA_CARAMELO, TEMA_NEON, TEMA_TIZA, TEMA_MARMOL, TEMA_ORO, TEMA_MEDIANOCHE, TEMA_VIDRIERA, TEMA_VOLCAN, TEMA_CORAL, TEMA_AURORA, TEMA_COMETA, ...TEMAS_PERDIDAS];
 
 export function temaPorId(id: string): Tema {
   return TEMAS_DIBUJO.find((t) => t.id === id) ?? TEMA_RISO;

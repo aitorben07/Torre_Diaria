@@ -1,0 +1,146 @@
+// La historia de la caja turquesa y sus amigas (séptima versión): antes de la
+// primera partida, al abrirse cada mundo y al pasar el último nivel; se salta
+// con un toque, con «Saltar» o con Escape, y se vuelve a ver desde el mapa.
+import { expect, test, type Page } from "@playwright/test";
+import { abrirNiveles, conTactil, esperarInicio, esperarLibre, juego, leerV7, preparar, sembrarProgreso, sembrarV6, sembrarV7, tocar } from "./ayudas.ts";
+
+const conNiveles = (hasta: number, estrellas = 3) => ({ niveles: Object.fromEntries(Array.from({ length: hasta }, (_, i) => [i + 1, estrellas])) });
+
+async function enEscena(page: Page, escena: string): Promise<void> {
+  await expect(juego(page)).toHaveAttribute("data-estado", "historia", { timeout: 15_000 });
+  await expect(page.locator("#historia")).toHaveAttribute("data-escena", escena);
+  await expect(page.locator("#historia-planos canvas").first()).toBeVisible();
+}
+
+test("la primera partida empieza con la historia, con su música; al acabarla sola, sigue el juego y no se repite", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Dura 20 s: basta con escritorio (R17)");
+  test.setTimeout(90_000);
+  await sembrarV7(page, { escenas: [], rescatadas: [] });
+  const vigilancia = await preparar(page);
+  await page.goto("/");
+  await esperarInicio(page);
+  await page.getByRole("button", { name: "Jugar", exact: true }).click();
+  await enEscena(page, "puerto");
+  await expect(juego(page)).toHaveAttribute("data-musica", /^historia-puerto/);
+  await expect(page.locator("#historia-saltar")).toBeVisible();
+  // Pasa por varios planos y termina sola.
+  await expect(page.locator("#historia")).toHaveAttribute("data-plano", "1", { timeout: 15_000 });
+  await expect(juego(page)).toHaveAttribute("data-estado", "jugando", { timeout: 30_000 });
+  await expect(juego(page)).toHaveAttribute("data-musica", /^puerto/);
+  expect((await leerV7(page))!.escenas).toEqual(["puerto"]);
+
+  await page.reload();
+  await esperarInicio(page);
+  await page.getByRole("button", { name: "Jugar", exact: true }).click();
+  await esperarLibre(page);
+  expect(vigilancia.errores).toEqual([]);
+  expect(vigilancia.ajenas).toEqual([]);
+});
+
+test("un toque en cualquier sitio la salta, y también cuenta como vista", async ({ page }, testInfo) => {
+  await sembrarV7(page, { escenas: [], rescatadas: [] });
+  await preparar(page);
+  await page.goto("/");
+  await esperarInicio(page);
+  await page.getByRole("button", { name: "Jugar", exact: true }).click();
+  await enEscena(page, "puerto");
+  // El toque que la abrió no cuenta: hay una espera corta.
+  await page.waitForTimeout(900);
+  if (conTactil(testInfo)) await page.touchscreen.tap(150, 300);
+  else await page.mouse.click(150, 300);
+  await esperarLibre(page);
+  expect((await leerV7(page))!.escenas).toEqual(["puerto"]);
+  // Saltarla no ha soltado ninguna pieza.
+  await expect(juego(page)).toHaveAttribute("data-fase", "apuntando");
+  await tocar(page, conTactil(testInfo));
+});
+
+test("al abrirse un mundo: la puerta, su escena y la bajada por sus niveles, una sola vez; el nombre del mundo la repite", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Basta con escritorio (R17)");
+  test.setTimeout(60_000);
+  await sembrarV6(page, {});
+  await sembrarV7(page, { escenas: ["puerto"], rescatadas: [] });
+  await sembrarProgreso(page, conNiveles(10, 2));
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  await expect(page.locator(".apertura .cartel")).toHaveText(/^\d+\/15$/);
+  await enEscena(page, "ciudad");
+  await page.locator("#historia-saltar").click();
+  await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
+  await expect(page.locator("#niveles")).toHaveAttribute("data-marcha", "");
+  await expect(page.locator("#niveles")).not.toHaveAttribute("data-marcha", "", { timeout: 6_000 });
+  await expect(page.locator("#nivel-11")).toBeInViewport();
+  expect((await leerV7(page))!.escenas).toEqual(["puerto", "ciudad"]);
+
+  // Otra vez en el mapa, ni apertura ni escena.
+  await page.getByRole("button", { name: "Volver" }).click();
+  await abrirNiveles(page);
+  await expect(page.locator(".apertura")).toHaveCount(0);
+  await expect(page.locator("#niveles")).not.toHaveAttribute("data-marcha", "");
+
+  await page.locator(".mapa-tramo.ciudad .nombre-tramo").click();
+  await enEscena(page, "ciudad");
+  await page.keyboard.press("Escape");
+  await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
+  await expect(page.locator(".mapa-tramo.ciudad .nombre-tramo")).toBeFocused();
+});
+
+test("un toque corta la apertura del mundo y va a la escena, y otro corta la bajada", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Basta con escritorio (R17)");
+  await sembrarV6(page, {});
+  await sembrarV7(page, { escenas: ["puerto"], rescatadas: [] });
+  await sembrarProgreso(page, conNiveles(10, 2));
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  await expect(page.locator(".apertura .cartel")).toHaveCount(1);
+  await page.locator("#mapa").click({ position: { x: 20, y: 300 } });
+  await enEscena(page, "ciudad");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#niveles")).toHaveAttribute("data-marcha", "");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#niveles")).not.toHaveAttribute("data-marcha", "");
+  // Escape ha cortado la bajada, no ha cerrado el mapa.
+  await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
+  await expect(page.locator("#nivel-11")).toBeInViewport();
+});
+
+test("con movimiento reducido, la escena va por viñetas quietas y el mapa no se mueve solo", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Basta con escritorio (R17)");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await sembrarV6(page, {});
+  await sembrarV7(page, { escenas: ["puerto"], rescatadas: [] });
+  await sembrarProgreso(page, conNiveles(10, 2));
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  await enEscena(page, "ciudad");
+  await expect(page.locator(".apertura")).toHaveCount(0);
+  await page.waitForTimeout(1000);
+  const foto = () => page.locator("#historia-planos").screenshot();
+  const primera = await foto();
+  await page.waitForTimeout(600);
+  expect((await foto()).equals(primera)).toBe(true);
+  await page.locator("#historia-saltar").click();
+  await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
+  await expect(page.locator("#niveles")).not.toHaveAttribute("data-marcha", "");
+  await expect(page.locator("#nivel-11")).toBeInViewport();
+});
+
+test("con el último nivel pasado, el mapa cuenta el final una vez", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Basta con escritorio (R17)");
+  await sembrarV6(page, { mundos: ["ciudad", "nubes", "glaciar"] });
+  await sembrarV7(page, { escenas: ["puerto", "ciudad", "nubes", "glaciar"], rescatadas: [] });
+  await sembrarProgreso(page, conNiveles(55));
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  await enEscena(page, "final");
+  await page.locator("#historia-saltar").click();
+  await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
+  await page.getByRole("button", { name: "Volver" }).click();
+  await abrirNiveles(page);
+  await page.waitForTimeout(300);
+  await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
+});

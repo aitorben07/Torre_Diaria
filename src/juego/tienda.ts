@@ -36,6 +36,7 @@ export function estadoArticulo(p: Progreso, a: Articulo): { estado: EstadoArticu
     if (loTiene(p, a.id)) return { estado: "tuyo", texto: "" };
     // Los de racha no se compran (E4, quinta versión).
     if (a.tipo === "tema" && a.racha) return { estado: "bloqueado", texto: tx("condicionTemaRacha", { n: a.racha }) };
+    if (a.tipo === "tema" && a.caja) return { estado: "bloqueado", texto: tx(a.caja === "todas" ? "condicionTesoro" : "condicionCaja") };
     return { estado: "precio", texto: "" };
   }
   if (a.tipo === "escenario") {

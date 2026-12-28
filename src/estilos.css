@@ -1803,6 +1803,11 @@ button.dia.futuro {
 }
 
 .desplegable svg {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   width: 1.2rem;
   height: 1.2rem;
   transition: rotate 0.15s;
@@ -2334,7 +2339,7 @@ svg.estrella.llena path {
   --cielo-ciudad: var(--tarde);
   --cielo-nubes: color-mix(in srgb, var(--violeta) 45%, var(--papel));
   --cielo-glaciar: color-mix(in srgb, var(--tarde) 45%, var(--papel));
-  --nubes-atras: #b3ccdb;
+  --nubes-atras: color-mix(in srgb, var(--tarde) 60%, var(--papel-oscuro));
   --cielo-final: color-mix(in srgb, var(--azul) 45%, var(--tinta));
   /* Lo que hay encima de la última fila: la puerta del mundo siguiente. */
   --cabeza: 13rem;
@@ -2692,7 +2697,7 @@ svg.estrella.llena path {
 .apertura.abre::after,
 .apertura.abre .banco {
   animation: aparta 1s 0.2s ease-in both;
-  mask: linear-gradient(var(--hacia, 90deg), #000 72%, transparent);
+  mask: linear-gradient(var(--hacia, 90deg), var(--tinta) 72%, transparent);
 }
 
 .apertura .cartel {
@@ -2974,6 +2979,108 @@ svg.corona {
   top: 5.9rem;
 }
 
+/* Las Cajas perdidas (séptima versión): al otro lado del camino, tras una pasarela de tablas. */
+.fila > .pasarela {
+  top: 2.45rem;
+  left: 50%;
+  width: 46%;
+  height: 1rem;
+  border-block: 2.5px solid var(--tinta);
+  background: repeating-linear-gradient(90deg, var(--papel-oscuro) 0 0.62rem, var(--tinta) 0.62rem 0.76rem);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--tinta) 30%, transparent);
+}
+
+.fila.x1 > button.perdida {
+  left: 24%;
+  rotate: -4deg;
+}
+
+.fila.x3 > button.perdida {
+  left: 76%;
+  rotate: 4deg;
+}
+
+button.perdida {
+  top: 0.9rem;
+  width: 4.2rem;
+  height: 4.2rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.perdida.espera .caja-perdida {
+  animation: saltito 1.6s ease-in-out infinite;
+}
+
+button.perdida .pide {
+  position: absolute;
+  top: 3.7rem;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.05rem 0.4rem;
+  border: 2px solid var(--tinta);
+  border-radius: 999px;
+  background: var(--papel);
+  box-shadow: 2px 2px 0 var(--tinta);
+  color: var(--tinta);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.pide svg.candado,
+.pide svg.estrella {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.caja-perdida {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--piedra);
+  stroke: var(--tinta);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.caja-perdida .sombra {
+  fill: var(--tinta);
+}
+
+.caja-perdida .cinta {
+  fill: var(--papel-oscuro);
+}
+
+.caja-perdida .cara {
+  fill: none;
+}
+
+.premio-caja {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-weight: 700;
+}
+
+.premio-caja[hidden] {
+  display: none;
+}
+
+.premio-caja svg {
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
 /* «Desbloquea: …» (D3): etiqueta de papel a la izquierda de la pegatina. */
 .fila .desbloquea {
   top: 1.7rem;
@@ -3183,6 +3290,7 @@ svg.avatar {
   .requisitos.aparecen .conseguido svg.estrella,
   button.nivel-boton.actual::after,
   svg.avatar,
+  .perdida.espera .caja-perdida,
   .ventana-nivel[open] .ventana-papel {
     animation: none;
   }

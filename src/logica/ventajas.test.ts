@@ -27,8 +27,9 @@ function centradas(piezas: number, opciones: OpcionesPartida): { partida: Partid
 }
 
 describe("ventajas de temas y lugares (D3)", () => {
-  it("todos los temas y lugares tienen una, salvo Riso, y se explica en 6 palabras como mucho", () => {
-    expect([...TEMAS, ...ESCENARIOS].filter((a) => !VENTAJAS[a.id]).map((a) => a.id)).toEqual(["riso"]);
+  it("todos los temas y lugares tienen una, salvo Riso y los de las Cajas perdidas, y se explica en 6 palabras como mucho", () => {
+    expect([...TEMAS, ...ESCENARIOS].filter((a) => !VENTAJAS[a.id] && !("caja" in a)).map((a) => a.id)).toEqual(["riso"]);
+    expect(TEMAS.filter((a) => a.caja && VENTAJAS[a.id])).toEqual([]);
     expect(Object.keys(VENTAJAS).filter((id) => ![...TEMAS, ...ESCENARIOS].some((a) => a.id === id))).toEqual([]);
     for (const id of Object.keys(VENTAJAS)) {
       for (const idioma of ["es", "en"] as const) expect(ventajaVisible(id, idioma)!.texto.split(" ").length, id).toBeLessThanOrEqual(6);

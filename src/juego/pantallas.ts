@@ -497,7 +497,7 @@ export type DatosFin = {
   objeto?: string | null;
   logros?: string | null;
   /** Fin de un nivel (E3): objetivo, estrellas de esta partida con lo que pide cada una y botones de nivel. */
-  nivel?: { objetivo: string; estrellas: number; victoria: boolean; haySiguiente: boolean; requisitos: RequisitosEstrellas } | null;
+  nivel?: { objetivo: string; estrellas: number; victoria: boolean; haySiguiente: boolean; /** Sin ellos, no hay estrellas (Cajas perdidas). */ requisitos: RequisitosEstrellas | null } | null;
 };
 
 export function textoComparacion(puntos: number, amigo: number): string {
@@ -569,8 +569,8 @@ export function pintarFin(datos: DatosFin): void {
   if (nivel) {
     ui.finObjetivo().textContent = tx(nivel.victoria ? "nivelSuperado" : "nivelSinSuperar", { objetivo: nivel.objetivo });
     // Sin pasar el nivel no se dice lo que pide cada estrella (sexta versión).
-    ui.finEstrellas().hidden = !nivel.victoria;
-    pintarRequisitos(ui.finEstrellas(), nivel.requisitos, nivel.estrellas);
+    ui.finEstrellas().hidden = !nivel.victoria || !nivel.requisitos;
+    if (nivel.requisitos) pintarRequisitos(ui.finEstrellas(), nivel.requisitos, nivel.estrellas);
     // Las estrellas aparecen una a una (con movimiento reducido, todas a la vez).
     ui.finEstrellas().classList.remove("aparecen");
     void ui.finEstrellas().offsetWidth;

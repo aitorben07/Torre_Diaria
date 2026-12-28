@@ -1836,7 +1836,101 @@ export class Lienzo {
     c.strokeStyle = textura.color;
     c.fillStyle = textura.color;
     c.lineCap = "round";
-    if (textura.tipo === "rayas") {
+    if (textura.tipo === "franjas" || textura.tipo === "rayitas") {
+      // De lado a lado: anchas, como un faro, o finas, como una camiseta de marinero.
+      const [grueso, cada] = textura.tipo === "franjas" ? [0.17, 0.36] : [0.055, 0.17];
+      c.lineWidth = grueso;
+      c.beginPath();
+      for (let y = -pieza.alto / 2 + cada / 2; y < medioAlto; y += cada) {
+        c.moveTo(-medioAncho, y);
+        c.lineTo(medioAncho, y);
+      }
+      c.stroke();
+    } else if (textura.tipo === "ladrillo") {
+      c.globalAlpha = 0.85;
+      c.lineWidth = 0.03;
+      c.beginPath();
+      for (let i = 0, y = -pieza.alto / 2; y < medioAlto; i++, y += 0.16) {
+        c.moveTo(-medioAncho, y);
+        c.lineTo(medioAncho, y);
+        for (let x = -pieza.ancho / 2 + (i % 2) * 0.17; x < medioAncho; x += 0.34) {
+          c.moveTo(x, y);
+          c.lineTo(x, y + 0.16);
+        }
+      }
+      c.stroke();
+    } else if (textura.tipo === "letras") {
+      // Un titular grueso arriba y renglones cortados, como columnas de periódico.
+      c.globalAlpha = 0.5;
+      c.lineCap = "butt";
+      for (let y = -pieza.alto / 2 + 0.08, i = 0; y < pieza.alto / 2 - 0.05; y += 0.085, i++) {
+        c.lineWidth = 0.03;
+        c.setLineDash([entreVisual(azar, 0.25, 0.45), entreVisual(azar, 0.04, 0.09), entreVisual(azar, 0.1, 0.3), 0.05]);
+        c.beginPath();
+        c.moveTo(-pieza.ancho / 2 + 0.1, y);
+        c.lineTo(pieza.ancho / 2 - 0.1, y);
+        c.stroke();
+      }
+      c.setLineDash([]);
+    } else if (textura.tipo === "rizos") {
+      // Vellones: bolas blancas y suaves pegadas unas a otras.
+      c.globalAlpha = 0.45;
+      c.beginPath();
+      for (let x = -medioAncho; x < medioAncho; x += 0.2) {
+        for (let y = -medioAlto; y < medioAlto; y += 0.22) {
+          const radio = entreVisual(azar, 0.05, 0.1);
+          const [cx, cy] = [x + entreVisual(azar, 0, 0.1), y + entreVisual(azar, 0, 0.1)];
+          c.moveTo(cx + radio, cy);
+          c.arc(cx, cy, radio, 0, Math.PI * 2);
+        }
+      }
+      c.fill();
+    } else if (textura.tipo === "gajos") {
+      // Un gajo sí y otro no, más abombados hacia los lados.
+      const gajos = Math.max(3, Math.round(pieza.ancho / 0.5) * 2 - 1);
+      const paso = pieza.ancho / gajos;
+      const comba = (x: number) => x * 1.12;
+      c.globalAlpha = 0.6;
+      c.beginPath();
+      for (let i = 1; i < gajos; i += 2) {
+        const [a, b] = [-pieza.ancho / 2 + i * paso, -pieza.ancho / 2 + (i + 1) * paso];
+        c.moveTo(a * 0.8, -medioAlto);
+        c.quadraticCurveTo(comba(a) * 1.15, 0, a * 0.8, medioAlto);
+        c.lineTo(b * 0.8, medioAlto);
+        c.quadraticCurveTo(comba(b) * 1.15, 0, b * 0.8, -medioAlto);
+        c.closePath();
+      }
+      c.fill();
+    } else if (textura.tipo === "copos") {
+      c.lineWidth = 0.025;
+      c.beginPath();
+      for (let x = -pieza.ancho / 2 + 0.12; x < pieza.ancho / 2; x += 0.34) {
+        const [cx, cy, radio] = [x + entreVisual(azar, 0, 0.1), entreVisual(azar, -0.36, 0.36) * pieza.alto, entreVisual(azar, 0.06, 0.11)];
+        for (let i = 0; i < 3; i++) {
+          const angulo = (i * Math.PI) / 3 + 0.3;
+          c.moveTo(cx - Math.cos(angulo) * radio, cy - Math.sin(angulo) * radio);
+          c.lineTo(cx + Math.cos(angulo) * radio, cy + Math.sin(angulo) * radio);
+        }
+      }
+      c.stroke();
+    } else if (textura.tipo === "panza") {
+      c.beginPath();
+      c.ellipse(0, -pieza.alto * 0.1, pieza.ancho * 0.36, pieza.alto * 0.46, 0, 0, Math.PI * 2);
+      c.fill();
+    } else if (textura.tipo === "remaches") {
+      // Un cofre: el fleje del centro y sus clavos.
+      c.globalAlpha = 0.85;
+      c.lineWidth = 0.05;
+      c.strokeRect(-pieza.ancho / 2 + 0.09, -pieza.alto / 2 + 0.09, pieza.ancho - 0.18, pieza.alto - 0.18);
+      c.beginPath();
+      for (let x = -pieza.ancho / 2 + 0.09; x < pieza.ancho / 2; x += (pieza.ancho - 0.18) / 3) {
+        for (const y of [-pieza.alto / 2 + 0.09, pieza.alto / 2 - 0.09]) {
+          c.moveTo(x + 0.05, y);
+          c.arc(x, y, 0.05, 0, Math.PI * 2);
+        }
+      }
+      c.fill();
+    } else if (textura.tipo === "rayas") {
       c.globalAlpha = 0.5;
       c.lineWidth = 0.11;
       c.beginPath();

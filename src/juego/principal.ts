@@ -40,6 +40,7 @@ import type { NombreEscena } from "./escenas.ts";
 import { Historia } from "./historia.ts";
 import { Tutorial } from "./introduccion.ts";
 import { PanelNiveles } from "./mapa.ts";
+import { opcionesDePerdida, perdidaAbierta, perdidaPorNumero, rescatar, semillaPerdida } from "../logica/perdidas.ts";
 import { enviarMedida, MEDICION_ACTIVA } from "./medicion.ts";
 import { bajarRatio, esTactil, Lienzo, NIVEL_AGUA, ratioDePantalla } from "./dibujo.ts";
 import { Caidas, Efectos } from "./efectos.ts";
@@ -232,8 +233,14 @@ function esExperto(modo: Modo): boolean {
 
 /** Escenario que se ve: el equipado (C3) o, en los niveles desde el 11, el de su mundo (D1), sin cambiar el equipado. */
 function escenarioALaVista(modo: Modo): string {
-  const mundo = modo === "nivel" ? mundoDe(flujo.nivel).id : "puerto";
+  const mundo = modo === "nivel" ? mundoDe(flujo.nivel).id : modo === "perdida" ? perdidaPorNumero(flujo.nivel)!.mundo : "puerto";
   return mundo === "puerto" ? equipado(guardado.actual).escenario : mundo;
+}
+
+/** Lo que hay que lograr en un nivel o en una Caja perdida, con sus vidas; `null` en lo demás. */
+function objetivoDePartida(): Parameters<typeof textoObjetivo>[0] | null {
+  const pide = flujo.modo === "nivel" ? nivelPorNumero(flujo.nivel) : flujo.modo === "perdida" ? perdidaPorNumero(flujo.nivel) : null;
+  return pide && { objetivo: pide.objetivo, vidas: vidasNivel };
 }
 
 /** Tema y escenario de lo que se ve, en el lienzo: en el inicio, los equipados. */
@@ -334,6 +341,7 @@ function actuar(accion: Accion): void {
     hoy,
     jugado: (dia) => resultadoDe(dia) !== null,
     nivelDisponible: (nivel) => nivelDisponible(guardado.actual, nivel),
+    perdidaAbierta: (caja) => perdidaAbierta(guardado.actual, perdidaPorNumero(caja)!),
     experto: { abierto: funcionAbierta(guardado.actual, "experto"), jugado: (dia) => guardado.actual.v5.experto[dia] !== undefined },
     // Sin el tutorial visto, la primera partida que se pida espera tras él (C24).
     tutorial: !visto(guardado.actual, "tutorial"),
@@ -434,8 +442,8 @@ function prepararInicio(): void {
 /** Pausa (E3): la partida se queda quieta con su panel; en el reto diario, sin «Inicio» (R-3). */
 function mostrarPausa(): void {
   // En un nivel, su objetivo bajo el título (C15).
-  const nivel = flujo.modo === "nivel" ? nivelPorNumero(flujo.nivel) : null;
-  pintarPausa({ titulo: tituloFin(flujo.modo, flujo.dia), sinSalida: sinSalida(flujo.modo), objetivo: nivel ? textoObjetivo({ objetivo: nivel.objetivo, vidas: vidasNivel }, idiomaActual()) : null });
+  const objetivo = objetivoDePartida();
+  pintarPausa({ titulo: tituloFin(flujo.modo, flujo.dia), sinSalida: sinSalida(flujo.modo), objetivo: objetivo && textoObjetivo(objetivo, idiomaActual()) });
   ui.avisoToque().hidden = true;
   cambiarEstado("pausa");
   ui.botonSeguir().focus();
@@ -459,9 +467,10 @@ function verGuardado(dia: number): void {
 
 function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: string): void {
   const nivel = modo === "nivel" ? nivelPorNumero(numeroNivel) : null;
+  const caja = modo === "perdida" ? perdidaPorNumero(numeroNivel) : null;
   const experto = esExperto(modo);
-  const semilla = nivel ? nivel.semilla : modo === "libre" ? semillaLibre(codigo) : experto ? semillaExperto(dia) : modo === "semana" ? semillaSemana(numeroSemana(dia)) : fechaDeDia(dia);
-  const opciones = nivel ? conVentajas(opcionesDeNivel(nivel, derrotasSeguidas(guardado.actual, nivel.numero))) : modo === "libre" ? conVentajas(opcionesDeLibre()) : experto ? opcionesExperto(dia) : modo === "semana" ? opcionesSemana(numeroSemana(dia)) : OPCIONES_RETO;
+  const semilla = nivel ? nivel.semilla : caja ? semillaPerdida(caja) : modo === "libre" ? semillaLibre(codigo) : experto ? semillaExperto(dia) : modo === "semana" ? semillaSemana(numeroSemana(dia)) : fechaDeDia(dia);
+  const opciones = nivel ? conVentajas(opcionesDeNivel(nivel, derrotasSeguidas(guardado.actual, nivel.numero))) : caja ? opcionesDePerdida(caja) : modo === "libre" ? conVentajas(opcionesDeLibre()) : experto ? opcionesExperto(dia) : modo === "semana" ? opcionesSemana(numeroSemana(dia)) : OPCIONES_RETO;
   // Si el reto oficial anterior no llegó a acabar, la racha pendiente se revisa ahora.
   if (rachaPendiente) {
     rachaPendiente = false;
@@ -529,7 +538,7 @@ function puntosAmigo(modoPartida: Modo, diaPartida: number): number | null {
     return libreAmigo && codigo === libreAmigo.semilla ? libreAmigo.puntos : null;
   }
   // El enlace es del reto clásico: el experto y la semana no se comparan con él.
-  if (!reto || modoPartida === "nivel" || modoPartida === "semana" || esExperto(modoPartida) || reto.dia !== diaPartida) return null;
+  if (!reto || modoPartida === "nivel" || modoPartida === "perdida" || modoPartida === "semana" || esExperto(modoPartida) || reto.dia !== diaPartida) return null;
   return reto.puntos;
 }
 
@@ -543,7 +552,7 @@ function datosImagen(datos: DatosFin, modoPartida: Modo, premios: Premios): Dato
   const { tema } = equipado(guardado.actual);
   const enPiezas = datos.reglas === 1;
   return {
-    modo: modoPartida === "nivel" || modoPartida === "libre" || modoPartida === "semana" ? modoPartida : esExperto(modoPartida) ? "experto" : "diario",
+    modo: modoPartida === "nivel" || modoPartida === "libre" || modoPartida === "semana" || modoPartida === "perdida" ? modoPartida : esExperto(modoPartida) ? "experto" : "diario",
     dia: datos.dia,
     nivel: flujo.nivel,
     estrellas: premios.nivel?.estrellas ?? 0,
@@ -563,7 +572,7 @@ function datosImagen(datos: DatosFin, modoPartida: Modo, premios: Premios): Dato
 
 /** Nombre del PNG descargado: `torre-diaria-<modo>.png`. */
 function nombreImagen(modoPartida: Modo): string {
-  return `torre-diaria-${modoPartida === "nivel" || modoPartida === "libre" || modoPartida === "semana" ? modoPartida : esExperto(modoPartida) ? "experto" : "reto"}.png`;
+  return `torre-diaria-${modoPartida === "nivel" || modoPartida === "libre" || modoPartida === "semana" || modoPartida === "perdida" ? modoPartida : esExperto(modoPartida) ? "experto" : "reto"}.png`;
 }
 
 /** Datos de la tarjeta de texto (F2) para lo que muestra el fin. */
@@ -572,6 +581,7 @@ function datosTarjeta(datos: DatosFin, modoPartida: Modo, premios: Premios): Dat
   if (modoPartida === "nivel") {
     return { modo: "nivel", nivel: flujo.nivel, estrellas: premios.nivel?.estrellas ?? 0, victoria: premios.nivel?.victoria ?? false, origen };
   }
+  if (modoPartida === "perdida") return { modo: "perdida", victoria: premios.nivel?.victoria ?? false, origen };
   if (modoPartida === "libre") {
     return { modo: "libre", codigo: codigoDeSemilla(ui.juego().dataset.semilla ?? ""), puntos: datos.puntos, altura: datos.altura, origen };
   }
@@ -595,29 +605,32 @@ function nombreRegla(dia: number): string {
 function tituloFin(modoPartida: Modo, dia: number): string {
   if (modoPartida === "libre") return tx("partidaLibre");
   if (modoPartida === "nivel") return tx("nivelN", { nivel: String(flujo.nivel) });
+  if (modoPartida === "perdida") return tx("cajaPerdida");
   if (modoPartida === "semana") return tx("tituloSemana", { regla: nombreRegla(dia) });
   if (esExperto(modoPartida)) return tx(modoPartida === "experto" ? "expertoN" : "expertoNoCuenta", { dia: String(dia) });
   return tx(modoPartida === "repeticion" ? "retoDelDiaNoCuenta" : "retoDelDia", { dia: String(dia) });
 }
 
-/** ¿Nivel pasado con la puerta del mundo siguiente aún cerrada? El botón principal del fin lleva al mapa, donde está. */
-function conPuertaCerrada(): boolean {
+/** ¿Nivel pasado con la puerta del mundo siguiente aún cerrada, o caja rescatada? El botón principal del fin lleva al mapa. */
+function principalAlMapa(): boolean {
+  if (flujo.modo === "perdida") return finNivel?.victoria === true;
   return flujo.modo === "nivel" && finNivel?.victoria === true && !finNivel.haySiguiente && nivelPorNumero(flujo.nivel + 1) !== null;
 }
 
 /** Texto del botón principal del fin: en un nivel, «Siguiente nivel» si se ganó y hay otro, o «Mapa» si espera tras su puerta; si no, «Repetir». */
 function textoPrincipal(modoPartida: Modo): string {
   if (modoPartida === "libre" || modoPartida === "semana") return tx("otraVez");
-  if (modoPartida !== "nivel") return tx("partidaLibre");
-  if (conPuertaCerrada()) return tx("mapa");
+  if (modoPartida !== "nivel" && modoPartida !== "perdida") return tx("partidaLibre");
+  if (principalAlMapa()) return tx("mapa");
   return tx(finNivel?.victoria && finNivel.haySiguiente ? "siguienteNivel" : "repetir");
 }
 
 /** Lo que hace el botón principal del fin (y Espacio o Intro en el fin). */
 function accionPrincipal(): Accion {
   if (flujo.modo === "semana") return { tipo: "jugarSemana" };
-  if (flujo.modo !== "nivel") return { tipo: "libre" };
-  if (conPuertaCerrada()) return { tipo: "abrir", panel: "niveles" };
+  if (flujo.modo !== "nivel" && flujo.modo !== "perdida") return { tipo: "libre" };
+  if (principalAlMapa()) return { tipo: "abrir", panel: "niveles" };
+  if (flujo.modo === "perdida") return { tipo: "jugarPerdida", caja: flujo.nivel };
   return finNivel?.victoria && finNivel.haySiguiente ? { tipo: "siguienteNivel" } : { tipo: "jugarNivel", nivel: flujo.nivel };
 }
 
@@ -643,7 +656,7 @@ function mostrarFin(datos: DatosFin, modoPartida: Modo, premios: Premios = {}): 
   const record = modoPartida === "libre" ? guardado.actual.libre.record : modoPartida === "semana" ? estadoSemana(guardado.actual, datos.dia).marca : null;
   const enPiezas = datos.reglas === 1;
   modoFin = modoPartida;
-  finNivel = modoPartida === "nivel" && premios.nivel ? { victoria: premios.nivel.victoria, haySiguiente: premios.nivel.haySiguiente } : null;
+  finNivel = premios.nivel ? { victoria: premios.nivel.victoria, haySiguiente: premios.nivel.haySiguiente } : null;
   textoTarjeta = generarTarjeta(datosTarjeta(datos, modoPartida, premios), idiomaActual());
   pintarFin({
     titulo: tituloFin(modoPartida, datos.dia),
@@ -654,7 +667,7 @@ function mostrarFin(datos: DatosFin, modoPartida: Modo, premios: Premios = {}): 
     record,
     puntosAmigo: puntosAmigo(modoPartida, datos.dia),
     principal: textoPrincipal(modoPartida),
-    principalMapa: conPuertaCerrada(),
+    principalMapa: principalAlMapa(),
     ...premios,
   });
   const juego = ui.juego();
@@ -847,11 +860,28 @@ function cobrarNivel(actual: Partida, numero: number): Premios {
   };
 }
 
+/** Una Caja perdida acabada (séptima versión): si se rescata, su dibujo de piezas; sin monedas, estrellas ni misiones. */
+function cobrarPerdida(actual: Partida, numero: number): Premios {
+  const caja = perdidaPorNumero(numero);
+  if (!caja) return {};
+  const { victoria } = actual.resultado();
+  const antes = guardado.releer();
+  if (victoria) guardado.cambiar((p) => rescatar(p, caja.id));
+  ui.juego().dataset.victoria = String(victoria);
+  // Con la última llega también el Tesoro, que es el que se anuncia.
+  const nuevo = nuevosTemas(antes, guardado.actual).at(-1);
+  return {
+    monedas: null,
+    nivel: { objetivo: textoObjetivo({ objetivo: caja.objetivo, vidas: vidasNivel }, idiomaActual()), estrellas: 0, victoria, haySiguiente: false, requisitos: null },
+    desbloqueo: nuevo ? { id: nuevo.id, texto: tx("nuevoTema", { nombre: nombreDe(nuevo, idiomaActual()) }) } : null,
+  };
+}
+
 function terminar(actual: Partida): void {
   const { puntos, altura, formas, piezas, perfectos, comboMax } = actual.resultado();
   const { modo, dia } = flujo;
   const antes = guardado.releer();
-  const premios = modo === "nivel" ? cobrarNivel(actual, flujo.nivel) : cobrar(actual, modo, dia);
+  const premios = modo === "nivel" ? cobrarNivel(actual, flujo.nivel) : modo === "perdida" ? cobrarPerdida(actual, flujo.nivel) : cobrar(actual, modo, dia);
   // «Nuevo objeto: Reloj de arena. Te regalamos 2» (I3).
   const nuevos = objetosNuevos(antes, guardado.actual);
   const objeto = nuevos.length > 0 ? nuevos.map((o) => tx("nuevoObjeto", { nombre: nombreObjeto(o.id, idiomaActual()), n: REGALO_DESBLOQUEO })).join(" ") : null;
@@ -1058,6 +1088,7 @@ function cambiarTienda(cambio: (p: typeof guardado.actual) => typeof guardado.ac
 const panelNiveles = new PanelNiveles(
   {
     jugar: (nivel) => actuar({ tipo: "jugarNivel", nivel }),
+    jugarPerdida: (caja) => actuar({ tipo: "jugarPerdida", caja }),
     verHistoria: (escena) => actuar({ tipo: "verHistoria", escena }),
     precargarHistoria: (escena) => musica.precargar(`historia-${escena}`),
     verMundos: (mundos) => guardado.cambiar((p) => ({ ...p, v6: { ...p.v6, mundos: [...new Set([...p.v6.mundos, ...mundos])] } })),
@@ -1184,12 +1215,12 @@ function actualizarHud(): void {
   // En la semana, la meta hasta cobrar su premio y, después, la mejor marca.
   const semana = flujo.modo === "semana" ? estadoSemana(guardado.actual, flujo.dia) : null;
   const record = flujo.modo === "libre" ? guardado.actual.libre.record : semana?.premiada ? semana.marca : null;
-  const nivel = flujo.modo === "nivel" ? nivelPorNumero(flujo.nivel) : null;
+  const objetivo = objetivoDePartida();
   const metaSemana = semana && !semana.premiada ? tx("metaPuntos", { n: semana.meta }) : null;
   const clave = `${puntos}|${vidas}|${combo}|${record}|${flujo.nivel}`;
   if (clave === hudPintado) return;
   hudPintado = clave;
-  pintarHud({ puntos, vidas, vidasMax: VIDAS_MAX, combo, record, meta: nivel ? textoMeta(nivel, idiomaActual()) : metaSemana });
+  pintarHud({ puntos, vidas, vidasMax: VIDAS_MAX, combo, record, meta: objetivo ? textoMeta(objetivo, idiomaActual()) : metaSemana });
 }
 
 
@@ -1562,8 +1593,8 @@ function aplicarIdioma(): void {
     actualizarHud();
     actualizarBarra(partida);
     if (debajo === "pausa") {
-      const nivel = flujo.modo === "nivel" ? nivelPorNumero(flujo.nivel) : null;
-      pintarPausa({ titulo: tituloFin(flujo.modo, flujo.dia), sinSalida: sinSalida(flujo.modo), objetivo: nivel ? textoObjetivo({ objetivo: nivel.objetivo, vidas: vidasNivel }, idiomaActual()) : null });
+      const objetivo = objetivoDePartida();
+      pintarPausa({ titulo: tituloFin(flujo.modo, flujo.dia), sinSalida: sinSalida(flujo.modo), objetivo: objetivo && textoObjetivo(objetivo, idiomaActual()) });
     }
   }
   if (flujo.pantalla === "retos") panelRetos.pintar();

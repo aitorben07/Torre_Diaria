@@ -611,7 +611,7 @@ test("la puerta de la Ciudad se abre con 15 estrellas y el 10 pasado, con sus nu
   await page.reload();
   await abrirNiveles(page);
   await expect(niveles).toHaveCount(25);
-  await expect(page.locator(".apertura")).toHaveCount(1);
+  await expect(page.locator(".apertura .cartel")).toHaveCount(1);
   await expect(puerta).toHaveAccessibleName("Nubes, cerradas: 15 de 30 estrellas");
   await expect(page.locator(".apertura")).toHaveCount(0);
   expect((await leerV6(page))!.mundos).toContain("ciudad");
@@ -639,7 +639,9 @@ test("la puerta de la Ciudad se abre con 15 estrellas y el 10 pasado, con sus nu
   await expect(niveles).toHaveCount(55);
   await expect(page.locator(".apertura")).toHaveCount(1);
   await expect(page.locator("#nivel-41")).toBeEnabled();
-  await expect(puerta).toBeHidden();
+  // Detrás del último mundo, las nubes dicen que la historia sigue.
+  await expect(puerta).toHaveAccessibleName("Continuará");
+  await expect(puerta.locator(".cartel:visible")).toHaveText("Continuará");
   await expect(page.locator("#niveles-estrellas-total")).toHaveText("/165");
   await expect.poll(async () => (await leerV6(page))!.mundos).toContain("glaciar");
 });

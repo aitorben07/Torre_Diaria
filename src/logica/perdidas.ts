@@ -26,7 +26,7 @@ export const PERDIDAS: readonly CajaPerdida[] = [
   { id: "ladrillo", mundo: "ciudad", junto: 16, estrellas: 30, velocidad: 2.2, objetivo: { tipo: "piezas", piezas: 18 }, viento: { fuerza: 0.7 } },
   { id: "periodico", mundo: "ciudad", junto: 22, estrellas: 40, velocidad: 1.8, objetivo: { tipo: "perfectos", perfectos: 14 }, viento: { fuerza: 0.55 } },
   { id: "algodon", mundo: "nubes", junto: 30, estrellas: 60, velocidad: 1.9, objetivo: { tipo: "altura", metros: 11 }, plataforma: { amplitud: 0.8, velocidad: 0.4 } },
-  { id: "cometin", mundo: "nubes", junto: 36, estrellas: 75, velocidad: 1.7, objetivo: { tipo: "combo", combo: 9 }, plataforma: { amplitud: 0.6, velocidad: 0.3 }, viento: { fuerza: 0.4 } },
+  { id: "globo", mundo: "nubes", junto: 36, estrellas: 75, velocidad: 1.7, objetivo: { tipo: "combo", combo: 9 }, plataforma: { amplitud: 0.6, velocidad: 0.3 }, viento: { fuerza: 0.4 } },
   { id: "escarcha", mundo: "glaciar", junto: 46, estrellas: 95, velocidad: 1.9, objetivo: { tipo: "altura", metros: 10 }, hielo: { cada: 2, friccion: FRICCION_HIELO } },
   { id: "pinguino", mundo: "glaciar", junto: 52, estrellas: 115, velocidad: 2.1, objetivo: { tipo: "piezas", piezas: 18 }, hielo: { cada: 2, friccion: FRICCION_HIELO }, plataforma: { amplitud: 0.6, velocidad: 0.3 }, viento: { fuerza: 0.4 } },
 ];

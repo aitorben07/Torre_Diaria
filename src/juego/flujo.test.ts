@@ -278,6 +278,49 @@ describe("«¿Seguir?» (I3, impacto R-4)", () => {
   });
 });
 
+describe("historia y Cajas perdidas (séptima versión)", () => {
+  const nuevo = (ahora: number): Contexto => ({ ...contexto(ahora), tutorial: true, presentacion: true });
+
+  it("la primera partida espera tras la historia y luego tras el tutorial; vista, solo tras el tutorial", () => {
+    const historia = transicion(abrir(null, HOY).flujo, { tipo: "libre" }, nuevo(0));
+    expect(historia.orden).toEqual({ tipo: "historia", escena: "puerto" });
+    expect(historia.flujo.pantalla).toBe("historia");
+    // Nada más cuenta mientras se ve.
+    for (const accion of [{ tipo: "libre" }, { tipo: "acabarTutorial" }, { tipo: "abrir", panel: "tienda" }] as const) expect(transicion(historia.flujo, accion, nuevo(5))).toEqual({ flujo: historia.flujo, orden: { tipo: "nada" } });
+    const tutorial = transicion(historia.flujo, { tipo: "acabarHistoria" }, nuevo(10));
+    expect(tutorial.orden).toEqual({ tipo: "tutorial" });
+    expect(transicion(tutorial.flujo, { tipo: "acabarTutorial" }, contexto(20)).orden).toEqual({ tipo: "jugar", modo: "libre", dia: HOY });
+    // Con el tutorial ya visto (quien viene de otra versión), directa a jugar.
+    expect(transicion(historia.flujo, { tipo: "acabarHistoria" }, contexto(10)).orden).toEqual({ tipo: "jugar", modo: "libre", dia: HOY });
+  });
+
+  it("desde el mapa se ve cualquier escena y se vuelve al mapa; desde otra pantalla, no", () => {
+    const inicio = abrir(null, HOY).flujo;
+    expect(transicion(inicio, { tipo: "verHistoria", escena: "ciudad" }, contexto(0)).orden).toEqual({ tipo: "nada" });
+    const mapa = transicion(inicio, { tipo: "abrir", panel: "niveles" }, contexto(0)).flujo;
+    const escena = transicion(mapa, { tipo: "verHistoria", escena: "ciudad" }, contexto(0));
+    expect(escena.orden).toEqual({ tipo: "historia", escena: "ciudad" });
+    expect(transicion(escena.flujo, { tipo: "acabarHistoria" }, contexto(1))).toEqual({ flujo: mapa, orden: { tipo: "mapa" } });
+  });
+
+  it("una Caja perdida solo se juega abierta, y se puede dejar a medias", () => {
+    const mapa = transicion(abrir(null, HOY).flujo, { tipo: "abrir", panel: "niveles" }, contexto(0)).flujo;
+    expect(transicion(mapa, { tipo: "jugarPerdida", caja: 2 }, contexto(0)).orden).toEqual({ tipo: "nada" });
+    const partida = transicion(mapa, { tipo: "jugarPerdida", caja: 2 }, { ...contexto(0), perdidaAbierta: (caja) => caja === 2 });
+    expect(partida.orden).toEqual({ tipo: "jugar", modo: "perdida", dia: HOY, nivel: 2 });
+    expect(partida.flujo).toMatchObject({ pantalla: "jugando", modo: "perdida", nivel: 2 });
+    const pausa = transicion(partida.flujo, { tipo: "pausar" }, contexto(1)).flujo;
+    expect(transicion(pausa, { tipo: "inicio" }, contexto(2)).orden).toEqual({ tipo: "inicio" });
+  });
+
+  it("Misiones se abre y se cierra como los demás paneles", () => {
+    const inicio = abrir(null, HOY).flujo;
+    const misiones = transicion(inicio, { tipo: "abrir", panel: "misiones" }, contexto(0));
+    expect(misiones.orden).toEqual({ tipo: "panel", panel: "misiones" });
+    expect(transicion(misiones.flujo, { tipo: "cerrar" }, contexto(1)).flujo).toEqual(inicio);
+  });
+});
+
 describe("tutorial (C24, C26)", () => {
   const conTutorial = (ahora: number): Contexto => ({ ...contexto(ahora), tutorial: true });
 

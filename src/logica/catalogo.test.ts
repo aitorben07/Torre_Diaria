@@ -18,6 +18,7 @@ import {
   TEMAS,
   verTienda,
 } from "./catalogo.ts";
+import { PERDIDAS, TESORO } from "./perdidas.ts";
 import { normalizar, progresoVacio, type Progreso } from "./progreso.ts";
 
 const conMonedas = (monedas: number): Progreso => ({ ...progresoVacio(), monedas });
@@ -31,8 +32,9 @@ const conRacha = (mejor: number): Progreso => {
 };
 
 describe("catálogo (C3 con el recorte I1)", () => {
-  it("tiene 13 temas, 3 escenarios, 6 ganchos, 5 estelas y el congelador, sin ids repetidos", () => {
-    expect(TEMAS).toHaveLength(13);
+  it("tiene 13 temas y 9 de las Cajas perdidas, 4 escenarios, 6 ganchos, 5 estelas y el congelador, sin ids repetidos", () => {
+    expect(TEMAS.filter((t) => !t.caja)).toHaveLength(13);
+    expect(TEMAS.filter((t) => t.caja).map((t) => t.id)).toEqual([...PERDIDAS.map((c) => c.id), TESORO]);
     expect([GANCHOS.length, ESTELAS.length]).toEqual([6, 5]);
     expect(ESCENARIOS.map((e) => e.id)).toEqual(["puerto", "ciudad", "nubes", "glaciar"]);
     const ids = CATALOGO.map((a) => a.id);
@@ -40,7 +42,7 @@ describe("catálogo (C3 con el recorte I1)", () => {
   });
 
   it("precios ×1,5 sobre los de la v2, con el Oro a 7.000 (C22), y Medianoche a 9.000 (F2, v5): 24.220 monedas comprables en temas", () => {
-    const deLaV5 = TEMAS.filter((t) => !t.racha && !["tiza", "vidriera", "volcan"].includes(t.id));
+    const deLaV5 = TEMAS.filter((t) => !t.racha && !t.caja && !["tiza", "vidriera", "volcan"].includes(t.id));
     expect(deLaV5.map((t) => [t.id, t.precio])).toEqual([["riso", 0], ["madera", 450], ["caramelo", 1470], ["neon", 2520], ["marmol", 3780], ["oro", 7000], ["medianoche", 9000]]);
     expect(deLaV5.reduce((suma, t) => suma + t.precio, 0)).toBe(24220);
     expect(PRECIO_CONGELADOR).toBe(200);
@@ -71,6 +73,23 @@ describe("catálogo (C3 con el recorte I1)", () => {
     const p = progresoVacio();
     // Ni sin comprar, ni uno de otro tipo, ni uno desconocido.
     for (const gancho of ["gancho-corona", "madera", "gancho-nada"]) expect(equipado({ ...p, v6: { ...p.v6, equipado: { ...p.v6.equipado, gancho, estela: gancho } } })).toMatchObject({ gancho: GANCHO_INICIAL, estela: ESTELA_INICIAL });
+  });
+
+  it("los temas de las Cajas perdidas se ganan rescatándolas, y el Tesoro con las ocho; no se compran (séptima versión)", () => {
+    const con = (rescatadas: string[]): Progreso => ({ ...conMonedas(99_999), v7: { escenas: [], rescatadas } });
+    const todas = PERDIDAS.map((c) => c.id);
+    for (const id of [...todas, TESORO]) {
+      expect(loTiene(con([]), id), id).toBe(false);
+      const rico = con([]);
+      expect(comprar(rico, id), id).toBe(rico);
+      expect(equipar(rico, id), id).toBe(rico);
+    }
+    expect(equipado(equipar(con(["faro"]), "faro")).tema).toBe("faro");
+    expect(loTiene(con(["faro"]), "marinero")).toBe(false);
+    expect(loTiene(con(todas.slice(1)), TESORO)).toBe(false);
+    expect(loTiene(con(todas), TESORO)).toBe(true);
+    // La última trae los dos: el suyo y el Tesoro.
+    expect(nuevosTemas(con(todas.slice(0, 7)), con(todas)).map((t) => t.id)).toEqual([todas[7], TESORO]);
   });
 
   it("Coral, Aurora y Cometa se ganan con la mejor racha (30, 100 y 365) y no se compran (E4, v5)", () => {
