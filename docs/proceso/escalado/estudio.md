@@ -160,12 +160,13 @@ Al pasar el límite diario fallan las peticiones hasta la medianoche UTC; no se 
 |---|---|---|---|
 | **5. Más juego** | Mundos Ciudad y Nubes (30 niveles, total 40), viento y plataforma móvil, misiones, guardar pieza, reto experto, logros e hitos de racha, web instalable, imagen al compartir y medición anónima | Mínimo: solo contadores | 0 |
 | **6. Volver cada semana** | Glaciar, equipo, álbum ampliado, regla semanal, primera temporada y copia del progreso | Copias | 0 |
-| **7. Juntos** | Relevos, gracias y obra común | Completo | 0 |
-| **8. Google Play** | Publicación en Android; Fábrica y taller si hay jugadores suficientes | — | 25 USD |
+| **7. Historia** | Música por mundos, apertura de mundos, historia con escenas, niveles sueltos y nuevo orden de Retos, Misiones y Tienda ([estudio](../septima-version/estudio.md)) | No | 0 |
+| **8. Juntos** | Relevos, gracias y obra común | Completo | 0 |
+| **9. Google Play** | Publicación en Android; Fábrica y taller si hay jugadores suficientes | — | 25 USD |
 
 Entre versiones se miran los datos. **Si tras la 5 vuelve menos del 5 % a los 7 días**, conviene mejorar la partida y el comienzo antes de construir lo social.
 
-Los relevos se abrirían en el nivel 15, pero su función llega en la versión 7: hasta entonces no se anuncian.
+Los relevos se abrirían en el nivel 15, pero su función llega en la versión 8: hasta entonces no se anuncian.
 
 **Alternativa:** adelantar los relevos a la versión 5 y dejar un solo mundo nuevo. Es lo más original del juego, pero con pocos jugadores se notaría vacío.
 
@@ -185,7 +186,7 @@ Los relevos se abrirían en el nivel 15, pero su función llega en la versión 7
 |---|---|
 | Por dónde empezar | Versión 5 como está en el apartado 9 |
 | ¿Las funciones nuevas entran en el reto diario? | No: en un reto experto aparte |
-| ¿Google Play? | Sí, en la versión 8 y con 12 personas ya localizadas |
+| ¿Google Play? | Sí, en la versión 9 y con 12 personas ya localizadas |
 | ¿Anuncios o pagos? | No hasta tener datos de cuánta gente vuelve |
 
 ## 12. Lo que no se ha comprobado
