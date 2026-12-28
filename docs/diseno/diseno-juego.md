@@ -587,6 +587,7 @@ Sin publicar a 2026-12-28. Petición y requisitos en `docs/proceso/octava-versio
 - **No cambian** las reglas 4 ni el guardado.
 - **Música de menú y ambientes aparte:** fuera de la partida suena un tema neutro, así el del escenario marca el comienzo; los sonidos del lugar van en su propia pista para que se oigan con claridad.
 - **Historia rehecha** con un hilo (la etiqueta y la gaviota), un sonido por golpe y voces sin palabras. «Ver la historia», en Ajustes. Sustituye a las escenas del apartado 14, con el final abierto.
+- **La historia, como un corto:** el usuario, al verla, pidió que fuera más cinematográfica. Cada escena pasa de tres planos a un solo plano secuencia, con capas de fondo, iris, telón y música escrita a sus segundos (ver [`historia.md`](historia.md), «Cómo está contada»).
 - **Cajas perdidas** sobre algo del fondo y sin pasarela.
 - **Retos más simple:** hoy y la semana, cada uno con qué hacer y qué se gana; el reto experto, tras el de hoy. El camino de hitos pasa a enseñar solo el siguiente.
 - **Monedas** del inicio sin el símbolo de la tienda.

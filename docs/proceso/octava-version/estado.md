@@ -1,8 +1,8 @@
-Estado: en curso
-Actualizado: 2026-12-28T17:14Z
+Estado: pendiente de aprobación del usuario
+Actualizado: 2026-12-28T17:42Z
 Rama: claude/fervent-bohr-zr2aa2
-Paso actual: revisión y pruebas de la historia como un corto (requisitos B6 a B11)
-Siguiente paso: documentar y volver a pedir la aprobación del usuario.
+Paso actual: revisión final, con la historia como un corto (B6 a B11)
+Siguiente paso: con el permiso del usuario, fusionar en `main` y publicar.
 Decisiones tomadas:
 - Plan y diseño: `tareas.md` y `docs/diseno/historia.md`.
 - Sin `analista-impacto`: no cambian datos, servicios, costes ni seguridad.
@@ -11,6 +11,7 @@ Decisiones tomadas:
 - Para no pasar de 150 KB, la compilación deja fuera las uniones de planck que el juego no usa (`scripts/planck-ligero.ts`).
 Pruebas:
 - Una pasada completa: 444 bien, 240 saltadas y 1 fallo de la propia prueba, corregido. Tras los arreglos de `revisor` y `probador`, solo se repitió lo afectado, y pasa.
+- Historia como un corto: dos vueltas (`pruebas.md`); Vitest, 768 de 768, y los e2e afectados, sin fallos.
 Sin comprobar:
 - Cómo suena todo: solo se han medido los niveles.
 - En un móvil real.

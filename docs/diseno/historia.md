@@ -10,10 +10,22 @@ Una caja quiere llegar a su casa. Una gaviota se lleva su etiqueta y, al persegu
 
 1. **Un objeto lo une todo:** la etiqueta con la casa. En cada escena se ve quién la tiene.
 2. **Cada escena acaba con el motivo de la siguiente** y la siguiente empieza en esa misma imagen. Vistas seguidas son una sola película.
-3. **Tres planos por escena:** llegan, pasa algo, queda claro adónde ir.
+3. **Tres momentos por escena, en un solo plano:** llegan, pasa algo, queda claro adónde ir. Eran tres planos; desde que la historia se cuenta como un corto, la cámara no corta.
 4. **Se resuelve apilando.** Las torres del juego son lo que hacen las cajas para llegar a los sitios.
 5. **La gaviota es la guía:** su grito avisa de que está cerca, también antes de verla.
 6. **Cada caja tiene su voz**, siempre la misma, y nunca dice palabras.
+
+## Cómo está contada
+
+Pedido por el usuario al ver la primera historia de la octava versión: que fuera más cinematográfica, sin saltos.
+
+- **Plano secuencia:** cada escena es un mundo en metros por el que viaja una sola cámara, sin cortes ni fundidos. Sus planos cortos y largos son la lista `tomas` de `src/juego/escenas.ts`: segundo, punto que mira, metros que abarca a lo ancho e inclinación.
+- **Paralaje:** se pinta por capas (`Cuadro.capa`, en `src/juego/cine.ts`), que se mueven más o menos según lo lejos que están, con bandas de cine y grano.
+- **Iris y telón:** cada escena abre y cierra con un iris sobre lo que importa (1,5 s). Entre el juego y la historia, un telón redondo se cierra al entrar y se abre al salir, también al saltarla (0,42 s cada vez).
+- **Música a los segundos:** está escrita para cada escena (`scripts/musica/escenas.py`); crece antes de los golpes y cambia con lo que pasa. Los segundos de la imagen y del sonido son los mismos: si se cambia uno, se cambia el otro.
+- **Movimiento reducido:** viñetas quietas (lista `quietas`), sin telón ni iris.
+
+A 2026-12-28 la música no se ha oído (solo se ha medido) y nada de esto se ha visto en un móvil real. Mientras el telón se abre tras saltar (0,4 s), el teclado ya actúa sobre el juego.
 
 ## Personajes
 
@@ -55,10 +67,18 @@ Cada uno trae lo mismo y se puede publicar solo:
 
 1. 15 niveles nuevos (`scripts/generar-niveles.ts`) y su puerta de estrellas.
 2. Una mecánica nueva, como mucho.
-3. Una escena de 15 a 20 s con las reglas de arriba. Empieza en la imagen con la que acabó la anterior.
+3. Una escena de unos 27,5 a 30 s con las reglas de arriba (cómo, justo debajo). Empieza en la imagen con la que acabó la anterior.
 4. Su tema de música y su ambiente (`scripts/musica/`).
 5. Dos Cajas perdidas, puestas sobre algo del fondo.
 6. Un lugar para la Tienda.
+
+Para añadir la escena:
+
+1. En `src/musica/voces.json`, lo que dice cada caja: `[segundo, quién, sílabas, tono]` bajo el nombre de la escena (de ahí sale `NombreEscena`). Una caja nueva necesita además su voz en `scripts/musica/sonidos.py` y su dibujo y duración de sílaba en `src/juego/reparto.ts`.
+2. En `src/juego/escenas.ts`, la escena (`dura`, `tomas`, `golpes`, `foco`, `quietas` y `pintar`) y su entrada en `ESCENAS`.
+3. En `scripts/musica/escenas.py`, una función `historia_<nombre>` que dure lo mismo (96 pulsos por minuto: un compás son 2,5 s), con `_iris` y `hablan`, añadida a `ESCENAS`. Después, `python3 scripts/musica/generar.py historia-<nombre>` (qué hay que instalar, en el [README](../../README.md)).
+4. Cuándo sale sola: en `src/juego/mapa.ts` (al abrirse un mundo) o `src/juego/principal.ts`.
+5. `npm test`: `escenas.test.ts` y `escenas-saltos.test.ts` comprueban que la cámara y los personajes no den saltos.
 
 La escena `final` cierra el capítulo 1 y sale al pasar el nivel 55, haya o no más mundos. «Continuará» se queda siempre encima del último.
 

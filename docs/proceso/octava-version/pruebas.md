@@ -1,45 +1,42 @@
 # Octava versión: pruebas de la historia como un corto (B5 a B11 y E1)
 
-Probado sobre `7846609`, en la nube (`git diff 1a670a9..HEAD`).
+Segunda y última vuelta, sobre `c253e61`, en la nube. La primera (`7846609`) dio FALLA en B11 y en los golpes del Final (B10).
 
-## Veredicto: FALLA
+## Veredicto: APROBADO salvo: B10 (de oído)
 
-Falla B11 (y con él los golpes del Final en B10). B10 queda además sin comprobar de oído.
+Los tres fallos de la primera vuelta están arreglados.
 
 ## Requisitos
 
 | Requisito | Cómo se comprobó | Resultado |
 | --- | --- | --- |
-| B5 saltar, repetir, movimiento reducido | `historia.spec.ts` en móvil (2 pasan, 8 solo de escritorio); guion propio con teclas, toques y saltar enseguida. El escritorio lo ejecutó el desarrollador | Cumplido |
-| B6 plano secuencia | Diferencia entre fotogramas cada 33 ms en las cinco escenas, a 390x844 y 844x390: solo destacan los relámpagos | Cumplido |
-| B7 telón e iris | Guion propio a 390x844 y 1280x800: el telón se cierra y se abre, también al saltar; las teclas no hacen nada mientras se cierra; capturas del iris | Cumplido |
-| B8 capas, bandas y grano | Capturas | Cumplido |
-| B9 objetos | Capturas: cabo vuelta a vuelta, lazo, tela, huellas | Cumplido |
-| B10 música y golpes | Duración y volumen de los cinco `mp3` en los golpes; imagen en esos segundos | FALLA en el Final apaisado (fallo 1); de oído, sin comprobar |
-| B11 de 320 px a escritorio | Capturas a 320x568, 390x844, 844x390 y 1280x800; viñetas quietas a 320 y 844x390 | FALLA (fallos 1 a 3) |
-| E1 límites | JavaScript: 147 565 bytes con gzip (144,1 KB); `REGLAS = 4`; `src/logica` sin cambios | Cumplido |
+| B5 saltar, repetir, movimiento reducido | `historia.spec.ts` en móvil (2 pasan, 8 solo de escritorio); guion propio: saltar con Escape tras 0 a 900 ms y volver a entrar desde Ajustes, y luego jugar | Cumplido |
+| B6 plano secuencia | Primera vuelta; ahora, la prueba nueva `escenas-saltos.test.ts` (Vitest del desarrollador) | Cumplido |
+| B7 telón e iris | Primera «Jugar» en los cuatro tamaños: la pieza colgada sigue mientras se cierra el telón | Cumplido |
+| B8 capas, bandas y grano | Primera vuelta | Cumplido |
+| B9 objetos | Primera vuelta; cabo de la Ciudad repasado | Cumplido |
+| B10 música y golpes | La imagen de los golpes del Final ya se ve. El sonido no se ha oído | Sin comprobar |
+| B11 de 320 px a escritorio | Capturas a 320x568, 390x844, 844x390 y 1280x800 en los tramos cambiados de Final, Ciudad, Nubes y Glaciar | Cumplido |
+| E1 límites | Primera vuelta | Cumplido |
 
-Otras pruebas, en escritorio: `partida` y `especiales` (10 pasan, 2 saltadas), `niveles`, `csp` e `instalable` (44 pasan). `motores.spec.ts` se ejecutó en Chromium con una configuración temporal, ya borrada: mismos puntos que Node en 5 de 5 y alturas iguales salvo del decimal 13 en adelante, como avisa el README.
+Otras pruebas, en escritorio: `partida.spec.ts` (6 pasan).
+
+No se repitieron: Vitest, `check` y los e2e de escritorio `historia`, `musica` y `compilacion` (ya pasados por el desarrollador sobre este código), ni `especiales`, `niveles`, `csp`, `instalable` y motores.
 
 ## Fallos
 
-1. **Grave. Final, 2,5 a 5 s, en apaisado y escritorio (844x390 y 1280x800): las cuatro etiquetas caen fuera de la imagen.** Reproducir: ver el final a 1280x800 y mirar el segundo 3,8. Esperado: la gaviota reparte las etiquetas y se ven caer en la nieve, con su golpe. Obtenido: suenan los golpes de 3,125, 3,75 y 4,375 y no hay ninguna etiqueta; de la gaviota solo asoma la cabeza. Con movimiento reducido, la viñeta de 2,9 s tampoco las tiene. Causa probable: las etiquetas están a `y = -1.55` y la cámara de 2,6 a 4,3 s solo llega hasta unos -0,75 en apaisado. Entre 10 y 11 s, en 844x390, salen además cortadas por abajo.
-2. **Grave. Ciudad, 18,6 a 19,5 s, en apaisado y escritorio: no se ve a ninguna caja.** Esperado: la amarilla asoma por la cesta (la idea del globo) y se ve a la gaviota irse. Obtenido: ciudad vacía, medio globo y la gaviota cortada por el borde de arriba. En vertical sí se ve. Causa probable: la cámara sube a `y = 14.6` en el segundo 19.
-3. **Medio. En vertical (320 y 390), la gaviota del Final queda fuera mientras reparte** (3,2 a 4,4 s: solo el pico o nada) y las primeras etiquetas salen cortadas por la izquierda (2,5 a 3,2 s). No se ve quién las reparte.
+Ninguno.
 
-## Observaciones (no obligan a otra vuelta)
+## Observaciones
 
-- Glaciar, duda (11 a 12,5 s), vertical: la etiqueta de la casa sale cortada por la derecha.
-- Glaciar, muro (13,75 a 14,4 s), 320: la amarilla y la rosa asoman cortadas por la izquierda.
-- Ciudad 2 a 4 s y Puerto 8 s en 844x390, y Nubes 2 a 5 s: la gaviota queda cortada o fuera.
-- Final 12,5 a 18,1 s: el camino solo se ve por tramos y, en apaisado, cortado por abajo.
-- «Saltar», en apaisado, pisa la esquina de abajo de la imagen; no tapa nada importante.
-- Mientras el telón se abre tras saltar (0,4 s), las teclas ya actúan sobre el juego: Espacio suelta una pieza casi a ciegas.
+- Final en vertical, 2,5 a 5 s: la gaviota se ve, pero cortada por la cola en el borde derecho; la primera etiqueta roza el borde izquierdo (2,6 s y desde 5 s).
+- Final, 10 a 12,5 s: en apaisado y escritorio las cajas salen por arriba; en vertical, la cuarta tarjeta queda cortada a la derecha (12 a 12,5 s).
+- Ciudad, 24,3 s en 320: la amarilla, en primer plano, asoma cortada por la izquierda.
 
 ## Sin comprobar
 
 - El sonido de oído (B10): timbres, silencios previos y que acompañe lo que pasa.
-- Móvil real, Safari y Firefox (`e2e:motores` no se puede: solo hay Chromium).
+- Móvil real, Safari y Firefox.
 - Fotogramas por segundo (no comparables en la nube).
 
-No quedan procesos ni servidores de estas pruebas: los cerraron los propios guiones y Playwright.
+No quedan procesos, servidores ni puertos ocupados por estas pruebas.

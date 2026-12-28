@@ -51,17 +51,21 @@ Diseño completo en [`docs/diseno/diseno-juego.md`](docs/diseno/diseno-juego.md)
 
 ## Historia
 
-Cinco escenas dibujadas, sin texto: una gaviota se lleva la etiqueta de la casa de la caja turquesa, y ella y sus tres amigas van detrás. Cada escena acaba donde empieza la siguiente; las cajas «hablan» sin palabras y mueven la boca a la vez, y cada escena lleva su música con sus golpes y los sonidos del lugar. El guion, los personajes y lo que traerá cada escenario nuevo, en [`docs/diseno/historia.md`](docs/diseno/historia.md).
+Cinco escenas dibujadas, sin texto: una gaviota se lleva la etiqueta de la casa de la caja turquesa, y ella y sus tres amigas van detrás. Cada escena es un solo plano secuencia, con la cámara viajando entre planos cortos y largos y fondos por capas, y acaba donde empieza la siguiente; las cajas «hablan» sin palabras y mueven la boca a la vez, y cada escena lleva su música con sus golpes y los sonidos del lugar. El guion, los personajes y lo que traerá cada escenario nuevo, en [`docs/diseno/historia.md`](docs/diseno/historia.md).
 
 | Escena | Cuándo sale sola | Duración |
 |---|---|---|
-| Puerto (presentación) | Antes de la primera partida | 22,5 s |
-| Ciudad, Nubes, Glaciar | Al abrirse ese mundo en el mapa | 20 s cada una |
-| Final | Al abrir el mapa con los 55 niveles pasados (y la primera ya vista) | 22,5 s |
+| Puerto (presentación) | Antes de la primera partida | 30 s |
+| Ciudad | Al abrirse ese mundo en el mapa | 30 s |
+| Nubes, Glaciar | Al abrirse ese mundo en el mapa | 27,5 s cada una |
+| Final | Al abrir el mapa con los 55 niveles pasados (y la primera ya vista) | 30 s |
 
 - **Saltar:** botón «Saltar», Escape o un toque en cualquier sitio (pasados 0,7 s).
 - **Repetir:** en Ajustes, «Ver la historia» pone seguidas las escenas ya vistas (sale cuando se ha visto la primera; saltar corta todas). En el mapa, tocando el nombre de un mundo abierto; el final, tocando «Continuará» si ya se ha visto. Quien ya había visto una escena en la séptima no la verá sola otra vez.
-- Con movimiento reducido, las viñetas están quietas. Dibujos en `src/juego/escenas.ts`; reloj y saltos, en `src/juego/historia.ts`; lo que dice cada caja, en `src/musica/voces.json`.
+- **Entrada y salida:** un telón redondo se cierra sobre el juego y se abre al acabar o saltar; además, cada escena abre y cierra con un iris. Mientras se abre tras saltar (0,4 s), el teclado ya actúa sobre el juego (limitación conocida).
+- Con movimiento reducido, viñetas quietas, sin telón ni iris.
+- **Dónde está cada cosa:** el guion (cámara y acción), en `src/juego/escenas.ts`; cámara, capas y trazos, en `cine.ts`; los personajes, en `reparto.ts`; reloj, bandas, iris, telón y saltos, en `historia.ts`; lo que dice cada caja, en `src/musica/voces.json`.
+- A 2026-12-28 la música de las escenas no se ha oído (solo medida) y no se han visto en un móvil real.
 
 ## Economía y tienda
 
@@ -106,7 +110,7 @@ Los efectos se sintetizan con WebAudio. La música es propia y va en archivos MP
 - **Ambiente:** pista aparte con los sonidos del lugar (olas, gaviotas y sirena; coches, claxon y tranvía; viento y pájaros; ventisca y hielo). Suena el de la partida, el del escenario equipado en los menús y, en el mapa, el del mundo que se mira; fuera de la partida, más bajo.
 - En pausa, con un panel sobre la partida o con la pestaña oculta, se para todo. El botón «Música» apaga también los ambientes.
 - **Carga:** cada archivo se descarga solo cuando hace falta (o un poco antes) y nunca con la música apagada; se juega sin esperarlo, y mientras llega sigue bajo lo que sonaba. Lo descargado suena sin conexión (ver «Cómo funciona sin conexión»).
-- **Rehacerla:** la componen los scripts de Python de `scripts/musica/` (fuera de Astro y TypeScript porque graban con FluidSynth y ffmpeg), con los instrumentos de MuseScore General (MIT): temas en `generar.py`, ambientes en `ambientes.py`, música de las escenas en `escenas.py` y sonidos fabricados y voces en `sonidos.py`. Hace falta `apt install fluidsynth musescore-general-soundfont ffmpeg` y `pip install mido numpy`; después, `python3 scripts/musica/generar.py [nombre…]` (sin nombres, todo; por ejemplo, `menu` o `ambiente-puerto`). Comando tomado del propio script, sin ejecutar al documentar. Si cambia lo que dura un tema o un ambiente, hay que cambiar `DURACION` en `src/juego/musica.ts`; los golpes de las escenas van al segundo con `src/juego/escenas.ts`.
+- **Rehacerla:** la componen los scripts de Python de `scripts/musica/` (fuera de Astro y TypeScript porque graban con FluidSynth y ffmpeg), con los instrumentos de MuseScore General (MIT): temas en `generar.py`, ambientes en `ambientes.py`, música de las escenas en `escenas.py` y sonidos fabricados y voces en `sonidos.py`. Hace falta `apt install fluidsynth musescore-general-soundfont ffmpeg` y `pip install mido numpy`; después, `python3 scripts/musica/generar.py [nombre…]` (sin nombres, todo; por ejemplo, `menu` o `ambiente-puerto`). Comando tomado del propio script, sin ejecutar al documentar. Si cambia lo que dura un tema o un ambiente, hay que cambiar `DURACION` en `src/juego/musica.ts`; los golpes de las escenas van al segundo con `src/juego/escenas.ts` (cómo añadir una, en [`historia.md`](docs/diseno/historia.md)).
 
 ## Compartir
 
@@ -255,9 +259,9 @@ Los pasos para activarla están en [`desarrollo.md`](docs/proceso/quinta-version
 ## Estructura
 
 - `src/logica/`: lógica pura, sin navegador. `semilla.ts` (fecha UTC, número de día, generador y código de partida libre), `piezas.ts` (secuencia), `simulacion.ts` (física con planck, vidas, objetivos de nivel, especiales, ayudas y `jugar(semilla, toques, opciones)`), `ritmo.ts` (curva de velocidad v3), `especiales.ts`, `hielo.ts`, `puntuacion.ts` (puntos, combo y vidas), `niveles.ts`, `ventajas.ts`, `semana.ts`, `temporada.ts`, `perdidas.ts`, `copia.ts`, `viento.ts`, `funciones.ts`, `misiones.ts`, `logros.ts`, `experto.ts`, `premios.ts`, `medida.ts`, `economia.ts`, `diarios.ts` (medallas por versión de reglas y racha), `catalogo.ts`, `objetos.ts` (objetos de ayuda), `tienda.ts` (productos de dinero y acreditación), `recompensas.ts` (política de vídeos con premio), `progreso.ts` (guardado v3, `v5`, `v6`, `v7` y migración), `tarjeta.ts`, `reto.ts` (enlaces `?reto=` y `?libre=`) `registro.ts` (lectura de la v1), `avisos.ts` (avisos vistos), `idioma.ts` (elegir idioma) y `textos/` (diccionarios `es.ts` y `en.ts`).
-- `src/juego/`: pantalla. `flujo.ts` (máquina de estados pura de las pantallas, con las pantallas `tutorial` e `historia`), `principal.ts` (une todo con el DOM), `inicio.ts` (pantalla de inicio), `idioma.ts` (idioma de la página y `tx`), `introduccion.ts` (tutorial y avisos), `bucle.ts` (paso fijo), `dibujo.ts` (lienzo), `efectos.ts`, `sonido.ts` y `haptica.ts` (jugosidad), `musica.ts`, (música), `historia.ts` y `escenas.ts` (la historia), `misiones.ts` (pantalla Misiones), `filas.ts`, `logo.ts`, `temas.ts` (paleta, temas y escenarios), `pantallas.ts` (HUD, pausa, «¿Seguir?» y fin), `retos.ts`, `mapa.ts` (niveles), `grua.ts` (ganchos y estelas), `adornos.ts`, `copia.ts` y `tienda.ts` (la Tienda, antes Colección), `imagen.ts` y `compartir.ts` (imagen PNG y compartir), `pestanas.ts`, `instalacion.ts` (service worker e instalar), `medicion.ts` (apagada), `anuncios.ts` y `pagos.ts` (interfaces sin proveedor) y `demo.ts` (solo en la compilación de demostración).
+- `src/juego/`: pantalla. `flujo.ts` (máquina de estados pura de las pantallas, con las pantallas `tutorial` e `historia`), `principal.ts` (une todo con el DOM), `inicio.ts` (pantalla de inicio), `idioma.ts` (idioma de la página y `tx`), `introduccion.ts` (tutorial y avisos), `bucle.ts` (paso fijo), `dibujo.ts` (lienzo), `efectos.ts`, `sonido.ts` y `haptica.ts` (jugosidad), `musica.ts`, (música), `historia.ts`, `escenas.ts`, `cine.ts` y `reparto.ts` (la historia), `misiones.ts` (pantalla Misiones), `filas.ts`, `logo.ts`, `temas.ts` (paleta, temas y escenarios), `pantallas.ts` (HUD, pausa, «¿Seguir?» y fin), `retos.ts`, `mapa.ts` (niveles), `grua.ts` (ganchos y estelas), `adornos.ts`, `copia.ts` y `tienda.ts` (la Tienda, antes Colección), `imagen.ts` y `compartir.ts` (imagen PNG y compartir), `pestanas.ts`, `instalacion.ts` (service worker e instalar), `medicion.ts` (apagada), `anuncios.ts` y `pagos.ts` (interfaces sin proveedor) y `demo.ts` (solo en la compilación de demostración).
 - `src/pages/index.astro` y `src/estilos.css`: la única página. `src/componentes/`: los dibujos del mapa. `src/musica/`: los MP3 y las voces de las escenas (`voces.json`).
-- `e2e/`: pruebas de Playwright. `scripts/`: jugadores simulados, mediciones, generadores (`musica/`, la música), service worker, consulta de la medición, copia de los agentes y preparación de la nube. `medicion/`: servidor de la medición, sin publicar. `public/`: cabeceras, fuentes, manifiesto e imágenes.
+- `e2e/`: pruebas de Playwright. `scripts/`: jugadores simulados, mediciones, generadores (`musica/`, la música), service worker, `planck-ligero.ts` (quita de lo compilado las uniones de planck que el juego no usa, para que el JavaScript quepa bajo el tope; solo queda `WeldJoint`, `node_modules` no se toca y la compilación falla si planck cambia por dentro), consulta de la medición, copia de los agentes y preparación de la nube. `medicion/`: servidor de la medición, sin publicar. `public/`: cabeceras, fuentes, manifiesto e imágenes.
 
 ## Anuncios
 
@@ -309,8 +313,9 @@ Salvo la sexta (nube), en el equipo Windows con Node 24.18.0 y Chromium de Playw
 
 ### Octava versión (2026-12-28, en la nube)
 
-- **Música:** los 18 MP3 de `src/musica/` suman 7.367.958 bytes; el menú, 0,63 MB; cada escenario (base y segunda pista), de 0,74 a 1,17 MB; cada ambiente, de 0,43 a 0,49 MB, y cada escena, de 0,23 a 0,26 MB. Se repite con `wc -c src/musica/*.mp3`.
-- El tamaño del JavaScript y los fotogramas de esta versión no se han medido al documentar.
+- **Música:** los 18 MP3 de `src/musica/` suman 7.367.958 bytes; el menú, 0,63 MB; cada escenario (base y segunda pista), de 0,74 a 1,17 MB; cada ambiente, de 0,43 a 0,49 MB, y cada escena, de 0,23 a 0,26 MB. Con la historia en plano secuencia (mismo día), los 18 suman 7.768.278 bytes y cada escena, de 0,31 a 0,33 MB. Se repite con `wc -c src/musica/*.mp3`.
+- **Tamaño del JavaScript** (2026-12-28): 150.894 bytes (tope: 153.600), sumando cada `.js` de `dist/` (incluido `sw.js`) comprimido con gzip de nivel 9, como lo mide `e2e/compilacion.spec.ts`. Medido sobre un `dist/` posterior al último cambio de `src/`, sin recompilar. Se repite con `npm run build` y `npx playwright test compilacion -g "150 KB" --project=escritorio`.
+- Los fotogramas de esta versión no se han medido al documentar.
 
 ### Séptima versión (2026-12-28, en la nube)
 
