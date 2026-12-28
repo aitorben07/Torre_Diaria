@@ -3,8 +3,8 @@
 Estado: en curso
 Actualizado: 2026-12-28T12:32Z
 Rama: claude/fervent-bohr-zr2aa2
-Paso actual: aprobada por el usuario el 2026-12-28 para pasar a `main` y publicar
-Siguiente paso: el usuario sube el zip a Cloudflare; después, comprobar la web publicada. La revisa con las copias de `scripts/copias-revision.ts`.
+Paso actual: publicada el 2026-12-28 (la subió el usuario) y comprobada en la web
+Siguiente paso: recoger lo que diga el usuario al revisarla con las copias de `scripts/copias-revision.ts`.
 Decisiones tomadas:
 - El usuario aprobó el [estudio](estudio.md) con los cambios de música e historia que recoge `tareas.md`.
 - `analista-impacto` no se lanza: el impacto en datos y servicios está en `tareas.md` y no hay servicios ni coste nuevos.
