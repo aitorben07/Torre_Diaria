@@ -217,4 +217,4 @@ Los 8 adornos no pueden llegar antes de 10 días: uno pide 10 retos diarios. Sal
 
 ### 5.3 Copia y peso
 
-Una copia con 365 retos jugados ocupa 69 KB (tope, 1 MB).
+Una copia con 365 retos jugados ocupa 69 KB (tope, 1 MB). El JavaScript, comprimido y con `sw.js`, son **130 KB** (límite, 150).

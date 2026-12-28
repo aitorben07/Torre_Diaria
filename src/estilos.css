@@ -1210,13 +1210,13 @@ button.con-icono {
 }
 
 /*
- * El camino de la racha (sexta versión): cinco hitos unidos por una raya, cada
+ * El camino de la racha (sexta versión): seis hitos unidos por una raya, cada
  * uno con el dibujo de lo que da. Lo conseguido, a todo color; el siguiente,
  * con su marco rosa; lo demás, apagado.
  */
 .hitos {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1227,7 +1227,7 @@ button.con-icono {
   display: grid;
   justify-items: center;
   gap: 0.3rem;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.1;
 }

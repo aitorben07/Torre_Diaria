@@ -234,3 +234,19 @@ test("Racha enseña el camino de los hitos: los conseguidos, el siguiente y lo q
   await expect(page.locator("#hitos .siguiente")).toHaveAttribute("data-hito", "14");
   await expect(page.locator('[data-hito="3"] .solo-lectores')).toHaveText("Ciudad, racha de 3 días: conseguido");
 });
+
+test("el camino de la racha cabe en una sola fila a 320 y 390 px, con todos sus hitos (sexta versión)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Fija su propio tamaño: basta con escritorio (R17)");
+  await preparar(page);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    await abrirRetos(page);
+    await page.locator("#pestana-racha").click();
+    const { filas, cortados } = await page.locator("#hitos").evaluate((lista) => ({
+      filas: new Set([...lista.children].map((hito) => Math.round(hito.getBoundingClientRect().top))).size,
+      cortados: [...lista.querySelectorAll<HTMLElement>(".nombre, .dias")].filter((e) => e.getBoundingClientRect().width > e.closest("li")!.getBoundingClientRect().width + 1).map((e) => e.textContent),
+    }));
+    expect({ filas, cortados }, `${width} px`).toEqual({ filas: 1, cortados: [] });
+  }
+});
