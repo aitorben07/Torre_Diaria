@@ -65,7 +65,7 @@ describe("temporada de invierno (5.2, sexta versión)", () => {
     antes.v6.temporada = { id: "invierno-2026", contadores: { partidas: 1, piezas: 0, perfectos: 0, retos: 2, cofres: 2, altura: 0 } };
     const cobrada: Progreso = { ...antes, diarios: { [DIA]: { puntos: 1, altura: 1, piezas: 1, perfectos: 0 } } as unknown as Progreso["diarios"] };
     cobrada.v5 = { ...cobrada.v5, misiones: { ...cobrada.v5.misiones, dia: DIA, partidas: 9 } };
-    const r = premiarPartida(antes, cobrada, DIA, { puntos: 5000, piezas: 90, perfectos: 45, comboMax: 40, alturaMax: 14, nivelGanado: true });
+    const r = premiarPartida(antes, cobrada, DIA, { piezas: 90, perfectos: 45, comboMax: 40, alturaMax: 14, nivelGanado: true });
     expect(r.cofre).not.toBeNull();
     expect(r.adornos.map((a) => a.id)).toEqual(["adorno-copo", "adorno-farol", "adorno-pino"]);
     // Una partida que no es un reto nuevo no suma retos.
