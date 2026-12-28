@@ -2,7 +2,7 @@
 // primera partida, al abrirse cada mundo y al pasar el último nivel; se salta
 // con un toque, con «Saltar» o con Escape, y se vuelve a ver desde el mapa.
 import { expect, test, type Page } from "@playwright/test";
-import { abrirNiveles, conTactil, esperarFinListo, esperarInicio, esperarLibre, juego, jugarHastaElFin, jugarNivel, leerV7, preparar, sembrarProgreso, sembrarV6, sembrarV7, tocar } from "./ayudas.ts";
+import { abrirAjustes, abrirNiveles, conTactil, esperarFinListo, esperarInicio, esperarLibre, juego, jugarHastaElFin, jugarNivel, leerV7, preparar, sembrarProgreso, sembrarV6, sembrarV7, tocar } from "./ayudas.ts";
 
 const conNiveles = (hasta: number, estrellas = 3) => ({ niveles: Object.fromEntries(Array.from({ length: hasta }, (_, i) => [i + 1, estrellas])) });
 
@@ -13,7 +13,7 @@ async function enEscena(page: Page, escena: string): Promise<void> {
 }
 
 test("la primera partida empieza con la historia, con su música; al acabarla sola, sigue el juego y no se repite", async ({ page }, testInfo) => {
-  test.skip(conTactil(testInfo), "Dura 20 s: basta con escritorio (R17)");
+  test.skip(conTactil(testInfo), "Dura 25 s: basta con escritorio (R17)");
   test.setTimeout(90_000);
   await sembrarV7(page, { escenas: [], rescatadas: [] });
   const vigilancia = await preparar(page);
@@ -202,4 +202,20 @@ test("tras «Siguiente nivel», si se abre un mundo, la apertura acaba con la ve
   await page.locator("#historia-saltar").click();
   await expect(page.locator("#ventana-nivel")).toBeVisible({ timeout: 10_000 });
   await expect(page.locator("#ficha-nivel-titulo")).toHaveText("Nivel 2");
+});
+
+test("en Ajustes, «Ver la historia» encadena las escenas ya vistas y vuelve a Ajustes; «Saltar» la corta entera (octava versión)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Dura 45 s: basta con escritorio (R17)");
+  test.setTimeout(90_000);
+  await sembrarV7(page, { escenas: ["puerto", "ciudad"], rescatadas: [] });
+  await preparar(page);
+  await page.goto("/");
+  await abrirAjustes(page);
+  await page.getByRole("button", { name: "Ver la historia" }).click();
+  await enEscena(page, "puerto");
+  await expect(page.locator("#historia")).toHaveAttribute("data-escena", "ciudad", { timeout: 35_000 });
+  await page.waitForTimeout(900);
+  await page.locator("#historia-saltar").click();
+  await expect(juego(page)).toHaveAttribute("data-estado", "ajustes");
+  expect((await leerV7(page))!.escenas).toEqual(["puerto", "ciudad"]);
 });

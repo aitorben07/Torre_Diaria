@@ -94,3 +94,26 @@ for (const ancho of [320, 390, 1280]) {
     expect(malas).toEqual([]);
   });
 }
+
+test("en 320, 390 y 1280 px, cada caja está en su rincón sin tapar niveles, estrellas ni carteles, y se puede tocar (octava versión)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Fija su propio tamaño: basta con escritorio (R17)");
+  await sembrarProgreso(page, conNiveles(54));
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  for (const [width, height] of [[320, 568], [390, 844], [1280, 800]] as const) {
+    await page.setViewportSize({ width, height });
+    const { cajas, choques } = await page.evaluate(() => {
+      const otros = [...document.querySelectorAll(".nivel-boton, #mapa-niveles .estrellas, .nombre-tramo")].map((e) => ({ nombre: e.id || e.className, r: e.getBoundingClientRect() }));
+      const cajas = [...document.querySelectorAll("button.perdida")];
+      return {
+        cajas: cajas.map((c) => c.getBoundingClientRect()).filter((r) => r.width >= 60 && r.left >= 0 && r.right <= innerWidth).length,
+        choques: cajas.flatMap((c) => {
+          const a = c.getBoundingClientRect();
+          return otros.filter(({ r }) => a.left < r.right && r.left < a.right && a.top < r.bottom && r.top < a.bottom).map(({ nombre }) => `${c.id} y ${nombre}`);
+        }),
+      };
+    });
+    expect({ cajas, choques }, `${width} px`).toEqual({ cajas: 8, choques: [] });
+  }
+});

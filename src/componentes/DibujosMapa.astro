@@ -7,7 +7,9 @@
 // ocupa solo la fila del medio (de y 104 a y 208); arriba y abajo no pasa de
 // x 47, para dejar sitio al camino. Hacia la izquierda sigue hasta `FUERA`: en
 // escritorio llega así al borde de la ventana. Para un mundo nuevo hacen falta
-// sus tres masas (`masa-<mundo>-0` a `2`) y su silueta (`lejos-<mundo>`).
+// sus tres masas (`masa-<mundo>-0` a `2`), el rincón de sus Cajas
+// perdidas (`masa-<mundo>-caja`, con el suelo en y 188 y sitio para la caja
+// alrededor de x 92) y su silueta (`lejos-<mundo>`).
 const FUERA = -1500;
 
 /** Azar fijo, para que la página salga siempre igual. */
@@ -167,6 +169,14 @@ const CARAS = `${recta([...HELERO, ...[...QUILLA].reverse()])}z${HELERO.slice(1,
     <path class="m-naranja" d="M54 146v-19h28v19zM8 92V72h30v20zM-64 92V66h54v26zM-250 92V60h44v32zM-520 92V64h60v28zM-900 92V60h50v32zM94 146v-17h28v17zM12 72V54h22v18zM-140 92V58h60v34zM-204 92V68h40v24zM-430 92V62h40v30zM-680 92V56h70v36zM-1100 92V60h70v32z" />
     <path class="m-piedra" d={DIQUE} />
   </symbol>
+  {/* Su caja, en la punta de un muelle con un farol y una barca. */}
+  <symbol id="masa-puerto-caja" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
+    <path class="m-roca" d={`M${FUERA} 96H6C26 108 40 140 44 188c2 36-14 72-44 96H${FUERA}z`} />
+    <path class="m-verde" d={`M${FUERA} 78H-4c22 4 44 24 50 56-14 4-24-12-38-12-16 0-24 10-40 6H${FUERA}z`} />
+    <path class="m-tinta" d="M52 196h7v40h-7zM98 196h7v34h-7zM150 196h7v18h-7zM26 112h5v76h-5z" />
+    <path class="m-naranja" d="M10 188h160v12H10zM70 220h62l-10 16H80z" />
+    <path class="m-luces" d="M18 90h21v22H18z" />
+  </symbol>
 
   {/* Ciudad: fachadas con las luces encendidas y, en la azotea, el depósito, la manga de viento o el cartel. */}
   <symbol id="fachadas" viewBox="0 0 176 312" overflow="visible">
@@ -181,6 +191,14 @@ const CARAS = `${recta([...HELERO, ...[...QUILLA].reverse()])}z${HELERO.slice(1,
       <path class={["m-naranja", "m-rosa", "m-turquesa"][i]} d={azotea} />
     </symbol>
   ))}
+  {/* Su caja, en una azotea con toldo y luces. */}
+  <symbol id="masa-ciudad-caja" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
+    <path class="m-detras" d={`M${FUERA} 120H-44V210H${FUERA}zM-44 40H36v150H-44zM14 40V8M8 18h12`} />
+    <path class="m-delante" d={`M${FUERA} 196H164v22h-26l-8 40H${FUERA}z`} />
+    <path class="m-rosa" d={`M${FUERA} 186H170v12H${FUERA}z`} />
+    <path class="m-luces" d="M52 208h10v14H52zM74 208h10v14H74zM96 208h10v14H96zM-20 60h8v12h-8zM-20 86h8v12h-8zM-34 112h8v12h-8zM-20 138h8v12h-8zM-34 164h8v12h-8zM8 60h8v12H8zM22 60h8v12h-8zM8 86h8v12H8zM8 112h8v12H8zM22 112h8v12h-8zM22 138h8v12h-8zM8 164h8v12H8z" />
+    <path class="m-nube" d={`${bultos([...fila(FUERA, 40, 46, 236, 5), [76, 232], [108, 238], [134, 250], [112, 266], [78, 268], [40, 282], ...fila(FUERA, 0, 60, 290, 6).reverse()])}z`} />
+  </symbol>
 
   {/* Nubes: columnas de nube, una con su isla y su árbol y otra con hielo. */}
   <symbol id="masa-nubes-0" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
@@ -196,6 +214,12 @@ const CARAS = `${recta([...HELERO, ...[...QUILLA].reverse()])}z${HELERO.slice(1,
     <path class="m-hielo" d={CRISTALES} />
     <use href="#masa-nubes-0" width="176" height="312" />
   </symbol>
+  {/* Su caja, en una isla que flota. */}
+  <symbol id="masa-nubes-caja" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
+    <path class="m-nube" d={`${bultos([...fila(FUERA, -30, 52, 116, 3), [-4, 106], [26, 118], [44, 146], [40, 180], [38, 214], [18, 240], ...fila(FUERA, -20, 56, 250, 4).reverse()])}z`} />
+    <path class="m-roca" d="M18 192h150l-22 24-24 4-20 26-28-14-26-4z" />
+    <path class="m-verde" d="M10 192c2-10 22-10 36-7 18-5 44-4 62-1 20-4 60-6 62 6-2 10-18 6-28 6-14 8-28 4-40 0-14 8-32 6-44 0-18 8-48 8-48-4zM28 186v-36M28 112a20 20 0 1 0 .01 0z" />
+  </symbol>
 
   {/* Glaciar: una pared de picos nevados, la misma con abetos delante y un iceberg. */}
   <symbol id="masa-glaciar-0" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
@@ -208,5 +232,11 @@ const CARAS = `${recta([...HELERO, ...[...QUILLA].reverse()])}z${HELERO.slice(1,
   </symbol>
   <symbol id="masa-glaciar-2" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
     <path class="m-hielo" d={CARAS} />
+  </symbol>
+  {/* Su caja, a la entrada de una cueva de hielo. */}
+  <symbol id="masa-glaciar-caja" viewBox="0 0 176 312" preserveAspectRatio="xMaxYMid meet" overflow="visible">
+    <path class="m-hielo" d={`M${FUERA} 290L${fila(FUERA, -60, 70, 66, 7).join(" ")} 6 58l30 42 44-6 34 12 28 34 12 48 14 4-10 26-32 8-20 30-34-10-36 30-46-12L${fila(FUERA, -80, 90, 284, 9).reverse().join(" ")}z`} />
+    <path class="m-cueva" d="M36 190c-4-44 18-78 54-80 36 2 58 36 54 80z" />
+    <path class="m-papel" d={`M${FUERA} 186H20c20-4 40 2 60 0s60-4 90 2c-2 14-22 8-32 12s-20 14-34 6-22 8-38 6-22-8-40-4H${FUERA}zM58 114l5 18 6-20zM78 110l5 24 6-24zM102 111l5 16 5-13z`} />
   </symbol>
 </svg>

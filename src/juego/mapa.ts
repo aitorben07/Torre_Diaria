@@ -505,10 +505,9 @@ export class PanelNiveles {
         }
         const caja = PERDIDAS.find((c) => c.junto === nivel.numero);
         if (caja) {
-          const [pasarela, perdida] = this.perdida(p, caja);
-          // La pasarela, debajo de las dos pegatinas que une.
-          fila.prepend(pasarela);
-          fila.append(perdida);
+          // El ramal, debajo de la pegatina de la que sale.
+          fila.prepend(ramal(perdidaAbierta(p, caja)));
+          fila.append(this.perdida(p, caja));
         }
         // «Estás aquí»: la pieza con ojos espera sobre el último nivel disponible.
         if (nivel.numero === ultimo) {
@@ -529,15 +528,13 @@ export class PanelNiveles {
   }
 
   /**
-   * Una Caja perdida (séptima versión), al otro lado del camino, al final de
-   * una pasarela de tablas: gris con sus estrellas hasta que se abre, despierta
-   * mientras espera y contenta y con su marca cuando ya se ha rescatado.
+   * Una Caja perdida, de pie en su rincón del paisaje (`masa-<mundo>-caja`), al
+   * otro lado del camino: gris con sus estrellas hasta que se abre, dando saltos
+   * mientras espera y contenta y con su etiqueta cuando ya se ha rescatado.
    */
-  private perdida(p: Progreso, caja: (typeof PERDIDAS)[number]): [HTMLElement, HTMLElement] {
+  private perdida(p: Progreso, caja: (typeof PERDIDAS)[number]): HTMLElement {
     const abierta = perdidaAbierta(p, caja);
     const salva = rescatada(p, caja.id);
-    const pasarela = document.createElement("span");
-    pasarela.className = "pasarela";
     const boton = document.createElement("button");
     boton.type = "button";
     boton.id = `perdida-${caja.id}`;
@@ -554,7 +551,7 @@ export class PanelNiveles {
       boton.append(pide);
     }
     boton.addEventListener("click", () => this.abrirPerdida(caja));
-    return [pasarela, boton];
+    return boton;
   }
 
   /**
@@ -636,6 +633,24 @@ function dibujoCaja(id: string, contenta: boolean, color: boolean): SVGSVGElemen
   trazo("cuerpo", "M4 5h28v28H4z", tema.piezas[0]);
   trazo("cinta", "M4 5h28v7H4z", tema.piezas[1]);
   trazo("cara", contenta ? "M10 20q2.5-3.5 5 0M21 20q2.5-3.5 5 0M15 25q3 3 6 0" : "M12.5 18v3M23.5 18v3M15.5 27q2.5-2.5 5 0");
+  // Rescatada, ya tiene su etiqueta.
+  if (contenta) trazo("etiqueta", "M23 24.5h7v6.5h-7z");
+  return svg;
+}
+
+/** El camino corto que baja del nivel al rincón de una Caja perdida: como el sendero, y marcado cuando está abierta. */
+function ramal(abierto: boolean): SVGSVGElement {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("sendero", "ramal");
+  for (const clase of ["borde", "cinta", ...(abierto ? ["hecho"] : [])]) {
+    const ruta = document.createElementNS(SVG, "path");
+    ruta.classList.add(clase);
+    ruta.setAttribute("d", "M100 44C70 44 64 88 36 88H0");
+    svg.append(ruta);
+  }
   return svg;
 }
 
@@ -665,7 +680,9 @@ function primerPlano(abiertos: Mundo[]): SVGSVGElement {
     for (let numero = desde; numero <= hasta; numero++) {
       const columna = COLUMNAS[(numero - 1) % COLUMNAS.length]!;
       if (columna === 50) continue;
-      const masa = nodoSvg("use", { href: `#masa-${id}-${puestas++ % MASAS}`, y: y(numero + 1), width: "45%", height: `${ALTO_FILA * 3}rem` });
+      // Junto a una Caja perdida, el rincón en el que está.
+      const cual = PERDIDAS.some((c) => c.junto === numero) ? "caja" : puestas++ % MASAS;
+      const masa = nodoSvg("use", { href: `#masa-${id}-${cual}`, y: y(numero + 1), width: "45%", height: `${ALTO_FILA * 3}rem` });
       masa.classList.add("masa", columna > 50 ? "izquierda" : "derecha");
       svg.append(masa);
     }

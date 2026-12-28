@@ -35,13 +35,13 @@ test("Retos enseña lo de hoy y, con «Calendario», la racha; Misiones, sus tre
   await page.goto("/");
   await abrirRetos(page);
   await expect(page.locator("#retos").getByRole("tab")).toHaveCount(0);
-  await expect(page.locator("#experto-bloqueo")).toHaveText("Nivel 25");
-  await expect(page.locator("#experto-jugar")).toBeHidden();
+  // El modo experto no sale hasta el nivel 25 y con el reto de hoy jugado (octava versión).
+  await expect(page.locator("#experto")).toBeHidden();
   await expect(page.locator("#calendario")).toBeHidden();
   const ver = page.locator("#ver-racha");
   await ver.focus();
   await page.keyboard.press("Enter");
-  await expect(ver).toHaveText("Volver");
+  await expect(ver).toHaveAccessibleName("Volver");
   await expect(ver).toHaveAttribute("aria-expanded", "true");
   await expect(ver).toBeFocused();
   await expect(page.locator("#calendario")).toBeVisible();
@@ -50,7 +50,7 @@ test("Retos enseña lo de hoy y, con «Calendario», la racha; Misiones, sus tre
   await page.keyboard.press("Escape");
   await abrirRetos(page);
   await expect(page.locator("#reto-hoy")).toBeVisible();
-  await expect(ver).toHaveText("Calendario");
+  await expect(ver).toHaveAccessibleName("Calendario");
   await page.keyboard.press("Escape");
 
   await expect(page.locator("#tarjeta-misiones .punto")).toBeHidden();

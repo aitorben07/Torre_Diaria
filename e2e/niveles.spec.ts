@@ -715,7 +715,7 @@ for (const [ancho, alto] of [[320, 568], [390, 844], [1280, 800]] as const) {
   });
 }
 
-test("el cielo de cada mundo empieza con el color en que acaba el de abajo, y el fondo no pasa de 110 nodos, 50 los del mapa (sexta versión)", async ({ page }, testInfo) => {
+test("el cielo de cada mundo empieza con el color en que acaba el de abajo, y el fondo no pasa de 135 nodos, 50 los del mapa (sexta versión)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
   await sembrarProgreso(page, { niveles: nivelesHasta(54) });
   await preparar(page);
@@ -732,6 +732,7 @@ test("el cielo de cada mundo empieza con el color en que acaba el de abajo, y el
   console.log(`Fondo del mapa: ${nodos} nodos, ${delMapa} del mapa`);
   expect(cielos).toHaveLength(4);
   for (let i = 1; i < cielos.length; i++) expect(cielos[i]![0]).toBe(cielos[i - 1]!.at(-1));
-  expect(nodos).toBeLessThanOrEqual(110);
+  // Los rincones de las Cajas perdidas (octava versión) son dibujos que se definen una vez.
+  expect(nodos).toBeLessThanOrEqual(135);
   expect(delMapa).toBeLessThanOrEqual(50);
 });

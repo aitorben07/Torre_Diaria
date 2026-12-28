@@ -146,7 +146,7 @@ test.describe("con el navegador en inglés (en-US)", () => {
     await page.locator("#tarjeta-reto").click();
     await expect(juego(page)).toHaveAttribute("data-estado", "retos");
     await expect(page.locator("#hoy-titulo")).toHaveText(`Today's challenge #${DIA}`);
-    await expect(page.locator("#hoy-cuenta")).toHaveText(/^New challenge in /);
+    await expect(page.locator("#hoy-explica")).toHaveText("One tower a day, the same for everyone");
     await expect(page.locator("#retos .semana")).toHaveText("MTWTFSS");
     await expect(page.locator("#mes-nombre")).toHaveText("November 2026");
     await enIngles(page, "retos");

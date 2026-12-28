@@ -1,4 +1,5 @@
-// La música (séptima versión): un tema grabado por escenario, con el
+// La música: el menú fuera de las partidas, un tema por escenario dentro y el
+// ambiente de cada lugar a la vez (`data-ambiente`), con el
 // `AudioContext` falso de `ayudas.ts`, que pasa a `running` y cuenta los nodos
 // que acaban en la salida de música y en la de efectos. `data-musica` dice el
 // tema y la capa que tocan; `data-suena`, el tema que suena de verdad.
@@ -13,7 +14,7 @@ const toca = (page: Page, musica: string | RegExp) => expect(juego(page)).toHave
 function pedidos(page: Page): string[] {
   const lista: string[] = [];
   page.on("request", (p) => {
-    const nombre = /([a-z]+-[a-z]+)\.[^/]*mp3$/.exec(p.url())?.[1];
+    const nombre = /([a-z]+(?:-[a-z]+)+)\.[^/]*mp3$/.exec(p.url())?.[1];
     if (nombre) lista.push(nombre);
   });
   return lista;
@@ -59,38 +60,41 @@ test("antes del primer gesto no hay AudioContext ni descargas; «Jugar» abre un
   await page.goto("/");
   await esperarInicio(page);
   // El tema se dice aunque el contexto aún no exista.
-  await toca(page, "puerto:0");
+  await toca(page, "menu:0");
   await suena(page, "");
   expect(await cuentaAudio(page)).toEqual({ contextos: 0, nodos: 0, musica: 0, efectos: 0 });
   expect(bajados).toEqual([]);
   await jugarLibre(page);
   await suena(page, "puerto");
-  // La base y la segunda pista, y nada de los demás escenarios.
-  await expect.poll(async () => (await cuentaAudio(page)).musica).toBe(2);
-  expect(bajados.sort()).toEqual(["puerto-base", "puerto-extra"]);
+  await expect(juego(page)).toHaveAttribute("data-ambiente", "ambiente-puerto");
+  // La base, la segunda pista y el ambiente, y nada de los demás escenarios.
+  await expect.poll(async () => (await cuentaAudio(page)).musica).toBe(3);
+  expect(bajados.filter((n) => n !== "menu-base").sort()).toEqual(["ambiente-puerto-base", "puerto-base", "puerto-extra"]);
   await soltarEnExtremo(page);
   await expect.poll(async () => (await cuentaAudio(page)).efectos).toBeGreaterThan(0);
   expect((await cuentaAudio(page)).contextos).toBe(1);
   expect(errores).toEqual([]);
 });
 
-test("el tema no se corta del inicio a la partida; al acabar sigue de fondo, y en el inicio vuelve entero", async ({ page }, testInfo) => {
+test("fuera de la partida suena el menú; al jugar entra el tema del escenario, al acabar sigue de fondo y en el inicio vuelve el menú (octava versión)", async ({ page }, testInfo) => {
   const { errores } = await preparar(page, undefined, { audioFalso: true });
   await page.goto("/");
   // Abrir y cerrar Ajustes es un gesto que no sale del inicio.
   await abrirAjustes(page);
   await page.keyboard.press("Escape");
   await esperarInicio(page);
-  await suena(page, "puerto");
-  await expect.poll(async () => (await cuentaAudio(page)).musica).toBe(2);
+  await suena(page, "menu");
+  const lugar = () => expect(juego(page)).toHaveAttribute("data-ambiente", "ambiente-puerto");
+  await lugar();
   await page.locator("#inicio-jugar").click();
+  await suena(page, "puerto");
   await jugarHastaElFin(page, conTactil(testInfo));
   await toca(page, "puerto~:0");
-  await irAlInicio(page);
-  await toca(page, "puerto:0");
   await suena(page, "puerto");
-  // Ninguna pista ha vuelto a empezar.
-  expect((await cuentaAudio(page)).musica).toBe(2);
+  await irAlInicio(page);
+  await toca(page, "menu:0");
+  await suena(page, "menu");
+  await lugar();
   expect(errores).toEqual([]);
 });
 
@@ -98,15 +102,15 @@ test("cada escenario tiene su tema: el equipado y, en un nivel, el de su mundo",
   await sembrarProgreso(page, { niveles: nivelesHasta(26), racha: { actual: 0, mejor: 14, ultimoDia: 0, congeladores: 0 }, catalogo: { comprados: [], equipado: { tema: "riso", escenario: "glaciar" } } });
   const { errores } = await preparar(page, undefined, { audioFalso: true });
   await page.goto("/");
-  await toca(page, "glaciar:0");
   await page.locator("#tarjeta-niveles").click();
-  // En el mapa, el del mundo que se mira: se abre por el último nivel, el 27, en las Nubes.
-  await toca(page, "nubes:0");
-  await suena(page, "nubes");
+  // En el mapa, el menú con el ambiente del mundo que se mira: se abre por el último nivel, el 27, en las Nubes.
+  await suena(page, "menu");
+  await expect(juego(page)).toHaveAttribute("data-ambiente", "ambiente-nubes");
   await page.locator("#nivel-12").click();
   await page.locator("#ficha-nivel-jugar").click();
   await expect(juego(page)).toHaveAttribute("data-estado", "jugando");
   await suena(page, "ciudad");
+  await expect(juego(page)).toHaveAttribute("data-ambiente", "ambiente-ciudad");
   expect(errores).toEqual([]);
 });
 
@@ -201,7 +205,7 @@ test("con la pestaña oculta en el inicio la música se calla; al volver, sigue 
   await page.goto("/");
   await abrirAjustes(page);
   await page.keyboard.press("Escape");
-  await suena(page, "puerto");
+  await suena(page, "menu");
   const ocultar = (oculta: boolean) =>
     page.evaluate((valor) => {
       Object.defineProperty(document, "hidden", { configurable: true, get: () => valor });
@@ -212,7 +216,7 @@ test("con la pestaña oculta en el inicio la música se calla; al volver, sigue 
   await suena(page, "");
   await ocultar(false);
   // Volver a la pestaña no es un gesto: el contexto se reanuda solo si ya existía.
-  await suena(page, "puerto");
+  await suena(page, "menu");
   expect(errores).toEqual([]);
 });
 

@@ -1171,11 +1171,37 @@ button.con-icono {
   font-weight: 700;
 }
 
-/* El calendario, desde la racha. */
+/* En la cabecera: el calendario y, dentro de él, la vuelta a lo de hoy. */
 #ver-racha {
   flex: none;
   margin-left: auto;
-  padding-inline: 0.8rem;
+}
+
+#ver-racha[aria-expanded="false"] .de-racha,
+#ver-racha[aria-expanded="true"] .de-hoy {
+  display: none;
+}
+
+/* Una frase corta que dice qué hacer. */
+.explica {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.racha-corta {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex: none;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.racha-corta svg.llama {
+  width: 1.6rem;
+  height: 1.6rem;
 }
 
 .cifra {
@@ -1229,13 +1255,21 @@ button.con-icono {
 
 .racha-pie {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 0.8rem;
+  gap: 0.7rem;
+  padding-top: 0.55rem;
+  border-top: 2px dashed color-mix(in srgb, var(--tinta) 35%, transparent);
+}
+
+.racha-pie .explica {
+  order: -1;
+  flex: 1 1 100%;
 }
 
 #comprar-congelador {
   flex: none;
+  margin-left: auto;
   padding-inline: 0.7rem;
   display: inline-flex;
   align-items: center;
@@ -1243,77 +1277,30 @@ button.con-icono {
   gap: 0.3rem;
 }
 
-/*
- * El camino de la racha (sexta versión): seis hitos unidos por una raya, cada
- * uno con el dibujo de lo que da. Lo conseguido, a todo color; el siguiente,
- * con su marco rosa; lo demás, apagado.
- */
-.hitos {
+/* Lo siguiente que da la racha: su dibujo, cuándo y cuánto falta. */
+.hito {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: 3rem 1fr;
+  align-items: center;
+  gap: 0.2rem 0.7rem;
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hito-dibujo {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 0.3rem;
-  font-size: 0.75rem;
   font-weight: 700;
-  line-height: 1.1;
 }
 
-.hito svg {
-  width: min(100% - 0.4rem, 3rem);
-  aspect-ratio: 1;
+.hito[hidden] {
+  display: none;
+}
+
+.hito > svg {
+  grid-row: span 2;
+  width: 3rem;
+  height: 3rem;
   padding: 0.15rem;
   overflow: visible;
   stroke: var(--tinta);
   stroke-width: 2.4;
   stroke-linejoin: round;
   filter: drop-shadow(2px 2px 0 color-mix(in srgb, var(--rosa) 45%, transparent));
-}
-
-.hito:not(.conseguido, .siguiente) svg {
-  opacity: 0.5;
-}
-
-.hito .dias {
-  position: relative;
-  z-index: 1;
-  min-width: 2.1rem;
-  padding: 0.15rem 0.3rem;
-  border: 2px solid var(--tinta);
-  border-radius: 999px;
-  background: var(--papel);
-  font-size: 0.95rem;
-  font-weight: 800;
-  text-align: center;
-}
-
-.hito.conseguido .dias {
-  background: var(--amarillo);
-}
-
-.hito.siguiente .dias {
-  background: var(--rosa);
-}
-
-/* La raya desde el hito anterior, a la altura de los días y por detrás. */
-.hito + .hito .hito-dibujo::before {
-  content: "";
-  position: absolute;
-  right: 50%;
-  bottom: 1.9rem;
-  width: 100%;
-  border-top: 3px dashed color-mix(in srgb, var(--tinta) 45%, var(--papel));
-}
-
-.hito.conseguido + .hito.conseguido .hito-dibujo::before {
-  border-top: 3px solid var(--tinta);
 }
 
 .mes {
@@ -1420,25 +1407,6 @@ button.dia.futuro {
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
-}
-
-/* Lo que queda para el reto siguiente: el reloj dibujado y el tiempo. */
-.cuenta-atras {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  flex: none;
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-
-.cuenta-atras svg {
-  width: 1.1rem;
-  height: 1.1rem;
-  fill: var(--estrella);
-  stroke: var(--tinta);
-  stroke-width: 2.2;
-  stroke-linecap: round;
 }
 
 /* La medalla y los puntos de lo ya jugado. */
@@ -1642,66 +1610,45 @@ button.dia.futuro {
   rotate: 42deg;
 }
 
-/* Otros modos: tarjetas iguales, una junto a otra si hay más de una. */
-.accesos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-  gap: 0.6rem;
-}
-
-.acceso {
-  flex-flow: row wrap;
+/* El modo experto, dentro de la tarjeta de hoy. */
+.experto {
+  display: flex;
   align-items: center;
-  align-content: space-between;
-  gap: 0.5rem 0.55rem;
+  gap: 0.6rem;
+  padding-top: 0.55rem;
+  border-top: 2px dashed color-mix(in srgb, var(--tinta) 45%, transparent);
 }
 
-.acceso > button {
-  flex: 1 1 4.5rem;
-  padding-inline: 0.5rem;
+.experto[hidden] {
+  display: none;
 }
 
-.acceso h3 {
-  flex: 1 1 auto;
+.experto h4 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
 }
 
-.acceso .icono-experto {
+.experto button {
   flex: none;
-  width: 1.8rem;
-  height: 1.8rem;
-  fill: var(--violeta);
-  stroke: var(--tinta);
-  stroke-width: 2;
-  stroke-linejoin: round;
+  margin-left: auto;
+  padding-inline: 0.8rem;
 }
 
-/* La semana: la barra hasta la meta y lo que se lleva; el premio, junto a «Jugar». */
-.progreso-semana {
-  flex: 1 1 100%;
+#semana-titulo {
+  white-space: nowrap;
+}
+
+#semana-regla {
+  font-weight: 700;
+}
+
+.progreso-semana[hidden] {
+  display: none;
 }
 
 .progreso-semana .meta-visible {
   grid-template-columns: minmax(2.5rem, 1fr) auto;
-}
-
-#semana-premio {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-weight: 700;
-}
-
-#semana-premio[hidden] {
-  display: none;
-}
-
-#semana-premio .moneda {
-  width: 1.2rem;
-  height: 1.2rem;
-}
-
-.acceso.cerrado .icono-experto {
-  fill: var(--piedra);
 }
 
 .simbolos {
@@ -2476,7 +2423,7 @@ svg.estrella.llena path {
 }
 
 /* Las tintas de los dibujos del mapa. */
-:is(.m-papel, .m-rosa, .m-naranja, .m-turquesa, .m-verde, .m-pino, .m-roca, .m-piedra, .m-detras, .m-delante, .m-hielo, .m-hierro) {
+:is(.m-papel, .m-rosa, .m-naranja, .m-turquesa, .m-verde, .m-pino, .m-roca, .m-piedra, .m-detras, .m-delante, .m-hielo, .m-hierro, .m-cueva) {
   stroke: var(--tinta);
   stroke-width: 2.5;
   stroke-linejoin: round;
@@ -2524,6 +2471,10 @@ svg.estrella.llena path {
 
 .m-hielo {
   fill: color-mix(in srgb, var(--tarde) 80%, var(--papel));
+}
+
+.m-cueva {
+  fill: color-mix(in srgb, var(--azul) 55%, var(--tinta));
 }
 
 .m-hierro {
@@ -2987,36 +2938,69 @@ svg.corona {
   top: 5.9rem;
 }
 
-/* Las Cajas perdidas (séptima versión): al otro lado del camino, tras una pasarela de tablas. */
-.fila > .pasarela {
-  top: 2.45rem;
-  left: 50%;
-  width: 46%;
-  height: 1rem;
-  border-block: 2.5px solid var(--tinta);
-  background: repeating-linear-gradient(90deg, var(--papel-oscuro) 0 0.62rem, var(--tinta) 0.62rem 0.76rem);
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--tinta) 30%, transparent);
+/* Las Cajas perdidas: cada una en su rincón del paisaje, al otro lado del
+   camino. `--u` es la unidad de los dibujos de `DibujosMapa.astro`, para que la
+   caja pise justo en el suelo de su `masa-<mundo>-caja` a cualquier ancho. */
+.fila:has(> .perdida) {
+  container-type: inline-size;
+}
+
+.fila > :is(.ramal, .perdida) {
+  --u: calc(min(45cqw, 11rem) / 176);
+}
+
+.fila > .sendero.ramal {
+  inset: 0 auto auto calc(45cqw - 14 * var(--u));
+  width: calc(31cqw + 14 * var(--u));
+  height: 100%;
+  translate: none;
+}
+
+.fila.x3 > .sendero.ramal {
+  left: 24cqw;
+  scale: -1 1;
+  filter: drop-shadow(-4px 5px 0 color-mix(in srgb, var(--azul) 40%, transparent));
+}
+
+.ramal path.borde {
+  stroke-width: 17;
+}
+
+.ramal path.cinta {
+  stroke-width: 11;
+}
+
+.ramal path.hecho {
+  stroke-width: 4;
 }
 
 .fila.x1 > button.perdida {
-  left: 24%;
-  rotate: -4deg;
+  left: calc(45cqw - 84 * var(--u));
 }
 
 .fila.x3 > button.perdida {
-  left: 76%;
-  rotate: 4deg;
+  left: calc(55cqw + 84 * var(--u));
 }
 
 button.perdida {
-  top: 0.9rem;
-  width: 4.2rem;
-  height: 4.2rem;
+  top: calc(3.25rem - 48 * var(--u));
+  width: calc(88 * var(--u));
+  height: calc(88 * var(--u));
   min-width: 0;
   padding: 0;
   border: 0;
   background: none;
   box-shadow: none;
+}
+
+/* Mientras espera, un foco de luz detrás: se ve de lejos que falta ella. */
+.perdida.espera::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -14%;
+  border-radius: 50%;
+  background: radial-gradient(var(--amarillo) 45%, transparent 70%);
 }
 
 .perdida.espera .caja-perdida {
@@ -3034,7 +3018,7 @@ button.perdida:disabled .caja-perdida {
 
 button.perdida .pide {
   position: absolute;
-  top: 3.7rem;
+  top: 78%;
   left: 50%;
   translate: -50% 0;
   display: flex;
@@ -3074,6 +3058,11 @@ button.perdida .pide {
 
 .caja-perdida .cinta {
   fill: var(--papel-oscuro);
+}
+
+.caja-perdida .etiqueta {
+  fill: var(--papel);
+  stroke-width: 1.6;
 }
 
 .caja-perdida .cara {
@@ -3353,11 +3342,6 @@ svg.avatar {
   position: relative;
 }
 
-.ficha-monedas .bolsa {
-  width: 1.7rem;
-  height: 1.7rem;
-}
-
 .ficha-monedas .punto {
   position: absolute;
   top: -0.25rem;
@@ -3629,13 +3613,6 @@ button.tarjeta {
   border: 2px solid var(--tinta);
   border-radius: 50%;
   background: var(--rosa);
-}
-
-svg.bolsa path {
-  fill: var(--turquesa);
-  stroke: var(--tinta);
-  stroke-width: 2;
-  stroke-linejoin: round;
 }
 
 /* Pausa (E3): botones en columna, «Seguir» el primero. */

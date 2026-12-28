@@ -267,7 +267,7 @@ function pintarInicioActual(): void {
     racha: rachaDeHoy(p, hoy),
     hoy,
     jugadoHoy: deHoy ? { medalla: medallaDe(deHoy), puntos: deHoy.puntos } : null,
-    quedan: { misiones: quedanMisiones(p, hoy), experto: funcionAbierta(p, "experto") && !p.v5.experto[hoy] },
+    quedan: { misiones: quedanMisiones(p, hoy), experto: funcionAbierta(p, "experto") && !!p.diarios[hoy] && !p.v5.experto[hoy] },
     nivel: ultimoDisponible(p),
     estrellas: totalEstrellas(p),
     enTienda: hayNovedadEnTienda(p),

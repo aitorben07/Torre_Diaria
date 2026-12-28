@@ -666,14 +666,11 @@ for (const idioma of ["es", "en"] as const) {
         await expect(juego(page)).toHaveAttribute("data-estado", "retos");
       };
       const pendientes = { partidas: 1, piezas: 26, perfectos: 11, combo: 4, altura: 9 };
-      const abajo = () => page.locator("#experto").scrollIntoViewIfNeeded();
 
       await sembrar(12, pendientes, false);
       await guardar("inicio-pendiente");
       await retos();
       await guardar("hoy-pendiente");
-      await abajo();
-      await guardar("hoy-experto-bloqueado");
       await page.locator("#ver-racha").click();
       await guardar("calendario");
       await page.keyboard.press("Escape");
@@ -684,7 +681,6 @@ for (const idioma of ["es", "en"] as const) {
 
       await sembrar(25, { partidas: 4, piezas: 90, perfectos: 22, combo: 5, altura: 13, cofre: true }, true);
       await retos();
-      await abajo();
       await guardar("hoy-cofre");
       await page.locator("#experto-jugar").click();
       for (let i = 0; i < 6; i++) await soltarSobreObjetivo(page);

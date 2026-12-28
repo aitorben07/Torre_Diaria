@@ -1,20 +1,21 @@
-// Pantalla Retos (D2), sin pestañas (séptima versión): lo que se juega cada día
-// (la racha, el reto de hoy, la regla de la semana y el reto experto) y, con el
-// botón de la racha, sus congeladores, el camino de los hitos y el calendario
-// del mes (lunes primero). Las misiones, los adornos y los logros, en Misiones. Al
-// tocar un día jugado sale su ficha, que prepara la imagen al pintarse para
-// compartirla sin esperas (F3), como la de hoy en su pestaña. Desde la cuarta
-// versión (C21) solo se juega el de hoy: los pasados se ven y se comparten.
-// El reto de hoy lleva la cuenta atrás hasta el siguiente, al minuto.
+// Pantalla Retos (D2), sin pestañas y con dos cosas que jugar (octava versión):
+// el reto de hoy, que ya jugado enseña el modo experto, y la regla de la semana.
+// El botón del calendario cambia a la racha (lo que lleva, lo siguiente que da y
+// sus congeladores) y al calendario del mes (lunes primero). Las misiones, los
+// adornos y los logros, en Misiones. Al tocar un día jugado sale su ficha, que
+// prepara la imagen al pintarse para compartirla sin esperas (F3), como la de
+// hoy. Desde la cuarta versión (C21) solo se juega el de hoy: los pasados se ven
+// y se comparten. Ya jugado, dice cuánto falta para el siguiente, al minuto.
 // Todo el DOM se crea con `createElement` y `textContent`.
 import { CONGELADOR, HITOS_RACHA, nombreDe } from "../logica/catalogo.ts";
 import { cuadriculaMes, estadoDia, MAX_CONGELADORES, medallaDe, mesVisible, rachaDeHoy, textoCuentaAtras } from "../logica/diarios.ts";
+import { funcionAbierta } from "../logica/funciones.ts";
 import { mecanicaDe, medallaExperto } from "../logica/experto.ts";
 import type { Progreso } from "../logica/progreso.ts";
 import { estadoSemana, NOMBRE_REGLA, PREMIO_SEMANA, type ReglaSemana } from "../logica/semana.ts";
 import { fechaDeDia } from "../logica/semilla.ts";
 import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos, idiomaActual, tx } from "./idioma.ts";
-import { barra, nodo, pintarBloqueo } from "./filas.ts";
+import { barra, nodo } from "./filas.ts";
 import { repintarConFoco } from "./foco.ts";
 import { iconoMoneda } from "./tienda.ts";
 import { puedeCompartirArchivos } from "./compartir.ts";
@@ -186,11 +187,12 @@ export class PanelRetos {
     const { progreso: p, hoy } = this.ultimo();
     porId("retos-panel").dataset.vista = this.vista;
     const ver = porId("ver-racha");
-    ver.textContent = tx(this.vista === "racha" ? "volver" : "calendario");
+    ver.setAttribute("aria-label", tx(this.vista === "racha" ? "volver" : "calendario"));
+    porId("retos-titulo").textContent = tx(this.vista === "racha" ? "calendario" : "retos");
     ver.setAttribute("aria-expanded", String(this.vista === "racha"));
     for (const parte of document.querySelectorAll<HTMLElement>("#retos-panel > [data-de]")) parte.hidden = !parte.dataset.de!.split(" ").includes(this.vista);
     this.pintarRacha(p, hoy);
-    this.pintarHitos(p);
+    this.pintarHito(p, rachaDeHoy(p, hoy));
     this.pintarHoy(p, hoy);
     this.pintarSemana(p, hoy);
     this.pintarExperto(p, hoy);
@@ -251,33 +253,27 @@ export class PanelRetos {
     this.pintarFicha(p);
   }
 
-  /** La regla de la semana: sus símbolos, la barra hasta la meta con su premio y, ya cobrado, la mejor marca. */
+  /** La regla de la semana: sus símbolos, qué hay que hacer y la barra; ya cobrada, la mejor marca. */
   private pintarSemana(p: Progreso, hoy: number): void {
     const { regla, meta, marca, premiada } = estadoSemana(p, hoy);
-    porId("semana-regla").replaceChildren(...SIMBOLO_REGLA[regla](), nodo("span", "solo-lectores", tx(NOMBRE_REGLA[regla])));
+    porId("semana-regla").replaceChildren(...SIMBOLO_REGLA[regla](), nodo("span", "", tx(NOMBRE_REGLA[regla])));
+    const puntos = formatearPuntos(premiada ? marca : meta);
+    porId("semana-explica").textContent = premiada ? `${tx("conseguido")}. ${tx("marcaSemana", { puntos })}` : tx("metaSemana", { puntos, monedas: tx("monedas", { n: PREMIO_SEMANA }) });
     const progreso = porId("semana-progreso");
-    progreso.classList.toggle("hecha", premiada);
-    const [relleno, lleva] = barra(premiada ? meta : Math.min(marca, meta), meta);
-    if (premiada) lleva.textContent = formatearNumero(marca);
-    const visible = nodo("span", "meta-visible", relleno, lleva);
+    progreso.hidden = premiada;
+    const visible = nodo("span", "meta-visible", ...barra(Math.min(marca, meta), meta));
     visible.setAttribute("aria-hidden", "true");
-    porId("semana-premio").replaceChildren(iconoMoneda(), formatearNumero(PREMIO_SEMANA));
-    porId("semana-premio").hidden = premiada;
-    const mejor = tx("marcaSemana", { puntos: formatearPuntos(marca) });
-    const falta = tx("metaSemana", { puntos: formatearPuntos(meta), monedas: tx("monedas", { n: PREMIO_SEMANA }) });
-    progreso.replaceChildren(nodo("span", "solo-lectores", premiada ? `${mejor}. ${tx("conseguido")}` : `${mejor}. ${falta}`), visible);
+    progreso.replaceChildren(nodo("span", "solo-lectores", tx("marcaSemana", { puntos: formatearPuntos(marca) })), visible);
   }
 
-  /** Reto experto de hoy (E3): los símbolos de su mecánica o, ya jugado, su medalla. */
+  /** Reto experto de hoy (E3), con el de hoy ya jugado: los símbolos de su mecánica o, ya jugado, su medalla. */
   private pintarExperto(p: Progreso, hoy: number): void {
-    const abierto = pintarBloqueo(porId("experto-bloqueo"), p, "experto");
     const jugado = p.v5.experto[hoy];
-    porId("experto").classList.toggle("cerrado", !abierto);
-    porId("experto-estado").hidden = !abierto || !jugado;
-    porId("experto-mecanica").hidden = !abierto || !!jugado;
-    porId("experto-jugar").hidden = !abierto || !!jugado;
-    porId("experto-repetir").hidden = !abierto || !jugado;
-    if (!abierto) return;
+    porId("experto").hidden = !funcionAbierta(p, "experto") || !(p.diarios[hoy] || jugado);
+    porId("experto-estado").hidden = !jugado;
+    porId("experto-mecanica").hidden = !!jugado;
+    porId("experto-jugar").hidden = !!jugado;
+    porId("experto-repetir").hidden = !jugado;
     if (jugado) {
       pintarMedalla(porId("experto-medalla"), medallaExperto(hoy, jugado));
       porId("experto-texto").textContent = formatearNumero(jugado.puntos);
@@ -289,26 +285,25 @@ export class PanelRetos {
     );
   }
 
-  /** El camino de la racha: lo que da cada hito, los conseguidos con la mejor racha y el siguiente. */
-  private pintarHitos(p: Progreso): void {
+  /** Lo siguiente que da la racha: su dibujo, cuántos días pide y la barra. Con todo conseguido, nada. */
+  private pintarHito(p: Progreso, racha: number): void {
     const siguiente = HITOS_RACHA.find((h) => p.racha.mejor < h.dias);
-    porId("hitos").replaceChildren(
-      ...HITOS_RACHA.map((hito) => {
-        const conseguido = p.racha.mejor >= hito.dias;
-        const nombre = nombreDe(hito.articulo, idiomaActual());
-        const visible = nodo("span", "hito-dibujo", dibujoHito(hito.articulo.id), nodo("span", "dias", String(hito.dias)), nodo("span", "nombre", nombre));
-        visible.setAttribute("aria-hidden", "true");
-        const fila = nodo("li", `hito${conseguido ? " conseguido" : hito === siguiente ? " siguiente" : ""}`, nodo("span", "solo-lectores", tx(conseguido ? "hitoConseguido" : "hitoRacha", { nombre, n: hito.dias })), visible);
-        fila.dataset.hito = String(hito.dias);
-        return fila;
-      }),
-    );
+    const caja = porId("hito");
+    caja.hidden = !siguiente;
+    if (!siguiente) return;
+    caja.dataset.hito = String(siguiente.dias);
+    const progreso = nodo("span", "meta-visible", ...barra(Math.min(racha, siguiente.dias), siguiente.dias));
+    progreso.setAttribute("aria-hidden", "true");
+    caja.replaceChildren(dibujoHito(siguiente.articulo.id), nodo("span", "hito-texto", tx("hitoRacha", { nombre: nombreDe(siguiente.articulo, idiomaActual()), n: siguiente.dias })), progreso);
   }
 
   private pintarRacha(p: Progreso, hoy: number): void {
     const racha = rachaDeHoy(p, hoy);
     porId("racha-actual").textContent = String(racha);
     porId("racha-unidad").textContent = tx("diasDeRacha", { n: racha });
+    const [, corta, leida] = porId("hoy-racha").children;
+    corta!.textContent = String(racha);
+    leida!.textContent = `${racha} ${tx("diasDeRacha", { n: racha })}`;
     const congeladores = p.racha.congeladores;
     const caja = porId("congeladores");
     caja.setAttribute("aria-label", tx("congeladores", { n: congeladores }));
@@ -324,6 +319,8 @@ export class PanelRetos {
     const jugado = p.diarios[hoy];
     porId("hoy-titulo").textContent = tx("retoHoyN", { dia: String(hoy) });
     porId("hoy-resultado").hidden = !jugado;
+    porId("hoy-explica").hidden = !!jugado;
+    porId("hoy-cuenta").hidden = !jugado;
     porId("hoy-jugar").hidden = !!jugado;
     porId("hoy-repetir").hidden = !jugado;
     porId("hoy-compartir").hidden = !jugado;
@@ -352,11 +349,8 @@ export class PanelRetos {
     this.acciones.preparar(dia);
   }
 
-  /** Cuenta atrás hasta el reto siguiente (C21): el reloj dibujado y el tiempo. */
+  /** Cuánto falta para el reto siguiente (C21). */
   private pintarCuenta(): void {
-    const tiempo = textoCuentaAtras(Date.now(), idiomaActual());
-    const visible = nodo("span", "", tiempo);
-    visible.setAttribute("aria-hidden", "true");
-    porId("hoy-cuenta").replaceChildren(nodo("span", "solo-lectores", tx("nuevoRetoEn", { tiempo })), visible);
+    porId("hoy-cuenta").textContent = tx("nuevoRetoEn", { tiempo: textoCuentaAtras(Date.now(), idiomaActual()) });
   }
 }

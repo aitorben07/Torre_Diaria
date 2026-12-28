@@ -122,11 +122,13 @@ test("con hoy jugado y Retos abierto antes de medianoche UTC, «Jugar otra vez (
   await expect(juego(page)).not.toHaveAttribute("data-estado", "jugando");
 });
 
-test("el reto de hoy dice cuánto falta para el reto siguiente (C21)", async ({ page }) => {
+test("ya jugado, el reto de hoy dice cuánto falta para el reto siguiente (C21)", async ({ page }) => {
+  const dia = { puntos: 600, piezas: 20, altura: 8, perfectos: 4, colocadas: "0-19", enSuDia: true, reglas: 4 };
+  await sembrarProgreso(page, { diarios: { [DIA]: dia } });
   await preparar(page, "2026-11-20T18:47:00Z");
   await page.goto("/");
   await abrirRetos(page);
-  await expect(page.locator("#hoy-cuenta .solo-lectores")).toHaveText("Nuevo reto en 5 h 13 min");
+  await expect(page.locator("#hoy-cuenta")).toHaveText("Nuevo reto en 5 h 13 min");
 });
 
 test("un día jugado con las reglas 2 conserva su medalla y sus puntos en Retos y no se juega otra vez como oficial (R16)", async ({ page }) => {
@@ -222,31 +224,20 @@ test("con guardar pieza abierto, el reto clásico y su repetición no tienen el 
   await sinGuardar();
 });
 
-test("Racha enseña el camino de los hitos: los conseguidos, el siguiente y lo que da cada uno (sexta versión)", async ({ page }, testInfo) => {
+test("el calendario enseña la racha y solo lo siguiente que da, con lo que falta; con todo conseguido, nada (octava versión)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
   await sembrarProgreso(page, { racha: { actual: 4, mejor: 9, ultimoDia: DIA - 1, congeladores: 0 } });
   await preparar(page);
   await page.goto("/");
+  await abrirRetos(page);
+  await expect(page.locator("#hoy-racha .solo-lectores")).toHaveText("4 días de racha");
+  await page.locator("#ver-racha").click();
+  await expect(page.locator("#retos-titulo")).toHaveText("Calendario");
+  await expect(page.locator("#hito")).toHaveAttribute("data-hito", "14");
+  await expect(page.locator("#hito .hito-texto")).toHaveText("Con 14 días de racha: Glaciar");
+  await expect(page.locator("#hito .lleva")).toHaveText("4/14");
+  await sembrarProgreso(page, { racha: { actual: 4, mejor: 365, ultimoDia: DIA - 1, congeladores: 0 } }, false);
+  await page.reload();
   await abrirCalendario(page);
-  await expect(page.locator("#hitos .dias")).toHaveText(["3", "7", "14", "30", "100", "365"]);
-  await expect(page.locator("#hitos .nombre")).toHaveText(["Ciudad", "Nubes", "Glaciar", "Coral", "Aurora", "Cometa"]);
-  await expect(page.locator("#hitos .conseguido")).toHaveCount(2);
-  await expect(page.locator("#hitos .siguiente")).toHaveAttribute("data-hito", "14");
-  await expect(page.locator('[data-hito="3"] .solo-lectores')).toHaveText("Ciudad, racha de 3 días: conseguido");
-});
-
-test("el camino de la racha cabe en una sola fila a 320 y 390 px, con todos sus hitos (sexta versión)", async ({ page }, testInfo) => {
-  test.skip(conTactil(testInfo), "Fija su propio tamaño: basta con escritorio (R17)");
-  await preparar(page);
-  for (const width of [320, 390]) {
-    await page.setViewportSize({ width, height: 844 });
-    await page.goto("/");
-    await abrirRetos(page);
-    await page.locator("#ver-racha").click();
-    const { filas, cortados } = await page.locator("#hitos").evaluate((lista) => ({
-      filas: new Set([...lista.children].map((hito) => Math.round(hito.getBoundingClientRect().top))).size,
-      cortados: [...lista.querySelectorAll<HTMLElement>(".nombre, .dias")].filter((e) => e.getBoundingClientRect().width > e.closest("li")!.getBoundingClientRect().width + 1).map((e) => e.textContent),
-    }));
-    expect({ filas, cortados }, `${width} px`).toEqual({ filas: 1, cortados: [] });
-  }
+  await expect(page.locator("#hito")).toBeHidden();
 });

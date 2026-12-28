@@ -5,8 +5,9 @@ import { jugar } from "../src/logica/simulacion.ts";
 import { abrirRetos, conTactil, DIA, esperarFinListo, esperarInicio, juego, jugarHastaElFin, leerProgreso, leerV5, nivelesHasta, preparar, sembrarProgreso } from "./ayudas.ts";
 
 const JUGAR = "Jugar el reto experto";
-/** Con el nivel 25 completado y las misiones y objetos de siempre ya vistos. */
-const ABIERTO = { version: 3, niveles: nivelesHasta(25) };
+const jugado = { puntos: 600, piezas: 20, altura: 8, perfectos: 4, colocadas: "0-19", enSuDia: true, reglas: 4 };
+/** Con el nivel 25 completado y el reto de hoy ya jugado: entonces sale (octava versión). */
+const ABIERTO = { version: 3, niveles: nivelesHasta(25), diarios: { [DIA]: jugado }, racha: { actual: 1, mejor: 1, ultimoDia: DIA, congeladores: 0 } };
 
 test("el experto se juega una vez al día: guarda su medalla y su premio, sin tocar el reto clásico ni la racha; después no cuenta (E3)", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
@@ -15,7 +16,7 @@ test("el experto se juega una vez al día: guarda su medalla y su premio, sin to
   await page.goto("/");
   await expect(page.locator("#tarjeta-reto")).toHaveAccessibleName(/Reto experto sin jugar$/);
   await abrirRetos(page);
-  await expect(page.locator("#experto-titulo")).toHaveText("Experto");
+  await expect(page.locator("#experto-titulo")).toHaveText("Modo experto");
   // Su mecánica, con el símbolo: el nombre solo lo oyen los lectores.
   await expect(page.locator("#experto-mecanica svg.viento")).toBeVisible();
   await expect(page.locator("#experto-mecanica")).toHaveText("Con viento");
@@ -38,8 +39,8 @@ test("el experto se juega una vez al día: guarda su medalla y su premio, sin to
   expect(jugar(semillaExperto(DIA), toques, opcionesExperto(DIA)).puntos).toBe(puntos);
   const p = (await leerProgreso(page))!;
   expect((await leerV5(page))!.experto[DIA]).toMatchObject({ puntos, reglas: 4 });
-  expect(p.diarios).toEqual({});
-  expect(p.racha.actual).toBe(0);
+  expect(p.diarios).toEqual(ABIERTO.diarios);
+  expect(p.racha.actual).toBe(1);
   expect(p.monedas).toBe(Number(await juego(page).getAttribute("data-ganadas")));
   expect(p.monedas).toBeGreaterThanOrEqual(10);
 
@@ -77,12 +78,13 @@ test("el experto que cruza la medianoche se guarda en el día en que empezó, y 
   await esperarInicio(page);
   await abrirRetos(page);
   await expect(page.locator("#hoy-titulo")).toHaveText(`Reto de hoy #${DIA + 1}`);
-  await expect(page.locator("#experto-jugar")).toBeVisible();
+  // El experto del día nuevo espera a que se juegue su reto.
+  await expect(page.locator("#experto")).toBeHidden();
 });
 
 test("pasada la medianoche con Retos abierto, el botón del experto repinta el día nuevo; en marcha no se puede dejar a medias (E3)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
-  await sembrarProgreso(page, ABIERTO);
+  await sembrarProgreso(page, { ...ABIERTO, diarios: { [DIA]: jugado, [DIA + 1]: jugado } });
   await preparar(page, "2026-11-20T23:59:30Z");
   await page.goto("/");
   await abrirRetos(page);

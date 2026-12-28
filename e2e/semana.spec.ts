@@ -19,9 +19,10 @@ test("la semana se juega sin haber abierto nada: su regla, sin ventajas ni objet
   await page.goto("/");
   await abrirRetos(page);
   await expect(page.locator("#semana-regla svg.plataforma")).toBeVisible();
-  await expect(page.locator("#semana-regla .solo-lectores")).toHaveText("Plataforma móvil");
+  await expect(page.locator("#semana-regla")).toHaveText("Plataforma móvil");
   await expect(page.locator("#semana-progreso .lleva")).toHaveText(`0/${META}`);
-  await expect(page.locator("#semana-progreso .solo-lectores")).toHaveText(`Mejor marca: 0 puntos. Meta: ${META} puntos, ${PREMIO_SEMANA} monedas`);
+  await expect(page.locator("#semana-progreso .solo-lectores")).toHaveText("Mejor marca: 0 puntos");
+  await expect(page.locator("#semana-explica")).toHaveText(`Llega a ${META} puntos y gana ${PREMIO_SEMANA} monedas`);
   await page.getByRole("button", { name: JUGAR }).click();
   await expect(juego(page)).toHaveAttribute("data-modo", "semana");
   await expect(juego(page)).toHaveAttribute("data-semilla", semillaSemana(SEMANA));
@@ -67,7 +68,6 @@ test("llegar a la meta da el premio una vez, lo dice en el fin y la tarjeta ense
   await page.goto("/");
   await abrirRetos(page);
   await expect(page.locator("#semana-progreso .lleva")).toHaveText(`0/${META}`);
-  await expect(page.locator("#semana-premio")).toHaveText(String(PREMIO_SEMANA));
   await page.getByRole("button", { name: JUGAR }).click();
   await expect(juego(page)).toHaveAttribute("data-modo", "semana");
   await jugarHastaElFin(page, false, { centradas: 9 });
@@ -79,9 +79,8 @@ test("llegar a la meta da el premio una vez, lo dice en el fin y la tarjeta ense
   expect((await leerV6(page))!.semana).toMatchObject({ numero: SEMANA, marca: puntos, premiadas: [SEMANA - 1, SEMANA] });
   await page.reload();
   await abrirRetos(page);
-  await expect(page.locator("#semana-progreso .solo-lectores")).toContainText("Conseguido");
-  await expect(page.locator("#semana-progreso .lleva")).toHaveText(puntos.toLocaleString("es-ES", { useGrouping: "always" } as Intl.NumberFormatOptions));
-  await expect(page.locator("#semana-premio")).toBeHidden();
+  await expect(page.locator("#semana-explica")).toHaveText(`Conseguido. Mejor marca: ${puntos.toLocaleString("es-ES", { useGrouping: "always" } as Intl.NumberFormatOptions)} puntos`);
+  await expect(page.locator("#semana-progreso")).toBeHidden();
 });
 
 test("con Retos abierto al pasar del domingo al lunes, «Jugar» repinta la regla nueva en lugar de jugar la vieja (5.1)", async ({ page }, testInfo) => {
@@ -90,7 +89,7 @@ test("con Retos abierto al pasar del domingo al lunes, «Jugar» repinta la regl
   await page.goto("/");
   await esperarInicio(page);
   await abrirRetos(page);
-  const regla = page.locator("#semana-regla .solo-lectores");
+  const regla = page.locator("#semana-regla");
   await expect(regla).toHaveText("Hielo");
   await page.clock.setFixedTime(new Date("2026-12-28T00:00:30Z"));
   await page.getByRole("button", { name: JUGAR }).click();
@@ -116,10 +115,10 @@ test("a 320 y 390 px la tarjeta de la semana no se desborda, a medias ni premiad
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/");
       await abrirRetos(page);
-      await expect(page.locator("#semana-progreso .lleva")).toHaveText(lleva);
+      await expect(page.locator(lleva === "12.345" ? "#semana-explica" : "#semana-progreso .lleva")).toContainText(lleva);
       const fuera = await page.locator("#semana").evaluate((tarjeta) => {
         const borde = tarjeta.getBoundingClientRect().right;
-        return [...tarjeta.querySelectorAll("h3, .simbolos, .meta-visible, .lleva, button, #semana-premio")].filter((e) => e.getBoundingClientRect().right > borde - 4 || e.scrollWidth > e.clientWidth + 1).map((e) => e.className || e.id || e.tagName);
+        return [...tarjeta.querySelectorAll("h3, .simbolos, .meta-visible, .lleva, .explica, button")].filter((e) => e.checkVisibility()).filter((e) => e.getBoundingClientRect().right > borde - 4 || e.scrollWidth > e.clientWidth + 1).map((e) => e.className || e.id || e.tagName);
       });
       expect(fuera, `${width}`).toEqual([]);
     }

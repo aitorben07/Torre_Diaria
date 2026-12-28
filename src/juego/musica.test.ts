@@ -74,11 +74,12 @@ describe("capa de la música (D3, Anexo F con R-2)", () => {
   });
 });
 
-describe("archivos (séptima versión, A1)", () => {
-  it("cada escenario tiene su base, su segunda pista y su duración, y el archivo da para el bucle entero", () => {
-    expect(Object.keys(DURACION).sort()).toEqual(ESCENARIOS.map((e) => e.id).sort());
+describe("archivos (séptima y octava versión, A1)", () => {
+  it("cada escenario tiene su base, su segunda pista y su ambiente; el menú, su base; y cada archivo da para el bucle entero", () => {
+    expect(Object.keys(DURACION).sort()).toEqual(["menu", ...ESCENARIOS.flatMap((e) => [e.id, `ambiente-${e.id}`])].sort());
     for (const [id, dura] of Object.entries(DURACION)) {
       for (const [capa, kbps] of [["base", 80], ["extra", 56]] as const) {
+        if (capa === "extra" && !ESCENARIOS.some((e) => e.id === id)) continue;
         const archivo = new URL(`${id}-${capa}.mp3`, carpeta);
         expect(existsSync(archivo), `${id}-${capa}`).toBe(true);
         const segundos = (statSync(archivo).size * 8) / (kbps * 1000);
@@ -89,9 +90,14 @@ describe("archivos (séptima versión, A1)", () => {
   });
 
   it("las duraciones son las de las partituras de scripts/musica/generar.py", () => {
-    const partituras = readFileSync(new URL("../../scripts/musica/generar.py", import.meta.url), "utf8");
+    const leer = (nombre: string) => readFileSync(new URL(`../../scripts/musica/${nombre}.py`, import.meta.url), "utf8");
+    const [partituras, lugares] = [leer("generar"), leer("ambientes")];
     for (const [id, dura] of Object.entries(DURACION)) {
-      const [, bpm, compases, pulsos] = partituras.match(new RegExp(`Pieza\\("${id}", (\\d+), (\\d+)(?:, pulsos=(\\d))?`))!;
+      if (id.startsWith("ambiente-")) {
+        expect(Number(lugares.match(new RegExp(`Lugar\\("${id}-base", (\\d+)\\)`))![1])).toBe(dura);
+        continue;
+      }
+      const [, bpm, compases, pulsos] = partituras.match(new RegExp(`Pieza\\("${id}(?:-base)?", (\\d+), (\\d+)(?:, pulsos=(\\d))?`))!;
       expect((Number(compases) * Number(pulsos ?? 4) * 60) / Number(bpm)).toBeCloseTo(dura, 9);
     }
   });
@@ -186,6 +192,10 @@ describe("reproductor (séptima versión, A2 a A5)", () => {
     musica.programar();
     expect(arranques).toHaveLength(2);
     musica.poner("nubes");
+    musica.programar();
+    // Mientras llega el nuevo, el viejo sigue bajo: nunca hay un hueco.
+    expect(musica.suena).toBe("puerto");
+    expect(cuenta.metas.at(-1)).toBeCloseTo(VOLUMEN_MUSICA * VOLUMEN_TENUE, 9);
     await arrancar();
     expect(musica.suena).toBe("nubes");
     expect(cuenta.metas).toContain(0);
@@ -194,6 +204,28 @@ describe("reproductor (séptima versión, A2 a A5)", () => {
     musica.programar();
     // Dos fuentes y el filtro del Puerto.
     expect(cuenta.sueltos).toBe(3);
+  });
+
+  it("la partida empieza su tema por el principio cada vez, y el menú sigue por donde iba (octava versión)", async () => {
+    const { musica, ctx, arranques, pedidos, arrancar } = montar();
+    const base = () => arranques.at(-2)!.desde - arranques.at(-2)!.t;
+    musica.poner("menu");
+    await arrancar();
+    expect(pedidos).toEqual(["menu-base"]);
+    const entrada = arranques[0]!.desde;
+    ctx.currentTime = 7;
+    musica.poner("puerto");
+    await arrancar();
+    expect(arranques.at(-1)!.desde).toBeCloseTo(entrada, 6);
+    ctx.currentTime = 20;
+    musica.poner("menu");
+    await arrancar();
+    expect(arranques.at(-1)!.desde).toBeCloseTo(entrada + 7, 6);
+    ctx.currentTime = 30;
+    musica.poner("puerto");
+    await arrancar();
+    expect(arranques.at(-1)!.desde).toBeCloseTo(entrada, 6);
+    expect(base()).toBeCloseTo(entrada - 30, 6);
   });
 
   it("la capa mueve la segunda pista; tras una caída baja una y luego vuelve", async () => {

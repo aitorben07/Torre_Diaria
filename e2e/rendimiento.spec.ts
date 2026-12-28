@@ -126,8 +126,8 @@ for (const nivel of [40, 55]) {
 test("fotogramas en 20 s del reto experto con viento y plataforma móvil: los mismos límites (D1 y E3 de la quinta versión)", async ({ page }, testInfo) => {
   test.skip(!!process.env.CI, "Depende del equipo: no se mide en CI");
   test.setTimeout(90_000);
-  await sembrarProgreso(page, { version: 3, niveles: nivelesHasta(25) });
-  // El día 18: toca «ambas».
+  // El experto sale con el reto del día ya jugado. El día 18: toca «ambas».
+  await sembrarProgreso(page, { version: 3, niveles: nivelesHasta(25), diarios: { 18: { puntos: 600, piezas: 20, altura: 8, perfectos: 4, colocadas: "0-19", enSuDia: true, reglas: 4 } } });
   await preparar(page, "2026-11-22T12:00:00Z");
   await page.goto("/");
   await abrirRetos(page);
