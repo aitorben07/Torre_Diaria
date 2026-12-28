@@ -1,8 +1,8 @@
-Estado: pendiente de aprobación del usuario
-Actualizado: 2026-12-28T17:42Z
+Estado: terminado
+Actualizado: 2026-12-28T20:44Z
 Rama: claude/fervent-bohr-zr2aa2
-Paso actual: revisión final, con la historia como un corto (B6 a B11)
-Siguiente paso: con el permiso del usuario, fusionar en `main` y publicar.
+Paso actual: aprobada para `main`, publicada (la subió el usuario) y comprobada en la web
+Siguiente paso: recoger lo que diga el usuario al verla y oírla.
 Decisiones tomadas:
 - Plan y diseño: `tareas.md` y `docs/diseno/historia.md`.
 - Sin `analista-impacto`: no cambian datos, servicios, costes ni seguridad.
