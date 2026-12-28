@@ -18,6 +18,15 @@ Petición del usuario al revisar la séptima (2026-12-28), resumida: música gen
 - B4. En Ajustes, «Ver la historia» pone seguidas las escenas ya vistas.
 - B5. Siguen valiendo saltar, repetir y movimiento reducido.
 
+### B bis. La historia, como un corto
+Petición del usuario (2026-12-28), al ver la historia de la octava: el argumento ya se entiende; ahora, más cinematográfica, con transiciones de entrada y de salida, sin saltos dentro de cada escena, con planos cortos y largos, fondos y detalles más cuidados (como la cuerda del globo al desatarse) y el sonido acorde a la pieza.
+- B6. Cada escena es un solo plano secuencia: la cámara viaja, se acerca y se aleja, sin cortes ni fundidos.
+- B7. Un telón redondo se cierra sobre el juego al entrar y se abre al salir, también al saltarla. Cada escena abre y cierra con un iris sobre la imagen que la une con la siguiente.
+- B8. Fondos por capas con profundidad, luz y primer término; bandas de cine y algo de grano.
+- B9. Los objetos hacen lo que se ve que hacen: el cabo se suelta vuelta a vuelta, el lazo se desata y tira, la tela se rasga y tapa, las huellas se quedan.
+- B10. Música y sonidos escritos para esos segundos: crece antes de los golpes, calla justo antes y cambia con lo que pasa. Los golpes coinciden con la imagen.
+- B11. De 320 px de ancho a escritorio y en apaisado se ve quién hace qué. Con movimiento reducido, viñetas quietas sin telón ni iris.
+
 ### C. Cajas perdidas en el mapa
 - C1. Cada una está sobre algo del fondo de su mundo, más grande y sin pasarela.
 - C2. Se ve cómo se llega desde el camino, y no tapan niveles, estrellas ni carteles (de 320 px a escritorio).
