@@ -330,8 +330,15 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               <ul id="misiones-lista" class="misiones-lista"></ul>
               <p id="misiones-cofre" class="cofre"></p>
             </div>
-            {/* Otros modos: el reto experto (E3). El de la semana irá aquí, a su lado y del mismo tamaño. */}
+            {/* Otros modos: la regla de la semana (sexta versión) y el reto experto (E3). */}
             <div class="accesos" data-de="hoy">
+              <div id="semana" class="ficha acceso">
+                <h3 id="semana-titulo" data-t="semanaCorta">Semana</h3>
+                <p id="semana-regla" class="simbolos"></p>
+                <p id="semana-progreso" class="progreso-semana"></p>
+                <button id="semana-jugar" type="button" class="principal" data-t-aria="jugarSemana" aria-label="Jugar la regla de la semana" data-t="jugar">Jugar</button>
+                <span id="semana-premio" class="premio-logro" aria-hidden="true"></span>
+              </div>
               <div id="experto" class="ficha acceso">
                 <svg class="icono-experto" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5l4.7 4 3.8-7 3.8 7 4.7-4-2 12h-13z" /></svg>
                 <h3 id="experto-titulo" data-t="expertoCorto">Experto</h3>

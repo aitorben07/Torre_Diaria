@@ -1,5 +1,5 @@
 // Pantalla Retos (D2), con tres pestañas (sexta versión): Hoy, lo que se juega
-// (racha, reto, misiones y reto experto); Racha, los congeladores, el camino de
+// (racha, reto, misiones, la regla de la semana y el reto experto); Racha, los congeladores, el camino de
 // los hitos y el calendario del mes (lunes primero); y Metas, los logros. Al
 // tocar un día jugado sale su ficha, que prepara la imagen al pintarse para
 // compartirla sin esperas (F3), como la de hoy en su pestaña. Desde la cuarta
@@ -13,13 +13,14 @@ import { funcionAbierta, nivelDeFuncion, type Funcion } from "../logica/funcione
 import { LOGROS, logroConseguido, textoLogro } from "../logica/logros.ts";
 import { cofreCobrado, cofreDe, estadoMisiones, textoCofre, textoMision, type TipoMision } from "../logica/misiones.ts";
 import type { Progreso } from "../logica/progreso.ts";
+import { estadoSemana, NOMBRE_REGLA, PREMIO_SEMANA, type ReglaSemana } from "../logica/semana.ts";
 import { fechaDeDia } from "../logica/semilla.ts";
 import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos, idiomaActual, tx } from "./idioma.ts";
 import type { Clave } from "../logica/textos/es.ts";
 import type { IconoMeta } from "./iconos.ts";
 import { iconoMoneda, iconoObjeto } from "./tienda.ts";
 import { puedeCompartirArchivos } from "./compartir.ts";
-import { iconoCandado, iconoMeta, iconoSimbolo, nombreMedalla, pintarMedalla } from "./pantallas.ts";
+import { iconoCandado, iconoMeta, iconoSimbolo, iconoVentaja, nombreMedalla, pintarMedalla } from "./pantallas.ts";
 import { conectarPestanas, marcarPestana, type Pestanas } from "./pestanas.ts";
 import { COLORES, temaPorId } from "./temas.ts";
 
@@ -40,6 +41,8 @@ export type AccionesRetos = {
   /** El reto experto de hoy y su repetición (E3, quinta versión). */
   jugarExperto(dia: number): void;
   repetirExperto(dia: number): void;
+  /** La regla de la semana (sexta versión): siempre abierta. */
+  jugarSemana(): void;
   compartir(dia: number): Promise<string>;
   /** Prepara la imagen del día jugado (al pintarlo). */
   preparar(dia: number): void;
@@ -87,6 +90,16 @@ const MISION: Readonly<Record<TipoMision, Clave>> = {
   altura: "misionCortaAltura",
   nivel: "misionCortaNivel",
   reto: "misionCortaReto",
+};
+
+/** Los símbolos de cada regla de la semana. */
+const SIMBOLO_REGLA: Readonly<Record<ReglaSemana, () => SVGSVGElement[]>> = {
+  viento: () => [iconoSimbolo("viento")],
+  hielo: () => [iconoSimbolo("hielo")],
+  plataforma: () => [iconoSimbolo("plataforma")],
+  deprisa: () => [iconoVentaja("velocidad")],
+  vientoHielo: () => [iconoSimbolo("viento"), iconoSimbolo("hielo")],
+  vida: () => [iconoVentaja("vida")],
 };
 
 /** El icono de cada logro sale del principio de su identificador («piezas-1000»). */
@@ -164,6 +177,7 @@ export class PanelRetos {
     conectarPestanas(PESTANAS, (pestana) => this.elegirPestana(pestana));
     porId("experto-jugar").addEventListener("click", () => this.conDiaAlDia(() => this.acciones.jugarExperto(this.ultimo().hoy)));
     porId("experto-repetir").addEventListener("click", () => this.conDiaAlDia(() => this.acciones.repetirExperto(this.ultimo().hoy)));
+    porId("semana-jugar").addEventListener("click", () => this.conDiaAlDia(() => this.acciones.jugarSemana()));
     porId("mes-anterior").addEventListener("click", () => this.moverMes(-1));
     porId("mes-siguiente").addEventListener("click", () => this.moverMes(1));
     porId("hoy-jugar").addEventListener("click", () => this.conDiaAlDia(() => this.acciones.jugar(this.ultimo().hoy)));
@@ -236,6 +250,7 @@ export class PanelRetos {
     this.pintarHitos(p);
     this.pintarHoy(p, hoy);
     this.pintarMisiones(p, hoy);
+    this.pintarSemana(p, hoy);
     this.pintarExperto(p, hoy);
     this.pintarLogros(p);
     const mes = mesVisible(hoy, this.desplazamiento);
@@ -332,6 +347,23 @@ export class PanelRetos {
       nodo("span", "solo-lectores", cobrado ? tx("cofreConseguido") : tx("cofrePremio", { cofre: textoCofre(premio, idiomaActual()) })),
       dibujo,
     );
+  }
+
+  /** La regla de la semana: sus símbolos, la barra hasta la meta con su premio y, ya cobrado, la mejor marca. */
+  private pintarSemana(p: Progreso, hoy: number): void {
+    const { regla, meta, marca, premiada } = estadoSemana(p, hoy);
+    porId("semana-regla").replaceChildren(...SIMBOLO_REGLA[regla](), nodo("span", "solo-lectores", tx(NOMBRE_REGLA[regla])));
+    const progreso = porId("semana-progreso");
+    progreso.classList.toggle("hecha", premiada);
+    const [relleno, lleva] = barra(premiada ? meta : Math.min(marca, meta), meta);
+    if (premiada) lleva.textContent = formatearNumero(marca);
+    const visible = nodo("span", "meta-visible", relleno, lleva);
+    visible.setAttribute("aria-hidden", "true");
+    porId("semana-premio").replaceChildren(iconoMoneda(), formatearNumero(PREMIO_SEMANA));
+    porId("semana-premio").hidden = premiada;
+    const mejor = tx("marcaSemana", { puntos: formatearPuntos(marca) });
+    const falta = tx("metaSemana", { puntos: formatearPuntos(meta), monedas: tx("monedas", { n: PREMIO_SEMANA }) });
+    progreso.replaceChildren(nodo("span", "solo-lectores", premiada ? `${mejor}. ${tx("conseguido")}` : `${mejor}. ${falta}`), visible);
   }
 
   /** Reto experto de hoy (E3): los símbolos de su mecánica o, ya jugado, su medalla. */

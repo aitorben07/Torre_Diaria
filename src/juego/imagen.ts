@@ -6,6 +6,7 @@
 // `location.host` (G5). Estrellas como trazados, nunca como caracteres (G11).
 import { REGLAS_CON_ESPECIALES, type Especial } from "../logica/especiales.ts";
 import type { Pieza } from "../logica/piezas.ts";
+import { NOMBRE_REGLA, numeroSemana, reglaDe } from "../logica/semana.ts";
 import { fechaDeDia } from "../logica/semilla.ts";
 import { formatearAltura, formatearNumero, t, type Idioma } from "../logica/idioma.ts";
 import { idiomaActual } from "./idioma.ts";
@@ -20,8 +21,8 @@ export const MAX_PIEZAS_IMAGEN = 40;
 
 
 export type DatosImagen = {
-  modo: "libre" | "diario" | "nivel" | "experto";
-  /** Día del reto diario o del experto (E3, quinta versión). */
+  modo: "libre" | "diario" | "nivel" | "experto" | "semana";
+  /** Día del reto diario, del experto (E3, quinta versión) o de la partida de la semana. */
   dia?: number;
   /** Nivel y estrellas de esta partida. */
   nivel?: number;
@@ -55,6 +56,7 @@ export function formasParaImagen<T extends { especial?: Especial }>(formas: read
 export function etiquetaModo(datos: Pick<DatosImagen, "modo" | "dia" | "nivel">, idioma: Idioma = idiomaActual()): string {
   if (datos.modo === "libre") return t(idioma, "imagenLibre");
   if (datos.modo === "nivel") return t(idioma, "imagenNivel", { nivel: String(datos.nivel ?? 0) });
+  if (datos.modo === "semana") return t(idioma, "imagenSemana", { regla: t(idioma, NOMBRE_REGLA[reglaDe(numeroSemana(datos.dia ?? 1))]).toUpperCase() });
   const fecha = fechaDeDia(datos.dia ?? 1);
   const mes = t(idioma, "mesesCortos").split(",")[Number(fecha.slice(5, 7)) - 1] ?? "";
   return t(idioma, datos.modo === "experto" ? "imagenExperto" : "imagenReto", { dia: String(datos.dia ?? 1), fecha: t(idioma, "fechaCorta", { dia: String(Number(fecha.slice(8, 10))), mes }) });

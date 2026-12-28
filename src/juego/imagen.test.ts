@@ -9,6 +9,7 @@ describe("imagen para compartir (F1)", () => {
     expect(etiquetaModo({ modo: "diario", dia: 2 })).toBe("RETO #2 · 6 NOV");
     expect(etiquetaModo({ modo: "nivel", nivel: 3 })).toBe("NIVEL 3");
     expect(etiquetaModo({ modo: "experto", dia: 16 })).toBe("RETO EXPERTO #16 · 20 NOV");
+    expect(etiquetaModo({ modo: "semana", dia: 16 })).toBe("SEMANA · PLATAFORMA MÓVIL");
   });
 
   it("la fila de datos lleva altura, perfectos, mejor combo y racha, los que haya", () => {

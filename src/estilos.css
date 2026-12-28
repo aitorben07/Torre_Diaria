@@ -1618,7 +1618,13 @@ button.dia.futuro {
 .acceso {
   flex-flow: row wrap;
   align-items: center;
+  align-content: space-between;
   gap: 0.5rem 0.55rem;
+}
+
+.acceso > button {
+  flex: 1 1 4.5rem;
+  padding-inline: 0.5rem;
 }
 
 .acceso h3 {
@@ -1633,6 +1639,31 @@ button.dia.futuro {
   stroke: var(--tinta);
   stroke-width: 2;
   stroke-linejoin: round;
+}
+
+/* La semana: la barra hasta la meta y lo que se lleva; el premio, junto a «Jugar». */
+.progreso-semana {
+  flex: 1 1 100%;
+}
+
+.progreso-semana .meta-visible {
+  grid-template-columns: minmax(2.5rem, 1fr) auto;
+}
+
+#semana-premio {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 700;
+}
+
+#semana-premio[hidden] {
+  display: none;
+}
+
+#semana-premio .moneda {
+  width: 1.2rem;
+  height: 1.2rem;
 }
 
 .acceso.cerrado .icono-experto {

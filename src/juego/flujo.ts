@@ -18,9 +18,10 @@ export const ESPERA_FIN_MS = 700;
  * `repeticion`: las piezas de hoy ya jugado, que no cuenta (D1);
  * `nivel`: un nivel del mapa (E3);
  * `experto` y `repeticionExperto`: el reto experto de hoy y su repetición (E3
- * de la quinta versión), con las mismas reglas que los dos del reto diario.
+ * de la quinta versión), con las mismas reglas que los dos del reto diario;
+ * `semana`: la regla de la semana, las veces que se quiera (sexta versión).
  */
-export type Modo = "libre" | "oficial" | "repeticion" | "nivel" | "experto" | "repeticionExperto";
+export type Modo = "libre" | "oficial" | "repeticion" | "nivel" | "experto" | "repeticionExperto" | "semana";
 /**
  * `seguir`: «¿Seguir?» al perder la última vida en la libre, con la partida quieta (I3).
  * `tutorial`: las tres pantallas de la primera partida, o «Cómo se juega» desde Ajustes (C24, C26).
@@ -84,6 +85,8 @@ export type Accion =
   | { tipo: "jugarExperto"; dia: number }
   /** «Jugar otra vez (no cuenta)» del reto experto de hoy, ya jugado. */
   | { tipo: "repetirExperto"; dia: number }
+  /** «Jugar» en la tarjeta de la semana, u «Otra vez» en su fin (sexta versión). */
+  | { tipo: "jugarSemana" }
   /** «Jugar el reto» desde el aviso del enlace del amigo; si su día ya pasó, «Jugar el reto de hoy» (C21). */
   | { tipo: "jugarReto"; reto: Reto }
   /** «Jugar» en la ficha de un nivel, o «Repetir» en su fin (E3). */
@@ -146,10 +149,11 @@ export function verResultado(dia: number): Flujo {
 /**
  * El reto diario, el experto y sus repeticiones no se pueden dejar a medias: se podrían mirar
  * las piezas y empezar otra vez. Se pausan, pero desde la pausa solo se abren
- * los Ajustes y no hay «Inicio» ni «Abandonar» (impacto §5, R-3).
+ * los Ajustes y no hay «Inicio» ni «Abandonar» (impacto §5, R-3). La regla de
+ * la semana sí: se repite cuanto se quiera y solo cuenta la mejor marca.
  */
 export function sinSalida(modo: Modo): boolean {
-  return modo !== "libre" && modo !== "nivel";
+  return modo !== "libre" && modo !== "nivel" && modo !== "semana";
 }
 
 /** ¿Acepta la pantalla toques y botones? En el fin y en «¿Seguir?», solo pasados `ESPERA_FIN_MS`. */
@@ -229,6 +233,8 @@ function paso(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, nivelDisponibl
       const modo = repite ? "repeticionExperto" : "experto";
       return { flujo: empezar(modo, hoy), orden: { tipo: "jugar", modo, dia: hoy } };
     }
+    case "jugarSemana":
+      return { flujo: empezar("semana", hoy), orden: { tipo: "jugar", modo: "semana", dia: hoy } };
     case "abrir": {
       // Desde «¿Seguir?» no se abre nada: se sigue o se ve el resultado (I3).
       if (flujo.pantalla === accion.panel || flujo.pantalla === "seguir") return { flujo, orden: NADA };

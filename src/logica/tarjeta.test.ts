@@ -52,6 +52,11 @@ describe("generarTarjeta (F2)", () => {
     expect(leerReto(texto.split(" ").at(-1)!, 16)).toBeNull();
   });
 
+  it("la de la semana dice su regla y enlaza la página principal (5.1, sexta versión)", () => {
+    const semana: DatosTarjeta = { modo: "semana", regla: "Viento", puntos: 1400, altura: 12.25, origen: ORIGEN };
+    expect(generarTarjeta(semana)).toBe(`Torre Diaria, semana «Viento»: 1.400 puntos y 12,3 m.\n¿Me superas? ${ORIGEN}/`);
+  });
+
   it("la del reto experto dice cuál es y enlaza la página principal, nunca con ?reto= (E3, v5)", () => {
     const experto: DatosTarjeta = { modo: "experto", dia: 16, puntos: 5400, altura: 40.25, origen: ORIGEN };
     expect(generarTarjeta(experto)).toBe(`Torre Diaria, reto experto #16: 5.400 puntos y 40,3 m.\n¿Me superas? ${ORIGEN}/`);

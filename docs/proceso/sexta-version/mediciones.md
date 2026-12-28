@@ -183,3 +183,18 @@ Ventaja del Glaciar (el hielo resbala menos), `medir:ventajas -- --equipo=+glaci
 | Media con CPU ×9, nivel 40, 3 medidas | 19,0, 18,9, 21,5 | 19,5, 21,8, 27,0 | 18,8, 18,8, 20,1 (bajó a 1 píxel) |
 
 Se cumple, 6 de 6 en los dos niveles, pero **aquí también se cumplía antes**: este equipo no reproduce los 28 a 36 ms del nivel 40 en el del usuario. Está medido que ahora se pinta menos; que allí baje de 33 ms falta comprobarlo.
+
+## Bloque 5
+
+### 5.1 Regla de la semana
+
+`npm run medir:semana` (30 semanas por regla y perfil, 54 s). La meta es la mediana del novato, a 50 hacia abajo; por perfil, la mediana de puntos de cada perfil.
+
+| Regla | Meta | Novato | Medio | Experto |
+|---|---|---|---|---|
+| Viento | **350** | 353 | 1.763 | 7.063 |
+| Hielo | **350** | 380 | 3.178 | 7.075 |
+| Plataforma móvil, más deprisa | **400** | 415 | 1.958 | 6.975 |
+| Deprisa | **300** | 310 | 728 | 7.125 |
+| Viento y hielo | **400** | 433 | 2.430 | 6.885 |
+| Una vida | **250** | 273 | 2.900 | 6.870 |

@@ -17,6 +17,7 @@ import { cambiarPermiso, contarFallo } from "../logica/medida.ts";
 import { contarDerrota, derrotasSeguidas, estrellasDe, mundoDe, nivelDisponible, nivelPorNumero, opcionesDeNivel, registrarNivel, textoMeta, textoObjetivo, totalEstrellas, ultimoDisponible, type NivelRegistrado } from "../logica/niveles.ts";
 import { comprarObjeto, gastarObjeto, nombreObjeto, objetoPorId, objetosNuevos, pagarSeguir, pagosSeguir, REGALO_DESBLOQUEO, type PagoSeguir } from "../logica/objetos.ts";
 import { cobrarObjetoVideo, cobrarVideoMonedas, corregirReloj, MONEDAS_VIDEO } from "../logica/recompensas.ts";
+import { cobrarSemana, estadoSemana, NOMBRE_REGLA, numeroSemana, opcionesSemana, reglaDe, semillaSemana, type SemanaCobrada } from "../logica/semana.ts";
 import { leerLibre, leerReto } from "../logica/reto.ts";
 import { almacenDelNavegador } from "../logica/registro.ts";
 import { deTramos, Guardado, type DiaJugado, type Progreso } from "../logica/progreso.ts";
@@ -434,8 +435,8 @@ function verGuardado(dia: number): void {
 function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: string): void {
   const nivel = modo === "nivel" ? nivelPorNumero(numeroNivel) : null;
   const experto = esExperto(modo);
-  const semilla = nivel ? nivel.semilla : modo === "libre" ? semillaLibre(codigo) : experto ? semillaExperto(dia) : fechaDeDia(dia);
-  const opciones = nivel ? conVentajas(opcionesDeNivel(nivel, derrotasSeguidas(guardado.actual, nivel.numero))) : modo === "libre" ? conVentajas(opcionesDeLibre()) : experto ? opcionesExperto(dia) : OPCIONES_RETO;
+  const semilla = nivel ? nivel.semilla : modo === "libre" ? semillaLibre(codigo) : experto ? semillaExperto(dia) : modo === "semana" ? semillaSemana(numeroSemana(dia)) : fechaDeDia(dia);
+  const opciones = nivel ? conVentajas(opcionesDeNivel(nivel, derrotasSeguidas(guardado.actual, nivel.numero))) : modo === "libre" ? conVentajas(opcionesDeLibre()) : experto ? opcionesExperto(dia) : modo === "semana" ? opcionesSemana(numeroSemana(dia)) : OPCIONES_RETO;
   // Si el reto oficial anterior no llegó a acabar, la racha pendiente se revisa ahora.
   if (rachaPendiente) {
     rachaPendiente = false;
@@ -504,8 +505,8 @@ function puntosAmigo(modoPartida: Modo, diaPartida: number): number | null {
     const codigo = codigoDeSemilla(ui.juego().dataset.semilla ?? "");
     return libreAmigo && codigo === libreAmigo.semilla ? libreAmigo.puntos : null;
   }
-  // El enlace es del reto clásico: el experto no se compara con él.
-  if (!reto || modoPartida === "nivel" || esExperto(modoPartida) || reto.dia !== diaPartida) return null;
+  // El enlace es del reto clásico: el experto y la semana no se comparan con él.
+  if (!reto || modoPartida === "nivel" || modoPartida === "semana" || esExperto(modoPartida) || reto.dia !== diaPartida) return null;
   return reto.puntos;
 }
 
@@ -519,7 +520,7 @@ function datosImagen(datos: DatosFin, modoPartida: Modo, premios: Premios): Dato
   const { tema } = equipado(guardado.actual);
   const enPiezas = datos.reglas === 1;
   return {
-    modo: modoPartida === "nivel" ? "nivel" : modoPartida === "libre" ? "libre" : esExperto(modoPartida) ? "experto" : "diario",
+    modo: modoPartida === "nivel" || modoPartida === "libre" || modoPartida === "semana" ? modoPartida : esExperto(modoPartida) ? "experto" : "diario",
     dia: datos.dia,
     nivel: flujo.nivel,
     estrellas: premios.nivel?.estrellas ?? 0,
@@ -539,7 +540,7 @@ function datosImagen(datos: DatosFin, modoPartida: Modo, premios: Premios): Dato
 
 /** Nombre del PNG descargado: `torre-diaria-<modo>.png`. */
 function nombreImagen(modoPartida: Modo): string {
-  return `torre-diaria-${modoPartida === "nivel" ? "nivel" : modoPartida === "libre" ? "libre" : esExperto(modoPartida) ? "experto" : "reto"}.png`;
+  return `torre-diaria-${modoPartida === "nivel" || modoPartida === "libre" || modoPartida === "semana" ? modoPartida : esExperto(modoPartida) ? "experto" : "reto"}.png`;
 }
 
 /** Datos de la tarjeta de texto (F2) para lo que muestra el fin. */
@@ -552,6 +553,7 @@ function datosTarjeta(datos: DatosFin, modoPartida: Modo, premios: Premios): Dat
     return { modo: "libre", codigo: codigoDeSemilla(ui.juego().dataset.semilla ?? ""), puntos: datos.puntos, altura: datos.altura, origen };
   }
   if (esExperto(modoPartida)) return { modo: "experto", dia: datos.dia, puntos: datos.puntos, altura: datos.altura, origen };
+  if (modoPartida === "semana") return { modo: "semana", regla: nombreRegla(datos.dia), puntos: datos.puntos, altura: datos.altura, origen };
   const enPiezas = datos.reglas === 1;
   // La racha solo se escribe en el oficial de hoy jugado en su día (recién acabado o visto después).
   const racha = modoPartida === "oficial" ? rachaDelDia(datos.dia) : 0;
@@ -561,10 +563,16 @@ function datosTarjeta(datos: DatosFin, modoPartida: Modo, premios: Premios): Dat
 
 type Premios = Pick<DatosPantallaFin, "nuevoRecord" | "diario" | "monedas" | "desbloqueo" | "logro" | "nivel" | "cofre" | "objeto" | "logros">;
 
+/** Nombre de la regla de la semana del día `dia`. */
+function nombreRegla(dia: number): string {
+  return tx(NOMBRE_REGLA[reglaDe(numeroSemana(dia))]);
+}
+
 /** Título del fin según el modo. */
 function tituloFin(modoPartida: Modo, dia: number): string {
   if (modoPartida === "libre") return tx("partidaLibre");
   if (modoPartida === "nivel") return tx("nivelN", { nivel: String(flujo.nivel) });
+  if (modoPartida === "semana") return tx("tituloSemana", { regla: nombreRegla(dia) });
   if (esExperto(modoPartida)) return tx(modoPartida === "experto" ? "expertoN" : "expertoNoCuenta", { dia: String(dia) });
   return tx(modoPartida === "repeticion" ? "retoDelDiaNoCuenta" : "retoDelDia", { dia: String(dia) });
 }
@@ -576,7 +584,7 @@ function conPuertaCerrada(): boolean {
 
 /** Texto del botón principal del fin: en un nivel, «Siguiente nivel» si se ganó y hay otro, o «Mapa» si espera tras su puerta; si no, «Repetir». */
 function textoPrincipal(modoPartida: Modo): string {
-  if (modoPartida === "libre") return tx("otraVez");
+  if (modoPartida === "libre" || modoPartida === "semana") return tx("otraVez");
   if (modoPartida !== "nivel") return tx("partidaLibre");
   if (conPuertaCerrada()) return tx("mapa");
   return tx(finNivel?.victoria && finNivel.haySiguiente ? "siguienteNivel" : "repetir");
@@ -584,6 +592,7 @@ function textoPrincipal(modoPartida: Modo): string {
 
 /** Lo que hace el botón principal del fin (y Espacio o Intro en el fin). */
 function accionPrincipal(): Accion {
+  if (flujo.modo === "semana") return { tipo: "jugarSemana" };
   if (flujo.modo !== "nivel") return { tipo: "libre" };
   if (conPuertaCerrada()) return { tipo: "abrir", panel: "niveles" };
   return finNivel?.victoria && finNivel.haySiguiente ? { tipo: "siguienteNivel" } : { tipo: "jugarNivel", nivel: flujo.nivel };
@@ -608,7 +617,7 @@ function celebrarEstrellas(estrellas: number): void {
 }
 
 function mostrarFin(datos: DatosFin, modoPartida: Modo, premios: Premios = {}): void {
-  const libre = modoPartida === "libre";
+  const record = modoPartida === "libre" ? guardado.actual.libre.record : modoPartida === "semana" ? estadoSemana(guardado.actual, datos.dia).marca : null;
   const enPiezas = datos.reglas === 1;
   modoFin = modoPartida;
   finNivel = modoPartida === "nivel" && premios.nivel ? { victoria: premios.nivel.victoria, haySiguiente: premios.nivel.haySiguiente } : null;
@@ -619,7 +628,7 @@ function mostrarFin(datos: DatosFin, modoPartida: Modo, premios: Premios = {}): 
     enPiezas,
     altura: datos.altura,
     tarjeta: textoTarjeta,
-    record: libre ? guardado.actual.libre.record : null,
+    record,
     puntosAmigo: puntosAmigo(modoPartida, datos.dia),
     principal: textoPrincipal(modoPartida),
     principalMapa: conPuertaCerrada(),
@@ -671,7 +680,8 @@ function textosExtra(extra: Extra): Pick<Premios, "cofre" | "logros"> {
 /**
  * Cobra la partida acabada (C2, D1): la libre suma monedas y récord; la
  * oficial guarda el día con su medalla, racha y premio; el reto experto, el suyo
- * sin racha (E3, quinta versión); las repeticiones, nada.
+ * sin racha (E3, quinta versión); la de la semana, sus monedas y, al llegar a
+ * la meta, el premio; las repeticiones, nada.
  * Avisa de los escenarios que se desbloquean.
  */
 function cobrar(actual: Partida, modo: Modo, dia: number): Premios {
@@ -735,6 +745,18 @@ function cobrar(actual: Partida, modo: Modo, dia: number): Premios {
     const hecho = experto as ExpertoRegistrado | null;
     premios.monedas = hecho?.nuevo ? hecho.monedas : null;
     premios.diario = hecho?.nuevo ? { medalla: hecho.medalla, texto: hecho.medalla ? nombreMedalla(hecho.medalla) : tx("sinMedalla") } : { medalla: null, texto: tx("yaJugado") };
+  } else if (modo === "semana") {
+    let semana: SemanaCobrada | null = null;
+    guardado.cambiar((p) => {
+      semana = cobrarSemana(p, diaEmpezada, hoy, partidaAcabada);
+      if (!semana.nuevo) return semana.progreso;
+      ganado = premiar(p, semana.progreso, partidaAcabada);
+      return ganado.progreso;
+    });
+    const hecho = semana as SemanaCobrada | null;
+    premios.monedas = hecho?.nuevo ? hecho.monedas : null;
+    premios.nuevoRecord = hecho?.nuevaMarca ?? false;
+    premios.logro = hecho?.premio ? tx("finSemana", { n: hecho.premio }) : null;
   } else {
     premios.monedas = null;
   }
@@ -1106,6 +1128,7 @@ const panelRetos = new PanelRetos(
     repetir: (dia) => actuar({ tipo: "repetirDia", dia }),
     jugarExperto: (dia) => actuar({ tipo: "jugarExperto", dia }),
     repetirExperto: (dia) => actuar({ tipo: "repetirExperto", dia }),
+    jugarSemana: () => actuar({ tipo: "jugarSemana" }),
     compartir: compartirDia,
     preparar: prepararDia,
     descargar: descargarDia,
@@ -1123,12 +1146,15 @@ const panelRetos = new PanelRetos(
 function actualizarHud(): void {
   if (!partida) return;
   const { puntos, vidas, combo } = partida.estado();
-  const record = flujo.modo === "libre" ? guardado.actual.libre.record : null;
+  // En la semana, la meta hasta cobrar su premio y, después, la mejor marca.
+  const semana = flujo.modo === "semana" ? estadoSemana(guardado.actual, flujo.dia) : null;
+  const record = flujo.modo === "libre" ? guardado.actual.libre.record : semana?.premiada ? semana.marca : null;
   const nivel = flujo.modo === "nivel" ? nivelPorNumero(flujo.nivel) : null;
+  const metaSemana = semana && !semana.premiada ? tx("metaPuntos", { n: semana.meta }) : null;
   const clave = `${puntos}|${vidas}|${combo}|${record}|${flujo.nivel}`;
   if (clave === hudPintado) return;
   hudPintado = clave;
-  pintarHud({ puntos, vidas, vidasMax: VIDAS_MAX, combo, record, meta: nivel ? textoMeta(nivel, idiomaActual()) : null });
+  pintarHud({ puntos, vidas, vidasMax: VIDAS_MAX, combo, record, meta: nivel ? textoMeta(nivel, idiomaActual()) : metaSemana });
 }
 
 

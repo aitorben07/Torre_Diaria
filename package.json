@@ -19,6 +19,7 @@
     "medir:niveles": "node scripts/medir-niveles.ts",
     "medir:ventajas": "node scripts/medir-ventajas.ts",
     "medir:experto": "node scripts/medir-experto.ts",
+    "medir:semana": "node scripts/medir-semana.ts",
     "copiar:agentes": "node scripts/copiar-agentes.mjs"
   },
   "dependencies": {

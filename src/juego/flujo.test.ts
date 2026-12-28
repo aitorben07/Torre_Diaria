@@ -370,3 +370,18 @@ describe("reto experto (E3, quinta versión)", () => {
     expect(transicion(fin, { tipo: "libre" }, { ...conExperto([], true, HOY + 1), ahora: 20_000 }).orden).toMatchObject({ tipo: "jugar", modo: "libre" });
   });
 });
+
+describe("regla de la semana (5.1, sexta versión)", () => {
+  it("se juega siempre, y otra vez desde su fin", () => {
+    const retos: Flujo = { ...enInicio(HOY), pantalla: "retos", debajo: "inicio" };
+    const juega = { flujo: empezar("semana", HOY), orden: { tipo: "jugar", modo: "semana", dia: HOY } };
+    expect(transicion(retos, { tipo: "jugarSemana" }, contexto(0))).toEqual(juega);
+    const fin = transicion(empezar("semana", HOY), { tipo: "terminar" }, contexto(0)).flujo;
+    expect(transicion(fin, { tipo: "jugarSemana" }, contexto(ESPERA_FIN_MS))).toEqual(juega);
+  });
+
+  it("se puede dejar a medias, no como los retos", () => {
+    const pausa = transicion(empezar("semana", HOY), { tipo: "pausar" }, contexto(0)).flujo;
+    expect(transicion(pausa, { tipo: "inicio" }, contexto(0)).orden).toEqual({ tipo: "inicio" });
+  });
+});
