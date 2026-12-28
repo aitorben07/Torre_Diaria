@@ -54,6 +54,7 @@ test("el adorno no sale en los retos ni en la semana; fuera de temporada se sigu
   await page.locator('#adornos [data-adorno="adorno-copo"]').click();
   await expect(page.locator("#adorno-texto")).toHaveText("Termina 1 partida");
   await expect(page.locator("#adorno-progreso")).toBeHidden();
+  await page.keyboard.press("Escape");
   await abrirRetos(page);
   await page.getByRole("button", { name: "Jugar la regla de la semana" }).click();
   await expect(juego(page)).toHaveAttribute("data-modo", "semana");

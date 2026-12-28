@@ -121,7 +121,9 @@ test("al abrir el mapa con el nivel 8 disponible, su ficha queda visible sin des
   await expect(page.locator("#niveles-estrellas")).toHaveText("15");
   // Sin monedas en el mapa: solo las estrellas (C14).
   await expect(page.locator("#niveles svg.moneda")).toHaveCount(0);
-  await expect(page.locator("#niveles-estrellas-total")).toHaveText("/75");
+  // La Ciudad ya tiene sus 15 estrellas, pero hasta pasar el 10 su puerta sigue ahí.
+  await expect(page.locator("#mapa-puerta")).toHaveClass(/completa/);
+  await expect(page.locator("#niveles-estrellas-total")).toHaveText("/30");
   // La tarjeta del inicio dice las estrellas, y el siguiente nivel en su aria-label (E2, C8).
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /^Niveles/ })).toHaveAttribute("aria-label", "Niveles: nivel 8, 15 estrellas");
@@ -428,6 +430,8 @@ test("en 320×568 la pausa del nivel 10, con el objetivo más largo, cabe sin de
 test("al abrir el mapa se ve centrado el nivel actual en los cuatro mundos, y el título es el de su mundo (D3 de la quinta versión)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo maquetación: basta con escritorio (R17)");
   test.setTimeout(90_000);
+  // Los mundos ya estrenados: el mapa no se mueve solo.
+  await sembrarV6(page, { mundos: ["ciudad", "nubes", "glaciar"] });
   await preparar(page);
   await page.goto("/");
   for (const [n, mundo, tramo] of [
@@ -595,7 +599,7 @@ test("la puerta de la Ciudad se abre con 15 estrellas y el 10 pasado, con sus nu
   const niveles = page.locator(".nivel-boton");
   await expect(niveles).toHaveCount(10);
   await expect(puerta).toHaveAccessibleName("Ciudad, cerrada: 12 de 15 estrellas");
-  await expect(puerta).toHaveText("12/15");
+  await expect(puerta.locator(".cartel:visible")).toHaveText("12/15");
   await expect(page.locator("#niveles-estrellas-total")).toHaveText("/30");
   // Encima de la puerta no hay nada: es lo más alto a lo que se llega.
   const arriba = await page.locator("#mapa").evaluate((mapa) => {

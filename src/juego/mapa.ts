@@ -23,8 +23,6 @@ import { temaPorId } from "./temas.ts";
 const SVG = "http://www.w3.org/2000/svg";
 /** Estrella de cinco puntas en un `viewBox` de 24 (G11: nunca un carácter). */
 export const RUTA_ESTRELLA = "M12 2.6l2.8 5.9 6.5.8-4.8 4.5 1.2 6.4L12 17l-5.7 3.2 1.2-6.4-4.8-4.5 6.5-.8z";
-/** Un triángulo: ver la escena. */
-const RUTA_VER = "M8 5.5v13l11-6.5z";
 const RUTA_CANDADO = "M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9.5h-13z";
 /** Columna de cada nivel en el zigzag, en % del ancho: centro, derecha, centro, izquierda… */
 export const COLUMNAS = [50, 76, 50, 24] as const;
@@ -177,9 +175,9 @@ export class PanelNiveles {
       }),
     );
     porId("mapa").addEventListener("scroll", () => this.pintarMundo(), { passive: true });
-    // Mientras se abre un mundo, el primer toque solo lleva al final.
+    // Mientras se abre un mundo, el primer toque solo lleva al final; «Volver» vuelve.
     const cortar = (evento: Event) => {
-      if (!this.saltar()) return;
+      if ((evento.target as Element).closest("#cerrar-niveles") || !this.saltar()) return;
       evento.preventDefault();
       evento.stopPropagation();
     };
@@ -396,13 +394,7 @@ export class PanelNiveles {
     // Con `data-t`, el cambio de idioma lo traduce solo.
     texto.dataset.t = EN_EL_MAPA[id].nombre;
     texto.textContent = tx(EN_EL_MAPA[id].nombre);
-    const icono = document.createElementNS(SVG, "svg");
-    icono.setAttribute("viewBox", "0 0 24 24");
-    icono.setAttribute("aria-hidden", "true");
-    const ruta = document.createElementNS(SVG, "path");
-    ruta.setAttribute("d", RUTA_VER);
-    icono.append(ruta);
-    boton.append(texto, icono);
+    boton.append(texto);
     boton.addEventListener("click", () => {
       const altura = porId("mapa").scrollTop;
       this.contar(id, () => {

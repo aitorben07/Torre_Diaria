@@ -114,14 +114,15 @@ test("con movimiento reducido, la escena va por viñetas quietas y el mapa no se
   await sembrarProgreso(page, conNiveles(10, 2));
   await preparar(page);
   await page.goto("/");
-  await abrirNiveles(page);
+  await page.getByRole("button", { name: /^Niveles/ }).click();
   await enEscena(page, "ciudad");
   await expect(page.locator(".apertura")).toHaveCount(0);
   await page.waitForTimeout(1000);
-  const foto = () => page.locator("#historia-planos").screenshot();
+  const foto = () => page.evaluate(() => [...document.querySelectorAll<HTMLCanvasElement>("#historia-planos canvas")].filter((c) => c.style.opacity === "1").map((c) => c.toDataURL()).join());
   const primera = await foto();
   await page.waitForTimeout(600);
-  expect((await foto()).equals(primera)).toBe(true);
+  expect(primera.length).toBeGreaterThan(1000);
+  expect(await foto()).toBe(primera);
   await page.locator("#historia-saltar").click();
   await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
   await expect(page.locator("#niveles")).not.toHaveAttribute("data-marcha", "");
@@ -135,7 +136,7 @@ test("con el último nivel pasado, el mapa cuenta el final una vez", async ({ pa
   await sembrarProgreso(page, conNiveles(55));
   await preparar(page);
   await page.goto("/");
-  await abrirNiveles(page);
+  await page.getByRole("button", { name: /^Niveles/ }).click();
   await enEscena(page, "final");
   await page.locator("#historia-saltar").click();
   await expect(juego(page)).toHaveAttribute("data-estado", "niveles");

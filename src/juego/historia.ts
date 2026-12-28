@@ -62,6 +62,7 @@ export class LienzoPlano {
   }
 
   ajustar(): void {
+    this.segundo = -1;
     this.lienzo.ajustar();
     const { medioAlto } = this.lienzo.centrarEn(0);
     // De pie sobra alto: va casi todo al cielo, y no al agua o a la calle.
@@ -71,6 +72,8 @@ export class LienzoPlano {
   }
 
   pintar(segundo: number): void {
+    // Quieta (mientras llega la música o con movimiento reducido), con una vez basta.
+    if (segundo === this.segundo) return;
     this.segundo = segundo;
     this.lienzo.dibujar(null, segundo * 1000);
   }

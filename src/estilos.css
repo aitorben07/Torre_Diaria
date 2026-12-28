@@ -2569,11 +2569,13 @@ svg.estrella.llena path {
   pointer-events: auto;
 }
 
-.nombre-tramo svg {
-  width: 1.1rem;
-  height: 1.1rem;
-  margin-right: -0.25rem;
-  fill: var(--tinta);
+/* Un triángulo: se puede ver su historia. */
+.nombre-tramo::after {
+  content: "";
+  width: 0.6rem;
+  height: 0.75rem;
+  background: var(--tinta);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
 .mapa-tramo.puerto .nombre-tramo {
