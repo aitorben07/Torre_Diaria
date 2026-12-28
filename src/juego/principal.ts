@@ -1494,7 +1494,8 @@ const MIRADA_MS = 400;
 function sonarMusica(): void {
   const juego = ui.juego();
   const { escenario } = juego.dataset;
-  const mirado = flujo.pantalla === "niveles" ? ui.niveles().dataset.mundo : undefined;
+  const enMapa = flujo.pantalla === "niveles" || (flujo.pantalla === "historia" && juego.dataset.estado === "niveles");
+  const mirado = enMapa ? ui.niveles().dataset.mundo : undefined;
   // La historia pone la suya (`mostrarHistoria`).
   if (!historia.abierta && mirado !== mundoMirado) {
     mundoMirado = mirado;
@@ -1563,7 +1564,8 @@ function pedirSoltar(): void {
  * su cable sale bajo el logo (C6).
  */
 function escenaInicio(ahora: number): EstadoPartida | null {
-  if (flujo.pantalla !== "inicio" && flujo.debajo !== "inicio") {
+  // Mientras el telón se cierra sobre el inicio, la pieza sigue ahí.
+  if (flujo.pantalla !== "inicio" && flujo.debajo !== "inicio" && ui.juego().dataset.estado !== "inicio") {
     lienzo.ponerCableDesde(null);
     return null;
   }

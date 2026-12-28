@@ -93,8 +93,6 @@ function sol(q: Cuadro, x: number, y: number, r: number, color: string, halo: st
     c.globalAlpha = 1;
     bola(c, x + 0.06, y - 0.05, r, halo);
     bola(c, x, y, r, color);
-    // Rayas de imprenta en la parte de abajo.
-    for (let i = 0; i < 4; i++) franja(c, halo, x - r, y - r * (0.35 + i * 0.17), r * 2 * Math.sqrt(1 - (0.35 + i * 0.17) ** 2) * 0.99, 0.05, 0);
   });
 }
 function cumulos(q: Cuadro, t: number, p: number, y: number, s: number, color: string, sombraDe: string, cada = 5): void {
@@ -177,7 +175,7 @@ function fondoPuerto(q: Cuadro, t: number): void {
   q.capa(0.8, (c, v) => mar(c, t, v, -0.1, "#7E9BD0", "#B9CBEA", 0.85));
 }
 /** El muelle de madera, con sus pilotes, su farol y lo que se deja en los puertos. */
-function muelle(c: C, t: number): void {
+function muelle(c: C): void {
   for (let x = -5.6; x < 2.1; x += 1.25) {
     franja(c, oscurecer(COLORES.naranja, 0.62), x, -3, 0.2, 2.9);
     franja(c, TINTA, x + 0.15, -3, 0.05, 2.9, 0.5);
@@ -208,7 +206,6 @@ function muelle(c: C, t: number): void {
   for (const [y, r] of [[0.05, 0.3], [0.13, 0.26], [0.2, 0.2]] as const) {
     bola(c, -2.1, y, r, SOGA, 0.025, 0.06);
   }
-  void t;
 }
 /** La plaza del tranvía, al otro lado del agua: el tope de la vía y la marquesina. */
 function plaza(c: C, v: Vista): void {
@@ -270,7 +267,7 @@ const puerto: Escena = {
       plaza(c, v);
       cable(c, v, 3.7, 6.2);
       franja(c, TINTA, 6.1, 0.1, 0.1, 3.65);
-      muelle(c, t);
+      muelle(c);
       // El pilote donde se posa la gaviota.
       poligono(c, oscurecer(COLORES.naranja, 0.5), [3.72, -3, 3.98, -3, 3.98, 0.3, 3.72, 0.3]);
       franja(c, PAPEL, 3.72, 0.12, 0.26, 0.18);
@@ -409,7 +406,7 @@ const GLOBO_X = 27.9;
 /** Metros andados por el tranvía: frena entre 4,4 y 5,6. */
 const rodado = (t: number) => (t < 4.4 ? t * 3.4 : 14.96 + 3.4 * ((Math.min(t, 5.6) - 4.4) - (Math.min(t, 5.6) - 4.4) ** 2 / 2.4));
 /** Lo que ha subido el globo desde que se suelta. */
-const subida = (t: number) => (t < 24.375 ? 0 : Math.min((t - 24.375) ** 2 * 0.36, 0.6 + (t - 25.6) * 0.9 + Math.max(0, t - 25.6) ** 2 * 0.28));
+const subida = (t: number) => (t < 25.6 ? Math.max(0, t - 24.375) ** 2 * 0.36 : 0.54 + (t - 25.6) * 0.88 + (t - 25.6) ** 2 * 0.28);
 const globoCiudad = (t: number): [number, number] => [GLOBO_X + subida(t) * 0.12, TECHO + 0.38 + Math.sin(t * 1.3) * 0.04 + subida(t)];
 
 function fondoCiudad(q: Cuadro, t: number): void {
@@ -476,7 +473,7 @@ function calle(c: C, t: number, v: Vista): void {
   cable(c, v, 3.7, v.izq);
 }
 /** El edificio de la gaviota: el portal, la escalera a la vista y, arriba, la azotea. */
-function edificio(c: C, t: number, v: Vista): void {
+function edificio(c: C, t: number): void {
   const [x, ancho] = [CASA_X, 12.2];
   const pared = "#E08B78";
   poligono(c, pared, [x, 0.1, x + ancho, 0.1, x + ancho, TECHO, x, TECHO], 0.045);
@@ -520,7 +517,6 @@ function edificio(c: C, t: number, v: Vista): void {
     cabo(c, [[a, y], [b, y + PELDANO]], 0.13, "#C9895A");
     cabo(c, [[a, y + 0.5], [b, y + PELDANO + 0.5]], 0.03, "#A06A48");
   }
-  void v;
 }
 const PELDANO = (TECHO - 1.2) / TRAMOS;
 /** Por delante de quien sube: los barrotes del cristal y el portal. */
@@ -577,7 +573,7 @@ const ciudad: Escena = {
   dura: 30,
   tomas: [
     [0, 2.7, 4.2, 5.6], [1.6, 5.8, 2.6, 8.8], [2.7, 9.3, 1.1, 5.4], [3.8, 13.2, 1.5, 6], [5.2, 17.6, 2.1, 8.2], [6.6, 19.4, 1.5, 7.2], [7.5, 21.4, 1.4, 6.6], [10.6, 21.9, 7.4, 7], [11.6, 22.6, 10.3, 7.4], [12.6, 24, 10.6, 7.8],
-    [14.2, 24.2, 11, 7.6], [15.2, 24.05, 12, 4.4], [16.1, 24, 12.25, 3.2], [16.6, 24.2, 11.7, 5], [17.5, 25.6, 10.2, 7.4], [19, 24.6, 14.6, 8], [20.3, 26.6, 10.6, 7], [21.7, 27.2, 10.4, 6.2], [22.5, 26.15, 9.4, 2.1], [24, 26.2, 9.42, 1.9],
+    [14.2, 24.2, 11, 7.6], [15.2, 24.05, 12, 4.4], [16.1, 24, 12.25, 3.2], [16.6, 24.2, 11.7, 5], [17.5, 25.6, 10.2, 7.4], [19, 26, 11.7, 9.2], [20.3, 26.6, 10.6, 7], [21.7, 27.2, 10.4, 6.2], [22.5, 26.15, 9.4, 2.1], [24, 26.2, 9.42, 1.9],
     [24.9, 27, 10.6, 6], [26, 28, 11.8, 8.4], [28, 28.3, 15.6, 11], [30, 28.7, 21, 9],
   ],
   golpes: [[5.6, 0.3], [11.25, 0.6], [12.5, 0.3], [13.125, 0.3], [13.75, 0.3], [14.375, 0.3], [17.5, 0.7], [24.1, 0.5]],
@@ -592,7 +588,7 @@ const ciudad: Escena = {
     q.capa(1, (c, v) => {
       calle(c, t, v);
       if (v.der > CASA_X - 1) {
-        edificio(c, t, v);
+        edificio(c, t);
         // Suben corriendo: se las ve por el cristal.
         for (const [i, quien] of TODAS.entries()) {
           const entra = 7.35 + (3 - i) * 0.17;
@@ -618,7 +614,7 @@ const ciudad: Escena = {
       for (const [i, quien] of TRANVIA.entries()) {
         const de = PARA_X - 1.62 + i * 1.08;
         const llega = 7.35 + (3 - TODAS.indexOf(quien)) * 0.17;
-        if (t >= bajan(i) && t < llega) actor(c, t, quien, [[bajan(i), de, 0.37], [bajan(i) + 0.42, de + 0.5, 0, 0.6], [llega, CASA_X + 1.75, 0.2]], {}, 0);
+        if (t >= bajan(i) && t < llega) actor(c, t, quien, [[bajan(i), de, 0.37], [bajan(i) + 0.42, de + 0.5, 0, 0.6], [llega, CASA_X + 1.75, 0.2]], { escala: 1 - 0.38 * paso(t, llega - 0.5, llega) }, 0);
       }
     });
     if (t <= 17) q.capa(1, (c) => gaviota(c, t, gx, gy, {
@@ -662,7 +658,7 @@ const ciudad: Escena = {
       globo(c, bx, by, e, balancea, () => {
         for (const quien of EN_CESTA) if (dentro(quien)) pasajera(c, t, quien, { cara: caraDe(quien), mira: t < 25.7 ? -1 : quien === "morada" ? -0.6 : 1, alza: t < 25.7 ? -1 : 0.8, aplasta: golpe(t, montan[quien]) });
         // De la caída, la amarilla sale por la cesta: ¡un globo!
-        if (t > 17.5 && t < 20.7) pasajera(c, t, "amarilla", { cara: t < 18.4 ? "susto" : "feliz", mira: -1, alza: t > 18.6 && t < 19.8 ? 2 : 0 }, [0.25, mezcla(-0.35, 0.6, paso(t, 17.9, 18.2))]);
+        if (t > 17.5 && t < 20.7) pasajera(c, t, "amarilla", { cara: t < 18.4 ? "susto" : "feliz", mira: -1, alza: t > 18.6 && t < 19.8 ? 2 : 0 }, [0.25 * paso(t, 17.5, 17.75), 0.38 - 0.73 * paso(t, 17.5, 17.72) + 0.95 * paso(t, 17.9, 18.2)]);
       });
       for (const [i, quien] of TODAS.entries()) {
         const sale = 11.3 + (3 - i) * 0.14;
@@ -670,11 +666,14 @@ const ciudad: Escena = {
         const suelo = quien === "amarilla" ? 17.5 : 17.3 + i * 0.09;
         const [mx, my] = cesta(quien);
         const paradas: Parada[] = [[sale, CASA_X + 2.6, TECHO], [12, cola(i), TECHO], [llegan[i]! - 0.45, cola(i), TECHO], [llegan[i]!, TORRE_CIUDAD + baile * i, TECHO + PISOS[i]!, 0.9], [16.4 + i * 0.05, TORRE_CIUDAD + baile * i, TECHO + PISOS[i]!]];
-        if (quien === "amarilla") paradas.push([suelo, GLOBO_X, TECHO + 0.7, 1.4], [20.7, GLOBO_X, TECHO + 0.9], [21.15, NORAY_X - 0.85, TECHO, 0.9], [25.15, NORAY_X - 0.85, TECHO], [25.625, mx, my, 0.9]);
+        if (quien === "amarilla") paradas.push([suelo, GLOBO_X, TECHO + 0.7, 1.4], [20.7, GLOBO_X + 0.21, TECHO + 0.9], [21.15, NORAY_X - 0.85, TECHO, 0.9], [25.15, NORAY_X - 0.85, TECHO], [25.625, mx, my, 0.9]);
         else paradas.push([suelo, suelos[quien], TECHO, 0.5], [18.7 + i * 0.1, suelos[quien], TECHO], [20 + i * 0.06, 25.3 - [0, 0, 0.75, 1.6][i]! - 0.3, TECHO], [montan[quien] - 0.5, 25.3 - [0, 0, 0.75, 1.6][i]! - 0.3, TECHO], [montan[quien], mx, my, 1.2]);
+        // En la cesta son algo más pequeñas: encogen por el aire, no al llegar.
+        const encoge = quien === "amarilla" ? Math.max(rato(t, 16.6, 17.5, 20.7, 21.15), paso(t, 25.15, 25.625)) : paso(t, montan[quien] - 0.5, montan[quien]);
         const enTorre = t > llegan[i]! && t < 16.4;
         const cayendo = t > 16.4 && t < suelo;
         actor(c, t, quien, paradas, {
+          escala: mezcla(1, 0.82 * e, encoge),
           cara: cayendo || (t > 16.3 && t < 17.6) ? "susto" : t > 15.3 && t < 16.4 && quien !== "turquesa" ? "miedo" : t > 17.6 && t < 18.7 ? "triste" : t > 24.2 && quien === "amarilla" ? "susto" : t > 22.4 && t < 24.1 && tira > 0.05 ? "miedo" : t > 19.8 ? "feliz" : "bien",
           ...(enTorre ? { mira: 1, alza: 1.6, giro: -baile * 0.5, aplasta: (golpe(t, llegan[i]! + 0.625) * 0.6) - (quien === "turquesa" ? estira : 0) } : {}),
           ...(cayendo ? { giro: Math.sin(entre(t, 16.4, suelo) * Math.PI) * (i % 2 ? -1.1 : 0.9) } : {}),
@@ -685,7 +684,7 @@ const ciudad: Escena = {
       trozos(c, t, 24.12, NORAY_X, TECHO + 0.3, "#D9A05B", 7, 0.35);
     });
     // Lo que pasa muy cerca: un coche, una farola y, arriba, las nubes que se atraviesan.
-    q.capa(1.6, (c, v) => {
+    q.capa(1.6, (c) => {
       if (t < 6) {
         for (const x of [9.5, 19.5]) {
           franja(c, "#38315F", x, -4, 0.22, 9);
@@ -696,7 +695,6 @@ const ciudad: Escena = {
         for (const dx of [-1.1, 1.1]) bola(c, cx + dx, -1.7, 0.4, "#2B2650");
       }
       if (t > 25) for (let i = 0; i < 7; i++) nube(c, 44.5 + (suerte(i) * 2 - 1) * 5, 24 + i * 2.1, 1.5 + suerte(i + 4), NIEVE, "#F0B9C4");
-      void v;
     });
     q.luz(bx, by + 1.5, 4, "#FFC46B", 0.22 * Math.max(rato(t, 24.4, 24.5, 25.3, 25.6), rato(t, 26.3, 26.4, 27.2, 27.5)));
   },
@@ -806,7 +804,7 @@ const nubes: Escena = {
         if (t < 14.4) return quien === "turquesa" ? (t > 12.4 && t < 13.75 ? "triste" : "susto") : "susto";
         return t < 17 ? (t > 15.6 ? "feliz" : "miedo") : "bien";
       };
-      const mira = t < 11 ? 0.9 : t < 12.6 ? (13 - t > 1.4 ? 0.6 : -1) : t < 13.05 ? -1 : t < 13.2 ? 0 : t < 15.7 ? 1 : 1;
+      const mira = t < 11 ? 0.9 : t < 12.6 ? (13 - t > 1.4 ? 0.6 : -1) : t < 13.05 ? -1 : t < 13.2 ? 0 : 1;
       const alza = t < 5.4 ? 0.9 : t < 10 ? 0.4 : t < 12.6 ? 1.6 : t < 13.05 ? 1.2 : t < 14 ? 1.5 : t > 16 && t < 19.2 ? -0.5 : t < 22.6 ? 0.2 : 1.5;
       globo(c, gx, gy, e, balancea, () => {
         for (const quien of EN_CESTA) {
@@ -849,13 +847,16 @@ const nubes: Escena = {
         const desde = pj(CESTA.amarilla[0] + 0.1, CESTA.amarilla[1] + 0.55);
         const hasta = pj(px, py + 0.32);
         for (const [g, color] of [[0.13, TINTA], [0.08, COLORES.rosa]] as const) cabo(c, [desde, [(desde[0] + hasta[0]) / 2, (desde[1] + hasta[1]) / 2 - 0.05 - 0.35 * rato(t, 13.8, 13.9, 14.1, 14.375)], hasta], g, color);
-        caja(c, t, "turquesa", ...pj(px, py), { escala: 0.82 * e * 1.05, cara: t < 14.375 ? "miedo" : "feliz", mira: 1, alza: 1, giro: t < 14.375 ? -0.35 : t < 15.1 ? -0.1 + Math.sin(t * 5) * 0.08 : 0.25, aplasta: golpe(t, 14.375) });
+        caja(c, t, "turquesa", ...pj(px, py), { escala: 0.82 * e, cara: t < 14.375 ? "miedo" : "feliz", mira: 1, alza: 1, giro: -0.35 * rato(t, 13.8, 14, 14.3, 14.45) + 0.12 * Math.sin(t * 5) * rato(t, 14.4, 14.6, 15, 15.1) + 0.25 * rato(t, 15.1, 15.3, 15.4, 15.6), aplasta: golpe(t, 14.375) });
       }
       // La gaviota: vuela, se la lleva el viento y cae hecha un ovillo.
       if (t <= 15.625) {
-        const [vx, vy] = t < 14.375 ? relativa(GAVIOTA_NUBES) : pj(px + 0.05, py + 0.66);
+        // Posada en la turquesa y, de un salto, en el borde de la cesta.
+        const alBorde: [number, number] = [mezcla(Math.max(px, 2.05) + 0.05, 1.52, paso(t, 15.1, 15.625)), mezcla(t < 15.1 ? py + 0.66 : 1.28, 0.5, paso(t, 15.1, 15.625)) + 0.7 * Math.sin(entre(t, 15.1, 15.625) * Math.PI)];
+        const [vx, vy] = t < 14.375 ? relativa(GAVIOTA_NUBES) : pj(...alBorde);
+        const salta = paso(t, 15.1, 15.625);
         const cayendo = t > 11.2 && t < 14.375;
-        gaviota(c, t, vx, vy, { lleva: suelta ? null : "casa", escala: 0.95, posada: cayendo || t > 14.3, planea: rato(t, 2, 2.6, 4.6, 5.2), canta: (t > 4.2 && t < 5.1) || (t > 9.9 && t < 11) || (t > 12.9 && t < 13.7), mira: t > 14.3 ? -1 : 1, giro: cayendo ? -(t - 11.2) * 3.95 : Math.sin(t * 5.3) * 0.3 * furia });
+        gaviota(c, t, vx, vy, { lleva: suelta ? null : "casa", escala: mezcla(0.95, e, salta), posada: cayendo || t > 14.3, planea: rato(t, 2, 2.6, 4.6, 5.2), canta: (t > 4.2 && t < 5.1) || (t > 9.9 && t < 11) || (t > 12.9 && t < 13.7), mira: t > 14.3 ? -1 : 1, giro: cayendo ? -(t - 11.2) * 3.95 : Math.sin(t * 5.3) * 0.3 * furia });
         if (t > 10 && t < 11.4) for (let i = 0; i < 5; i++) {
           // Plumas.
           const u = entre(t, 10 + i * 0.12, 11.4);
@@ -980,7 +981,7 @@ const ANDAN: Readonly<Record<Quien, number>> = { morada: 0, amarilla: 1.05, rosa
 const glaciar: Escena = {
   dura: 27.5,
   tomas: [
-    [0, -3.6, 3.6, 8.4], [1.2, -0.6, 1.9, 7.4], [2.5, 2.7, 1.2, 6.4], [3.7, 3.7, 0.85, 5], [4.8, 4.8, 0.95, 5], [6, 9.2, 2.2, 10.5], [7.6, 14.6, 1.9, 8.8], [8.9, 18.6, 0.75, 3.4], [10, 18.9, 0.7, 2.6], [11, 18.1, 0.72, 2.7], [12.6, 17.9, 0.7, 2.6], [13.6, 17.4, 1.1, 5.4],
+    [0, -3.6, 3.6, 8.4], [1.2, -0.6, 1.9, 7.4], [2.5, 2.7, 1.2, 6.4], [3.7, 3.7, 0.85, 5], [4.8, 4.8, 0.95, 5], [6, 9.2, 2.2, 10.5], [7.6, 14.6, 1.9, 8.8], [8.9, 18.6, 0.75, 3.4], [10, 18.9, 0.7, 2.6], [11, 18.35, 0.72, 2.9], [12.6, 18.2, 0.7, 2.6], [13.6, 17.4, 1.1, 5.4],
     [15.6, 17.8, 1.15, 5.2], [16.6, 18.6, 2, 7.6], [18.6, 18.9, 1.1, 5], [20, 19, 0.8, 3.6], [21.3, 18, 0.75, 2.9], [22.4, 17.7, 1, 4.4], [23.8, 18.9, 0.9, 3.8], [25, 18.7, 0.75, 2.4], [26.6, 18.35, 0.6, 1.9], [27.5, 18.3, 0.58, 1.9],
   ],
   golpes: [[1.25, 1.2], [13.75, 0.3], [14.375, 0.3], [15, 0.3], [15.625, 0.3]],
@@ -1032,7 +1033,7 @@ const glaciar: Escena = {
         if (t < salen(i)) continue;
         const [mx, my, monta] = MURO[quien];
         const espera = 14.1 + ANDAN[quien];
-        const paradas: Parada[] = [[salen(i), gx + 2, 0], [salen(i) + 0.4, 4 + ANDAN[quien] * 0.95, 0, 0.5], [5, 4 + ANDAN[quien] * 0.95, 0], [8.3 + (3 - i) * 0.1, espera, 0]];
+        const paradas: Parada[] = [[salen(i), gx + 2, 0], [salen(i) + 0.4, 4 + ANDAN[quien] * 0.95, 0, 0.5], [5.2, 4 + ANDAN[quien] * 0.95, 0], [8.3 + (3 - i) * 0.1, espera, 0]];
         if (quien === "turquesa") paradas.push([9.7, espera, 0], [10.3, 17.95, 0], [13, 17.95, 0], [13.5, 17.35, 0]);
         else if (quien === "rosa") paradas.push([13, espera, 0], [13.4, 15.3, 0]);
         paradas.push([monta - 0.45, quien === "turquesa" ? 17.35 : quien === "rosa" ? 15.3 : espera, 0], [monta, mx, my, quien === "morada" ? 0.5 : 0.9]);
@@ -1143,12 +1144,12 @@ const EN_CORRO: Readonly<Record<Quien, number>> = { morada: -2.6, amarilla: -1.5
 const final: Escena = {
   dura: 30,
   tomas: [
-    [0, 2.35, 0.55, 1.9], [1.2, 2.3, 0.62, 2.1], [2.6, 0.5, 1.3, 6.6], [4.3, -0.4, 0.95, 5.6], [5.4, 0, 2.4, 6.4], [6.9, 0.1, 10.6, 7.8], [8.6, 0.2, 10.9, 7.4], [9.9, -0.6, -0.2, 5], [11.2, -0.8, -1, 4.6], [12.3, -1.9, -1.45, 3.4], [13.2, -2.3, -1.52, 2.8], [15.3, -0.9, -1.52, 2.7], [17.4, 0.9, -1.45, 2.6],
-    [18.5, 1.1, -1.25, 2.3], [19.4, -0.3, -0.3, 4], [20.3, -0.9, 0.55, 3.8], [21.3, -0.4, 1.4, 6], [22.6, 0.6, 2.2, 9.4], [25, 4.6, 2.6, 11.4], [27, 8.2, 2.4, 9.6], [28, 10.4, 1.4, 6.2], [30, 13.2, 1.4, 5.6],
+    [0, 2.35, 0.55, 1.9], [1.2, 2.3, 0.62, 2.1], [2.6, 0.2, -0.35, 7], [4.3, 0, -0.4, 6.9], [5.4, 0, 2.4, 6.4], [6.9, 0.1, 10.6, 7.8], [8.6, 0.2, 10.9, 7.4], [9.9, -0.7, -0.6, 5.8], [11.2, -0.75, -1.1, 5.3], [12.2, -1, -1.45, 5], [13.2, -2.3, -1.52, 2.8], [15.3, -0.9, -1.52, 2.7], [17.4, 0.9, -1.45, 2.6],
+    [18.5, 1.1, -1.25, 2.3], [19.3, -0.6, -0.8, 5.6], [20.3, -0.9, 0.55, 3.8], [21.3, -0.4, 1.4, 6], [22.6, 0.6, 2.2, 9.4], [25, 4.6, 2.6, 11.4], [27, 8.2, 2.4, 9.6], [28, 10.4, 1.4, 6.2], [30, 13.2, 1.4, 5.6],
   ],
   golpes: [[2.5, 0.15], [3.125, 0.15], [3.75, 0.15], [4.375, 0.15], [18.125, 0.3]],
   foco: (t) => (t < 9 ? [2.32, 0.52] : [turquesaSeVa(t), 0.55]),
-  quietas: [[0, 2.4], [2.9, 4.6], [5.5, 8.2], [9.4, 11.6], [12.5, 18.3], [19, 20.4], [22, 25]],
+  quietas: [[0, 2.4], [2.9, 4.6], [5.5, 8.2], [9.4, 11.6], [12.5, 19.3], [19, 20.4], [22, 25]],
   pintar(q, t) {
     const alba = paso(t, 20.4, 24);
     fondoGlaciar(q, t, 1, alba, 0, alba > 0 ? -1.6 + 5.1 * paso(t, 20.6, 25.5) : -9);
@@ -1189,9 +1190,9 @@ const final: Escena = {
       for (const [i, quien] of TODAS.entries()) {
         const sitio = EN_CORRO[quien];
         const adios = quien === "turquesa" && t > 26.9 && t < 28.2;
-        const paradas: Parada[] = [[0, sitio, 0], [22.5 - i * 0.12, sitio, 0], [30, sitio + (turquesaSeVa(30) - EN_CORRO.turquesa), 0]];
-        const x = t > 22.4 ? turquesaSeVa(t) - (EN_CORRO.turquesa - sitio) : sitio;
-        const salta = t > 22.5 && !adios ? Math.abs(Math.sin(((t + i * 0.1) / 0.3125) * Math.PI * 0.5)) * 0.2 : 0;
+        const x = turquesaSeVa(t) - (EN_CORRO.turquesa - sitio);
+        const brio = entre(t, 22.5, 22.8) * (quien === "turquesa" ? 1 - rato(t, 26.75, 27, 28.1, 28.35) : 1);
+        const salta = Math.abs(Math.sin(((t + i * 0.1) / 0.3125) * Math.PI * 0.5)) * 0.2 * brio;
         const pose: Pose3 = {
           cara: t < 5 ? "bien" : t < 9.4 ? "triste" : t < 18 ? "bien" : "feliz",
           mira: t < 5 ? 0.9 : t < 9.6 ? 0.3 : t < 12.5 ? 0 : t < 18.6 ? -0.8 + 1.7 * entre(t, 12.5, 18) : t < 21 ? [1, -0.6, 1, -1][i]! : adios ? -1 : 1,
@@ -1200,8 +1201,8 @@ const final: Escena = {
         };
         if (marcha > 0) {
           sombra(c, x, 0, CAJAS[quien].w * 0.6, salta);
-          caja(c, t, quien, x, salta, { ...pose, giro: Math.sin(((t + i * 0.1) / 0.625) * Math.PI) * 0.05, aplasta: salta < 0.05 && !adios ? 0.09 : 0 });
-        } else actor(c, t, quien, paradas, { ...pose, aplasta: 0.1 * Math.abs(Math.sin((t - 18.1) * 5)) * rato(t, 18.1, 18.3, 19.8, 20.4) }, 0);
+          caja(c, t, quien, x, salta, { ...pose, giro: Math.sin(((t + i * 0.1) / 0.625) * Math.PI) * 0.05 * brio, aplasta: salta < 0.05 ? 0.09 * brio : 0 });
+        } else actor(c, t, quien, [[0, sitio, 0]], { ...pose, aplasta: 0.1 * Math.abs(Math.sin((t - 18.1) * 5)) * rato(t, 18.1, 18.3, 19.8, 20.4) }, 0);
       }
       // La gaviota reparte las etiquetas de su nido; al amanecer, ya puede volar.
       const vuela = t > 22.8;

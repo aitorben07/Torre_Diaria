@@ -248,11 +248,11 @@ export function corazones(c: C, t: number, desde: number, x: number, y: number, 
   }
 }
 /** Nieve, o lluvia si `cae` es grande: llena la vista. */
-export function nieve(c: C, t: number, v: Vista, cuantos: number, { cae = 0.8, va = 0, alfa = 1, talla = 1, rayas = 0 } = {}): void {
+export function nieve(c: C, t: number, v: Vista, cuantos: number, { cae = 0.8, va = 0, alfa = 1, rayas = 0 } = {}): void {
   if (alfa <= 0) return;
   const [ancho, alto] = [v.der - v.izq + 1, v.arriba - v.abajo + 1];
   // De cerca, copos más finos: que no tapen las caras.
-  const f = Math.min(1, (ancho - 1) / 9) * talla;
+  const f = Math.min(1, (ancho - 1) / 9);
   c.globalAlpha = alfa;
   c.beginPath();
   for (let i = 0; i < cuantos; i++) {

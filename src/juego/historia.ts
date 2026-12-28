@@ -139,6 +139,7 @@ export class Historia {
   private abiertaEn = 0;
   private ultimo = 0;
   private cerrando = false;
+  private marcha: Animation | null = null;
 
   constructor(private readonly acciones: AccionesHistoria) {
     porId("historia-saltar").addEventListener("click", (evento) => {
@@ -171,9 +172,11 @@ export class Historia {
     if (this.acciones.reducido()) return despues?.();
     const telon = porId("telon");
     telon.hidden = false;
+    // Si aún se estaba abriendo, manda el último.
+    this.marcha?.cancel();
     this.cerrando = !abre;
     const lados = ["0", "150vmax"].map((lado) => ({ width: lado, height: lado }));
-    const marcha = telon.firstElementChild!.animate(lados, { duration: TELON_MS, easing: "ease-in-out", direction: abre ? "normal" : "reverse", fill: "both" });
+    const marcha = this.marcha = telon.firstElementChild!.animate(lados, { duration: TELON_MS, easing: "ease-in-out", direction: abre ? "normal" : "reverse", fill: "both" });
     marcha.onfinish = () => {
       this.cerrando = false;
       despues?.();
