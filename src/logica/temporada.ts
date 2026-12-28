@@ -40,6 +40,13 @@ export function temporadaDe(dia: number): string | null {
   return mes <= 2 ? `invierno-${anio - 1}` : null;
 }
 
+/** Último día de la temporada en la que está `dia`: el último de febrero. */
+export function finTemporada(dia: number): number {
+  let ultimo = dia;
+  while (temporadaDe(ultimo + 1) === temporadaDe(dia)) ultimo++;
+  return ultimo;
+}
+
 export function nombreAdorno(adorno: Adorno, idioma: Idioma = "es"): string {
   return t(idioma, adorno.nombre);
 }

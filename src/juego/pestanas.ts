@@ -1,4 +1,4 @@
-// Pestañas de la Tienda (J1) y de Retos (quinta versión, E1): un toque elige y,
+// Pestañas de la Tienda (J1): un toque elige y,
 // con el foco en una, las flechas, Inicio y Fin cambian de pestaña y llevan el
 // foco a la nueva (patrón de pestañas de WAI-ARIA).
 

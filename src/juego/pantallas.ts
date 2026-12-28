@@ -42,8 +42,9 @@ export const ui = {
   tarjetaRetoMarca: () => elemento("tarjeta-reto-marca"),
   tarjetaNiveles: () => elemento<HTMLButtonElement>("tarjeta-niveles"),
   tarjetaEstrellas: () => elemento("tarjeta-estrellas"),
-  tarjetaTienda: () => elemento<HTMLButtonElement>("tarjeta-tienda"),
-  tarjetaTiendaMarca: () => elemento("tarjeta-tienda-marca"),
+  tarjetaMisiones: () => elemento<HTMLButtonElement>("tarjeta-misiones"),
+  tarjetaMisionesMarca: () => elemento("tarjeta-misiones-marca"),
+  inicioTiendaMarca: () => elemento("inicio-tienda-marca"),
   pausa: () => elemento("pausa"),
   pausaTexto: () => elemento("pausa-texto"),
   pausaObjetivo: () => elemento("pausa-objetivo"),
@@ -124,8 +125,10 @@ export const ui = {
   botonOtraVez: () => elemento<HTMLButtonElement>("boton-otra-vez"),
   botonInicio: () => elemento<HTMLButtonElement>("boton-inicio"),
   retos: () => elemento("retos"),
+  misiones: () => elemento("misiones"),
   niveles: () => elemento("niveles"),
   tienda: () => elemento("tienda"),
+  botonCerrarMisiones: () => elemento<HTMLButtonElement>("cerrar-misiones"),
   botonCerrarRetos: () => elemento<HTMLButtonElement>("cerrar-retos"),
   botonCerrarNiveles: () => elemento<HTMLButtonElement>("cerrar-niveles"),
   botonCerrarTienda: () => elemento<HTMLButtonElement>("cerrar-tienda"),
@@ -149,6 +152,7 @@ export function cambiarEstado(estado: Pantalla, debajo: Pantalla | null = null):
   ui.reto().hidden = estado !== "reto";
   ui.fin().hidden = estado !== "fin";
   ui.retos().hidden = estado !== "retos";
+  ui.misiones().hidden = estado !== "misiones";
   ui.niveles().hidden = estado !== "niveles";
   ui.tienda().hidden = estado !== "tienda";
   ui.tutorial().hidden = estado !== "tutorial";
@@ -257,31 +261,31 @@ export type DatosInicio = {
   /** Siguiente nivel disponible y estrellas totales. */
   nivel: number;
   estrellas: number;
-  /** ¿Hay algo nuevo que se pueda comprar? Un punto en la tarjeta de la Tienda (sexta versión). */
+  /** ¿Hay algo nuevo que se pueda comprar? Un punto junto a las monedas. */
   enTienda: boolean;
 };
 
 /**
  * Pantalla de inicio (E2, Anexo B): monedas, reto de hoy (sin jugar con un
- * punto rosa, o su medalla y puntos; la racha sobre la llama), niveles
- * (siguiente nivel y estrellas) y Tienda. También para lectores.
+ * punto rosa, o su medalla y puntos; la racha sobre la llama), misiones y
+ * niveles (siguiente nivel y estrellas); por las monedas, la Tienda. También para lectores.
  */
 export function pintarInicio({ monedas, racha, hoy, jugadoHoy, quedan, nivel, estrellas, enTienda }: DatosInicio): void {
   const textoMonedas = formatearNumero(monedas);
   ui.inicioMonedasNumero().textContent = textoMonedas;
-  ui.inicioMonedas().setAttribute("aria-label", tx("tiendaMonedas", { monedas: tx("monedas", { n: monedas }) }));
+  ui.inicioMonedas().setAttribute("aria-label", tx("tiendaMonedas", { monedas: tx("monedas", { n: monedas }) }) + (enTienda ? tx("tiendaNovedades") : ""));
+  ui.inicioTiendaMarca().hidden = !enTienda;
   // Tarjetas sencillas (C8): la racha como insignia si es mayor que 0, y el punto rosa si queda algo por hacer hoy.
   ui.tarjetaRacha().textContent = String(racha);
   ui.tarjetaRacha().hidden = racha <= 0;
-  ui.tarjetaRetoMarca().hidden = jugadoHoy !== null && !quedan.misiones && !quedan.experto;
+  ui.tarjetaRetoMarca().hidden = jugadoHoy !== null && !quedan.experto;
   const estadoReto = jugadoHoy ? `${jugadoHoy.medalla ? nombreMedalla(jugadoHoy.medalla) : tx("sinMedalla").toLowerCase()}, ${formatearPuntos(jugadoHoy.puntos)}` : tx("sinJugar");
   const textoRacha = racha > 0 ? `. ${mayuscula(tx("rachaDias", { n: racha }))}` : "";
-  const textoQuedan = (quedan.misiones ? tx("inicioQuedanMisiones") : "") + (quedan.experto ? tx("inicioQuedaExperto") : "");
-  ui.tarjetaReto().setAttribute("aria-label", tx("inicioReto", { dia: String(hoy), estado: estadoReto, racha: textoRacha }) + textoQuedan);
+  ui.tarjetaReto().setAttribute("aria-label", tx("inicioReto", { dia: String(hoy), estado: estadoReto, racha: textoRacha }) + (quedan.experto ? tx("inicioQuedaExperto") : ""));
+  ui.tarjetaMisionesMarca().hidden = !quedan.misiones;
+  ui.tarjetaMisiones().setAttribute("aria-label", tx(quedan.misiones ? "inicioMisiones" : "misiones"));
   ui.tarjetaEstrellas().textContent = String(estrellas);
   ui.tarjetaNiveles().setAttribute("aria-label", tx("inicioNiveles", { nivel: String(nivel), n: estrellas }));
-  ui.tarjetaTiendaMarca().hidden = !enTienda;
-  ui.tarjetaTienda().setAttribute("aria-label", tx(enTienda ? "ariaTiendaNovedades" : "ariaTarjetaTienda"));
   ui.juego().dataset.monedas = String(monedas);
   ui.juego().dataset.racha = String(racha);
 }

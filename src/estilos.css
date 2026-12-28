@@ -976,6 +976,7 @@ button.con-icono {
 
 /* Paneles de Retos y Tienda: algo más anchos para que quepan las 7 columnas. */
 #retos,
+#misiones,
 #tienda {
   margin: 0 0.5rem;
   width: calc(var(--columna) - 1rem);
@@ -991,6 +992,7 @@ button.con-icono {
  * la pausa no cambian.
  */
 #retos,
+#misiones,
 #tienda,
 #ajustes {
   --margen-arriba: max(0.8rem, env(safe-area-inset-top));
@@ -1004,6 +1006,7 @@ button.con-icono {
 }
 
 #juego:not([data-debajo="inicio"]) #retos,
+#juego:not([data-debajo="inicio"]) #misiones,
 #juego:not([data-debajo="inicio"]) #tienda,
 #juego:not([data-debajo="inicio"]) #ajustes {
   --margen-arriba: calc(var(--alto-hud) + 0.8rem);
@@ -1142,6 +1145,13 @@ button.con-icono {
   align-items: center;
   gap: 0.4rem;
   font-weight: 700;
+}
+
+/* El calendario, desde la racha. */
+#ver-racha {
+  flex: none;
+  margin-left: auto;
+  padding-inline: 0.8rem;
 }
 
 .cifra {
@@ -1421,7 +1431,7 @@ button.dia.futuro {
   display: none;
 }
 
-/* Retos por pestañas (E1, quinta versión): cada parte, solo en la suya. */
+/* Las partes de Retos y de Misiones, una debajo de otra. */
 .retos-panel {
   display: flex;
   flex-direction: column;
@@ -1754,6 +1764,28 @@ button.dia.futuro {
 
 .adorno-progreso .barra {
   flex: 1;
+}
+
+/* Lo que se despliega: el nombre, la cuenta y una flecha que gira. */
+.desplegable {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.desplegable span:first-child {
+  flex: 1;
+  text-align: left;
+}
+
+.desplegable svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  transition: rotate 0.15s;
+}
+
+.desplegable[aria-expanded="true"] svg {
+  rotate: 90deg;
 }
 
 .logros .meta-fila {
@@ -3071,6 +3103,21 @@ svg.avatar {
   font-size: 1.1rem;
   font-weight: 800;
   white-space: nowrap;
+}
+
+#inicio-monedas {
+  position: relative;
+}
+
+.ficha-monedas .bolsa {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+
+.ficha-monedas .punto {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.25rem;
 }
 
 .inicio-arriba svg .rueda {

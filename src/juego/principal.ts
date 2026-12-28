@@ -55,6 +55,7 @@ import { PanelCopia } from "./copia.ts";
 import { compartir, descargar, ImagenCompartida, puedeCompartirArchivos } from "./compartir.ts";
 import { formasParaImagen, type DatosImagen } from "./imagen.ts";
 import { cambiarEstado, copiar, iconoSimbolo, nombreMedalla, ofrecerDescarga, pintarBarraObjetos, pintarFin, pintarHud, pintarInicio, pintarInterruptor, pintarLibreAmigo, pintarPausa, pintarReto, pintarSeguir, ui, type DatosFin as DatosPantallaFin } from "./pantallas.ts";
+import { PanelMisiones } from "./misiones.ts";
 import { PanelRetos } from "./retos.ts";
 import { ESPECIALES_DIBUJO, escenarioPorId, HIELO_DIBUJO, temaPorId } from "./temas.ts";
 
@@ -966,7 +967,7 @@ function actualizarBarra(actual: Partida): void {
 }
 
 /**
- * Abre Retos, Niveles, Tienda o Ajustes encima de la pantalla que hubiera (si
+ * Abre Retos, Misiones, Niveles, Tienda o Ajustes encima de la pantalla que hubiera (si
  * era una partida, queda en pausa). Con `nivel`, el mapa abre su ventana (C13).
  */
 function mostrarPanel(panel: Panel, nivel?: number): void {
@@ -981,6 +982,7 @@ function mostrarPanel(panel: Panel, nivel?: number): void {
   // Lo que ya se puede comprar queda visto: el punto de la Tienda se va (sexta versión).
   if (panel === "tienda" && verTienda(guardado.actual) !== guardado.actual) guardado.cambiar(verTienda);
   if (panel === "retos") panelRetos.abrir();
+  else if (panel === "misiones") panelMisiones.abrir();
   else if (panel === "niveles") panelNiveles.abrir(nivel);
   else if (panel === "tienda") panelTienda.abrir(guardado.actual);
   else pintarAjustes();
@@ -1028,6 +1030,7 @@ function cambiarTienda(cambio: (p: typeof guardado.actual) => typeof guardado.ac
     if (latir) panelTienda.latir(latir);
   }
   if (flujo.pantalla === "retos") panelRetos.pintar();
+  if (flujo.pantalla === "misiones") panelMisiones.pintar();
 }
 
 const panelNiveles = new PanelNiveles(
@@ -1132,7 +1135,6 @@ const panelRetos = new PanelRetos(
     jugarExperto: (dia) => actuar({ tipo: "jugarExperto", dia }),
     repetirExperto: (dia) => actuar({ tipo: "repetirExperto", dia }),
     jugarSemana: () => actuar({ tipo: "jugarSemana" }),
-    ponerAdorno: (id) => cambiarTienda((p) => equiparAdorno(p, id), ""),
     compartir: compartirDia,
     preparar: prepararDia,
     descargar: descargarDia,
@@ -1144,6 +1146,11 @@ const panelRetos = new PanelRetos(
       return true;
     },
   },
+  () => ({ progreso: guardado.actual, hoy }),
+);
+
+const panelMisiones = new PanelMisiones(
+  { ponerAdorno: (id) => cambiarTienda((p) => equiparAdorno(p, id), "") },
   () => ({ progreso: guardado.actual, hoy }),
 );
 
@@ -1529,6 +1536,7 @@ function aplicarIdioma(): void {
     }
   }
   if (flujo.pantalla === "retos") panelRetos.pintar();
+  if (flujo.pantalla === "misiones") panelMisiones.pintar();
   if (flujo.pantalla === "niveles") panelNiveles.pintar();
   if (flujo.pantalla === "tienda") panelTienda.pintar(guardado.actual);
   if (flujo.pantalla === "ajustes") pintarAjustes();
@@ -1597,7 +1605,7 @@ ui.zona().addEventListener("pointerdown", (evento) => {
 });
 /** ¿Es un panel que se abre encima de otra pantalla? */
 function esPanel(pantalla: Pantalla): pantalla is Panel {
-  return pantalla === "retos" || pantalla === "niveles" || pantalla === "tienda" || pantalla === "ajustes";
+  return pantalla === "retos" || pantalla === "misiones" || pantalla === "niveles" || pantalla === "tienda" || pantalla === "ajustes";
 }
 
 document.addEventListener("keydown", (evento) => {
@@ -1663,7 +1671,7 @@ ui.botonInicio().addEventListener("click", () => actuar({ tipo: "inicio" }));
 ui.botonJugar().addEventListener("click", () => actuar({ tipo: "libre" }));
 ui.tarjetaReto().addEventListener("click", () => actuar({ tipo: "abrir", panel: "retos" }));
 ui.tarjetaNiveles().addEventListener("click", () => actuar({ tipo: "abrir", panel: "niveles" }));
-ui.tarjetaTienda().addEventListener("click", () => actuar({ tipo: "abrir", panel: "tienda" }));
+ui.tarjetaMisiones().addEventListener("click", () => actuar({ tipo: "abrir", panel: "misiones" }));
 ui.inicioMonedas().addEventListener("click", () => actuar({ tipo: "abrir", panel: "tienda" }));
 ui.inicioAjustes().addEventListener("click", () => actuar({ tipo: "abrir", panel: "ajustes" }));
 // Pausa (E3).
@@ -1684,6 +1692,7 @@ ui.seguirVideo().addEventListener("click", () => {
   });
 });
 ui.seguirNo().addEventListener("click", noSeguir);
+ui.botonCerrarMisiones().addEventListener("click", () => actuar({ tipo: "cerrar" }));
 ui.botonCerrarRetos().addEventListener("click", () => actuar({ tipo: "cerrar" }));
 ui.botonCerrarNiveles().addEventListener("click", () => actuar({ tipo: "cerrar" }));
 ui.botonCerrarTienda().addEventListener("click", () => actuar({ tipo: "cerrar" }));
@@ -1752,6 +1761,7 @@ document.addEventListener("visibilitychange", () => {
   revisarRachaAlCambiarDeDia();
   if (flujo.pantalla === "reto") mostrarReto();
   if (flujo.pantalla === "retos") panelRetos.pintar();
+  if (flujo.pantalla === "misiones") panelMisiones.pintar();
 });
 // El lienzo cambia de tamaño con la ventana y también con el HUD (combo, récord):
 // se reajusta cada vez que cambia su caja, no solo al redimensionar la ventana.

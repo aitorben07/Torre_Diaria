@@ -101,6 +101,9 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             <button id="inicio-monedas" type="button" class="con-icono ficha-monedas" aria-label="Tienda: 0 monedas">
               <svg class="moneda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle class="canto" cx="12" cy="12" r="5.5" /></svg>
               <span id="inicio-monedas-numero" aria-hidden="true">0</span>
+              {/* La Tienda se abre por las monedas; el punto, algo nuevo que se puede comprar, hasta que se abre. */}
+              <svg class="bolsa" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2" /></svg>
+              <span id="inicio-tienda-marca" class="punto" hidden></span>
             </button>
             <button id="inicio-ajustes" type="button" class="icono" data-t-aria="ajustes" aria-label="Ajustes">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -168,7 +171,15 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
                   <span id="tarjeta-racha" class="insignia" hidden>0</span>
                   <span id="tarjeta-reto-marca" class="punto"></span>
                 </span>
-                <span class="tarjeta-nombre" aria-hidden="true" data-t="retoDeHoy">Reto de hoy</span>
+                <span class="tarjeta-nombre" aria-hidden="true" data-t="retos">Retos</span>
+              </button>
+              <button id="tarjeta-misiones" type="button" class="tarjeta" aria-label="Misiones">
+                <span class="tarjeta-icono" aria-hidden="true">
+                  <svg class="icono-meta meta-cofre" viewBox="0 0 24 24" aria-hidden="true">{ICONOS_META.cofre.map(([clase, d]) => <path class={clase} d={d} />)}</svg>
+                  {/* Queda el cofre de hoy por ganar. */}
+                  <span id="tarjeta-misiones-marca" class="punto" hidden></span>
+                </span>
+                <span class="tarjeta-nombre" aria-hidden="true" data-t="misiones">Misiones</span>
               </button>
               <button id="tarjeta-niveles" type="button" class="tarjeta" aria-label="Niveles">
                 <span class="tarjeta-icono" aria-hidden="true">
@@ -176,14 +187,6 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
                   <span id="tarjeta-estrellas" class="insignia">0</span>
                 </span>
                 <span class="tarjeta-nombre" aria-hidden="true" data-t="niveles">Niveles</span>
-              </button>
-              <button id="tarjeta-tienda" type="button" class="tarjeta" aria-label="Tienda: objetos, piezas y escenarios">
-                <span class="tarjeta-icono" aria-hidden="true">
-                  <svg class="bolsa" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2" /></svg>
-                  {/* Algo nuevo que se puede comprar (sexta versión), hasta que se abre la Tienda. */}
-                  <span id="tarjeta-tienda-marca" class="punto" hidden></span>
-                </span>
-                <span class="tarjeta-nombre" aria-hidden="true" data-t="tienda">Tienda</span>
               </button>
             </div>
           </div>
@@ -280,16 +283,12 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
           </div>
-          {/* Hoy, lo que se juega; Racha, sus hitos y el calendario; Metas, a largo plazo (sexta versión). */}
-          <div class="pestanas" role="tablist" data-t-aria="secciones" aria-label="Secciones">
-            <button id="pestana-hoy" type="button" role="tab" aria-selected="true" aria-controls="retos-panel" data-t="pestanaHoy">Hoy</button>
-            <button id="pestana-racha" type="button" role="tab" aria-selected="false" aria-controls="retos-panel" data-t="pestanaRacha">Racha</button>
-            <button id="pestana-metas" type="button" role="tab" aria-selected="false" aria-controls="retos-panel" data-t="pestanaMetas">Metas</button>
-          </div>
-          <div id="retos-panel" class="retos-panel" role="tabpanel" data-pestana="hoy">
+          {/* Lo que se juega cada día; el botón de la racha lo cambia por sus hitos y el calendario. */}
+          <div id="retos-panel" class="retos-panel" data-vista="hoy">
             <div class="racha" data-de="hoy racha">
               <svg class="llama" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" /></svg>
               <p><span id="racha-actual" class="cifra">0</span> <span id="racha-unidad">días de racha</span></p>
+              <button id="ver-racha" type="button" aria-expanded="false" aria-controls="retos-panel">Calendario</button>
             </div>
             <div class="racha-pie" data-de="racha">
               <div id="congeladores" class="congeladores" role="img" aria-label="0 congeladores">
@@ -320,15 +319,6 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
                 </button>
               </div>
               <p id="hoy-mensaje" class="mensaje" role="status"></p>
-            </div>
-            {/* Misiones (E2): las tres y, al final, su cofre; cerradas, con candado y su nivel. */}
-            <div id="misiones" class="ficha" data-de="hoy">
-              <div class="ficha-cabecera">
-                <h3 data-t="misiones">Misiones</h3>
-                <p id="misiones-bloqueo" class="bloqueo" hidden></p>
-              </div>
-              <ul id="misiones-lista" class="misiones-lista"></ul>
-              <p id="misiones-cofre" class="cofre"></p>
             </div>
             {/* Otros modos: la regla de la semana (sexta versión) y el reto experto (E3). */}
             <div class="accesos" data-de="hoy">
@@ -372,9 +362,31 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               </div>
               <p id="ficha-mensaje" class="mensaje" role="status"></p>
             </div>
-            {/* Temporada de invierno (sexta versión): los adornos y, del que se toca, cómo se gana o el botón para ponerlo. */}
-            <div id="temporada" class="ficha" data-de="metas">
-              <p class="ficha-cabecera"><strong id="temporada-titulo" data-t="invierno">Invierno</strong><span id="temporada-cuenta"></span></p>
+          </div>
+        </section>
+
+        {/* Misiones (séptima versión): las de hoy, los adornos de invierno y los logros. */}
+        <section id="misiones" class="panel columna" aria-labelledby="misiones-titulo" hidden>
+          <div class="cabecera">
+            <h2 id="misiones-titulo" data-t="misiones">Misiones</h2>
+            <button id="cerrar-misiones" type="button" class="icono" data-t-aria="cerrar" aria-label="Cerrar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          </div>
+          <div class="retos-panel">
+            {/* Las tres de hoy y su cofre; cerradas, con candado y su nivel. */}
+            <div id="misiones-hoy" class="ficha">
+              <div class="ficha-cabecera">
+                <h3 data-t="hoy">Hoy</h3>
+                <p id="misiones-bloqueo" class="bloqueo" hidden></p>
+              </div>
+              <ul id="misiones-lista" class="misiones-lista"></ul>
+              <p id="misiones-cofre" class="cofre"></p>
+            </div>
+            {/* Adornos de invierno: qué son, hasta cuándo y, del que se toca, cómo se gana o el botón para ponerlo. */}
+            <div id="temporada" class="ficha">
+              <div class="ficha-cabecera"><h3 id="temporada-titulo" data-t="adornosInvierno">Adornos de invierno</h3><span id="temporada-cuenta"></span></div>
+              <p id="temporada-texto"></p>
               <ul id="adornos" class="adornos" aria-labelledby="temporada-titulo"></ul>
               <div class="adorno-elegido">
                 <p id="adorno-texto"></p>
@@ -382,8 +394,12 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
                 <button id="adorno-usar" type="button" data-t="usar">Usar</button>
               </div>
             </div>
-            {/* Logros (E4). */}
-            <ul id="logros" class="logros" data-de="metas"></ul>
+            {/* Logros (E4), plegados. */}
+            <button id="ver-logros" type="button" class="desplegable" aria-expanded="false" aria-controls="logros">
+              <span data-t="logros">Logros</span><span id="logros-cuenta"></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+            <ul id="logros" class="logros" hidden></ul>
           </div>
         </section>
 
