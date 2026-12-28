@@ -103,7 +103,6 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               <svg class="moneda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle class="canto" cx="12" cy="12" r="5.5" /></svg>
               <span id="inicio-monedas-numero" aria-hidden="true">0</span>
               {/* La Tienda se abre por las monedas; el punto, algo nuevo que se puede comprar, hasta que se abre. */}
-
               <span id="inicio-tienda-marca" class="punto" hidden></span>
             </button>
             <button id="inicio-ajustes" type="button" class="icono" data-t-aria="ajustes" aria-label="Ajustes">
@@ -281,7 +280,7 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
           <div class="cabecera">
             <h2 id="retos-titulo" data-t="retos">Retos</h2>
             {/* Cambia lo de hoy por la racha y el calendario. */}
-            <button id="ver-racha" type="button" class="icono" aria-expanded="false" aria-controls="retos-panel" aria-label="Calendario">
+            <button id="ver-racha" type="button" class="icono" aria-expanded="false" aria-controls="retos-panel" data-t-aria="calendario" aria-label="Calendario">
               <svg class="de-hoy" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v15H4zM4 10h16M8.5 3v4.5M15.5 3v4.5M8 14h.01M12 14h.01M16 14h.01M8 17.3h.01M12 17.3h.01" /></svg>
               <svg class="de-racha" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7" /></svg>
             </button>
@@ -297,7 +296,7 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
                 <h3 id="hoy-titulo"></h3>
                 <p id="hoy-racha" class="racha-corta"><svg class="llama" viewBox="0 0 24 24" aria-hidden="true"><path d={LLAMA} /></svg><span aria-hidden="true"></span><span class="solo-lectores"></span></p>
               </div>
-              <p id="hoy-explica" class="explica" data-t="retoExplica">Una torre al día, la misma para todo el mundo</p>
+              <p id="hoy-explica" class="explica" data-t="retoExplica">Una torre al día: gana medalla, monedas y racha</p>
               <p id="hoy-resultado" class="resultado" hidden><span id="hoy-medalla" class="medalla" aria-hidden="true"></span><span id="hoy-texto"></span></p>
               <div class="acciones">
                 <button id="hoy-jugar" type="button" class="principal" data-t-aria="jugarRetoHoy" aria-label="Jugar el reto de hoy" data-t="jugar">Jugar</button>
@@ -311,9 +310,10 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               </div>
               <p id="hoy-mensaje" class="mensaje" role="status"></p>
               <p id="hoy-cuenta" class="explica"></p>
-              {/* El mismo reto con viento o plataforma (E3): sale con el de hoy ya jugado. */}
+              {/* Otra torre con viento o plataforma (E3): se juega después de la de hoy. */}
               <div id="experto" class="experto" hidden>
-                <h4 id="experto-titulo" data-t="expertoCorto">Modo experto</h4>
+                <h4 id="experto-titulo" data-t="expertoCorto">Reto experto</h4>
+                <p id="experto-explica" class="explica"></p>
                 <p id="experto-mecanica" class="simbolos"></p>
                 <p id="experto-estado" class="resultado"><span id="experto-medalla" class="medalla" aria-hidden="true"></span><span id="experto-texto"></span></p>
                 <button id="experto-jugar" type="button" class="principal" data-t-aria="jugarExperto" aria-label="Jugar el reto experto" data-t="jugar">Jugar</button>
@@ -544,9 +544,9 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             <p data-t="instalarIphone">En Safari, toca Compartir y luego «Añadir a pantalla de inicio».</p>
             <p data-t="instalarProgreso">La aplicación empieza de cero: tu progreso se queda en el navegador.</p>
           </div>
-          {/* Introducción (C26): el tutorial otra vez y olvidar los avisos de novedades (no el tutorial). */}
           {/* Las escenas ya vistas, seguidas (octava versión). */}
           <button id="ajustes-historia" type="button" data-t="verLaHistoria" hidden>Ver la historia</button>
+          {/* Introducción (C26): el tutorial otra vez y olvidar los avisos de novedades (no el tutorial). */}
           <button id="ajustes-tutorial" type="button" data-t="comoSeJuega">Cómo se juega</button>
           <button id="ajustes-avisos" type="button" data-t="volverAvisos">Volver a ver los avisos</button>
           <p id="ajustes-avisos-mensaje" class="suave" role="status"></p>

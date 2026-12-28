@@ -131,13 +131,13 @@ export class Musica {
 
   /**
    * Un tema en bucle. Si ya suena, sigue por donde va; si no, empieza por su
-   * principio, salvo el del menú. `tenue`: de fondo, con la partida acabada.
+   * principio, salvo el del menú o al volver de una escena vista a media partida. `tenue`: de fondo, con la partida acabada.
    */
   poner(escenario: string, tenue = false): void {
     this.tenue = tenue;
     if (this.tema === escenario) return;
     this.tema = escenario;
-    if (escenario !== TEMA_MENU) this.posiciones.delete(escenario);
+    if (escenario !== TEMA_MENU && this.enBucle) this.posiciones.delete(escenario);
     this.enBucle = true;
     this.segundo = null;
     this.capaPedida = 0;
@@ -226,8 +226,8 @@ export class Musica {
       const nombre = this.enBucle ? `${this.tema}-base` : this.tema;
       const base = this.leer(ctx, nombre);
       if (!base) {
-        // Lo que sonaba sigue, bajo, hasta que llegue lo nuevo; en una escena o si no va a llegar, se va.
-        if (this.sesion && this.enBucle && this.archivos.get(nombre)?.fallo === undefined) this.volumen(this.sesion, VOLUMEN_MUSICA * VOLUMEN_TENUE, ahora);
+        // Lo que sonaba sigue, bajo, hasta que llegue lo nuevo; al entrar o salir de una escena, o si no va a llegar, se va.
+        if (this.sesion && this.enBucle && DURACION[this.sesion.tema] !== undefined && this.archivos.get(nombre)?.fallo === undefined) this.volumen(this.sesion, VOLUMEN_MUSICA * VOLUMEN_TENUE, ahora);
         else this.cortar(ahora, RELEVO_S);
         return;
       }

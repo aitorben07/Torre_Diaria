@@ -228,6 +228,23 @@ describe("reproductor (séptima versión, A2 a A5)", () => {
     expect(base()).toBeCloseTo(entrada - 30, 6);
   });
 
+  it("al saltar una escena su música se va en el acto; y una escena vista en la pausa no reinicia el tema de la partida", async () => {
+    const { musica, ctx, arranques, arrancar } = montar();
+    musica.poner("puerto");
+    await arrancar();
+    const entrada = arranques[0]!.desde;
+    ctx.currentTime = 9;
+    musica.ponerEscena("historia-puerto", () => 0);
+    await arrancar();
+    expect(musica.suena).toBe("historia-puerto");
+    ctx.currentTime = 12;
+    musica.poner("puerto");
+    musica.programar();
+    expect(musica.suena).toBe("");
+    await arrancar();
+    expect(arranques.at(-1)!.desde).toBeCloseTo(entrada + 9, 6);
+  });
+
   it("la capa mueve la segunda pista; tras una caída baja una y luego vuelve", async () => {
     const { musica, ctx, cuenta, arrancar } = montar();
     musica.poner("puerto");

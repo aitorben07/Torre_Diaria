@@ -187,7 +187,6 @@ export class PanelRetos {
     const { progreso: p, hoy } = this.ultimo();
     porId("retos-panel").dataset.vista = this.vista;
     const ver = porId("ver-racha");
-    ver.setAttribute("aria-label", tx(this.vista === "racha" ? "volver" : "calendario"));
     porId("retos-titulo").textContent = tx(this.vista === "racha" ? "calendario" : "retos");
     ver.setAttribute("aria-expanded", String(this.vista === "racha"));
     for (const parte of document.querySelectorAll<HTMLElement>("#retos-panel > [data-de]")) parte.hidden = !parte.dataset.de!.split(" ").includes(this.vista);
@@ -266,13 +265,16 @@ export class PanelRetos {
     progreso.replaceChildren(nodo("span", "solo-lectores", tx("marcaSemana", { puntos: formatearPuntos(marca) })), visible);
   }
 
-  /** Reto experto de hoy (E3), con el de hoy ya jugado: los símbolos de su mecánica o, ya jugado, su medalla. */
+  /** Reto experto de hoy (E3): espera al de hoy; luego, los símbolos de su mecánica o, ya jugado, su medalla. */
   private pintarExperto(p: Progreso, hoy: number): void {
     const jugado = p.v5.experto[hoy];
-    porId("experto").hidden = !funcionAbierta(p, "experto") || !(p.diarios[hoy] || jugado);
+    const espera = !p.diarios[hoy] && !jugado;
+    porId("experto").hidden = !funcionAbierta(p, "experto");
+    porId("experto-explica").hidden = !!jugado;
+    porId("experto-explica").textContent = tx(espera ? "expertoEspera" : "expertoExplica");
     porId("experto-estado").hidden = !jugado;
-    porId("experto-mecanica").hidden = !!jugado;
-    porId("experto-jugar").hidden = !!jugado;
+    porId("experto-mecanica").hidden = espera || !!jugado;
+    porId("experto-jugar").hidden = espera || !!jugado;
     porId("experto-repetir").hidden = !jugado;
     if (jugado) {
       pintarMedalla(porId("experto-medalla"), medallaExperto(hoy, jugado));

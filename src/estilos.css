@@ -1452,8 +1452,7 @@ button.dia.futuro {
   flex: none;
 }
 
-.ficha:has(> .ficha-cabecera > .bloqueo:not([hidden])),
-.ficha.cerrado {
+.ficha:has(> .ficha-cabecera > .bloqueo:not([hidden])) {
   background: var(--papel-oscuro);
   box-shadow: none;
 }
@@ -1613,14 +1612,20 @@ button.dia.futuro {
 /* El modo experto, dentro de la tarjeta de hoy. */
 .experto {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.35rem 0.6rem;
   padding-top: 0.55rem;
   border-top: 2px dashed color-mix(in srgb, var(--tinta) 45%, transparent);
 }
 
 .experto[hidden] {
   display: none;
+}
+
+.experto .explica {
+  order: 1;
+  flex: 1 1 100%;
 }
 
 .experto h4 {

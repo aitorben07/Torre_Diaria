@@ -1038,7 +1038,10 @@ function actualizarBarra(actual: Partida): void {
  * era una partida, queda en pausa). Con `nivel`, el mapa abre su ventana (C13).
  */
 function mostrarPanel(panel: Panel, nivel?: number): void {
-  abridor = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
+  // Tras la historia o el tutorial se vuelve a Ajustes: quien los abrió sigue siendo el mismo y el foco va a su botón.
+  const { estado } = ui.juego().dataset;
+  const vuelve = estado === "historia" ? ui.ajustesHistoria() : estado === "tutorial" ? ui.ajustesTutorial() : null;
+  if (!vuelve) abridor = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
   // El mapa abierto desde el fin deja el fin: debajo queda el inicio (C13).
   if (ui.juego().dataset.estado === "fin" && flujo.debajo === "inicio") {
     prepararInicio();
@@ -1053,6 +1056,7 @@ function mostrarPanel(panel: Panel, nivel?: number): void {
   else if (panel === "niveles") panelNiveles.abrir(nivel);
   else if (panel === "tienda") panelTienda.abrir(guardado.actual);
   else pintarAjustes();
+  if (panel === "ajustes") vuelve?.focus();
   pintarInicioActual();
 }
 
@@ -1492,6 +1496,8 @@ function sonarMusica(): void {
   }
   if (historia.abierta) {
     ambiente.poner("");
+    // Con la escena ya sonando, lo que vendrá al acabarla o saltarla: así no queda un hueco.
+    if (musica.suena.startsWith("historia-")) musica.precargar(escena ? `${escenario}-base` : `${TEMA_MENU}-base`);
   } else {
     const jugando = escena !== null;
     if (escenario) musica.poner(jugando ? escenario : TEMA_MENU, jugando && !partida);
@@ -1499,8 +1505,10 @@ function sonarMusica(): void {
     if (!mirado || performance.now() - miradoDesde > MIRADA_MS) {
       const lugar = mirado || escenario;
       ambiente.poner(lugar ? `ambiente-${lugar}` : "", !partida);
+      // Los niveles del Puerto se juegan en el escenario equipado.
+      const proximo = mirado === "puerto" ? equipado(guardado.actual).escenario : lugar;
       // Con el menú ya sonando, se baja el tema de la partida que puede empezar.
-      if (lugar && musica.suena === TEMA_MENU && (!mirado || document.querySelector("#ventana-nivel[open]"))) musica.precargar(`${lugar}-base`);
+      if (proximo && musica.suena === TEMA_MENU && (!mirado || document.querySelector("#ventana-nivel[open]"))) musica.precargar(`${proximo}-base`);
     }
   }
   if (!partida) musica.pedirCapa(null);
