@@ -31,12 +31,12 @@ import { generarTarjeta, type DatosTarjeta } from "../logica/tarjeta.ts";
 import type { Clave } from "../logica/textos/es.ts";
 import { escribirTextosFijos, formatearAltura, formatearPuntos, idiomaActual, idiomaDeAjuste, lenguasDelNavegador, ponerIdioma, tx } from "./idioma.ts";
 import { acreditarCompra, productoDisponible, productoPorId } from "../logica/tienda.ts";
-import { Bucle, PASO_MS } from "./bucle.ts";
+import { Bucle, PASO_MS, VigilanteFotogramas } from "./bucle.ts";
 import { PanelTienda, vaciarMensaje } from "./tienda.ts";
 import { Tutorial } from "./introduccion.ts";
 import { PanelNiveles } from "./mapa.ts";
 import { enviarMedida, MEDICION_ACTIVA } from "./medicion.ts";
-import { Lienzo, NIVEL_AGUA, ratioDePantalla } from "./dibujo.ts";
+import { bajarRatio, esTactil, Lienzo, NIVEL_AGUA, ratioDePantalla } from "./dibujo.ts";
 import { Caidas, Efectos } from "./efectos.ts";
 import { Haptica, puedeVibrar } from "./haptica.ts";
 import type { Simbolo } from "./iconos.ts";
@@ -396,6 +396,7 @@ function prepararInicio(): void {
   aplicarEquipado();
   lienzo.ponerSueloMovil(false);
   lienzo.ponerRecord(null);
+  densidadBaja(false);
   lienzo.reiniciarCamara();
   lienzo.reservarArriba(0);
   inicioDesde = performance.now();
@@ -486,9 +487,11 @@ function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: stri
   aplicarEquipado();
   lienzo.ponerSueloMovil(opciones.plataforma !== undefined);
   lienzo.ponerRecord(modo === "libre" ? guardado.actual.libre.alturaRecord : null);
+  densidadBaja(false);
   lienzo.reiniciarCamara();
   lienzo.reservarArriba(0);
   bucle.reiniciar();
+  vigilante.reiniciar();
   (document.activeElement as HTMLElement | null)?.blur();
   cambiarEstado("jugando");
   hudPintado = "";
@@ -967,6 +970,7 @@ function volver(pantalla: Exclude<Pantalla, Panel>): void {
   abridor = null;
   if (pantalla === "jugando") {
     bucle.reiniciar();
+    vigilante.reiniciar();
     ui.avisoToque().hidden = guardado.actual.ajustes.tutorialVisto;
     // Sin foco en ningún botón: Espacio vuelve a soltar la pieza.
     (document.activeElement as HTMLElement | null)?.blur();
@@ -1415,8 +1419,11 @@ function escenaInicio(ahora: number): EstadoPartida | null {
   return estadoDeInicio((ahora - inicioDesde) / 1000, hueco);
 }
 
+const vigilante = new VigilanteFotogramas();
 const bucle = new Bucle(avanzar, () => {
   const ahora = performance.now();
+  // Con el dedo, si el equipo no da abasto, menos píxeles hasta el fin de la partida (4.4 de la sexta versión).
+  if (flujo.pantalla === "jugando" && esTactil() && vigilante.anotar(ahora - ultimoFotograma)) densidadBaja(true);
   const sueltas = caidas.avanzar(ahora, ahora - ultimoFotograma);
   ultimoFotograma = ahora;
   const deEscena = escena?.estado() ?? null;
@@ -1713,6 +1720,12 @@ function reservarBarra(): void {
   const lienzoCaja = ui.lienzo().getBoundingClientRect();
   const barra = ui.barraObjetos().getBoundingClientRect();
   limiteTextos = ((barra.width > 0 ? barra.left : lienzoCaja.right) - lienzoCaja.left) * ratioDePantalla();
+}
+/** Baja la densidad del lienzo o la devuelve a la suya, y lo rehace si ha cambiado. */
+function densidadBaja(baja: boolean): void {
+  if (!bajarRatio(baja)) return;
+  ajustarLienzo();
+  reservarBarra();
 }
 const observador = new ResizeObserver(() => {
   ajustarLienzo();

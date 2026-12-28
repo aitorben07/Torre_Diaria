@@ -98,26 +98,30 @@ async function comprobarConMecanicas(page: Page, testInfo: TestInfo, nombre: str
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   }
   const medida = await medirFotogramas(page, 20_000);
+  const ratio = await page.evaluate(() => { const l = document.getElementById("lienzo") as HTMLCanvasElement; return l.width / l.getBoundingClientRect().width; });
   testInfo.annotations.push({
     type: "fotogramas",
-    description: `${testInfo.project.name}, ${nombre}: mediana ${medida.mediana.toFixed(1)} ms, p95 ${medida.p95.toFixed(1)} ms, ${medida.fotogramas} fotogramas, ${medida.piezas} piezas`,
+    description: `${testInfo.project.name}, ${nombre}, ${ratio.toFixed(2)} píxeles por píxel CSS: mediana ${medida.mediana.toFixed(1)} ms, p95 ${medida.p95.toFixed(1)} ms, ${medida.fotogramas} fotogramas, ${medida.piezas} piezas`,
   });
   console.log(testInfo.annotations.at(-1)!.description);
   expect(medida.piezas).toBeGreaterThanOrEqual(3);
   expect(medida.p95).toBeLessThanOrEqual(conTactil(testInfo) ? 33 : 25);
 }
 
-test("fotogramas en 20 s de un nivel con viento y plataforma móvil: escritorio p95 ≤ 25 ms; móvil con CPU ×4 p95 ≤ 33 ms (D1 de la quinta versión)", async ({ page }, testInfo) => {
-  test.skip(!!process.env.CI, "Depende del equipo: no se mide en CI");
-  test.setTimeout(90_000);
-  await sembrarProgreso(page, { version: 3, niveles: nivelesHasta(39) });
-  await preparar(page);
-  await page.goto("/");
-  await abrirNiveles(page);
-  // El 40: el viento y la plataforma más fuertes que van juntos, y el más largo.
-  await jugarNivel(page, 40);
-  await comprobarConMecanicas(page, testInfo, "nivel 40");
-});
+// El 40 y el 55: el viento y la plataforma más fuertes que van juntos en su mundo, y los más largos; el 55, además, con hielo.
+for (const nivel of [40, 55]) {
+  test(`fotogramas en 20 s del nivel ${nivel}, con viento y plataforma móvil: escritorio p95 ≤ 25 ms; móvil con CPU ×4 p95 ≤ 33 ms (D1 de la quinta versión)`, async ({ page }, testInfo) => {
+    test.skip(!!process.env.CI, "Depende del equipo: no se mide en CI");
+    test.setTimeout(90_000);
+    // Con 2 estrellas, las puertas están abiertas.
+    await sembrarProgreso(page, { version: 3, niveles: Object.fromEntries(Object.keys(nivelesHasta(nivel - 1)).map((n) => [n, 2])) });
+    await preparar(page);
+    await page.goto("/");
+    await abrirNiveles(page);
+    await jugarNivel(page, nivel);
+    await comprobarConMecanicas(page, testInfo, `nivel ${nivel}`);
+  });
+}
 
 test("fotogramas en 20 s del reto experto con viento y plataforma móvil: los mismos límites (D1 y E3 de la quinta versión)", async ({ page }, testInfo) => {
   test.skip(!!process.env.CI, "Depende del equipo: no se mide en CI");

@@ -1,6 +1,6 @@
 // Bloque A: fuente local, efectos, sonido, háptica e interfaz.
 import { expect, test, type Page } from "@playwright/test";
-import { abrirAjustes, abrirTienda, abrirNiveles, abrirRetos, conTactil, esperarFinListo, esperarInicio, esperarLibre, juego, jugarHastaElFin, jugarLibre, pausar, preparar } from "./ayudas.ts";
+import { abrirAjustes, abrirTienda, abrirNiveles, abrirRetos, conTactil, esperarFinListo, esperarInicio, esperarLibre, irAlInicio, juego, jugarHastaElFin, jugarLibre, pausar, preparar } from "./ayudas.ts";
 
 test("la fuente local se carga sin peticiones a otros orígenes (A1)", async ({ page }) => {
   const vigilancia = await preparar(page);
@@ -248,6 +248,33 @@ const botonesVisibles = (page: Page, dentro = "") =>
       return { id: b.id, ancho: width, alto: height, enfocable: !(b as HTMLButtonElement).disabled };
     }),
   );
+
+test("con el dedo y el equipo ahogado, el lienzo baja a 1 píxel por píxel CSS hasta el fin de la partida (4.4 de la sexta versión)", async ({ page }, testInfo) => {
+  test.skip(!conTactil(testInfo), "Solo en pantallas táctiles");
+  await preparar(page);
+  await page.goto("/");
+  await jugarLibre(page);
+  const ratio = () => page.evaluate(() => {
+    const lienzo = document.getElementById("lienzo") as HTMLCanvasElement;
+    return Math.round((lienzo.width / lienzo.getBoundingClientRect().width) * 100) / 100;
+  });
+  expect(await ratio()).toBe(1.25);
+  // Cada fotograma, 45 ms de trabajo de más.
+  await page.evaluate(() => {
+    const w = window as unknown as { __ahogar: boolean };
+    w.__ahogar = true;
+    const ahogar = () => {
+      for (const desde = performance.now(); performance.now() - desde < 45; );
+      if (w.__ahogar) requestAnimationFrame(ahogar);
+    };
+    ahogar();
+  });
+  await expect.poll(ratio, { timeout: 20_000 }).toBe(1);
+  await page.evaluate(() => ((window as unknown as { __ahogar: boolean }).__ahogar = false));
+  await pausar(page);
+  await irAlInicio(page);
+  await expect.poll(ratio).toBe(1.25);
+});
 
 test("en 1280×800 la columna de juego mide al menos 400 px y el escenario ocupa todo el ancho (A5)", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "escritorio", "Medida de escritorio");

@@ -192,9 +192,25 @@ export function esTactil(): boolean {
   return punteroGrueso?.matches === true;
 }
 
+/** Con el equipo ahogado, el lienzo baja a 1 píxel por píxel CSS (4.4 de la sexta versión). */
+let ratioBajado = false;
+
+/** Baja la densidad del lienzo a 1 o la devuelve a la suya; después hay que ajustar. Dice si ha cambiado. */
+export function bajarRatio(bajar: boolean): boolean {
+  const antes = ratioDePantalla();
+  ratioBajado = bajar;
+  return ratioDePantalla() !== antes;
+}
+
 /** Píxeles reales por píxel CSS del lienzo en esta pantalla. */
 export function ratioDePantalla(): number {
-  return ratioPixeles(window.devicePixelRatio, esTactil());
+  const ratio = ratioPixeles(window.devicePixelRatio, esTactil());
+  return ratioBajado ? Math.min(1, ratio) : ratio;
+}
+
+/** ¿Se nota el giro? Si ninguna esquina se movería más de un cuarto de píxel (`k` píxeles por metro), no. */
+export function giroImperceptible(pieza: Pick<Pieza, "ancho" | "alto">, angulo: number, k: number): boolean {
+  return Math.abs(angulo) * (Math.hypot(pieza.ancho, pieza.alto) / 2) * k <= 0.25;
 }
 
 /** Contorno de la pieza con las esquinas redondeadas (solo visual), en metros. */
@@ -626,6 +642,7 @@ export class Lienzo {
     this.columna = Math.max(1, Math.min(this.canvas.width, (columna ?? width) * ratio));
     this.arriba = Math.max(0, arriba * ratio);
     this.escala = Math.min(this.columna / this.anchoVista, (this.canvas.height - this.arriba) / this.altoVista);
+    this.enteros = esTactil();
     this.ajustado = true;
     this.precalcular();
     if (this.grano) {
@@ -652,8 +669,12 @@ export class Lienzo {
   private cableDesde: number | null = null;
   /** Esquina del lienzo en la ventana, en píxeles CSS: solo cambia al ajustar. */
   private esquina = { left: 0, top: 0 };
+  /** ¿Se copian las piezas posadas en píxeles enteros? Solo con el dedo: en el ordenador sobra tiempo y así el vaivén es más fino. */
+  private enteros = false;
   /** Centro y suelo del fotograma, en píxeles reales, y escala: para pasar metros a píxeles CSS. */
   private proyeccion = { cx: 0, sueloY: 0, k: 1 };
+  /** Dónde cae ahora el (0, 0) de lo que se dibuja, en píxeles reales: el del mundo o el de la plataforma. */
+  private origen = { x: 0, y: 0 };
 
   reservarArriba(pixelesCss: number): void {
     this.reserva = Math.max(0, pixelesCss) * ratioDePantalla();
@@ -705,8 +726,14 @@ export class Lienzo {
     this.proyeccion = { cx, sueloY, k };
     // La torre va en las coordenadas de la plataforma (A2): en pantalla se le suma dónde está. El agua y el fondo no se mueven.
     const plataforma = estado?.plataforma ?? 0;
-    const enMundo = () => ctx.setTransform(k, 0, 0, -k, cx, sueloY);
-    const enTorre = () => ctx.setTransform(k, 0, 0, -k, cx + plataforma * k, sueloY);
+    const poner = (x: number, y: number) => {
+      this.origen = { x, y };
+      ctx.setTransform(k, 0, 0, -k, x, y);
+    };
+    const enMundo = () => poner(cx, sueloY);
+    // Con el dedo, en píxeles enteros: la plataforma y sus piezas se copian sin suavizar y se mueven a la vez.
+    const xTorre = cx + plataforma * k;
+    const enTorre = () => (this.enteros ? poner(Math.round(xTorre), Math.round(sueloY)) : poner(xTorre, sueloY));
     this.efectos?.ponerPlataforma(plataforma);
     if (this.sueloMovil) {
       enTorre();
@@ -1324,12 +1351,21 @@ export class Lienzo {
     const alto = FONDO_SUELO_MOVIL + MARGEN_SUELO_MOVIL;
     if (!this.imagenSuelo) {
       const [imagen, c] = this.lienzoAparte(ancho * this.escala, alto * this.escala);
-      // Con la y hacia abajo en la imagen y girada al dibujarla, como las piezas.
-      c.setTransform(this.escala, 0, 0, this.escala, imagen.width / 2, FONDO_SUELO_MOVIL * this.escala);
+      c.setTransform(this.escala, 0, 0, -this.escala, imagen.width / 2, imagen.height - FONDO_SUELO_MOVIL * this.escala);
       this.dibujarSuelo(c, -FONDO_SUELO_MOVIL);
       this.imagenSuelo = imagen;
     }
-    ctx.drawImage(this.imagenSuelo, -ancho / 2, -FONDO_SUELO_MOVIL, ancho, alto);
+    const { x, y } = this.origen;
+    const { k } = this.proyeccion;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (this.enteros) {
+      const [anchoPx, altoPx] = [Math.round(this.imagenSuelo.width * this.zoom), Math.round(this.imagenSuelo.height * this.zoom)];
+      ctx.drawImage(this.imagenSuelo, Math.round(x) - (anchoPx >> 1), Math.round(y - MARGEN_SUELO_MOVIL * k), anchoPx, altoPx);
+    } else {
+      ctx.drawImage(this.imagenSuelo, x - (ancho / 2) * k, y - MARGEN_SUELO_MOVIL * k, ancho * k, alto * k);
+    }
+    ctx.restore();
   }
 
   /** Pocas rayas de aire de papel que cruzan la vista hacia donde sopla (D1), detrás de la torre. */
@@ -1685,8 +1721,8 @@ export class Lienzo {
   /**
    * Imagen de la pieza ya impresa (color fuera de registro, trama, contorno y,
    * en la base, vetas de piedra) y su sombra, a la escala actual. Se pinta la
-   * primera vez y se reutiliza: por fotograma solo hay `drawImage`. Se pinta con
-   * la y hacia abajo para que salga derecha en el mundo, que la tiene hacia arriba.
+   * primera vez y se reutiliza: por fotograma solo hay `drawImage`. Se guarda
+   * derecha, como se ve en pantalla, para poder copiarla sin girarla.
    */
   private crearImagenPieza(pieza: Pieza, variante: Variante): ImagenPieza {
     const { escala, tema } = this;
@@ -1748,7 +1784,15 @@ export class Lienzo {
     s.setTransform(escala, 0, 0, escala, sombra.width / 2, sombra.height / 2);
     s.fillStyle = especial ? ESPECIALES_DIBUJO[especial].sombra : piedra ? oscurecer(tema.piedra, 0.35) : hielo ? HIELO_DIBUJO.sombra : (this.sombras[pieza.color] ?? COLORES.tinta);
     s.fill(ruta);
-    return { escala, tema, color, sombra, ancho, alto };
+    return { escala, tema, color: this.derecha(color), sombra: this.derecha(sombra), ancho, alto };
+  }
+
+  /** La imagen vuelta de arriba abajo: pintada con las medidas del mundo, sale derecha en la pantalla. */
+  private derecha(imagen: HTMLCanvasElement): HTMLCanvasElement {
+    const [vuelta, c] = this.lienzoAparte(imagen.width, imagen.height);
+    c.setTransform(1, 0, 0, -1, 0, imagen.height);
+    c.drawImage(imagen, 0, 0);
+    return vuelta;
   }
 
   /**
@@ -1894,14 +1938,30 @@ export class Lienzo {
     // Cementada, cualquier pieza es piedra (también una especial): lo de abajo ya no se mueve.
     const imagen = this.imagenPieza(pieza, cementada ? "piedra" : (especial ?? (hielo ? "hielo" : "normal")));
     const deformacion = this.efectos?.deformacion(pieza, ahora) ?? { x: 1, y: 1 };
+    const { k } = this.proyeccion;
+    const dibujo = sombra ? imagen.sombra : imagen.color;
     ctx.save();
-    ctx.translate(x + (sombra ? SOMBRA_X : 0), y + (sombra ? SOMBRA_Y : 0) + pivote);
-    ctx.rotate(angulo + giroExtra);
-    // Aplastar y estirar desde la base de la pieza.
-    ctx.translate(0, -pivote - pieza.alto / 2);
-    ctx.scale(deformacion.x, deformacion.y);
-    ctx.translate(0, pieza.alto / 2);
-    ctx.drawImage(sombra ? imagen.sombra : imagen.color, -imagen.ancho / 2, -imagen.alto / 2, imagen.ancho, imagen.alto);
+    if (this.enteros && deformacion.x === 1 && deformacion.y === 1 && giroImperceptible(pieza, angulo + giroExtra, k)) {
+      // Posada: copia directa en píxeles enteros, sin suavizar cada píxel (4.4 de la sexta versión).
+      const cx = Math.round(this.origen.x + x * k);
+      const cy = Math.round(this.origen.y - y * k);
+      const ancho = Math.round(dibujo.width * this.zoom);
+      const alto = Math.round(dibujo.height * this.zoom);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(dibujo, cx - (ancho >> 1) + (sombra ? Math.round(SOMBRA_X * k) : 0), cy - (alto >> 1) - (sombra ? Math.round(SOMBRA_Y * k) : 0), ancho, alto);
+      ctx.setTransform(k, 0, 0, -k, cx, cy);
+    } else {
+      ctx.translate(x + (sombra ? SOMBRA_X : 0), y + (sombra ? SOMBRA_Y : 0) + pivote);
+      ctx.rotate(angulo + giroExtra);
+      // Aplastar y estirar desde la base de la pieza.
+      ctx.translate(0, -pivote - pieza.alto / 2);
+      ctx.scale(deformacion.x, deformacion.y);
+      ctx.translate(0, pieza.alto / 2);
+      ctx.save();
+      ctx.scale(1, -1);
+      ctx.drawImage(dibujo, -imagen.ancho / 2, -imagen.alto / 2, imagen.ancho, imagen.alto);
+      ctx.restore();
+    }
     if (!sombra && especial && !cementada) {
       pintarOjosEspecial(ctx, pieza, especial);
       if (especial === "dorada") this.dibujarDestello(pieza, ahora);

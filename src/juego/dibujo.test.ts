@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   alturaEnPantalla,
-  enVista,
+  enVista, giroImperceptible,
   ESPACIO_SOBRE_CIMA,
   MARGEN_BAJO_TARJETA,
   MARGEN_SOBRE_BARRA,
@@ -157,6 +157,17 @@ describe("densidad de píxeles del lienzo (A2, impacto)", () => {
     expect(ratioPixeles(2.625, true)).toBe(1.25);
     expect(ratioPixeles(1, true)).toBe(1);
     expect(ratioPixeles(0)).toBe(1);
+  });
+});
+
+describe("piezas posadas en píxeles enteros (4.4 de la sexta versión)", () => {
+  it("una pieza sin girar o con un giro que no llega a un cuarto de píxel se copia sin girar; una que se tuerce, no", () => {
+    const pieza = { ancho: 1.5, alto: 0.9 };
+    expect(giroImperceptible(pieza, 0, 50)).toBe(true);
+    expect(giroImperceptible(pieza, -0.005, 50)).toBe(true);
+    expect(giroImperceptible(pieza, 0.01, 50)).toBe(false);
+    // Con más píxeles por metro, el mismo giro sí se ve.
+    expect(giroImperceptible(pieza, -0.005, 100)).toBe(false);
   });
 });
 

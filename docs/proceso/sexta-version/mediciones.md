@@ -125,3 +125,61 @@ Monedas por minuto (30 partidas) al jugar normal y al dejarse caer con unas piez
 | Experto | 4,5 | 9 | 30 (≥ 21) | 11 | 2.668 |
 
 Entre paréntesis, el requisito: se cumplen todos. La medida tarda 45 s (límite, 1 min), con las partidas libres repartidas en dos hilos; en uno, 80 a 89 s.
+
+## Bloque 4: Glaciar y rendimiento
+
+Medido en la nube: los tiempos y fotogramas **no se comparan** con los del equipo del usuario. Las cifras de juego salen de partidas simuladas y no dependen del equipo.
+
+### 4.1 Hielo
+
+Nivel de 10 m con 2 vidas, 30 partidas del jugador medio, una pieza de hielo de cada 2 y fricción 0,05: a 1,7 m/s gana 18 en lugar de 28 (−33 puntos; el requisito es −10). A 1,4 m/s no se nota: 30 y 30.
+
+### 4.2 Niveles 41 a 55
+
+`npm run medir:niveles`: los 55 cumplen, con los umbrales de estrellas propuestos. En el Glaciar, 4 fáciles, 7 medios y 4 difíciles. El novato gana 15, 20 y 18 de 20 en los niveles 41 a 43, los de aprender. Con toda la ayuda, del 41 al 55: 20, 20, 20, 19, 18, 17, 16, 17, 7, 18, 14, 16, 13, 5 y 3.
+
+**La puerta es de 45 estrellas, no de 60.** En 12 carreras simuladas, el novato llega al 40 con 42 a 57 estrellas:
+
+| Puerta | Partidas repetidas hasta abrirla |
+|---|---|
+| 60 | de 13 a 912; dos carreras no la abren en 1.500 |
+| 50 | hasta 93, y una 282 |
+| **45** | 0 en 11 carreras y 7 en la otra |
+
+El medio llega con 84 a 99. Las carreras repiten el nivel menos repetido; si repiten siempre el de menos estrellas, 2 de 6 se atascan ya en la puerta de la Ciudad con 14 de 15.
+
+### 4.3 Mapa y lugar
+
+| Requisito | Límite | Medida |
+|---|---|---|
+| Nodos SVG del fondo, con los dibujos | 110 | **110, sin margen** |
+| Nodos del propio mapa | 50 | 47 |
+
+Ventaja del Glaciar (el hielo resbala menos), `medir:ventajas -- --equipo=+glaciar`: como mucho, +15,0 % de puntos (Cometa, 14,96 %, igual que con los otros lugares) y +5,9 % de monedas (límite, 15 %). Tras el repaso, ningún nivel pierde victorias de más. `medir:economia` da lo mismo que en el bloque 3 salvo unas monedas al día (medio, 1.304; experto, 2.674), y sigue saliendo con código 1 solo por J12.
+
+### 4.4 Nivel 40 lento
+
+**Traza, antes de tocar nada** (Pixel 7 emulado, CPU ×4, 20 s). Manda pintar el lienzo por software (`Commit`): unos 7 de 12 ms por fotograma. El JavaScript son 3 y los estilos, 0,1. Coste por parte del dibujo, sin frenar la CPU, en ms por fotograma:
+
+| Parte | Libre | Nivel 40 | Nivel 40, después |
+|---|---|---|---|
+| Copia del fondo | 0,33 a 0,41 | 0,37 a 0,45 | 0,34 |
+| Piezas (unas 9 imágenes) | 0,36 a 0,44 | 0,35 a 0,47 | 0,17 |
+| Plataforma móvil | 0 | **0,10 a 0,13** | 0,03 |
+| Trazos de tinta | 0,17 a 0,20 | 0,18 a 0,21 | 0,18 |
+| Total | 1,06 a 1,26 | 1,21 a 1,50 | 0,90 |
+
+**Causa.** El 40 pinta un 20 a 25 % más que la libre, y cerca de la mitad de esa diferencia es una sola imagen: la plataforma móvil, que caía entre píxeles y volteada, así que se suavizaba píxel a píxel (unas 10 veces más caro que copiarla). A las piezas posadas les pasaba lo mismo por giros que no se ven. No lo trajo la sexta versión: la v5 cuesta igual.
+
+**Arreglo**, solo en pantallas táctiles: la plataforma y las piezas posadas se copian en píxeles enteros. Además, si la media de 60 fotogramas pasa de 24 ms, el lienzo baja de 1,25 a 1 píxel por píxel CSS hasta el fin de la partida.
+
+| Medida, alternando versiones | v5 | Antes | Después |
+|---|---|---|---|
+| Pintado (`Commit`), nivel 40, mediana de 3 medianas | 5,4 ms | 5,6 ms | **4,3 ms** |
+| Pintado, nivel 55 | | 5,5 ms | **4,3 ms** |
+| p95, nivel 40, 6 medidas (límite 33) | 19, 20, 18, 18, 19, 17 | 18, 19, 19, 21, 17, 18 | 19, 18, 19, 19, 17, 18 |
+| p95, nivel 55, 6 medidas | | 19, 18, 23, 21, 18, 18 | 18, 18, 18, 19, 18, 17 |
+| Mediana de fotograma | 16 ms | 16 ms | 16 ms |
+| Media con CPU ×9, nivel 40, 3 medidas | 19,0, 18,9, 21,5 | 19,5, 21,8, 27,0 | 18,8, 18,8, 20,1 (bajó a 1 píxel) |
+
+Se cumple, 6 de 6 en los dos niveles, pero **aquí también se cumplía antes**: este equipo no reproduce los 28 a 36 ms del nivel 40 en el del usuario. Está medido que ahora se pinta menos; que allí baje de 33 ms falta comprobarlo.

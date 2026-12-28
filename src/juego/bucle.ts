@@ -16,6 +16,33 @@ export function consumirTiempo(acumulado: number, dtMs: number): { pasos: number
   return { pasos, acumulado: total - pasos * PASO_MS };
 }
 
+/** Fotogramas de cada media y media, en ms, desde la que el equipo no da abasto (4.4 de la sexta versión). */
+export const FOTOGRAMAS_DE_MEDIA = 60;
+export const MEDIA_LENTA_MS = 24;
+/** Un tirón suelto (una pausa, otra aplicación) cuenta como mucho esto: solo no llega a la media. */
+const TIRON_MS = 100;
+
+/** Avisa cuando la media de 60 fotogramas seguidos pasa de 24 ms. */
+export class VigilanteFotogramas {
+  private suma = 0;
+  private cuantos = 0;
+
+  /** Anota lo que ha tardado un fotograma; `true` si con él se cierra una media lenta. */
+  anotar(ms: number): boolean {
+    this.suma += Math.min(TIRON_MS, Math.max(0, ms));
+    this.cuantos++;
+    if (this.cuantos < FOTOGRAMAS_DE_MEDIA) return false;
+    const lenta = this.suma / this.cuantos > MEDIA_LENTA_MS;
+    this.reiniciar();
+    return lenta;
+  }
+
+  reiniciar(): void {
+    this.suma = 0;
+    this.cuantos = 0;
+  }
+}
+
 /** Llama a `avanzar(pasos)` y a `dibujar()` en cada fotograma; se pausa con la pestaña oculta. */
 export class Bucle {
   private acumulado = 0;
