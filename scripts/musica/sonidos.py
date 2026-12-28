@@ -276,6 +276,72 @@ def pio(veces=3, tono=1.0, semilla=0):
     return _pico(np.concatenate(partes))
 
 
+def iris(d=1.3, abre=True):
+    """El ojo de la cámara que se abre o se cierra: un soplo que sube o baja con un brillo detrás."""
+    t = _t(d)
+    x = t / d if abre else 1 - t / d
+    f = 240 + 900 * x ** 2
+    soplo = _filtra(_azar(d, 31), 300, 2600) * (0.2 + 0.8 * x) * np.sin(np.pi * t / d) ** 1.2
+    return _pico(soplo / np.abs(soplo).max() + 0.25 * np.sin(2 * np.pi * np.cumsum(f) / HZ) * np.sin(np.pi * t / d) ** 2)
+
+
+def latigo(d=0.5):
+    """La punta de una cuerda que se suelta de golpe."""
+    t = _t(d)
+    zumba = _filtra(_azar(d, 17), 500, 3200) * np.exp(-((t - 0.1) / 0.07) ** 2)
+    onda = _pico(zumba) * 0.8
+    a = round(0.17 * HZ)
+    onda[a:] += _pico(_filtra(_azar(d, 18), 1500, 9000))[: len(onda) - a] * np.exp(-t[: len(onda) - a] * 60) * 1.4
+    return _bordes(_pico(onda), 0.005, 0.1)
+
+
+def pasos(cuantos, cada=0.12, tono=1.0):
+    """Cajas que corren: golpecitos de cartón."""
+    onda = np.zeros(round((cuantos * cada + 0.3) * HZ))
+    azar = np.random.default_rng(cuantos)
+    for i in range(cuantos):
+        g = golpe(tono * azar.uniform(0.9, 1.25), i) * azar.uniform(0.6, 1)
+        a = round((i * cada + azar.uniform(0, 0.02)) * HZ)
+        onda[a:a + len(g)] += g[: len(onda) - a]
+    return _pico(onda)
+
+
+def lumbre(d=4.0, semilla=0):
+    """Un fuego pequeño que chisporrotea."""
+    azar = np.random.default_rng(semilla)
+    onda = _pico(_filtra(_azar(d, semilla), 90, 500)) * 0.25
+    for _ in range(round(d * 9)):
+        a = round(azar.uniform(0, d - 0.05) * HZ)
+        n = round(azar.uniform(0.004, 0.02) * HZ)
+        onda[a:a + n] += azar.standard_normal(n) * np.exp(-np.linspace(0, 6, n)) * azar.uniform(0.2, 0.9)
+    return _bordes(_pico(onda), 0.3, 0.5)
+
+
+def escape(d=3.0):
+    """El aire que se va por un roto de la tela: silba, tiembla y se apaga."""
+    t = _t(d)
+    x = t / d
+    f = (620 - 330 * x) * (1 + 0.12 * np.sin(2 * np.pi * (13 - 5 * x) * t))
+    aire = _pico(_filtra(_azar(d, 23), 700, 4200))
+    return _bordes((0.7 * np.tanh(2 * np.sin(2 * np.pi * np.cumsum(f) / HZ)) * (0.6 + 0.4 * np.sin(2 * np.pi * 21 * t)) + aire) * (1 - x) ** 0.7 * 0.6, 0.02, 0.3)
+
+
+def derrape(d=1.3):
+    """La cesta que resbala por la nieve."""
+    t = _t(d)
+    return _bordes(_pico(_filtra(_azar(d, 27), 250, 3000)) * (1 - t / d) ** 0.8 * (0.8 + 0.2 * np.sin(2 * np.pi * 17 * t)), 0.02, 0.2)
+
+
+def brillo(m=84, notas=(0, 4, 7, 12, 16)):
+    """Un destello: campanitas muy seguidas hacia arriba."""
+    onda = np.zeros(round((0.06 * len(notas) + 1.4) * HZ))
+    for i, n in enumerate(notas):
+        c = campana(m + n, 1.4, ((1, 1), (2.76, .3)))
+        a = round(i * 0.06 * HZ)
+        onda[a:a + len(c)] += c * (0.6 + 0.1 * i)
+    return _pico(onda)
+
+
 # Las voces. `src/musica/voces.json` dice quién habla, cuándo y qué; el juego lo lee para mover las bocas.
 VOCES = json.loads((Path(__file__).resolve().parents[2] / "src" / "musica" / "voces.json").read_text())
 # Tono de cada una, lo que dura una sílaba y cuánto más pequeña que una persona suena.

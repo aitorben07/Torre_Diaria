@@ -858,7 +858,7 @@ const nubes: Escena = {
         if (t > 10 && t < 11.4) for (let i = 0; i < 5; i++) {
           // Plumas.
           const u = entre(t, 10 + i * 0.12, 11.4);
-          if (u > 0) bola(c, gx + 3.1 + Math.sin(u * 9 + i) * 0.4 - u * 1.5, gy + 3.2 - u * 1.4 + i * 0.2, 0.13, NIEVE, 0.02, 0.05);
+          if (u > 0) bola(c, gx + 3.1 + Math.sin(u * 7 + i * 2.4) * 0.5 - u * (0.6 + 1.5 * suerte(i)), gy + 2.9 + suerte(i + 9) * 0.8 - u * 1.5, 0.13 - 0.05 * suerte(i), NIEVE, 0.02, 0.05);
         }
       }
       destello(c, gx + 1.9, gy + 1.4, 0.5 * rato(t, 14.3, 14.42, 14.5, 14.8), COLORES.amarillo);
@@ -1064,7 +1064,7 @@ const glaciar: Escena = {
         const nidoYa = (t > 20.1 && t < 20.4) || (t > 23.3 && t < 23.9);
         const lleva = t > 20.2 && !devuelta ? "casa" : t > 23.6 ? "arbol" : null;
         sombra(c, x, 0, 0.35);
-        gaviota(c, t, x, anda ? Math.abs(Math.sin(t * 13)) * 0.12 : 0, { posada: true, venda: true, escala: 0.95, lleva, mira: t < 7.8 ? (t > 4.3 && t < 4.95 ? -1 : 1) : t > 22.6 && t < 23.9 ? 1 : -1, giro: nidoYa ? 0.4 * (t < 21 ? 1 : -1) : golpe(t, 21.25) * 0.7, canta: (t > 4.3 && t < 5) || (t > 8 && t < 8.7) || (t > 18.7 && t < 19.4) || (t > 21.6 && t < 22.3) });
+        gaviota(c, t, x, (anda ? Math.abs(Math.sin(t * 13)) * 0.12 : 0) + 0.7 * Math.sin(entre(t, 3.4, 3.8) * Math.PI), { posada: true, venda: true, escala: 0.95 * paso(t, 3.35, 3.6), lleva, mira: t < 7.8 ? (t > 4.3 && t < 4.95 ? -1 : 1) : t > 22.6 && t < 23.9 ? 1 : -1, giro: nidoYa ? 0.4 * (t < 21 ? 1 : -1) : golpe(t, 21.25) * 0.7, canta: (t > 4.3 && t < 5) || (t > 8 && t < 8.7) || (t > 18.7 && t < 19.4) || (t > 21.6 && t < 22.3) });
       }
       corazones(c, t, 16.5, NIDO_X, 1.1, 5);
       corazones(c, t, 21.4, 17.75, 1.1, 7);
@@ -1080,6 +1080,8 @@ const glaciar: Escena = {
     });
     q.capa(1.4, (c, v) => {
       repite(v, 9.5, 1, (x, i) => {
+        // Donde aterrizan, que no tape.
+        if (!i) return;
         const h = 0.7 + 0.5 * suerte(i);
         poligono(c, mezclar("#8FC0E0", "#3F438A", anochece), [x, v.abajo - 1, x + 0.2, v.abajo + h, x + 0.7, v.abajo + h * 1.4, x + 1.3, v.abajo + h * 0.5, x + 1.7, v.abajo - 1], 0);
       });
@@ -1153,7 +1155,7 @@ const final: Escena = {
     // Las cajas que también se perdieron.
     q.capa(0.55, (c) => {
       const apaga = 1 - paso(t, 9.3, 10.2);
-      for (const [i, dibujo] of DIBUJOS.entries()) constelacion(c, t, -2 + i * 1.35, 6.5 + (i % 2) * 0.75, dibujo, entre(t, 5.9 + i * 0.5, 6.7 + i * 0.5) * apaga);
+      for (const [i, dibujo] of DIBUJOS.entries()) constelacion(c, t, -2 + i * 1.35, 7.75 + (i % 2) * 0.6, dibujo, entre(t, 5.9 + i * 0.5, 6.7 + i * 0.5) * apaga);
     });
     const marcha = Math.max(0, t - 22.5);
     q.capa(1, (c, v) => {

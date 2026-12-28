@@ -291,11 +291,12 @@ export function trozos(c: C, t: number, en: number, x: number, y: number, color:
   const s = t - en;
   if (s < 0 || s > 0.9) return;
   for (let i = 0; i < cuantos; i++) {
-    const a = Math.PI * (0.1 + (0.8 * i) / (cuantos - 1));
-    const v = (2 + suerte(i) * 1.6) * fuerza;
+    // Repartidos con la proporción áurea: que no salgan en fila.
+    const a = Math.PI * (0.1 + 0.8 * ((i * 0.618 + en) % 1));
+    const v = (0.9 + 2.7 * ((i * 0.382 + 0.2) % 1)) * fuerza;
     const px = x + Math.cos(a) * v * s;
     const py = y + Math.sin(a) * v * s - 4.4 * s * s;
-    const r = (0.1 * (1 - s) + 0.03) * Math.min(1, fuerza + 0.3);
+    const r = (0.6 + 0.8 * suerte(i)) * (0.1 * (1 - s) + 0.03) * Math.min(1, fuerza + 0.3);
     poligono(c, color, [px - r, py, px, py + r * 1.3, px + r, py, px, py - r], 0.02);
   }
 }
