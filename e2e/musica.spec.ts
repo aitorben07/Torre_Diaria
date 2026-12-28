@@ -4,7 +4,7 @@
 // que acaban en la salida de música y en la de efectos. `data-musica` dice el
 // tema y la capa que tocan; `data-suena`, el tema que suena de verdad.
 import { expect, test, type Page } from "@playwright/test";
-import { abrirAjustes, conTactil, cuentaAudio, esperarInicio, irAlInicio, juego, jugarHastaElFin, jugarLibre, leerProgreso, nivelesHasta, pausar, preparar, sembrarProgreso, soltarEnExtremo } from "./ayudas.ts";
+import { abrirAjustes, conTactil, cuentaAudio, esperarInicio, irAlInicio, juego, jugarHastaElFin, jugarLibre, leerProgreso, nivelesHasta, pausar, preparar, sembrarProgreso, soltarEnExtremo, sembrarV7 } from "./ayudas.ts";
 
 /** El tema que suena de verdad, o nada. */
 const suena = (page: Page, tema: string) => expect(juego(page)).toHaveAttribute("data-suena", tema);
@@ -234,4 +234,27 @@ test("con combo 4 la música pasa a la capa 2 y tras una caída baja (D3)", asyn
   await soltarEnExtremo(page);
   await expect.poll(async () => Number(((await juego(page).getAttribute("data-musica")) ?? "").split(":")[1])).toBeLessThan(2);
   expect(errores).toEqual([]);
+});
+
+test("con la red lenta, el menú sigue sonando mientras llega la música de la escena: nunca hay un corte en silencio (octava versión)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Basta con escritorio (R17)");
+  await sembrarV7(page, { escenas: [], rescatadas: [] });
+  await preparar(page, undefined, { audioFalso: true });
+  let soltar = () => {};
+  const espera = new Promise<void>((listo) => (soltar = listo));
+  await page.route(/historia-puerto.*\.mp3/, async (ruta) => {
+    await espera;
+    await ruta.continue();
+  });
+  await page.goto("/");
+  await abrirAjustes(page);
+  await page.keyboard.press("Escape");
+  await esperarInicio(page);
+  await suena(page, "menu");
+  await page.locator("#inicio-jugar").click();
+  await expect(juego(page)).toHaveAttribute("data-estado", "historia");
+  await page.waitForTimeout(1500);
+  await suena(page, "menu");
+  soltar();
+  await suena(page, "historia-puerto");
 });

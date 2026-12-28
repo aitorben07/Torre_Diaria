@@ -565,7 +565,7 @@ const puerto: Escena = {
   planos: [
     {
       // La turquesa mira su etiqueta y piensa en su casa; llega la gaviota y se la quita.
-      desde: 0, fondo: "puerto", suelo: true, ancho: 6.6, centro: 1.9, quieta: 3,
+      desde: 0, fondo: "puerto", suelo: true, ancho: 6.6, centro: 1.9, quieta: 5.6,
       pintar(c, t, v) {
         const robada = t > 5;
         for (const [i, quien] of AMIGAS.entries()) caja(c, t, quien, [-1.5, -0.6, 0.18][i]!, bote(t, 0.07, i * 0.3), { cara: t > 4.4 ? "susto" : "feliz", mira: 1 });
@@ -791,7 +791,7 @@ const nubes: Escena = {
     },
     {
       // La tormenta: a la gaviota se le escapa la etiqueta, y ella también se cae. ¿A quién coger?
-      desde: 5, fondo: "nubes", suelo: false, ancho: 6.8, centro: 2.1, quieta: 11.6,
+      desde: 5, fondo: "nubes", suelo: false, ancho: 6.8, centro: 2.1, quieta: 11.3,
       pintar(c, t, v) {
         const fuerza = paso(t, 5, 6.2) * (1 - paso(t, 12.4, 13.75));
         velo(c, v, NOCHE, 0.62 * fuerza);

@@ -226,8 +226,10 @@ export class Musica {
       const nombre = this.enBucle ? `${this.tema}-base` : this.tema;
       const base = this.leer(ctx, nombre);
       if (!base) {
-        // Lo que sonaba sigue, bajo, hasta que llegue lo nuevo; al entrar o salir de una escena, o si no va a llegar, se va.
-        if (this.sesion && this.enBucle && DURACION[this.sesion.tema] !== undefined && this.archivos.get(nombre)?.fallo === undefined) this.volumen(this.sesion, VOLUMEN_MUSICA * VOLUMEN_TENUE, ahora);
+        // El tema que sonaba sigue, bajo, hasta que llegue lo nuevo, aunque falle la red. Al salir de una escena, se va:
+        // sus voces no pintan nada fuera. Y el ambiente de otro lugar no se queda si el suyo no llega.
+        const sobra = this.tema.startsWith("ambiente-") && this.archivos.get(nombre)?.fallo !== undefined;
+        if (this.sesion && DURACION[this.sesion.tema] !== undefined && !sobra) this.volumen(this.sesion, VOLUMEN_MUSICA * VOLUMEN_TENUE, ahora);
         else this.cortar(ahora, RELEVO_S);
         return;
       }

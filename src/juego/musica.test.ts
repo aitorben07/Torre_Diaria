@@ -37,7 +37,7 @@ function contextoFalso() {
 /** Deja pasar las promesas de la descarga y la lectura. */
 const llegar = () => new Promise((listo) => setTimeout(listo, 0));
 
-function montar({ falla = false } = {}) {
+function montar({ falla = false as boolean | string } = {}) {
   const falso = contextoFalso();
   const estado = { salida: falso.salida as SalidaAudio | null };
   const pedidos: string[] = [];
@@ -45,7 +45,7 @@ function montar({ falla = false } = {}) {
     () => estado.salida,
     async (url) => {
       pedidos.push(url.replace(/.*\//, "").replace(/\.mp3.*/, ""));
-      if (falla) throw new Error("sin red");
+      if (falla === true || (falla && url.includes(falla))) throw new Error("sin red");
       return new ArrayBuffer(8);
     },
   );
@@ -243,6 +243,25 @@ describe("reproductor (séptima versión, A2 a A5)", () => {
     expect(musica.suena).toBe("");
     await arrancar();
     expect(arranques.at(-1)!.desde).toBeCloseTo(entrada + 9, 6);
+  });
+
+  it("mientras llega la música de una escena, el menú sigue bajo; si falla la red, también, pero no el ambiente de otro lugar", async () => {
+    const { musica, cuenta, arrancar } = montar({ falla: "puerto" });
+    musica.poner("menu");
+    await arrancar();
+    musica.ponerEscena("historia-puerto", () => 0);
+    musica.programar();
+    expect(musica.suena).toBe("menu");
+    expect(cuenta.metas.at(-1)).toBeCloseTo(VOLUMEN_MUSICA * VOLUMEN_TENUE, 9);
+    musica.poner("puerto");
+    await arrancar();
+    expect(musica.suena).toBe("menu");
+    musica.poner("ambiente-ciudad");
+    await arrancar();
+    expect(musica.suena).toBe("ambiente-ciudad");
+    musica.poner("ambiente-puerto");
+    await arrancar();
+    expect(musica.suena).toBe("");
   });
 
   it("la capa mueve la segunda pista; tras una caída baja una y luego vuelve", async () => {

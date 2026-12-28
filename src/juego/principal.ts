@@ -1504,7 +1504,8 @@ function sonarMusica(): void {
     // En el mapa, al pasar de largo por un mundo no se cambia (ni se baja) su ambiente.
     if (!mirado || performance.now() - miradoDesde > MIRADA_MS) {
       const lugar = mirado || escenario;
-      ambiente.poner(lugar ? `ambiente-${lugar}` : "", !partida);
+      // En el mapa se oye entero, para que se note el lugar; en los demás menús, de fondo.
+      ambiente.poner(lugar ? `ambiente-${lugar}` : "", !partida && !mirado);
       // Los niveles del Puerto se juegan en el escenario equipado.
       const proximo = mirado === "puerto" ? equipado(guardado.actual).escenario : lugar;
       // Con el menú ya sonando, se baja el tema de la partida que puede empezar.
