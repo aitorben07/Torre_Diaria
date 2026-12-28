@@ -1,22 +1,27 @@
-// La historia: enseña una escena de `escenas.ts` a pantalla
-// completa, con su música. Aquí están el reloj, los lienzos y cómo se salta;
-// los dibujos, en `escenas.ts`. Cada plano lleva su propio `Lienzo`, el mismo
-// del juego, que le pone el cielo, la costa y el mar de su escenario.
-import { Lienzo, type CapaEfectos } from "./dibujo.ts";
-import { ESCENAS, ponerVoces, type Escena, type NombreEscena, type Plano, type Vista } from "./escenas.ts";
-import { escenarioPorId, TEMA_RISO } from "./temas.ts";
+// La historia: enseña una escena de `escenas.ts` a pantalla completa, con su
+// música. Aquí están el reloj, el lienzo con sus bandas de cine, el iris con
+// que se abre y se cierra cada escena, el telón que la une con el juego y cómo
+// se salta; los dibujos, en `escenas.ts`.
+import { camaraEn, Cuadro, paso } from "./cine.ts";
+import { ratioDePantalla } from "./dibujo.ts";
+import { ESCENAS, type Escena, type NombreEscena } from "./escenas.ts";
+import { ponerVoces } from "./reparto.ts";
+import { COLORES } from "./temas.ts";
 
 /** Lo que se espera, como mucho, a que llegue la música: con mala conexión, la escena sale sin ella y la coge después. */
 const ESPERA_MUSICA_MS = 1500;
-/** Lo que dura el paso de un plano a otro, y la salida al papel del final. */
-const FUNDIDO_S = 0.3;
-const SALIDA_S = 0.6;
 /** Al volver de un tirón, la escena sigue por donde iba. */
 const TIRON_MS = 250;
 /** El toque que abre la escena no la salta. */
 const SIN_TOQUES_MS = 700;
-/** Lo que se ve por encima y por debajo del centro de un plano, como poco, según su ancho. */
-const MEDIO_ALTO = 0.475;
+/** Las bandas de cine: lo que tapan como poco, y lo más alta que puede ser la imagen para su ancho. */
+const BANDA = 0.065;
+const ALTO_MAXIMO = 1.3;
+/** Lo que tarda el telón en cerrarse sobre el juego y en abrirse después. */
+const TELON_MS = 420;
+/** El iris: se abre un poco, espera sobre lo que importa y se abre del todo; al final, al revés. */
+export const IRIS_S = 1.5;
+const OJO = 0.3;
 
 export type AccionesHistoria = {
   /** La escena ha terminado o, `saltada`, se ha cortado. */
@@ -28,64 +33,112 @@ export type AccionesHistoria = {
 
 const porId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-/** El plano que toca en `segundo`: el último que ya ha empezado. */
-export function planoEn(escena: Escena, segundo: number): number {
-  return Math.max(0, escena.planos.findLastIndex((plano) => segundo >= plano.desde));
+/** La viñeta que toca en `segundo`: la última que ya ha empezado. */
+export function quietaEn(escena: Escena, segundo: number): number {
+  return Math.max(0, escena.quietas.findLastIndex(([desde]) => segundo >= desde));
 }
 
-/** Un plano ya montado: pinta el segundo que se le pida. */
-export class LienzoPlano {
-  private readonly lienzo: Lienzo;
-  private vista: Vista = { medio: 1, abajo: 0, arriba: 1 };
-  private segundo = 0;
+/** Cuánto se abre el iris en `t`, de 0 a 1. */
+export function iris(t: number, dura: number): number {
+  const abre = (u: number) => OJO * paso(u, 0.05, 0.4) + (1 - OJO) * paso(u, 0.75, IRIS_S);
+  return Math.min(abre(t), abre(dura - t));
+}
+
+/** Una escena ya montada en su lienzo: pinta el segundo que se le pida. */
+export class Proyector {
+  private readonly c: CanvasRenderingContext2D;
+  private grano: CanvasPattern | null = null;
+  private pintado = -1;
 
   constructor(
-    canvas: HTMLCanvasElement,
-    private readonly plano: Plano,
+    private readonly canvas: HTMLCanvasElement,
+    private readonly escena: Escena,
   ) {
-    this.lienzo = new Lienzo(canvas, null, { anchoVista: plano.ancho, altoVista: plano.ancho * MEDIO_ALTO * 2, sinSuelo: !plano.suelo });
-    const capa: CapaEfectos = {
-      sacudida: () => ({ x: 0, y: 0 }),
-      deformacion: () => ({ x: 1, y: 1 }),
-      dibujarMundo: (c) => {
-        c.save();
-        plano.pintar(c, this.segundo, this.vista);
-        c.restore();
-      },
-      dibujarPantalla: () => undefined,
-      reducido: () => true,
-      ponerPlataforma: () => undefined,
-    };
-    this.lienzo.usarEfectos(capa);
-    this.lienzo.cambiarTema(TEMA_RISO, escenarioPorId(plano.fondo));
+    this.c = canvas.getContext("2d")!;
     this.ajustar();
   }
 
   ajustar(): void {
-    this.segundo = -1;
-    this.lienzo.ajustar();
-    const { medioAlto } = this.lienzo.centrarEn(0);
-    // De pie sobra alto: va casi todo al cielo, y no al agua o a la calle.
-    const centro = this.plano.centro + Math.max(0, medioAlto - this.plano.ancho * MEDIO_ALTO) * 0.4;
-    const { medioAncho } = this.lienzo.centrarEn(centro);
-    this.vista = { medio: medioAncho, abajo: centro - medioAlto, arriba: centro + medioAlto };
+    const { width, height } = this.canvas.getBoundingClientRect();
+    const ratio = ratioDePantalla();
+    this.canvas.width = Math.max(1, Math.round(width * ratio));
+    this.canvas.height = Math.max(1, Math.round(height * ratio));
+    this.grano ??= this.crearGrano();
+    this.pintado = -1;
   }
 
-  pintar(segundo: number): void {
-    // Quieta (mientras llega la música o con movimiento reducido), con una vez basta.
-    if (segundo === this.segundo) return;
-    this.segundo = segundo;
-    this.lienzo.dibujar(null, segundo * 1000);
+  /** `quieta`: sin iris. */
+  pintar(t: number, quieta: boolean): void {
+    // Mientras llega la música o con movimiento reducido, con una vez basta.
+    if (t === this.pintado) return;
+    this.pintado = t;
+    const { c, escena } = this;
+    const { width: w, height: h } = this.canvas;
+    const alto = Math.min(h * (1 - 2 * BANDA), w * ALTO_MAXIMO);
+    const cam = camaraEn(t, escena.tomas, quieta ? [] : escena.golpes);
+    const q = new Cuadro(c, w, h, alto, cam);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    escena.pintar(q, t);
+    this.revelar(q, t);
+    c.fillStyle = COLORES.tinta;
+    const abierto = quieta ? 1 : iris(t, escena.dura);
+    if (abierto < 1) {
+      const [x, y] = q.punto(...escena.foco(t));
+      // Con el iris cerrado del todo no queda ni un punto.
+      const lejos = Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
+      c.beginPath();
+      c.rect(0, 0, w, h);
+      const pequeno = Math.min(w, alto) * 0.33;
+      const r = abierto <= OJO ? (abierto / OJO) * pequeno : pequeno + ((abierto - OJO) / (1 - OJO)) * (lejos - pequeno);
+      c.arc(x, y, r, 0, Math.PI * 2, true);
+      c.fill();
+    }
+    const banda = (h - alto) / 2;
+    c.fillRect(0, 0, w, banda);
+    c.fillRect(0, h - banda, w, banda + 1);
+  }
+
+  /** El papel y la lente: algo de grano que se mueve y los bordes más oscuros. */
+  private revelar({ w, h, alto }: Cuadro, t: number): void {
+    const { c } = this;
+    if (this.grano) {
+      const n = Math.floor(t * 10);
+      c.save();
+      c.translate((n * 53) % 128, (n * 97) % 128);
+      c.fillStyle = this.grano;
+      c.fillRect(-128, -128, w + 256, h + 256);
+      c.restore();
+    }
+    const g = c.createRadialGradient(w / 2, h / 2, Math.min(w, alto) * 0.45, w / 2, h / 2, Math.hypot(w, alto) * 0.56);
+    g.addColorStop(0, `${COLORES.tinta}00`);
+    g.addColorStop(1, `${COLORES.tinta}48`);
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+  }
+
+  private crearGrano(): CanvasPattern | null {
+    const lado = 128;
+    const papel = document.createElement("canvas");
+    papel.width = papel.height = lado;
+    const p = papel.getContext("2d")!;
+    const datos = p.createImageData(lado, lado);
+    for (let i = 0; i < datos.data.length; i += 4) {
+      const claro = Math.random() < 0.5;
+      datos.data.set([claro ? 255 : 30, claro ? 250 : 27, claro ? 235 : 51, Math.random() ** 3 * 26], i);
+    }
+    p.putImageData(datos, 0, 0);
+    return this.c.createPattern(papel, "repeat");
   }
 }
 
 export class Historia {
   private nombre: NombreEscena | null = null;
-  private lienzos: { canvas: HTMLCanvasElement; plano: LienzoPlano | null }[] = [];
+  private proyector: Proyector | null = null;
   private segundos = 0;
   private empezada = false;
   private abiertaEn = 0;
   private ultimo = 0;
+  private cerrando = false;
 
   constructor(private readonly acciones: AccionesHistoria) {
     porId("historia-saltar").addEventListener("click", (evento) => {
@@ -99,9 +152,9 @@ export class Historia {
     porId("historia").addEventListener("click", () => {
       if (performance.now() - this.abiertaEn > SIN_TOQUES_MS) this.acabar();
     });
-    window.addEventListener("resize", () => {
-      for (const { plano } of this.lienzos) plano?.ajustar();
-    });
+    window.addEventListener("resize", () => this.proyector?.ajustar());
+    // Mientras se cierra el telón no se toca nada del juego.
+    window.addEventListener("keydown", (evento) => this.cerrando && (evento.preventDefault(), evento.stopImmediatePropagation()), true);
   }
 
   get abierta(): boolean {
@@ -113,19 +166,37 @@ export class Historia {
     return this.segundos;
   }
 
-  /** Empieza la escena (con `#historia` ya a la vista): monta un plano por fotograma mientras llega la música. */
+  /** El telón: un círculo que se cierra sobre el juego (y entonces, `despues`) o que se abre sobre él. */
+  private telon(abre: boolean, despues?: () => void): void {
+    if (this.acciones.reducido()) return despues?.();
+    const telon = porId("telon");
+    telon.hidden = false;
+    this.cerrando = !abre;
+    const lados = ["0", "150vmax"].map((lado) => ({ width: lado, height: lado }));
+    const marcha = telon.firstElementChild!.animate(lados, { duration: TELON_MS, easing: "ease-in-out", direction: abre ? "normal" : "reverse", fill: "both" });
+    marcha.onfinish = () => {
+      this.cerrando = false;
+      despues?.();
+      telon.hidden = true;
+      marcha.cancel();
+    };
+  }
+
+  /** Cierra el telón sobre lo que se ve y, a oscuras, `cambia` a la escena. Entre dos escenas no hace falta. */
+  entrar(cambia: () => void): void {
+    this.telon(false, cambia);
+  }
+
+  /** Empieza la escena, con `#historia` ya a la vista. */
   abrir(nombre: NombreEscena): void {
     this.nombre = nombre;
     ponerVoces(nombre);
     this.segundos = 0;
     this.empezada = false;
     this.abiertaEn = this.ultimo = performance.now();
-    this.lienzos = ESCENAS[nombre].planos.map(() => {
-      const canvas = document.createElement("canvas");
-      canvas.style.opacity = "0";
-      return { canvas, plano: null };
-    });
-    porId("historia-planos").replaceChildren(...this.lienzos.map(({ canvas }) => canvas));
+    const canvas = document.createElement("canvas");
+    porId("historia-planos").replaceChildren(canvas);
+    this.proyector = new Proyector(canvas, ESCENAS[nombre]);
     porId("historia").dataset.escena = nombre;
     porId("historia").dataset.plano = "0";
     porId("historia-saltar").focus();
@@ -135,11 +206,12 @@ export class Historia {
     const nombre = this.nombre;
     if (!nombre) return;
     this.nombre = null;
-    // Sus lienzos ocupan memoria: fuera.
-    this.lienzos = [];
+    // Su lienzo ocupa memoria: fuera.
+    this.proyector = null;
     porId("historia-planos").replaceChildren();
     delete porId("historia").dataset.escena;
     this.acciones.acabar(nombre, saltada);
+    if (!this.nombre) this.telon(true);
   }
 
   /** En cada fotograma, mientras está abierta. */
@@ -148,30 +220,15 @@ export class Historia {
     const escena: Escena = ESCENAS[this.nombre];
     const pasado = Math.min(TIRON_MS, Math.max(0, ahora - this.ultimo));
     this.ultimo = ahora;
-    const falta = this.lienzos.findIndex(({ plano }) => plano === null);
-    if (falta >= 0) this.lienzos[falta]!.plano = new LienzoPlano(this.lienzos[falta]!.canvas, escena.planos[falta]!);
-    else if (!this.empezada) this.empezada = this.acciones.musicaLista() || ahora - this.abiertaEn > ESPERA_MUSICA_MS;
+    if (!this.empezada) this.empezada = this.acciones.musicaLista() || ahora - this.abiertaEn > ESPERA_MUSICA_MS;
     if (this.empezada) this.segundos += pasado / 1000;
     if (this.segundos >= escena.dura) {
       this.acabar(false);
       return;
     }
-    this.pintar(escena);
-  }
-
-  private pintar(escena: Escena): void {
-    const t = this.segundos;
-    const actual = planoEn(escena, t);
     const quieta = this.acciones.reducido();
-    const sale = quieta ? 1 : Math.min(1, (escena.dura - t) / SALIDA_S);
-    porId("historia").dataset.plano = String(actual);
-    for (const [i, { canvas, plano }] of this.lienzos.entries()) {
-      const { desde, quieta: fija } = escena.planos[i]!;
-      const entra = quieta ? 1 : Math.min(1, (t - desde + (i === 0 ? 0.02 : 0)) / FUNDIDO_S);
-      // El anterior se queda debajo, quieto, mientras entra el nuevo.
-      const seVe = i === actual || (i === actual - 1 && t - escena.planos[actual]!.desde < FUNDIDO_S);
-      canvas.style.opacity = !seVe ? "0" : i === actual ? String(Math.max(0, Math.min(entra, sale))) : "1";
-      if (i === actual) plano?.pintar(quieta ? fija : t);
-    }
+    const vineta = quietaEn(escena, this.segundos);
+    porId("historia").dataset.plano = String(vineta);
+    this.proyector?.pintar(quieta ? escena.quietas[vineta]![1] : this.segundos, quieta);
   }
 }
