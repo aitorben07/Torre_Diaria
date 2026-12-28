@@ -1,8 +1,8 @@
 Estado: en curso
-Actualizado: 2026-12-28T00:43:52+00:00
+Actualizado: 2026-12-28T01:07:05+00:00
 Rama: claude/fervent-bohr-zr2aa2
-Paso actual: desarrollador, bloque 5 (semana, temporada y copia); bloques 1 a 4 terminados (el 4, 0000bf8 a a7abf0b)
-Siguiente paso: una pasada completa, probador, revisor, documentador y subida a Cloudflare
+Paso actual: revisor, sobre todo el código; los 5 bloques están terminados (el 5, 05b3c56 a d059551)
+Siguiente paso: corregir lo que salga, una pasada completa de pruebas, documentador y subida a Cloudflare
 Decisiones tomadas:
 - Petición y decisiones D1 a D7: peticion.md. Plan: tareas.md. Impacto aceptado entero (J1 a J16): impacto.md manda sobre tareas.md
 - El usuario pide no repetir las pruebas: la suite completa una vez al final, y después solo lo que falle
@@ -22,3 +22,5 @@ Pendiente para la revisión final:
 - Niveles 54 y 55: el novato, con toda la ayuda, gana 5 y 3 de 20. Repitiendo siempre el nivel con menos estrellas, 2 de 6 novatos se quedaban en 14 de 15 ante la Ciudad
 - J12 sin cumplir: perder adrede con 25 o 30 piezas le da al jugador medio 69,2 monedas/min frente a 64,7 (novato 46,4 frente a 45,5). Ya pasaba en la v5; arreglarlo es cambiar lo que paga cada partida. `medir:economia` acaba con código 1 por esto
 - Novato simulado, con toda la ayuda: no llega a ganar 3 de 20 en los niveles 25, 38, 39 y 40 (1, 0, 1 y 1)
+- Copia: guardar y recuperar, sin probar en un móvil real (sobre todo iPhone). Antes de activar pagos, resolver J15 (compras con dinero al recuperar una copia)
+- Inicio en móvil: los botones tapan casi todo el adorno; en la partida se ve entero
