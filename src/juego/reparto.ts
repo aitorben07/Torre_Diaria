@@ -362,7 +362,7 @@ export function globo(c: C, x: number, y: number, escala: number, giro: number, 
   }
   c.save();
   // Desinflado, la tela cae detrás de la cesta.
-  c.translate(-1.7 * (1 - inflado), -1.9 * (1 - inflado));
+  c.translate(-1.7 * (1 - inflado), -1.1 * (1 - inflado));
   c.scale(1 + 0.25 * (1 - inflado), 0.22 + 0.78 * inflado);
   bola(c, 0.07, 3.35, 1.5, oscurecer(COLORES.naranja, 0.35), 0, 1.65);
   for (const [i, rx] of [1.5, 1.05, 0.55].entries()) bola(c, 0, 3.42, rx, [COLORES.naranja, PAPEL, COLORES.rosa][i]!, 0.035, 1.65);

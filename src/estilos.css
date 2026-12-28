@@ -1024,14 +1024,31 @@ button.con-icono {
   margin-bottom: auto;
 }
 
-/* La historia: toda la pantalla, con papel debajo para los fundidos. */
+/* La historia: toda la pantalla, a oscuras fuera de la imagen. */
 .historia {
   position: fixed;
   z-index: 5;
   inset: 0;
   overflow: hidden;
-  background: var(--papel);
+  background: var(--tinta);
   touch-action: manipulation;
+}
+
+/* El telón que une el juego con la historia: un círculo que se cierra y se abre (`historia.ts`). */
+.telon {
+  position: fixed;
+  z-index: 6;
+  inset: 0;
+  overflow: hidden;
+}
+
+.telon span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 200vmax var(--tinta);
+  translate: -50% -50%;
 }
 
 .historia-planos canvas {

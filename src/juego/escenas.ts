@@ -97,7 +97,7 @@ function sol(q: Cuadro, x: number, y: number, r: number, color: string, halo: st
     for (let i = 0; i < 4; i++) franja(c, halo, x - r, y - r * (0.35 + i * 0.17), r * 2 * Math.sqrt(1 - (0.35 + i * 0.17) ** 2) * 0.99, 0.05, 0);
   });
 }
-function nubes(q: Cuadro, t: number, p: number, y: number, s: number, color: string, sombraDe: string, cada = 5): void {
+function cumulos(q: Cuadro, t: number, p: number, y: number, s: number, color: string, sombraDe: string, cada = 5): void {
   q.capa(p, (c, v) => repite({ ...v, izq: v.izq + t * 0.12 * p, der: v.der + t * 0.12 * p }, cada, 3, (x, i) => nube(c, x + suerte(i + 5) * cada * 0.6 - t * 0.12 * p, y + suerte(i + 21) * 1.8, s * (0.7 + 0.6 * suerte(i)), color, sombraDe)));
 }
 /** Pájaros a lo lejos. */
@@ -126,8 +126,8 @@ function fondoPuerto(q: Cuadro, t: number): void {
   const baja = paso(t, 0, 30);
   q.cielo("#FFB98C", mezclar("#FBD9C0", "#FFC7A0", baja), "#C9DDDA", COLORES.tarde);
   sol(q, -0.9, 2.75 - baja * 0.5, 1.15, "#FF8F63", COLORES.amarillo);
-  nubes(q, t, 0.08, 4.4, 0.55, "#FFF1E0", "#F6C9A8", 4);
-  nubes(q, t, 0.18, 5.2, 0.8, NIEVE, "#F3C6B0", 6.5);
+  cumulos(q, t, 0.08, 4.4, 0.55, "#FFF1E0", "#F6C9A8", 4);
+  cumulos(q, t, 0.18, 5.2, 0.8, NIEVE, "#F3C6B0", 6.5);
   q.capa(0.14, (c, v) => {
     bandada(c, t, -2.4, 4.6, 0.6, 5);
     ladera(c, v, "#D9B7C4", (x) => 1.5 + Math.sin(x * 0.7 + 1) * 0.25 + Math.sin(x * 1.9) * 0.08);
@@ -378,11 +378,11 @@ const puerto: Escena = {
     });
     // Muy cerca de la cámara, a contraluz.
     q.capa(1.7, (c, v) => {
-      mar(c, t, v, -1.9, "#587ABD", "#A9C0E8", 1.5);
+      mar(c, t, v, -4, "#587ABD", "#A9C0E8", 1.5);
       for (const x of [-3.4, 8.2]) {
-        poligono(c, "#3A3560", [x - 0.3, -4, x + 0.3, -4, x + 0.26, -0.75, x - 0.26, -0.75], 0);
-        bola(c, x, -0.75, 0.36, "#3A3560", 0, 0.14);
-        cabo(c, [[x, -1.1], [x + 2, -2.4], [x + 5, -1.6]], 0.12, "#3A3560");
+        poligono(c, "#3A3560", [x - 0.3, v.abajo - 1, x + 0.3, v.abajo - 1, x + 0.26, -1.6, x - 0.26, -1.6], 0);
+        bola(c, x, -1.6, 0.36, "#3A3560", 0, 0.14);
+        cabo(c, [[x, -1.95], [x + 2, -3.2], [x + 5, -2.4]], 0.12, "#3A3560");
       }
     });
     q.luz(-0.9, 2.7, 9, "#FFB46B", 0.28);
@@ -415,7 +415,7 @@ function fondoCiudad(q: Cuadro, t: number): void {
   const tarde = paso(t, 0, 30);
   q.cielo(mezclar("#FFD3B8", "#FF9F8A", tarde), mezclar("#F9C9CB", "#F2A6B8", tarde), mezclar("#C6CFE8", "#A9A0DC", tarde));
   sol(q, 2.4, 3.6 - tarde * 0.9, 1.05, "#FF7F6B", "#FFD27A");
-  nubes(q, t, 0.1, 5.2, 0.7, "#FFE9E0", "#EDB4BE", 4.5);
+  cumulos(q, t, 0.1, 5.2, 0.7, "#FFE9E0", "#EDB4BE", 4.5);
   q.capa(0.14, (c, v) => edificios(c, v, { cada: 0.8, min: 0.8, max: 3, base: 1, color: "#D9AFCB", luz: "#FFF3C4", encendidas: 0.15 }));
   q.velo("#FFD9C9", 0.25);
   q.capa(0.3, (c, v) => {
@@ -453,7 +453,7 @@ function calle(c: C, t: number, v: Vista): void {
     }
   });
   // La acera y la calzada.
-  franja(c, mezclar(COLORES.piedra, "#8D7FB0", 0.35), v.izq, -3, v.der - v.izq, 3.12);
+  franja(c, mezclar(COLORES.piedra, "#8D7FB0", 0.35), v.izq, v.abajo - 1, v.der - v.izq, 1.12 - v.abajo);
   franja(c, COLORES.piedra, v.izq, -0.14, v.der - v.izq, 0.28);
   franja(c, TINTA, v.izq, -0.17, v.der - v.izq, 0.03);
   repite(v, 1.4, 0, (x) => franja(c, oscurecer(COLORES.piedra, 0.25), x, -0.12, 0.02, 0.24));
@@ -701,4 +701,590 @@ const ciudad: Escena = {
   },
 };
 
-export const ESCENAS: Readonly<Record<NombreEscena, Escena>> = { puerto, ciudad, nubes: puerto, glaciar: puerto, final: puerto };
+// ── Nubes ─────────────────────────────────────────────────────────────────
+const G = 0.86;
+/** El globo va siempre hacia la derecha: sale del mar de nubes y, con la tela rota, cae. */
+const globoNubes = (t: number): [number, number] => [t * 0.55 + 2.6 * paso(t, 22.6, 27.5), -5.2 * (1 - paso(t, 0.5, 3)) + Math.sin(t * 1.4) * 0.07 - 4.6 * entre(t, 23.125, 28.5) ** 2];
+/** En la tormenta todo lo que se dice es respecto al globo. */
+const conGlobo = (tomas: readonly Toma[]): Toma[] => tomas.map(([t, x, y, ancho, giro = 0]) => [t, x + globoNubes(t)[0], y + globoNubes(t)[1], ancho, giro]);
+const RAYOS = [7.5, 10];
+const GAVIOTA_NUBES = [[0, 4.6, 6], [2.2, 3.6, 5], [4.4, 2.5, 2.7], [6, 2.7, 2.6], [7.5, 3, 2.3], [8.4, 2.4, 2.9], [9.4, 2.9, 2.5], [10, 3.1, 2.7], [10.625, 3.7, 3.9], [11.7, 3.5, 5], [13, 2.9, 3.6], [14.375, 1.78, 1.18]] as const;
+const ETIQUETA_NUBES = [[10.625, 3.3, 3.9], [11.6, 0.6, 5.1], [12.6, -1.9, 3.3], [13.4, -2.7, 2.5], [14.6, -4.2, 3.6], [16.6, -3, 5.6], [18.6, 1.6, 4.6], [20.6, 4.6, 3.3], [23, 8, 2.4]] as const;
+
+function marDeNubes(c: C, t: number, v: Vista, y: number, s: number, color: string, sombraDe: string, semilla: number): void {
+  repite({ ...v, izq: v.izq + t * 0.1, der: v.der + t * 0.1 }, 1.5 * s, 2, (x, i) => nube(c, x - t * 0.1, y - 0.55 * s + suerte(i + semilla) * 0.45 * s, s * (0.95 + 0.4 * suerte(i + semilla + 9)), color, sombraDe));
+  franja(c, color, v.izq, v.abajo - 1, v.der - v.izq, y - 0.6 * s - v.abajo + 1);
+}
+function montes(c: C, v: Vista, color: string, nieveDe: string, cada: number, alto: number, base: number, semilla: number, desde = -1e9): void {
+  repite(v, cada, 2, (x, i) => {
+    if (x < desde) return;
+    const h = alto * (0.6 + 0.5 * suerte(i + semilla));
+    const px = x + (suerte(i + semilla + 5) - 0.5) * cada * 0.5;
+    poligono(c, color, [px - h * 0.95, base, px - h * 0.4, base + h * 0.62, px, base + h, px + h * 0.35, base + h * 0.6, px + h * 0.9, base], 0);
+    // La cara en sombra y la nieve de la cumbre.
+    c.globalAlpha = 0.5;
+    poligono(c, oscurecer(color, 0.14), [px, base + h, px + h * 0.35, base + h * 0.6, px + h * 0.9, base, px + h * 0.1, base, px + h * 0.12, base + h * 0.5], 0);
+    c.globalAlpha = 1;
+    poligono(c, nieveDe, [px - h * 0.27, base + h * 0.75, px, base + h, px + h * 0.22, base + h * 0.75, px + h * 0.1, base + h * 0.68, px, base + h * 0.76, px - h * 0.1, base + h * 0.64], 0);
+  });
+}
+/** Un rayo quebrado, de arriba abajo. */
+function rayo(c: C, u: number, x: number, arriba: number, abajo: number): void {
+  if (u <= 0 || u >= 0.4) return;
+  const puntos: [number, number][] = Array.from({ length: 9 }, (_, i) => [x + (i % 2 ? 0.35 : -0.35) * (0.6 + suerte(i + x)) - i * 0.12, mezcla(arriba, abajo, i / 8)]);
+  c.globalAlpha = 1 - u / 0.4;
+  c.lineJoin = "miter";
+  for (const [grosor, color] of [[0.34, COLORES.amarillo], [0.14, NIEVE]] as const) {
+    c.beginPath();
+    c.moveTo(...puntos[0]!);
+    for (const p of puntos) c.lineTo(...p);
+    c.moveTo(...puntos[4]!);
+    c.lineTo(puntos[4]![0] + 0.9, puntos[4]![1] - 0.7);
+    c.lineTo(puntos[4]![0] + 0.7, puntos[4]![1] - 1.3);
+    linea(c, grosor, color);
+  }
+  c.globalAlpha = 1;
+}
+
+const nubes: Escena = {
+  dura: 27.5,
+  tomas: conGlobo([
+    [0, 0, 2.6, 7], [1.6, 0.3, 2.7, 8], [3, 0.6, 2, 7.2], [4.2, 0.15, 0.85, 3.8], [5.3, 0.9, 1.2, 4.6], [6.4, 1.2, 1.9, 7], [7.5, 0.9, 2.1, 9.4], [9.4, 1.1, 2, 8.4, 0.03], [10.6, 2.2, 2.9, 6.6, -0.02], [11.5, 0.7, 2.9, 9.4], [12.1, 0.4, 2.5, 9.2], [12.9, -0.25, 1, 3.4], [13.6, -0.2, 0.95, 2.5],
+    [14.3, 0.9, 1, 5], [15.7, 0.7, 1.2, 4.8], [17, 0.75, 0.9, 3.3], [18.8, 0.85, 0.85, 2.9], [20, 1.4, 1.2, 4.6], [21.6, 3.2, 1.9, 9.6], [22.8, 0.6, 2.4, 6], [23.6, 0.4, 2.2, 6.4], [25, 0.8, 2, 8], [27.5, 0.4, 1.4, 9],
+  ]),
+  golpes: [[7.5, 1], [10, 1], [14.375, 0.4], [15.625, 0.4], [23.125, 0.7]],
+  foco: (t) => [globoNubes(t)[0], globoNubes(t)[1] + (t < 9 ? 3.4 : 1.2)],
+  quietas: [[0, 4.4], [6, 7.6], [10.5, 13], [14, 15.2], [16, 18.4], [20, 21.6], [23, 24.4]],
+  pintar(q, t) {
+    const furia = paso(t, 5.6, 7.3) * (1 - paso(t, 14.8, 17.2));
+    const calma = paso(t, 15.4, 18.5);
+    const luzRayo = Math.max(0, ...RAYOS.map((en) => (t > en ? 1 - (t - en) / 0.45 : 0)));
+    const tono = (dia: string, luego: string, noche: string) => mezclar(mezclar(dia, luego, calma), noche, furia);
+    q.cielo(tono("#FFC2A6", "#FFD9C4", "#4A3F78"), tono("#F5B7C4", "#F3C3D0", "#3B3568"), tono("#A7A4DF", "#A9C3E6", "#28244F"));
+    sol(q, -1.8, 3.2 - t * 0.02, 0.95, tono("#FF8B70", "#FFB489", "#584A80"), tono("#FFD98C", "#FFE6B8", "#4B4178"));
+    // Lo que espera al otro lado: las montañas heladas.
+    q.capa(0.12, (c, v) => montes(c, v, tono("#B7A6D6", "#9DB4DC", "#3C376D"), tono("#EBDCE9", NIEVE, "#5B548C"), 1.9, 2.6, 0.6, 3, 3.4));
+    q.capa(0.2, (c, v) => {
+      marDeNubes(c, t, v, 1.6, 0.55, tono("#F8D3CF", "#F6E3E4", "#4F4784"), tono("#EDB3BE", "#DCC8DC", "#3E3870"), 1);
+      rayo(c, t - 8.75, 3.6, v.arriba, 1.4);
+    });
+    q.capa(0.42, (c, v) => {
+      marDeNubes(c, t, v, 0.8, 0.85, tono("#FBDDD4", "#FBEDEA", "#5B5291"), tono("#F0B9C0", "#E0CCDE", "#463F7B"), 14);
+      if (furia > 0) {
+        c.globalAlpha = furia;
+        repite(v, 3, 1, (x, i) => nube(c, x, 6.2 + suerte(i) * 1.4 + (1 - furia) * 3, 1.5, "#453E78", "#332E60"));
+        c.globalAlpha = 1;
+      }
+    });
+    q.capa(0.7, (c, v) => marDeNubes(c, t, v, -0.7, 1.15, tono("#FFEDE2", NIEVE, "#6C63A3"), tono("#F3C3C3", "#E3D3E2", "#524A88"), 30));
+    const [gx, gy] = globoNubes(t);
+    const balancea = Math.sin(t * 0.9) * 0.03 + Math.sin(t * 2.4) * 0.12 * furia - 0.13 * paso(t, 23.1, 24) + (t > 23.1 ? Math.sin(t * 7) * 0.04 : 0);
+    const coge = t > 13.8 && t < 15.625;
+    const e = G;
+    const [tx, ty] = CESTA.turquesa;
+    const [px, py] = curva(t, [[13.8, tx, ty], [14.1, 1.2, 1.55], [14.375, 2.05, 0.72], [15.1, 2.1, 0.62], [15.35, 1.1, 1.5], [15.625, tx, ty]]) as [number, number];
+    const pj = (x: number, y: number): [number, number] => {
+      const [s, n] = [Math.sin(balancea), Math.cos(balancea)];
+      return [gx + (x * n - y * s) * e, gy + (x * s + y * n) * e];
+    };
+    const relativa = (puntos: readonly (readonly number[])[]): [number, number] => {
+      const [x, y] = curva(t, puntos);
+      return [gx + x!, gy + y!];
+    };
+    const [ex, ey] = relativa(ETIQUETA_NUBES);
+    const suelta = t > 10.625;
+    // La etiqueta vuela a lo lejos cuando acaba la tormenta.
+    if (suelta && t < 23.5) q.capa(1, (c) => pegatina(c, "casa", ex, ey, 0.62 - 0.5 * paso(t, 15, 22.5), Math.sin(t * 2.3) * 0.9 + t * 1.6 * (1 - rato(t, 12.4, 12.7, 13.6, 14)), 0));
+    q.capa(1, (c, v) => {
+      if (furia > 0) rayo(c, t - 7.5, gx + 2.6, v.arriba, gy - 3);
+      const cae = t > 23.125;
+      const cara = (quien: Quien): Cara => {
+        if (cae) return t < 23.4 ? "susto" : "miedo";
+        if (t < 5.4) return "feliz";
+        if (t < 10.6) return t > 7.4 ? "miedo" : quien === "morada" ? "susto" : "bien";
+        if (t < 14.4) return quien === "turquesa" ? (t > 12.4 && t < 13.75 ? "triste" : "susto") : "susto";
+        return t < 17 ? (t > 15.6 ? "feliz" : "miedo") : "bien";
+      };
+      const mira = t < 11 ? 0.9 : t < 12.6 ? (13 - t > 1.4 ? 0.6 : -1) : t < 13.05 ? -1 : t < 13.2 ? 0 : t < 15.7 ? 1 : 1;
+      const alza = t < 5.4 ? 0.9 : t < 10 ? 0.4 : t < 12.6 ? 1.6 : t < 13.05 ? 1.2 : t < 14 ? 1.5 : t > 16 && t < 19.2 ? -0.5 : t < 22.6 ? 0.2 : 1.5;
+      globo(c, gx, gy, e, balancea, () => {
+        for (const quien of EN_CESTA) {
+          if (quien === "turquesa" && coge) continue;
+          const [x, y] = CESTA[quien];
+          // Para curarla se arrima; en la tormenta se agachan.
+          const agacha = 0.28 * furia * (quien === "turquesa" && t > 12.3 ? 0 : 1) * (0.6 + 0.4 * Math.sin(t * 9 + x));
+          pasajera(c, t, quien, { cara: cara(quien), mira, alza, giro: Math.sin(t * 2.4 + x) * 0.08 * furia, aplasta: golpe(t, 15.625) * 0.6, ...(quien === "amarilla" ? { lazo: t < 13.8 ? 1 : 0 } : {}) }, [x, y - agacha]);
+        }
+        if (t > 15.625) {
+          const cura = rato(t, 16.6, 17, 18.6, 19);
+          gaviota(c, t, 1.52, 0.5, { posada: true, mira: t < 19.4 ? -1 : 1, venda: t > 18.4, giro: t > 19.5 && t < 21.4 ? 0.14 * Math.abs(Math.sin((t - 19.5) * 5)) : -0.12 * cura - (cae ? 0.15 : 0), canta: (t > 19.5 && t < 20.6) || (t > 23.3 && t < 24.1) });
+          // La venda: el lazo de la amarilla, que da tres vueltas.
+          if (t > 16.7 && t < 18.5) {
+            const vuelta = (t - 16.7) * 3.6 * Math.PI / 1.8 * 2;
+            const punta: [number, number] = [1.55 + Math.sin(vuelta) * 0.4, 0.95 + Math.cos(vuelta) * 0.3];
+            for (const [g, color] of [[0.13, TINTA], [0.08, COLORES.rosa]] as const) cabo(c, [[0.35, 1.05], [0.9, 1.35], punta], g, color);
+            bola(c, 1.55, 0.92, 0.2 * paso(t, 16.8, 18), COLORES.rosa, 0.03, 0.09);
+          }
+        }
+      });
+      // Se le rasga la tela y se le va el aire.
+      if (cae) {
+        c.save();
+        c.translate(gx, gy);
+        c.scale(e, e);
+        c.rotate(balancea);
+        const abre = paso(t, 23.1, 23.6);
+        poligono(c, NOCHE, [-0.95, 3.9, -0.95 + 0.2 * abre, 3.5, -1.02 + 0.12 * abre, 3.2, -0.8 + 0.1 * abre, 2.7, -1, 3.1, -1.12, 3.4, -1.02, 3.6], 0.03);
+        for (let i = 0; i < 9; i++) {
+          const u = giraEn(t * 1.9 + i / 9, 1);
+          c.globalAlpha = 0.8 * (1 - u);
+          bola(c, -1.1 - u * 2.1, 3.4 + u * 0.7 + Math.sin(i * 2 + t * 9) * 0.25 * u, 0.1 + u * 0.24, NIEVE, 0);
+        }
+        c.globalAlpha = 1;
+        c.restore();
+      }
+      if (coge) {
+        // Salta con el lazo de la amarilla atado a la cintura.
+        const desde = pj(CESTA.amarilla[0] + 0.1, CESTA.amarilla[1] + 0.55);
+        const hasta = pj(px, py + 0.32);
+        for (const [g, color] of [[0.13, TINTA], [0.08, COLORES.rosa]] as const) cabo(c, [desde, [(desde[0] + hasta[0]) / 2, (desde[1] + hasta[1]) / 2 - 0.05 - 0.35 * rato(t, 13.8, 13.9, 14.1, 14.375)], hasta], g, color);
+        caja(c, t, "turquesa", ...pj(px, py), { escala: 0.82 * e * 1.05, cara: t < 14.375 ? "miedo" : "feliz", mira: 1, alza: 1, giro: t < 14.375 ? -0.35 : t < 15.1 ? -0.1 + Math.sin(t * 5) * 0.08 : 0.25, aplasta: golpe(t, 14.375) });
+      }
+      // La gaviota: vuela, se la lleva el viento y cae hecha un ovillo.
+      if (t <= 15.625) {
+        const [vx, vy] = t < 14.375 ? relativa(GAVIOTA_NUBES) : pj(px + 0.05, py + 0.66);
+        const cayendo = t > 11.2 && t < 14.375;
+        gaviota(c, t, vx, vy, { lleva: suelta ? null : "casa", escala: 0.95, posada: cayendo || t > 14.3, planea: rato(t, 2, 2.6, 4.6, 5.2), canta: (t > 4.2 && t < 5.1) || (t > 9.9 && t < 11) || (t > 12.9 && t < 13.7), mira: t > 14.3 ? -1 : 1, giro: cayendo ? -(t - 11.2) * 3.95 : Math.sin(t * 5.3) * 0.3 * furia });
+        if (t > 10 && t < 11.4) for (let i = 0; i < 5; i++) {
+          // Plumas.
+          const u = entre(t, 10 + i * 0.12, 11.4);
+          if (u > 0) bola(c, gx + 3.1 + Math.sin(u * 9 + i) * 0.4 - u * 1.5, gy + 3.2 - u * 1.4 + i * 0.2, 0.13, NIEVE, 0.02, 0.05);
+        }
+      }
+      destello(c, gx + 1.9, gy + 1.4, 0.5 * rato(t, 14.3, 14.42, 14.5, 14.8), COLORES.amarillo);
+      corazones(c, t, 18.7, gx + 0.9, gy + 1.7, 4);
+    });
+    // Por delante: nubes que pasan, lluvia y, después, nieve.
+    q.capa(1.35, (c, v) => {
+      marDeNubes(c, t, v, -4.2, 1.7, tono(NIEVE, NIEVE, "#8279B8"), tono("#F6CFCB", "#EADBE6", "#625999"), 50);
+      nieve(c, t, v, 90, { cae: 9, va: -5, alfa: 0.55 * furia, rayas: 0.35 });
+      nieve(c, t, v, 46, { cae: 0.8, va: 0.3, alfa: 0.95 * calma });
+    });
+    rachas(q, t, 0.7 * furia + 0.6 * paso(t, 23.2, 24));
+    // Se sale de entre las nubes… y vuelve a entrar en ellas.
+    q.capa(1.5, (c, v) => {
+      for (const [i, en] of [0.2, 0.55, 0.9].entries()) nube(c, v.izq + (v.der - v.izq) * (0.2 + i * 0.32), mezcla(v.arriba, v.abajo - 5, entre(t, en - 0.9, en + 1.7)), 2.3, NIEVE, "#F0B9C4");
+    });
+    if (luzRayo > 0) q.velo(NIEVE, 0.65 * luzRayo);
+  },
+};
+const rachas = (q: Cuadro, t: number, alfa: number, lado = -1): void => q.capa(1.2, (c, v) => viento(c, t, v, 18, alfa, lado));
+
+// ── Glaciar ───────────────────────────────────────────────────────────────
+const NIDO_X = 19;
+/** El suelo helado y lo que hay detrás. `noche` y `alba`, de 0 a 1; `ventisca`, cuánto tapa. */
+function fondoGlaciar(q: Cuadro, t: number, noche: number, alba: number, ventisca: number, solDe: number): void {
+  const tono = (dia: string, oscuro: string, manana: string) => mezclar(mezclar(dia, oscuro, noche), manana, alba);
+  q.cielo(tono("#F4DCD8", "#5B5AA6", "#FFC58F"), tono("#CFDDF0", "#383775", "#FF9FA0"), tono("#8FB3DD", "#1D1C44", "#8E86D2"));
+  if (noche > 0.05) {
+    estrellas(q, t, noche * (1 - alba));
+    aurora(q, t, noche * (1 - alba));
+  }
+  if (solDe > -3) sol(q, 1.6, solDe, 0.9, alba > 0 ? "#FF7F5E" : "#FFF1C9", alba > 0 ? "#FFD27A" : "#FFE3A8");
+  cumulos(q, t, 0.08, 4.6, 0.6, tono("#EEF1F7", "#4B4A8E", "#FFC3B4"), tono("#C9D3E8", "#3B3A78", "#F09AA0"), 4);
+  q.capa(0.12, (c, v) => montes(c, v, tono("#A9BEE2", "#3F3F80", "#B58BC0"), tono(NIEVE, "#7D80C0", "#FFD9BF"), 2.6, 3.4, 0.8, 7));
+  q.velo(tono("#E8EEF8", "#4A4A92", "#FFC6B0"), 0.22);
+  q.capa(0.28, (c, v) => montes(c, v, tono("#86A4D6", "#34346E", "#9A78B8"), tono(NIEVE, "#8E93D0", "#FFE0C8"), 3.4, 3.2, 0.3, 23));
+  q.capa(0.5, (c, v) => {
+    // Un bosque de abetos nevados.
+    ladera(c, v, tono("#D7E2F3", "#55569C", "#E3B4C4"), (x) => 0.75 + Math.sin(x * 0.6) * 0.3);
+    repite(v, 0.85, 1, (x, i) => {
+      if (suerte(i + 70) < 0.3) return;
+      const h = 0.9 + suerte(i) * 1.1;
+      const y = 0.6 + Math.sin(x * 0.6) * 0.3;
+      const verde = tono("#5E8F9C", "#2C3468", "#6F6294");
+      franja(c, oscurecer(verde, 0.4), x - 0.05, y, 0.1, h * 0.3);
+      for (const [a, b, w] of [[0.18, 0.62, 0.36], [0.42, 0.82, 0.28], [0.64, 1.02, 0.2]] as const) {
+        poligono(c, verde, [x - w * h, y + a * h, x, y + b * h, x + w * h, y + a * h], 0);
+        poligono(c, tono(NIEVE, "#9DA2DA", "#FFE0D0"), [x - w * h * 0.5, y + (a + b) * h * 0.5, x, y + b * h, x + w * h * 0.28, y + (a + b * 2.2) * h * 0.3125, x, y + (a * 0.8 + b * 1.2) * h * 0.5], 0);
+      }
+    });
+  });
+  q.capa(0.76, (c, v) => {
+    ladera(c, v, tono("#E9EFF8", "#7577BA", "#F6C8C8"), (x) => 0.32 + Math.sin(x * 0.9 + 2) * 0.22 + Math.sin(x * 2.1) * 0.05);
+    // Témpanos.
+    repite(v, 6.3, 1, (x, i) => {
+      const h = 0.8 + suerte(i + 3) * 0.7;
+      poligono(c, tono("#A9D3EC", "#5B66B0", "#D9A9CC"), [x, 0.2, x + 0.2 * h, 0.2 + h, x + 0.65 * h, 0.2 + h * 1.25, x + 1.1 * h, 0.2 + h * 0.6, x + 1.4 * h, 0.2], 0.025);
+      poligono(c, tono("#D8EEF9", "#8790D2", "#FFD0D0"), [x + 0.2 * h, 0.2 + h, x + 0.65 * h, 0.2 + h * 1.25, x + 0.6 * h, 0.2 + h * 0.5, x + 0.35 * h, 0.2], 0);
+    });
+  });
+  q.velo("#E6EDF8", ventisca * 0.5);
+}
+function estrellas(q: Cuadro, t: number, alfa: number): void {
+  q.capa(0.04, (c) => {
+    for (let i = 0; i < 90; i++) {
+      c.globalAlpha = alfa * (0.4 + 0.6 * Math.abs(Math.sin(t * 1.3 + i * 2.1)));
+      const [x, y] = [(suerte(i) - 0.5) * 17, 1.6 + suerte(i + 33) * 7];
+      if (i % 9) bola(c, x, y, 0.018 + suerte(i + 5) * 0.022, COLORES.estrella);
+      else destello(c, x, y, 0.13, COLORES.estrella, 0);
+    }
+    c.globalAlpha = 1;
+  });
+}
+/** Cortinas de luz que ondean. */
+function aurora(q: Cuadro, t: number, alfa: number): void {
+  q.capa(0.06, (c, v) => {
+    for (const [i, color] of [COLORES.verde, COLORES.turquesa, COLORES.tarde].entries()) {
+      const y = (x: number) => 3.7 + i * 0.75 + Math.sin(x * 0.55 + t * 0.32 + i * 1.7) * 0.6 + Math.sin(x * 1.3 - t * 0.22) * 0.2;
+      for (let x = v.izq; x < v.der; x += 0.16) {
+        c.globalAlpha = alfa * (0.13 + 0.1 * Math.sin(x * 3.1 + t * 1.1 + i));
+        poligono(c, color, [x, y(x), x + 0.17, y(x + 0.17), x + 0.17, y(x) + 1.5 + Math.sin(x * 2 + t) * 0.35, x, y(x) + 1.5 + Math.sin(x * 2 + t) * 0.35], 0);
+      }
+    }
+    c.globalAlpha = 1;
+  });
+}
+const monticulo = (x: number) => Math.sin(x * 1.3) * 0.02 - 0.02;
+function suelo(c: C, v: Vista, color: string, sombraDe: string): void {
+  ladera(c, v, color, monticulo);
+  for (const [y, f] of [[-0.75, 1.1], [-1.45, 0.7]] as const) ladera(c, v, sombraDe, (x) => y + Math.sin(x * f + y * 5) * 0.14);
+}
+function huella(c: C, x: number, i: number, color: string): void {
+  bola(c, x, -0.1 - (i % 2) * 0.14, 0.13, color, 0, 0.035);
+}
+/** La tela del globo, encima de todo: `bultos`, dónde se mueve alguien debajo. */
+function tela(c: C, t: number, x: number, ancho: number, bultos: readonly number[], alfa: number): void {
+  const alto = (px: number) => {
+    const u = (px - x) / ancho;
+    let h = 0.34 * Math.sqrt(Math.max(0, 1 - u * u)) * (1 + 0.15 * Math.sin(px * 6));
+    for (const [i, b] of bultos.entries()) h = Math.max(h, (0.82 + 0.06 * Math.sin(t * 9 + i * 2)) * Math.exp(-(((px - b) / 0.45) ** 4)) * Math.min(1, (1 - Math.abs(u)) * 5));
+    return h * alfa;
+  };
+  const n = 7;
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [x - ancho + (i * 2 * ancho) / n, x - ancho + ((i + 1) * 2 * ancho) / n];
+    c.beginPath();
+    c.moveTo(a, -0.04);
+    for (let px = a; px <= b + 0.001; px += (b - a) / 8) c.lineTo(px, alto(px));
+    c.lineTo(b, -0.04);
+    c.closePath();
+    c.fillStyle = [COLORES.naranja, PAPEL, COLORES.rosa, PAPEL][i % 4]!;
+    c.fill();
+    linea(c, 0.03);
+  }
+}
+const ANDAN: Readonly<Record<Quien, number>> = { morada: 0, amarilla: 1.05, rosa: 1.95, turquesa: 2.85 };
+
+const glaciar: Escena = {
+  dura: 27.5,
+  tomas: [
+    [0, -3.6, 3.6, 8.4], [1.2, -0.6, 1.9, 7.4], [2.5, 2.7, 1.2, 6.4], [3.7, 3.7, 0.85, 5], [4.8, 4.8, 0.95, 5], [6, 9.2, 2.2, 10.5], [7.6, 14.6, 1.9, 8.8], [8.9, 18.6, 0.75, 3.4], [10, 18.9, 0.7, 2.6], [11, 18.1, 0.72, 2.7], [12.6, 17.9, 0.7, 2.6], [13.6, 17.4, 1.1, 5.4],
+    [15.6, 17.8, 1.15, 5.2], [16.6, 18.6, 2, 7.6], [18.6, 18.9, 1.1, 5], [20, 19, 0.8, 3.6], [21.3, 18, 0.75, 2.9], [22.4, 17.7, 1, 4.4], [23.8, 18.9, 0.9, 3.8], [25, 18.7, 0.75, 2.4], [26.6, 18.35, 0.6, 1.9], [27.5, 18.3, 0.58, 1.9],
+  ],
+  golpes: [[1.25, 1.2], [13.75, 0.3], [14.375, 0.3], [15, 0.3], [15.625, 0.3]],
+  foco: (t) => (t < 9 ? [curva(t, GLOBO_GLACIAR)[0]!, curva(t, GLOBO_GLACIAR)[1]! + 1.3] : [18.27, 0.5]),
+  quietas: [[0, 0.9], [3, 4.3], [5.4, 6.6], [8.5, 10], [11, 12.7], [13.6, 16.4], [18, 21.8], [24, 25.6]],
+  pintar(q, t) {
+    const abrigo = paso(t, 15.7, 17);
+    const anochece = paso(t, 22.4, 27);
+    const racha = (1 - abrigo) * (0.55 + 0.45 * Math.max(rato(t, 4.6, 5.4, 8, 8.8), rato(t, 9.4, 9.8, 10.6, 11.2), rato(t, 12.8, 13.2, 15, 15.6)));
+    fondoGlaciar(q, t, anochece, 0, racha, 4.4 - abrigo * 0.8);
+    const blanco = mezclar(NIEVE, "#8286C6", anochece);
+    const sombraDe = mezclar("#DCE5F3", "#6D70B4", anochece);
+    // El sol se abre paso.
+    if (abrigo > 0) q.capa(1, (c, v) => {
+      c.globalAlpha = 0.22 * abrigo * (1 - anochece);
+      for (const [a, b] of [[-0.4, 1.1], [1.6, 2.5], [2.9, 4.6]] as const) poligono(c, COLORES.estrella, [NIDO_X + 3 + a * 0.3, v.arriba, NIDO_X + 3 + b * 0.3, v.arriba, NIDO_X - 2 + b, 0, NIDO_X - 2 + a, 0], 0);
+      c.globalAlpha = 1;
+    });
+    q.capa(1, (c, v) => {
+      suelo(c, v, blanco, sombraDe);
+      const [gx, gy] = curva(t, GLOBO_GLACIAR) as [number, number];
+      // El surco del derrape.
+      if (t > 1.25) {
+        poligono(c, sombraDe, [-2.4, -0.05, gx, -0.03, gx, -0.16, -1.9, -0.13], 0);
+        for (const x of [gx + 1.5, gx + 1.9]) bola(c, x, -0.02, 0.45, blanco, 0, 0.24 * paso(t, 1.25, 2.4));
+      }
+      for (let i = 0; i < 46; i++) {
+        const x = 5 + i * 0.27;
+        if (x < 5 + (t - 4.9) * 4.4 - 0.4) huella(c, x, i, sombraDe);
+      }
+      const tapa = paso(t, 2.2, 2.9);
+      const salen = (i: number) => 3.75 + (3 - i) * 0.3125;
+      if (t < 9) {
+        globo(c, gx, gy + 0.36, G, t < 1.25 ? 0.16 * Math.sin(t * 5) + 0.12 : -0.12 * rato(t, 1.25, 1.4, 2.2, 2.6) + 0.05 * Math.sin(t * 22) * rato(t, 1.25, 1.3, 2, 2.5), () => {
+          if (t < 2.9) for (const quien of EN_CESTA) pasajera(c, t, quien, { cara: t < 1.25 ? "susto" : "miedo", mira: 1, aplasta: golpe(t, 1.25) });
+          if (t < 2.9) gaviota(c, t, 1.52, 0.5, { posada: true, venda: true, canta: t < 1 });
+        }, 1 - 0.9 * paso(t, 1.35, 2.7));
+        if (tapa > 0) tela(c, t, gx + 0.5, 2.1 * tapa, TODAS.flatMap((_, i) => (t < salen(i) ? [gx - 0.7 + i * 0.62 + 0.25 * Math.sin(t * 5 + i * 2) * paso(t, 3, 3.3) + 1.3 * paso(t, salen(i) - 0.5, salen(i))] : [])), tapa);
+      }
+      for (const [i, x] of [[0, -2], [1, -1], [2, 0.2], [3, 1.4], [4, 2.4]] as const) trozos(c, t, 1.25 + i * 0.22, x + 0.6, 0.1, NIEVE, 13, 1.3 - i * 0.15);
+      // El nido y los polluelos.
+      const devuelta = t > 21.25;
+      const manta = t < 20.1;
+      nido(c, t, NIDO_X, 0, 1 - abrigo, manta, (i) => (t > 8.9 && t < 10 && i === 1) || (t > 10.4 && t < 11.4 && i !== 1) || (t > 16.6 && t < 18.6) || (t > 23 && t < 23.7));
+      // Las cuatro: salen de la tela, andan contra el viento y hacen de muro.
+      const MURO: Readonly<Record<Quien, readonly [number, number, number]>> = { morada: [16.45, 0, 13.75], amarilla: [16.5, CAJAS.morada.h, 14.375], rosa: [17.42, 0, 15], turquesa: [17.4, CAJAS.rosa.h, 15.625] };
+      const contra = rato(t, 4.9, 5.6, 7.4, 8.2) * racha;
+      for (const [i, quien] of TODAS.entries()) {
+        if (t < salen(i)) continue;
+        const [mx, my, monta] = MURO[quien];
+        const espera = 14.1 + ANDAN[quien];
+        const paradas: Parada[] = [[salen(i), gx + 2, 0], [salen(i) + 0.4, 4 + ANDAN[quien] * 0.95, 0, 0.5], [5, 4 + ANDAN[quien] * 0.95, 0], [8.3 + (3 - i) * 0.1, espera, 0]];
+        if (quien === "turquesa") paradas.push([9.7, espera, 0], [10.3, 17.95, 0], [13, 17.95, 0], [13.5, 17.35, 0]);
+        else if (quien === "rosa") paradas.push([13, espera, 0], [13.4, 15.3, 0]);
+        paradas.push([monta - 0.45, quien === "turquesa" ? 17.35 : quien === "rosa" ? 15.3 : espera, 0], [monta, mx, my, quien === "morada" ? 0.5 : 0.9]);
+        // Pasado el frío, bajan a mirar.
+        if (quien === "turquesa") paradas.push([19, mx, my], [19.45, 17.75, 0, 0.5]);
+        if (quien === "amarilla") paradas.push([19.2, mx, my], [19.65, 15.75, 0, 0.6]);
+        if (quien === "rosa") paradas.push([19.9, mx, 0], [20.4, 17, 0]);
+        if (quien === "morada") paradas.push([20, mx, 0], [20.4, 16.35, 0]);
+        const muro = t > monta && t < 15.9;
+        const suya = quien === "turquesa";
+        const arropa = suya ? rato(t, 12.1, 12.35, 12.6, 12.9) : 0;
+        actor(c, t, quien, paradas, {
+          cara: suya && t > 10.2 && t < 11 ? "feliz" : suya && t > 11 && t < 12.4 ? "triste" : t < 4.4 ? "susto" : contra > 0.2 || (muro && t < 15.7) ? "miedo" : (t > 15.9 && t < 18.8) || (devuelta && t < 23.6) ? "feliz" : "bien",
+          giro: contra * 0.16 + (muro ? Math.sin(t * 15 + i) * 0.015 : 0) - arropa * 0.2,
+          mira: t < 8.4 ? 0.8 : t > 15.8 && t < 16.4 && !suya ? -0.6 : 1,
+          alza: suya && t > 10.2 && t < 12.9 ? 0.2 : t > 16.2 && t < 17.6 ? 1.6 : 0,
+          aplasta: contra * 0.08 + golpe(t, monta + 0.625) * 0.3 * Number(muro) - 0.08 * Math.abs(Math.sin((t - 21.25) * 7)) * rato(t, 21.25, 21.3, 22.2, 22.5),
+          ...(suya ? { lleva: devuelta ? "casa" as const : null } : quien === "amarilla" ? { lazo: 0 } : {}),
+        }, muro || (t > monta && t < 19.6) ? undefined : 0);
+      }
+      // La gaviota, a pie, que con el ala vendada no vuela.
+      const paseo: Parada[] = [[3.4, 4.2, 0], [4.2, 7.6, 0], [5, 8.2, 0], [7.8, 20.4, 0], [19.4, 20.4, 0], [20.1, 19.95, 0], [20.4, 19.95, 0], [21.1, 18.75, 0], [22.6, 18.75, 0], [23.3, 19.75, 0], [23.9, 19.75, 0], [24.7, 18.85, 0]];
+      if (t > 3.4) {
+        const m = paseo.findLastIndex((p) => p[0] <= t);
+        const [a, ax] = paseo[m]!;
+        const [b, bx] = paseo[m + 1] ?? [a + 1, ax];
+        const u = entre(t, a, b);
+        const x = mezcla(ax, bx, u * u * (3 - 2 * u));
+        const anda = Math.abs(bx - ax) > 0.1;
+        const nidoYa = (t > 20.1 && t < 20.4) || (t > 23.3 && t < 23.9);
+        const lleva = t > 20.2 && !devuelta ? "casa" : t > 23.6 ? "arbol" : null;
+        sombra(c, x, 0, 0.35);
+        gaviota(c, t, x, anda ? Math.abs(Math.sin(t * 13)) * 0.12 : 0, { posada: true, venda: true, escala: 0.95, lleva, mira: t < 7.8 ? (t > 4.3 && t < 4.95 ? -1 : 1) : t > 22.6 && t < 23.9 ? 1 : -1, giro: nidoYa ? 0.4 * (t < 21 ? 1 : -1) : golpe(t, 21.25) * 0.7, canta: (t > 4.3 && t < 5) || (t > 8 && t < 8.7) || (t > 18.7 && t < 19.4) || (t > 21.6 && t < 22.3) });
+      }
+      corazones(c, t, 16.5, NIDO_X, 1.1, 5);
+      corazones(c, t, 21.4, 17.75, 1.1, 7);
+      destello(c, 17.95, 0.35, 0.55 * rato(t, 21.2, 21.3, 21.5, 21.9), COLORES.amarillo);
+      // La nieve que levanta el viento, a ras de suelo.
+      if (racha > 0) for (let i = 0; i < 14; i++) {
+        const x = v.izq + giraEn(suerte(i) * (v.der - v.izq) + t * 5.5 - v.izq, v.der - v.izq + 1);
+        if (x > 15.9 && t > 15) continue;
+        c.globalAlpha = 0.6 * racha;
+        bola(c, x, 0.08 + suerte(i + 6) * 0.2, 0.35, NIEVE, 0, 0.06);
+        c.globalAlpha = 1;
+      }
+    });
+    q.capa(1.4, (c, v) => {
+      repite(v, 9.5, 1, (x, i) => {
+        const h = 0.7 + 0.5 * suerte(i);
+        poligono(c, mezclar("#8FC0E0", "#3F438A", anochece), [x, v.abajo - 1, x + 0.2, v.abajo + h, x + 0.7, v.abajo + h * 1.4, x + 1.3, v.abajo + h * 0.5, x + 1.7, v.abajo - 1], 0);
+      });
+      nieve(c, t, v, 70, { cae: 1 + racha * 1.6, va: 0.3 + racha * 6, alfa: 0.95, rayas: 0 });
+    });
+    rachas(q, t, 0.75 * racha, 1);
+  },
+};
+const GLOBO_GLACIAR = [[0, -5.4, 5.4], [0.7, -3.3, 2.3], [1.25, -1.6, 0], [1.7, 0.7, 0.1], [2.5, 2.3, 0]] as const;
+
+// ── Final ─────────────────────────────────────────────────────────────────
+/** El revés de las etiquetas, juntas: por dónde pasa el camino. Los cuatro primeros sitios ya están hechos. */
+const CAMINO = [[-2.1, -0.45], [-1.55, 0.3], [-0.95, -0.3], [-0.35, 0.42], [0.2, -0.35], [0.75, 0.32], [1.25, -0.42], [1.65, 0.12], [2.05, 0.5]] as const;
+const DIBUJOS = ["arbol", "cactus", "volcan", "concha"] as const;
+const MAPA: readonly [number, number] = [-0.8, -1.55];
+const FUEGO_X = 1.75;
+function sitioDelMapa(c: C, i: number, x: number, y: number): void {
+  if (i === 0) {
+    franja(c, COLORES.naranja, x - 0.2, y - 0.04, 0.4, 0.09);
+    for (const px of [-0.15, 0.1]) franja(c, TINTA, x + px, y - 0.18, 0.04, 0.15);
+    franja(c, COLORES.azul, x - 0.24, y - 0.22, 0.48, 0.06);
+  } else if (i === 1) for (const [px, h, color] of [[-0.18, 0.28, COLORES.violeta], [-0.05, 0.42, COLORES.naranja], [0.09, 0.32, COLORES.turquesa]] as const) franja(c, color, x + px, y - 0.18, 0.12, h);
+  else if (i === 2) for (const [px, r] of [[-0.14, 0.12], [0.02, 0.17], [0.17, 0.11]] as const) bola(c, x + px, y, r, COLORES.tarde);
+  else poligono(c, COLORES.tarde, [x - 0.24, y - 0.16, x - 0.04, y + 0.22, x + 0.06, y + 0.04, x + 0.12, y + 0.12, x + 0.26, y - 0.16], 0.02);
+}
+/** Una caja perdida, dibujada en el cielo con estrellas. */
+function constelacion(c: C, t: number, x: number, y: number, dibujo: (typeof DIBUJOS)[number], u: number): void {
+  if (u <= 0) return;
+  c.save();
+  c.translate(x, y);
+  const lados = [[-0.55, -0.45], [0.55, -0.5], [0.6, 0.42], [-0.5, 0.5]] as const;
+  c.globalAlpha = 0.55 * u;
+  pegatina(c, dibujo, 0.28, -0.24, 0.34, 0.1);
+  c.globalAlpha = u;
+  c.beginPath();
+  c.moveTo(...lados[0]);
+  for (let i = 1; i <= 4; i++) {
+    const f = Math.min(1, u * 4 - i + 1);
+    if (f <= 0) break;
+    const [a, b] = [lados[i - 1]!, lados[i % 4]!];
+    c.lineTo(mezcla(a[0], b[0], f), mezcla(a[1], b[1], f));
+  }
+  linea(c, 0.025, COLORES.estrella);
+  for (const [i, [px, py]] of lados.entries()) destello(c, px, py, 0.15 + 0.04 * Math.sin(t * 4 + i), COLORES.estrella, 0);
+  // Ojos, boca triste y una lágrima que cae como una estrella fugaz.
+  for (const lado of [-1, 1]) bola(c, lado * 0.17, 0.14, 0.05, COLORES.estrella);
+  c.beginPath();
+  c.moveTo(-0.09, -0.08);
+  c.quadraticCurveTo(0, 0.02, 0.09, -0.08);
+  linea(c, 0.03, COLORES.estrella);
+  const cae = giraEn(t * 0.55 + x, 1);
+  c.globalAlpha = u * (1 - cae);
+  bola(c, -0.2, 0.06 - cae * 0.75, 0.035, "#BFE3FF", 0, 0.07);
+  c.restore();
+  c.globalAlpha = 1;
+}
+const EN_CORRO: Readonly<Record<Quien, number>> = { morada: -2.6, amarilla: -1.5, rosa: -0.55, turquesa: 0.4 };
+
+const final: Escena = {
+  dura: 30,
+  tomas: [
+    [0, 2.35, 0.55, 1.9], [1.2, 2.3, 0.62, 2.1], [2.6, 0.5, 1.3, 6.6], [4.3, -0.4, 0.95, 5.6], [5.4, 0, 2.4, 6.4], [6.9, 0.1, 10.6, 7.8], [8.6, 0.2, 10.9, 7.4], [9.9, -0.6, -0.2, 5], [11.2, -0.8, -1, 4.6], [12.3, -1.9, -1.45, 3.4], [13.2, -2.3, -1.52, 2.8], [15.3, -0.9, -1.52, 2.7], [17.4, 0.9, -1.45, 2.6],
+    [18.5, 1.1, -1.25, 2.3], [19.4, -0.3, -0.3, 4], [20.3, -0.9, 0.55, 3.8], [21.3, -0.4, 1.4, 6], [22.6, 0.6, 2.2, 9.4], [25, 4.6, 2.6, 11.4], [27, 8.2, 2.4, 9.6], [28, 10.4, 1.4, 6.2], [30, 13.2, 1.4, 5.6],
+  ],
+  golpes: [[2.5, 0.15], [3.125, 0.15], [3.75, 0.15], [4.375, 0.15], [18.125, 0.3]],
+  foco: (t) => (t < 9 ? [2.32, 0.52] : [turquesaSeVa(t), 0.55]),
+  quietas: [[0, 2.4], [2.9, 4.6], [5.5, 8.2], [9.4, 11.6], [12.5, 18.3], [19, 20.4], [22, 25]],
+  pintar(q, t) {
+    const alba = paso(t, 20.4, 24);
+    fondoGlaciar(q, t, 1, alba, 0, alba > 0 ? -1.6 + 5.1 * paso(t, 20.6, 25.5) : -9);
+    // Las cajas que también se perdieron.
+    q.capa(0.55, (c) => {
+      const apaga = 1 - paso(t, 9.3, 10.2);
+      for (const [i, dibujo] of DIBUJOS.entries()) constelacion(c, t, -2 + i * 1.35, 6.5 + (i % 2) * 0.75, dibujo, entre(t, 5.9 + i * 0.5, 6.7 + i * 0.5) * apaga);
+    });
+    const marcha = Math.max(0, t - 22.5);
+    q.capa(1, (c, v) => {
+      suelo(c, v, mezclar("#8286C6", "#FFE3D6", alba), mezclar("#6D70B4", "#F0BCC0", alba));
+      nido(c, t, 4, 0, 0, false, (i) => (t > 26.9 && t < 27.9) || (t > 20.8 && t < 21.6 && i === 1));
+      // El quemador del globo, de hoguera.
+      for (const a of [-0.5, 0.5]) {
+        c.save();
+        c.translate(FUEGO_X, 0.03);
+        c.rotate(a);
+        franja(c, oscurecer(COLORES.naranja, 0.5), -0.05, -0.05, 0.1, 0.42);
+        c.restore();
+      }
+      poligono(c, COLORES.amarillo, [FUEGO_X - 0.24, 0.22, FUEGO_X + 0.24, 0.22, FUEGO_X + 0.16, 0.4, FUEGO_X - 0.16, 0.4], 0.03);
+      const vivo = 1 - paso(t, 21, 22.4);
+      if (vivo > 0) for (const [r, color] of [[0.24, COLORES.naranja], [0.16, COLORES.amarillo], [0.08, NIEVE]] as const) {
+        const baila = 1 + 0.16 * Math.sin(t * 17 + r * 30);
+        poligono(c, color, [FUEGO_X - r, 0.42, FUEGO_X - r * 0.9, 0.42 + r * vivo, FUEGO_X - r * 0.3 + Math.sin(t * 9) * 0.04, 0.42 + r * 2.7 * baila * vivo, FUEGO_X + r * 0.4, 0.42 + r * 1.5 * vivo, FUEGO_X + r * 0.6, 0.42 + r * 2 * vivo, FUEGO_X + r, 0.42], 0);
+      }
+      for (let i = 0; i < 6; i++) {
+        const u = giraEn(t * 0.45 + i / 6, 1);
+        c.globalAlpha = (1 - u) * vivo;
+        bola(c, FUEGO_X + Math.sin(u * 7 + i) * 0.22, 0.7 + u * 2.2, 0.025, COLORES.amarillo);
+      }
+      c.globalAlpha = 1;
+      for (let i = 0; i < 60; i++) {
+        const x = 2.2 + i * 0.3;
+        if (x < turquesaSeVa(t) - 0.6 && t > 22.6) huella(c, x, i, mezclar("#6D70B4", "#E7A9B4", alba));
+      }
+      // Las cuatro, alrededor del fuego; después, en marcha.
+      for (const [i, quien] of TODAS.entries()) {
+        const sitio = EN_CORRO[quien];
+        const adios = quien === "turquesa" && t > 26.9 && t < 28.2;
+        const paradas: Parada[] = [[0, sitio, 0], [22.5 - i * 0.12, sitio, 0], [30, sitio + (turquesaSeVa(30) - EN_CORRO.turquesa), 0]];
+        const x = t > 22.4 ? turquesaSeVa(t) - (EN_CORRO.turquesa - sitio) : sitio;
+        const salta = t > 22.5 && !adios ? Math.abs(Math.sin(((t + i * 0.1) / 0.3125) * Math.PI * 0.5)) * 0.2 : 0;
+        const pose: Pose3 = {
+          cara: t < 5 ? "bien" : t < 9.4 ? "triste" : t < 18 ? "bien" : "feliz",
+          mira: t < 5 ? 0.9 : t < 9.6 ? 0.3 : t < 12.5 ? 0 : t < 18.6 ? -0.8 + 1.7 * entre(t, 12.5, 18) : t < 21 ? [1, -0.6, 1, -1][i]! : adios ? -1 : 1,
+          alza: t < 2 ? 0 : t < 5 ? -1 : t < 9.4 ? 2 : t < 18.8 ? -1.6 : t > 21 && t < 22.5 ? 1 : 0,
+          ...(quien === "turquesa" ? { lleva: "casa" as const } : quien === "amarilla" ? { lazo: 0 } : {}),
+        };
+        if (marcha > 0) {
+          sombra(c, x, 0, CAJAS[quien].w * 0.6, salta);
+          caja(c, t, quien, x, salta, { ...pose, giro: Math.sin(((t + i * 0.1) / 0.625) * Math.PI) * 0.05, aplasta: salta < 0.05 && !adios ? 0.09 : 0 });
+        } else actor(c, t, quien, paradas, { ...pose, aplasta: 0.1 * Math.abs(Math.sin((t - 18.1) * 5)) * rato(t, 18.1, 18.3, 19.8, 20.4) }, 0);
+      }
+      // La gaviota reparte las etiquetas de su nido; al amanecer, ya puede volar.
+      const vuela = t > 22.8;
+      const [bx, by] = curva(t, [[22.8, 2.95, 0], [24, 4.2, 1.6], [26, 7.6, 3], [28, 12.4, 2.6], [30, 16.4, 3]]) as [number, number];
+      gaviota(c, t, vuela ? bx : 2.95, vuela ? by : 0, { escala: 0.95, posada: !vuela, venda: !vuela, mira: vuela ? 1 : -1, lleva: t < 2.1 ? "arbol" : null, planea: rato(t, 25.6, 26.2, 27.4, 28), giro: t < 4.3 ? 0.4 * Math.max(0, Math.sin((t - 2.1) * 10)) * paso(t, 2.05, 2.1) : 0, canta: (t > 4.6 && t < 5.4) || (t > 22.9 && t < 23.8) || (t > 28 && t < 28.7) });
+      if (t < 23) corazones(c, t, 19.2, -0.9, 1.3, 7);
+    });
+    // Las etiquetas, en la nieve; por detrás, un mapa.
+    q.capa(1, (c) => {
+      if (t < 2.1 || t > 23) return;
+      // Al amanecer se lo guarda la turquesa.
+      const guarda = 1 - paso(t, 21.2, 22);
+      if (guarda <= 0) return;
+      c.translate(mezcla(EN_CORRO.turquesa, MAPA[0], guarda), mezcla(0.4, MAPA[1], guarda) + Math.sin(guarda * Math.PI) * 0.5);
+      c.scale(guarda, guarda);
+      c.translate(-MAPA[0], -MAPA[1]);
+      const juntas = paso(t, 12, 12.5);
+      for (const [i, dibujo] of DIBUJOS.entries()) {
+        const en = 2.5 + i * 0.625;
+        if (t < en - 0.42) continue;
+        const u = entre(t, en - 0.42, en);
+        const gira = paso(t, 10 + i * 0.5, 10.45 + i * 0.5);
+        const reposo = MAPA[0] + (i - 1.5) * (1.3 - 0.12 * juntas);
+        c.save();
+        c.translate(mezcla(2.3, reposo, u), mezcla(0.5, MAPA[1], u) + Math.sin(u * Math.PI) * 1.1 + Math.sin(gira * Math.PI) * 0.35 - golpe(t, en) * 0.05);
+        c.rotate((1 - u) * 5 + (i % 2 ? -0.06 : 0.06) * (1 - juntas));
+        const s = mezcla(0.55, 1, u);
+        c.scale(s * Math.max(0.03, Math.abs(Math.cos(gira * Math.PI))), s);
+        if (gira < 0.5) pegatina(c, dibujo, 0, 0, 1.1);
+        else {
+          franja(c, TINTA, -0.55, -0.72, 1.18, 1.36);
+          franja(c, COLORES.estrella, -0.59, -0.66, 1.18, 1.36);
+          c.beginPath();
+          c.rect(-0.59, -0.66, 1.18, 1.36);
+          linea(c, 0.03);
+        }
+        c.restore();
+      }
+      if (t < 12.5) return;
+      c.save();
+      c.translate(...MAPA);
+      const hasta = entre(t, 12.5, 18.125) * (CAMINO.length - 1);
+      c.beginPath();
+      c.moveTo(...CAMINO[0]);
+      let punta: readonly [number, number] = CAMINO[0];
+      for (let i = 1; i < CAMINO.length; i++) {
+        const u = Math.min(1, hasta - i + 1);
+        if (u <= 0) break;
+        const [ax, ay] = CAMINO[i - 1]!;
+        const [bx, by] = CAMINO[i]!;
+        punta = [mezcla(ax, bx, u), mezcla(ay, by, u)];
+        c.lineTo(...punta);
+      }
+      c.setLineDash([0.09, 0.1]);
+      linea(c, 0.05, COLORES.rosa);
+      c.setLineDash([]);
+      for (const [i, [x, y]] of CAMINO.entries()) {
+        if (hasta < i - 0.05) continue;
+        const s = 1 + 0.4 * Math.sin(entre(hasta, i - 0.05, i + 0.7) * Math.PI);
+        if (i < 4) {
+          sitioDelMapa(c, i, x, y);
+          destello(c, x + 0.2, y + 0.26, 0.11 * s, COLORES.amarillo);
+        } else if (i < 8) pegatina(c, DIBUJOS[i - 4]!, x, y, 0.42 * s);
+        else {
+          bola(c, x, y, 0.42 + 0.06 * Math.sin(t * 5), COLORES.amarillo);
+          c.save();
+          c.translate(x, y);
+          c.scale(0.72 * s, 0.72 * s);
+          casita(c, 1);
+          c.restore();
+        }
+      }
+      if (hasta < CAMINO.length - 1) destello(c, ...punta, 0.13 + 0.03 * Math.sin(t * 20), NIEVE);
+      corazones(c, t, 18.2, 2.05, 0.8, 5);
+      c.restore();
+    });
+    q.capa(1.4, (c, v) => nieve(c, t, v, 34, { cae: 0.6, va: 0.2, alfa: 0.9 }));
+    // La luz del fuego, y a contraluz cuando sale el sol.
+    q.luz(FUEGO_X, 0.6, 4.6 + 0.3 * Math.sin(t * 13), "#FF9A4D", 0.34 * (1 - paso(t, 21, 22.5)));
+    q.velo("#FF9D6B", 0.16 * alba, "multiply");
+    if (alba > 0) q.luz(q.cam.x + 1.7, 1.6, 8, "#FFD08A", 0.35 * alba);
+  },
+};
+type Pose3 = { cara: Cara; mira: number; alza: number; lleva?: "casa"; lazo?: number };
+/** Por dónde va la turquesa cuando se ponen en marcha; las demás, detrás. */
+const turquesaSeVa = (t: number) => 0.4 + Math.max(0, t - 22.5) * 1.75;
+
+export const ESCENAS: Readonly<Record<NombreEscena, Escena>> = { puerto, ciudad, nubes, glaciar, final };

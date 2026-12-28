@@ -381,13 +381,19 @@ function verPelicula(): void {
 }
 
 /** Una escena de la historia, con su música: ocupa toda la pantalla y el juego de debajo no se pinta. */
-function mostrarHistoria(escena: NombreEscena): void {
+function mostrarHistoria(escena: NombreEscena, seguida = false): void {
   ui.avisoToque().hidden = true;
   ocultarAvisoEspecial();
-  musica.ponerEscena(`historia-${escena}`, () => historia.segundo);
-  cambiarEstado("historia");
-  historia.abrir(escena);
-  if (pelicula[0]) musica.precargar(`historia-${pelicula[0]}`);
+  musica.precargar(`historia-${escena}`);
+  const empieza = () => {
+    cambiarEstado("historia");
+    historia.abrir(escena);
+    musica.ponerEscena(`historia-${escena}`, () => historia.segundo);
+    if (pelicula[0]) musica.precargar(`historia-${pelicula[0]}`);
+  };
+  // Entre dos escenas ya lo une el iris; desde el juego, el telón.
+  if (seguida) empieza();
+  else historia.entrar(empieza);
 }
 
 /** El mapa sigue por donde estaba cuando empezó la escena. */
@@ -1698,7 +1704,7 @@ const historia = new Historia({
   acabar: (escena, saltada) => {
     if (!guardado.actual.v7.escenas.includes(escena)) guardado.cambiar((p) => ({ ...p, v7: { ...p.v7, escenas: [...new Set([...p.v7.escenas, escena])] } }));
     const sigue = saltada ? undefined : pelicula.shift();
-    if (sigue) return mostrarHistoria(sigue);
+    if (sigue) return mostrarHistoria(sigue, true);
     pelicula = [];
     actuar({ tipo: "acabarHistoria" });
   },

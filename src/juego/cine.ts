@@ -251,18 +251,20 @@ export function corazones(c: C, t: number, desde: number, x: number, y: number, 
 export function nieve(c: C, t: number, v: Vista, cuantos: number, { cae = 0.8, va = 0, alfa = 1, talla = 1, rayas = 0 } = {}): void {
   if (alfa <= 0) return;
   const [ancho, alto] = [v.der - v.izq + 1, v.arriba - v.abajo + 1];
+  // De cerca, copos más finos: que no tapen las caras.
+  const f = Math.min(1, (ancho - 1) / 9) * talla;
   c.globalAlpha = alfa;
   c.beginPath();
   for (let i = 0; i < cuantos; i++) {
     const vel = 0.7 + suerte(i + 9) * 0.6;
     const x = v.izq + giraEn(suerte(i) * ancho + t * va * vel + Math.sin(t * 1.1 + i) * 0.25 - v.izq, ancho);
     const y = v.abajo + giraEn(suerte(i + 50) * alto - t * cae * vel - v.abajo, alto);
-    const r = (0.03 + suerte(i + 30) * 0.035) * talla;
+    const r = (0.03 + suerte(i + 30) * 0.035) * f;
     c.moveTo(x + (rayas ? 0 : r), y);
-    if (rayas) c.lineTo(x - (va / cae) * rayas, y + rayas);
+    if (rayas) c.lineTo(x - (va / cae) * rayas * f, y + rayas * f);
     else c.arc(x, y, r, 0, Math.PI * 2);
   }
-  if (rayas) linea(c, 0.025, NIEVE);
+  if (rayas) linea(c, 0.025 * f, NIEVE);
   else {
     c.fillStyle = NIEVE;
     c.fill();
@@ -281,7 +283,7 @@ export function viento(c: C, t: number, v: Vista, cuantas: number, alfa: number,
     c.quadraticCurveTo(x + lado * 0.5, y + 0.1, x + lado * (0.9 + suerte(i + 7)), y);
   }
   c.globalAlpha = alfa;
-  linea(c, 0.04, NIEVE);
+  linea(c, 0.04 * Math.min(1, largo / 13), NIEVE);
   c.globalAlpha = 1;
 }
 /** Trozos que saltan desde (x, y) en el segundo `en`: gotas, nieve o papel. */

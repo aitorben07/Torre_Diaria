@@ -13,19 +13,22 @@ async function enEscena(page: Page, escena: string): Promise<void> {
 }
 
 test("la primera partida empieza con la historia, con su música; al acabarla sola, sigue el juego y no se repite", async ({ page }, testInfo) => {
-  test.skip(conTactil(testInfo), "Dura 25 s: basta con escritorio (R17)");
+  test.skip(conTactil(testInfo), "Dura 35 s: basta con escritorio (R17)");
   test.setTimeout(90_000);
   await sembrarV7(page, { escenas: [], rescatadas: [] });
   const vigilancia = await preparar(page);
   await page.goto("/");
   await esperarInicio(page);
   await page.getByRole("button", { name: "Jugar", exact: true }).click();
+  // El telón se cierra sobre el juego antes de que empiece.
+  await expect(page.locator("#telon")).toBeVisible();
   await enEscena(page, "puerto");
+  await expect(page.locator("#telon")).toBeHidden();
   await expect(juego(page)).toHaveAttribute("data-musica", /^historia-puerto/);
   await expect(page.locator("#historia-saltar")).toBeVisible();
-  // Pasa por varios planos y termina sola.
+  // Pasa por varias viñetas y termina sola.
   await expect(page.locator("#historia")).toHaveAttribute("data-plano", "1", { timeout: 15_000 });
-  await expect(juego(page)).toHaveAttribute("data-estado", "jugando", { timeout: 30_000 });
+  await expect(juego(page)).toHaveAttribute("data-estado", "jugando", { timeout: 45_000 });
   await expect(juego(page)).toHaveAttribute("data-musica", /^puerto/);
   expect((await leerV7(page))!.escenas).toEqual(["puerto"]);
 
@@ -118,7 +121,7 @@ test("con movimiento reducido, la escena va por viñetas quietas y el mapa no se
   await enEscena(page, "ciudad");
   await expect(page.locator(".apertura")).toHaveCount(0);
   await page.waitForTimeout(1000);
-  const foto = () => page.evaluate(() => [...document.querySelectorAll<HTMLCanvasElement>("#historia-planos canvas")].filter((c) => c.style.opacity === "1").map((c) => c.toDataURL()).join());
+  const foto = () => page.evaluate(() => [...document.querySelectorAll<HTMLCanvasElement>("#historia-planos canvas")].map((c) => c.toDataURL()).join());
   const primera = await foto();
   await page.waitForTimeout(600);
   expect(primera.length).toBeGreaterThan(1000);
@@ -205,7 +208,7 @@ test("tras «Siguiente nivel», si se abre un mundo, la apertura acaba con la ve
 });
 
 test("en Ajustes, «Ver la historia» encadena las escenas ya vistas y vuelve a Ajustes; «Saltar» la corta entera (octava versión)", async ({ page }, testInfo) => {
-  test.skip(conTactil(testInfo), "Dura 45 s: basta con escritorio (R17)");
+  test.skip(conTactil(testInfo), "Dura 40 s: basta con escritorio (R17)");
   test.setTimeout(90_000);
   await sembrarV7(page, { escenas: ["puerto", "ciudad"], rescatadas: [] });
   await preparar(page);
@@ -213,7 +216,7 @@ test("en Ajustes, «Ver la historia» encadena las escenas ya vistas y vuelve a 
   await abrirAjustes(page);
   await page.getByRole("button", { name: "Ver la historia" }).click();
   await enEscena(page, "puerto");
-  await expect(page.locator("#historia")).toHaveAttribute("data-escena", "ciudad", { timeout: 35_000 });
+  await expect(page.locator("#historia")).toHaveAttribute("data-escena", "ciudad", { timeout: 45_000 });
   await page.waitForTimeout(900);
   await page.locator("#historia-saltar").click();
   await expect(juego(page)).toHaveAttribute("data-estado", "ajustes");
