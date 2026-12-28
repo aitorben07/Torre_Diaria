@@ -372,6 +372,16 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               </div>
               <p id="ficha-mensaje" class="mensaje" role="status"></p>
             </div>
+            {/* Temporada de invierno (sexta versión): los adornos y, del que se toca, cómo se gana o el botón para ponerlo. */}
+            <div id="temporada" class="ficha" data-de="metas">
+              <p class="ficha-cabecera"><strong id="temporada-titulo" data-t="invierno">Invierno</strong><span id="temporada-cuenta"></span></p>
+              <ul id="adornos" class="adornos" aria-labelledby="temporada-titulo"></ul>
+              <div class="adorno-elegido">
+                <p id="adorno-texto"></p>
+                <span id="adorno-progreso" class="adorno-progreso" aria-hidden="true"></span>
+                <button id="adorno-usar" type="button" data-t="usar">Usar</button>
+              </div>
+            </div>
             {/* Logros (E4). */}
             <ul id="logros" class="logros" data-de="metas"></ul>
           </div>

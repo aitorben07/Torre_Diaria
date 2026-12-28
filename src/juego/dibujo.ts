@@ -17,6 +17,7 @@ import {
   type EstadoPartida,
 } from "../logica/simulacion.ts";
 import { crearAzarVisual, entreVisual } from "./efectos.ts";
+import { pintarAdorno } from "./adornos.ts";
 import { pintarGancho, Rastro } from "./grua.ts";
 import { tx } from "./idioma.ts";
 import { COLORES, ESCENARIO_PUERTO, ESPECIALES_DIBUJO, FAMILIA, HIELO_DIBUJO, TEMA_RISO, mezclar, oscurecer, type Escenario, type Tema } from "./temas.ts";
@@ -51,6 +52,10 @@ export const ZOOM_DESDE = 20;
 export const ZOOM_ALEJAMIENTO = 0.1;
 /** En el fin la cámara se aleja hasta ver la torre entera, pero no más que esto. */
 export const ZOOM_FIN_MIN = 0.35;
+
+/** Centro y alto del adorno de la temporada, en metros: junto al borde derecho de la plataforma. */
+const ADORNO_X = 1.45;
+const ADORNO_ALTO = 1;
 
 /** Medidas del estilo, en metros (Anexo 1, 1.3). */
 const CONTORNO = 0.035;
@@ -510,6 +515,8 @@ export class Lienzo {
   private readonly vistas = new WeakMap<Pieza, VistaPieza>();
   private readonly azar = crearAzarVisual(0x70e5);
   private readonly adornos: Adorno[] = [];
+  /** El de la temporada (sexta versión), si se lleva alguno. */
+  private adorno = "";
   private fuenteLista = false;
   private colgadaAntes: { pieza: Pieza; x: number } | null = null;
   private inclinacion = 0;
@@ -614,6 +621,14 @@ export class Lienzo {
     this.grua = { gancho, estela };
     this.canvas.dataset.gancho = gancho;
     this.canvas.dataset.estela = estela;
+  }
+
+  /** Adorno de la temporada al pie de la torre, detrás de las piezas, o ninguno con "": va en el fondo, sin coste por fotograma. */
+  ponerAdorno(adorno: string): void {
+    this.canvas.dataset.adorno = adorno;
+    if (adorno === this.adorno) return;
+    this.adorno = adorno;
+    this.fondoCamara.y = Number.NaN;
   }
 
   /** Con plataforma móvil (D1), lo que sostiene la torre se pinta aparte en cada fotograma, donde esté. */
@@ -788,6 +803,7 @@ export class Lienzo {
     this.dibujarCapas(c, k, sueloY, (abajo + arriba) / 2);
     mundo();
     if (!this.sueloMovil) this.dibujarSuelo(c, abajo);
+    if (this.adorno) pintarAdorno(c, this.adorno, ADORNO_X, ADORNO_ALTO);
     c.setTransform(1, 0, 0, 1, 0, 0);
     this.dibujarMarcas(c, k, sueloY, abajo, arriba);
   }

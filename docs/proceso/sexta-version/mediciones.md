@@ -198,3 +198,19 @@ Se cumple, 6 de 6 en los dos niveles, pero **aquí también se cumplía antes**:
 | Deprisa | **300** | 310 | 728 | 7.125 |
 | Viento y hielo | **400** | 433 | 2.430 | 6.885 |
 | Una vida | **250** | 273 | 2.900 | 6.870 |
+
+### 5.2 y 5.4 Temporada y economía
+
+`npm run medir:economia`, ya con la semana y la temporada. El plan «invierno» empieza a jugar el 1 de diciembre.
+
+| Cifra | Límite | Novato | Medio | Experto |
+|---|---|---|---|---|
+| Días para los 8 adornos | medio, de 10 a 30 | 10 | **10** | 10 |
+| Premios de la semana en 120 días (18 semanas) | | 18 | 18 | 18 |
+| Monedas al día | | 597 | 1.352 | 2.721 |
+| Primera compra | novato, 12 min | **2,2 min** | 4,5 | 4,5 |
+| Artículos el día 7 | medio, de 4 a 8 | 4 | **7** | 10 |
+| Temas de la v5, solo temas | medio, del 10 al 30 | 46 | **21** | 10 |
+| Todo el álbum | medio, del 45 al 90; experto, no antes del 21 | no llega | **60** | **29** |
+
+Los 8 adornos no pueden llegar antes de 10 días: uno pide 10 retos diarios. Sale con código 1 solo por J12, como antes, sin fallos nuevos.

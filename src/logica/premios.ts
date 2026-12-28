@@ -1,11 +1,12 @@
 // Lo que gana una partida además de sus monedas (quinta versión, E): misiones,
-// cofre y logros. La página lo aplica en el mismo `Guardado.cambiar` que cobra
+// cofre, logros y, en invierno, adornos (sexta versión). La página lo aplica en el mismo `Guardado.cambiar` que cobra
 // la partida, así que se paga una sola vez, también con dos pestañas.
 import { cobrarLogros, type Logro } from "./logros.ts";
 import { contarPartida, type Cofre, type PartidaContada } from "./misiones.ts";
 import type { Progreso } from "./progreso.ts";
+import { contarTemporada, type Adorno } from "./temporada.ts";
 
-export type PremiosDePartida = { progreso: Progreso; cofre: Cofre | null; logros: Logro[]; monedasLogros: number };
+export type PremiosDePartida = { progreso: Progreso; cofre: Cofre | null; logros: Logro[]; monedasLogros: number; adornos: Adorno[] };
 
 /**
  * Día de la primera partida (`v5.primerDia`), decidido una sola vez, con la
@@ -25,6 +26,8 @@ export function primerDiaDe(antes: Progreso, dia: number): number {
 export function premiarPartida(antes: Progreso, cobrada: Progreso, dia: number, partida: PartidaContada): PremiosDePartida {
   const conDia: Progreso = { ...cobrada, v5: { ...cobrada.v5, primerDia: primerDiaDe(antes, dia) } };
   const { progreso, cofre } = contarPartida(conDia, dia, partida);
-  const logros = cobrarLogros(progreso);
-  return { progreso: logros.progreso, cofre, logros: logros.nuevos, monedasLogros: logros.monedas };
+  const retos = Object.keys(cobrada.diarios).length - Object.keys(antes.diarios).length;
+  const temporada = contarTemporada(progreso, dia, partida, retos, cofre ? 1 : 0);
+  const logros = cobrarLogros(temporada.progreso);
+  return { progreso: logros.progreso, cofre, logros: logros.nuevos, monedasLogros: logros.monedas, adornos: temporada.nuevos };
 }

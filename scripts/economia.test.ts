@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { progresoVacio } from "../src/logica/progreso.ts";
 import { jugarConPerfil, PERFILES } from "./duracion.ts";
-import { conEquipo, conExtra, EQUIPO_INICIAL, fallosEconomia, logrosAtrasados, monedasMedianas, monedasPorMinuto, nivelQueToca, simular, TOPE_LOGROS, type Jugadas, type PartidaMuestra } from "./economia.ts";
+import { conEquipo, conExtra, EQUIPO_INICIAL, fallosEconomia, fallosTemporada, logrosAtrasados, monedasMedianas, monedasPorMinuto, nivelQueToca, simular, TOPE_LOGROS, type Jugadas, type PartidaMuestra } from "./economia.ts";
 
 // Partida sintética: 60 s, 20 piezas, 5 perfectos y 10,5 m (2 hitos) = 35 monedas, sin medalla.
 const partida: PartidaMuestra = { segundos: 60, puntos: 300, piezas: 20, perfectos: 5, alturaMax: 10.5 };
@@ -119,5 +119,32 @@ describe("niveles, misiones, experto y logros en la economía (F1, quinta versi�
     expect(fallosEconomia("novato", { ...todo, primeraCompraMin: 12.1 }, temas)).toHaveLength(1);
     expect(fallosEconomia("medio", { ...todo, articulosDia7: 9, catalogoCompletoDia: null }, { temasV5Dia: 31 })).toHaveLength(3);
     expect(fallosEconomia("experto", { ...todo, catalogoCompletoDia: 20 }, temas)).toHaveLength(1);
+  });
+});
+
+describe("semana y temporada en la economía (5.4, sexta versión)", () => {
+  const jugadas: Jugadas = {
+    nivel: () => ({ ...partida, segundos: 30, victoria: true }),
+    experto: () => partida,
+    semana: () => ({ ...partida, puntos: 450 }),
+  };
+
+  it("juega la semana hasta cobrar su premio, una vez por semana", () => {
+    // Del día 1 (jueves 5 de noviembre) al 14: tres semanas.
+    expect(simular([partida], 10, 14, { jugadas }).semanas).toBe(3);
+    // Quien no llega a la meta no lo cobra.
+    expect(simular([partida], 10, 14, { jugadas: { ...jugadas, semana: () => ({ ...partida, puntos: 10 }) } }).semanas).toBe(0);
+  });
+
+  it("los adornos se cuentan en días de temporada, y no llegan si no la hay", () => {
+    expect(simular([partida], 10, 20).adornosDias).toBeNull();
+    const alta: PartidaMuestra = { ...partida, comboMax: 9, alturaMax: 16 };
+    const invierno = simular([alta], 10, 30, { jugadas, antes: 26 });
+    // Como poco, los 10 días de los 10 retos.
+    expect(invierno.adornosDias).toBeGreaterThanOrEqual(10);
+    // Empezar antes no cuenta los días de fuera de temporada.
+    expect(simular([alta], 10, 50, { jugadas }).adornosDias).toBeLessThanOrEqual(24);
+    expect([9, 10, 30, 31, null].map((adornosDias) => fallosTemporada("medio", { adornosDias }).length)).toEqual([1, 0, 0, 1, 1]);
+    expect(fallosTemporada("novato", { adornosDias: 60 })).toEqual([]);
   });
 });

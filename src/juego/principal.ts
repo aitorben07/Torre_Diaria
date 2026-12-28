@@ -18,6 +18,7 @@ import { contarDerrota, derrotasSeguidas, estrellasDe, mundoDe, nivelDisponible,
 import { comprarObjeto, gastarObjeto, nombreObjeto, objetoPorId, objetosNuevos, pagarSeguir, pagosSeguir, REGALO_DESBLOQUEO, type PagoSeguir } from "../logica/objetos.ts";
 import { cobrarObjetoVideo, cobrarVideoMonedas, corregirReloj, MONEDAS_VIDEO } from "../logica/recompensas.ts";
 import { cobrarSemana, estadoSemana, NOMBRE_REGLA, numeroSemana, opcionesSemana, reglaDe, semillaSemana, type SemanaCobrada } from "../logica/semana.ts";
+import { adornoEquipado, adornoPorId, equiparAdorno, nombreAdorno } from "../logica/temporada.ts";
 import { leerLibre, leerReto } from "../logica/reto.ts";
 import { almacenDelNavegador } from "../logica/registro.ts";
 import { deTramos, Guardado, type DiaJugado, type Progreso } from "../logica/progreso.ts";
@@ -236,6 +237,8 @@ function aplicarEquipado(): void {
   const aLaVista = escena ? escenarioALaVista(flujo.modo) : escenario;
   lienzo.cambiarTema(temaPorId(tema), escenarioPorId(aLaVista));
   lienzo.ponerGrua(gancho, estela);
+  // El adorno, solo en la libre y en el inicio (5.2, sexta versión).
+  lienzo.ponerAdorno(!escena || flujo.modo === "libre" ? adornoEquipado(guardado.actual) : "");
   // Para las pruebas (D1).
   ui.juego().dataset.escenario = aLaVista;
 }
@@ -763,7 +766,13 @@ function cobrar(actual: Partida, modo: Modo, dia: number): Premios {
   // Un escenario por altura o racha, o un tema de racha (E4, quinta versión).
   const nuevo = [...nuevosEscenarios(antes, guardado.actual), ...nuevosTemas(antes, guardado.actual)][0];
   premios.desbloqueo = nuevo ? { id: nuevo.id, texto: tx(nuevo.tipo === "tema" ? "nuevoTema" : "nuevoEscenario", { nombre: nombreDe(nuevo, idiomaActual()) }) } : null;
-  return { ...premios, ...textosExtra(ganado) };
+  return { ...premios, ...textosExtra(ganado), desbloqueo: premios.desbloqueo ?? desbloqueoAdorno(ganado) };
+}
+
+/** El adorno que se acaba de ganar (5.2, sexta versión), con su «Usar». */
+function desbloqueoAdorno(extra: Extra): { id: string; texto: string } | null {
+  const adorno = extra?.adornos[0];
+  return adorno ? { id: adorno.id, texto: tx("nuevoAdorno", { nombre: nombreAdorno(adorno, idiomaActual()) }) } : null;
 }
 
 /**
@@ -813,6 +822,7 @@ function cobrarNivel(actual: Partida, numero: number): Premios {
       requisitos: nivel,
     },
     logro: logros.length > 0 ? logros.join(". ") : null,
+    desbloqueo: desbloqueoAdorno(ganado),
     ...textosExtra(ganado),
   };
 }
@@ -1129,6 +1139,7 @@ const panelRetos = new PanelRetos(
     jugarExperto: (dia) => actuar({ tipo: "jugarExperto", dia }),
     repetirExperto: (dia) => actuar({ tipo: "repetirExperto", dia }),
     jugarSemana: () => actuar({ tipo: "jugarSemana" }),
+    ponerAdorno: (id) => cambiarTienda((p) => equiparAdorno(p, id), ""),
     compartir: compartirDia,
     preparar: prepararDia,
     descargar: descargarDia,
@@ -1676,8 +1687,9 @@ function finListo(): boolean {
 ui.botonEquiparNuevo().addEventListener("click", () => {
   if (!finListo()) return;
   const id = ui.botonEquiparNuevo().dataset.articulo ?? "";
-  cambiarTienda((p) => equipar(p, id), "");
-  ui.finDesbloqueoTexto().textContent = tx("enUsoDe", { nombre: nombreDe({ id }, idiomaActual()) });
+  const adorno = adornoPorId(id);
+  cambiarTienda((p) => (adorno ? equiparAdorno(p, id) : equipar(p, id)), "");
+  ui.finDesbloqueoTexto().textContent = tx("enUsoDe", { nombre: adorno ? nombreAdorno(adorno, idiomaActual()) : nombreDe({ id }, idiomaActual()) });
   ui.botonEquiparNuevo().hidden = true;
 });
 ui.botonCompartir().addEventListener("click", async () => {
