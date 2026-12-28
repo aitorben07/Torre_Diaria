@@ -1,8 +1,8 @@
 Estado: en curso
-Actualizado: 2026-12-28T01:07:05+00:00
+Actualizado: 2026-12-28T01:14:18+00:00
 Rama: claude/fervent-bohr-zr2aa2
-Paso actual: revisor, sobre todo el código; los 5 bloques están terminados (el 5, 05b3c56 a d059551)
-Siguiente paso: corregir lo que salga, una pasada completa de pruebas, documentador y subida a Cloudflare
+Paso actual: pasada completa de pruebas de navegador (`npm run e2e:ci`) en marcha; revisión aprobada y corregida; documentación al día
+Siguiente paso: repetir solo lo que falle y subir a Cloudflare
 Decisiones tomadas:
 - Petición y decisiones D1 a D7: peticion.md. Plan: tareas.md. Impacto aceptado entero (J1 a J16): impacto.md manda sobre tareas.md
 - El usuario pide no repetir las pruebas: la suite completa una vez al final, y después solo lo que falle

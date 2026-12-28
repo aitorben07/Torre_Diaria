@@ -9,6 +9,7 @@ La Tienda sustituye a la Colección de la v2 (Decisión T34).
 - **Objetos:** reloj de arena, cemento, corazón y congelador de racha (200 monedas, como mucho 2, como en la v2). Es la pestaña por defecto.
 - **Piezas:** los 6 temas de la v2, con los precios ×1,5 que se aprobaron en la revisión final: Madera 450, Caramelo 1.470, Neón 2.520, Mármol 3.780 y Oro 6.300 (Riso gratis). Quien ya compró un tema lo conserva. *Después:* el Oro pasa a 7.000 (cuarta versión) y la quinta añade Medianoche (9.000 monedas) y tres temas que no se venden, por mejor racha: Coral (30), Aurora (100) y Cometa (365).
 - **Escenarios:** se desbloquean por altura o racha, como en la v2.
+- **Grúa** (sexta versión): ganchos y estelas. Los artículos y precios al día de todas las pestañas, en el `README.md`, «Economía y tienda».
 - **Monedas:** solo aparece con un proveedor de pagos o de vídeos disponible. Nunca es la pestaña por defecto.
 
 Cada precio en monedas deja hueco para «≈ X,XX €», que solo se ve con `pagos.disponible()`. Los textos no usan imperativos de compra.
@@ -96,6 +97,7 @@ Fase posterior. Cada punto marcado **[usuario]** lo tiene que dar o decidir el u
 8. Cambiar el texto de «Privacidad» en Ajustes.
 9. **Duplicados con más de 50 compras.** `acreditarCompra` solo mira las últimas `MAX_TRANSACCIONES` (50) transacciones guardadas: un id más antiguo que el proveedor volviera a mandar se acreditaría otra vez. Hará falta registrar los ids en el servidor o confirmar con el proveedor que cada transacción se entrega una sola vez.
 10. **Pagos pendientes.** Con `"pendiente"` la Tienda dice «Pago pendiente de confirmar» y no guarda nada: si el pago se confirma después, nadie lo concilia ni lo acredita. Hará falta que el adaptador entregue las compras pendientes al abrir la página (o un aviso del servidor) y acreditarlas entonces con `acreditarCompra`.
+11. **Copia del progreso** (sexta versión). Recuperar una copia antigua sustituye todo y borraría compras con dinero: antes habrá que conservar las transacciones que falten.
 
 ## Fuentes (consultadas el 2026-11-09)
 

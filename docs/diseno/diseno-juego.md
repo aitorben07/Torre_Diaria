@@ -2,6 +2,10 @@
 
 Principio que manda sobre todo lo demás (punto 6 del usuario): **un toque, se entiende al instante, y siempre hay un siguiente objetivo cerca** (un perfecto más, el récord, la misión, la medalla, la estrella, el siguiente desbloqueo).
 
+## Sexta versión
+
+Véase el apartado 13: puertas por estrellas, pasar con 0 estrellas, Glaciar, ventajas, semana, temporada y copia. Programada y sin publicar (2026-12-28).
+
 ## Quinta versión
 
 Véase el apartado 12 al final de este documento: cambia niveles, modos, economía y desbloqueos.
@@ -170,7 +174,7 @@ Línea de récord en el escenario, «¡Nuevo récord!», medallas del día, estr
 
 - **Libre (por defecto):** se abre la web y se juega. Sin límite de partidas. Cuenta para récord, monedas y desbloqueos por altura (misiones: desde la quinta versión, 12).
 - **Retos diarios:** calendario con todos los días desde el día 1; un intento oficial por día (el de hoy suma racha; los atrasados solo medalla). Medallas bronce, plata y oro por puntos (*implementado:* 550, 2.400 y 4.000, medianas del novato y del medio y percentil 25 del experto, redondeadas hacia abajo). Racha con congeladores.
-- **Niveles:** mapa de saga con 30 niveles, objetivos cortos y 3 estrellas. *Implementado:* 10 niveles del Puerto (I1) y, desde la quinta versión, 40 en tres mundos (12); el siguiente se abre al completar el anterior.
+- **Niveles:** mapa de saga con 30 niveles, objetivos cortos y 3 estrellas. *Implementado:* 10 niveles del Puerto (I1) y, desde la quinta versión, 40 en tres mundos (12), y desde la sexta, 55 en cuatro (13); el siguiente se abre al pasar el anterior.
 
 ## 4. Economía
 
@@ -226,7 +230,7 @@ Total comprable en el diseño: 8.500. *Implementado:* temas por 14.520 en total 
 
 ## 6. Niveles tipo saga
 
-*Implementado:* en la segunda versión, solo el mundo 1, Puerto (10 niveles); en la quinta, también Ciudad y Nubes, con otro diseño (12). Valores en `src/logica/niveles.ts`.
+*Implementado:* en la segunda versión, solo el mundo 1, Puerto (10 niveles); en la quinta, también Ciudad y Nubes, con otro diseño (12), y en la sexta, Glaciar y puertas por estrellas (13). Valores en `src/logica/niveles.ts`.
 
 Diseño original: 30 niveles en 3 mundos de 10: **Puerto** (1-10, aprendizaje, lento), **Ciudad** (11-20, más rápido, columnas y trapecios), **Nubes** (21-30, rápido, piezas estrechas, retos de 1 vida). Nivel 10, 20 y 30: «jefe», más largo.
 
@@ -236,7 +240,7 @@ Ejemplo del mundo 1: 1) coloca 5 piezas; 2) llega a 3 m; 3) haz 2 perfectos; 4) 
 
 *Implementado (E2):* 1) 5 piezas; 2) 3 m; 3) 4 perfectos; 4) 12 piezas; 5) combo de 4; 6) 8 m con 2 vidas; 7) 12 piezas con 1 vida; 8) 600 puntos; 9) 10 m con como mucho 18 piezas; 10) 14 m con 2 vidas. Los niveles 3 y 5 piden más que el ejemplo porque con menos no había hueco entre los umbrales de 2 y 3 estrellas; del 4 en adelante la pieza empieza a 1,6-1,8 m/s. En el 8, ganar ya da 3 estrellas (los puntos son el objetivo).
 
-Estrellas: 1 al cumplir; 2 con puntos ≥ P2; 3 con puntos ≥ P3 (medidos en E2 con `npm run medir:niveles`, redondeados a 50). Mundo 2 con 15 estrellas; mundo 3 con 40 (*no implementado:* no hay más mundos).
+Estrellas: 1 al cumplir; 2 con puntos ≥ P2; 3 con puntos ≥ P3 (medidos en E2 con `npm run medir:niveles`, redondeados a 50). Mundo 2 con 15 estrellas; mundo 3 con 40 (*implementado en la sexta* con otras cifras, 13).
 
 ## 7. Compartir
 
@@ -537,3 +541,18 @@ Publicada el 2026-12-27 (rama `quinta-version`). Petición, plan e impacto en `d
 - **Tema Medianoche (9.000)** en lugar de subir precios, porque los ingresos nuevos adelantaban el catálogo; Coral, Aurora y Cometa solo por racha.
 - **Web instalable y sin conexión,** con service worker propio y sin dependencias (red primero).
 - **Medición anónima** programada, apagada y solo con permiso.
+
+## 13. Sexta versión
+
+Programada y revisada, sin publicar (2026-12-28). Petición, plan, impacto y mediciones en `docs/proceso/sexta-version/` (el impacto prevalece sobre el plan). Reglas, cifras y precios, en el `README.md`; aquí, lo que cambia en el diseño y por qué.
+
+- **No cambian** las reglas 4, el reto diario, los umbrales del experto ni los precios anteriores.
+- **Menos texto:** fuera «Próximo desbloqueo», «te faltan» y las notas de sección (bastan un punto en la Tienda); avisos de símbolo y pocas palabras; Retos en tres pestañas (Hoy, Racha y Metas). Lo pidió el usuario: no se entendía.
+- **Pasar con 0 estrellas** y abrir el siguiente, con un mínimo también para la primera. En puntos, combo y perfectos las estrellas van por piezas usadas, porque ahí ganar ya daba los puntos.
+- **Puertas por estrellas** (15, 30 y 45), no 40 ni 60 como se planeó: el novato simulado se quedaba atascado. El mapa termina en la puerta; quien ya había entrado no se queda fuera.
+- **Ayuda tras 3 y 6 derrotas** en lugar de rebajar niveles a todos.
+- **Cuarto mundo, Glaciar** (41 a 55): piezas de hielo que resbalan, con azar aparte para no cambiar la secuencia.
+- **Ventajas** de temas y escenarios, solo en libre y niveles, para que comprar tenga más sentido sin romper la igualdad de reto, experto y semana. El Puerto paga solo desde 30 piezas, para no premiar partidas cortas.
+- **Álbum:** tres temas y, en la Grúa, ganchos y estelas que solo cambian el dibujo.
+- **Regla de la semana** y **temporada de invierno** (adornos sin efecto en la física): motivos para volver.
+- **Copia del progreso** en archivo, sin servidor; sustituye, nunca suma.
