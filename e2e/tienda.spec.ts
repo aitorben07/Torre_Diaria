@@ -218,7 +218,10 @@ test("un gancho y una estela se compran una vez, quedan puestos y siguen al reca
   await page.getByRole("tab", { name: "Grúa" }).click();
   await expect(page.locator("#articulos .grupo")).toHaveText(["Ganchos", "Estelas"]);
   await expect(page.locator("#articulos .articulo canvas")).toHaveCount(11);
-  await page.getByRole("button", { name: "Comprar Ancla por 800 monedas" }).click();
+  // Con el teclado: al comprar, el botón pasa a «En uso» y el foco va a la pestaña, no se pierde.
+  await page.getByRole("button", { name: "Comprar Ancla por 800 monedas" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("tab", { name: "Grúa" })).toBeFocused();
   await page.getByRole("button", { name: "Comprar Puntos por 1.000 monedas" }).click();
   await expect(page.locator("#tienda-monedas")).toHaveText("700");
   const estado = (id: string) => page.locator(`[data-articulo="${id}"]`);

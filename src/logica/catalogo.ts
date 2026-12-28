@@ -26,8 +26,6 @@ export type EscenarioArticulo = {
   tipo: "escenario";
   id: string;
   nombre: string;
-  /** El nombre con artículo, para las frases: «la Ciudad». */
-  conArticulo: string;
   /** Metros de altura récord en la partida libre que lo desbloquean (0: gratis). */
   altura: number;
   /** Mejor racha que también lo desbloquea (0: gratis). */
@@ -57,10 +55,10 @@ export const TEMAS: readonly Tema[] = [
 ];
 
 export const ESCENARIOS: readonly EscenarioArticulo[] = [
-  { tipo: "escenario", id: "puerto", nombre: "Puerto", conArticulo: "el Puerto", altura: 0, racha: 0 },
-  { tipo: "escenario", id: "ciudad", nombre: "Ciudad", conArticulo: "la Ciudad", altura: 25, racha: 3 },
-  { tipo: "escenario", id: "nubes", nombre: "Nubes", conArticulo: "las Nubes", altura: 50, racha: 7 },
-  { tipo: "escenario", id: "glaciar", nombre: "Glaciar", conArticulo: "el Glaciar", altura: 75, racha: 14 },
+  { tipo: "escenario", id: "puerto", nombre: "Puerto", altura: 0, racha: 0 },
+  { tipo: "escenario", id: "ciudad", nombre: "Ciudad", altura: 25, racha: 3 },
+  { tipo: "escenario", id: "nubes", nombre: "Nubes", altura: 50, racha: 7 },
+  { tipo: "escenario", id: "glaciar", nombre: "Glaciar", altura: 75, racha: 14 },
 ];
 
 export const GANCHOS: readonly Grua[] = [
@@ -181,12 +179,6 @@ export function nombreDe(articulo: { id: string }, idioma: Idioma = "es"): strin
   return clave ? t(idioma, clave) : articulo.id;
 }
 
-/** «el Puerto», «the Harbor»: el escenario con su artículo, para las frases (C27). */
-export function conArticuloDe(escenario: { id: string }, idioma: Idioma = "es"): string {
-  const clave = ARTICULOS[escenario.id];
-  return clave ? t(idioma, clave) : escenario.id;
-}
-
 const NOMBRES: Readonly<Record<string, Clave>> = {
   riso: "temaRiso",
   madera: "temaMadera",
@@ -218,8 +210,6 @@ const NOMBRES: Readonly<Record<string, Clave>> = {
   "estela-arcoiris": "estelaArcoiris",
   congelador: "congelador",
 };
-
-const ARTICULOS: Readonly<Record<string, Clave>> = { puerto: "articuloPuerto", ciudad: "articuloCiudad", nubes: "articuloNubes", glaciar: "articuloGlaciar" };
 
 /** Un hito de la racha: los días y el escenario o el tema que da. */
 export type HitoRacha = { dias: number; articulo: EscenarioArticulo | Tema };

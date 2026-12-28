@@ -252,11 +252,12 @@ export function totalEstrellas(p: Progreso): number {
 /**
  * ¿Está abierta la puerta del mundo? Con sus estrellas, si ya se podía jugar
  * antes de que hubiera puertas (`v6.mundos`) o si se ha pasado alguno de sus
- * niveles: quien ha entrado no se queda fuera.
+ * niveles o de los siguientes: quien ha entrado no se queda fuera, y el mapa
+ * nunca se corta antes del último nivel que se puede jugar.
  */
 export function mundoAbierto(p: Progreso, mundo: Mundo): boolean {
   const { estrellas } = MUNDOS.find((m) => m.id === mundo)!;
-  return totalEstrellas(p) >= estrellas || p.v6.mundos.includes(mundo) || nivelesDe(mundo).some((n) => nivelPasado(p, n.numero));
+  return totalEstrellas(p) >= estrellas || p.v6.mundos.includes(mundo) || NIVELES.some((n) => n.numero >= nivelesDe(mundo)[0]!.numero && nivelPasado(p, n.numero));
 }
 
 /** El nivel 1 siempre; el n+1, al pasar el n; el primero de un mundo, además, con su puerta abierta. */

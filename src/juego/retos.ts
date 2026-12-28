@@ -21,6 +21,7 @@ import { formatearAltura, formatearNumero, formatearPiezas, formatearPuntos, idi
 import type { Clave } from "../logica/textos/es.ts";
 import type { IconoMeta } from "./iconos.ts";
 import { dibujoAdorno } from "./adornos.ts";
+import { repintarConFoco } from "./foco.ts";
 import { iconoMoneda, iconoObjeto } from "./tienda.ts";
 import { puedeCompartirArchivos } from "./compartir.ts";
 import { iconoCandado, iconoMeta, iconoSimbolo, iconoVentaja, nombreMedalla, pintarMedalla } from "./pantallas.ts";
@@ -275,8 +276,9 @@ export class PanelRetos {
     porId<HTMLButtonElement>("mes-anterior").disabled = mes.primero;
     porId<HTMLButtonElement>("mes-siguiente").disabled = mes.ultimo;
     const calendario = porId("calendario");
-    calendario.replaceChildren(
-      ...cuadriculaMes(mes.anio, mes.mes).map((casilla) => {
+    repintarConFoco(
+      calendario,
+      cuadriculaMes(mes.anio, mes.mes).map((casilla) => {
         if (!casilla || casilla.dia < 1) {
           const hueco = document.createElement("span");
           hueco.className = "hueco";

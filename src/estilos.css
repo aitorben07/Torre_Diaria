@@ -1722,6 +1722,12 @@ button.dia.futuro {
   outline-offset: 1px;
 }
 
+/* Con el teclado, el marco del foco manda sobre el del elegido. */
+.adorno:focus-visible {
+  outline: 3px solid var(--azul);
+  outline-offset: 3px;
+}
+
 .adorno-elegido p {
   margin: 0;
 }

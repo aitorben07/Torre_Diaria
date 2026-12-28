@@ -329,6 +329,8 @@ describe("estrellas, desbloqueo y premios (E1)", () => {
     // Pasado algún nivel de dentro, también sin herencia.
     expect(nivelDisponible(conEstrellas({ 10: 0, 11: 0 }), 11)).toBe(true);
     expect(nivelDisponible(conEstrellas({ 10: 0 }), 11)).toBe(false);
+    // Un guardado con huecos no deja abierto un mundo tras una puerta cerrada.
+    expect(mundoAbierto(conEstrellas({ 30: 3 }), "ciudad")).toBe(true);
   });
 
   it("quien ya jugó los 40 niveles conserva todo y entra en el Glaciar con 45 estrellas; con menos, ve su puerta y no pierde nada", () => {

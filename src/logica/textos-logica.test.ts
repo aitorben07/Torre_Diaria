@@ -1,6 +1,6 @@
 // C27: los textos que salen de `src/logica/`, en español (como antes) y en inglés.
 import { describe, expect, it } from "vitest";
-import { conArticuloDe, ESCENARIOS, ESTELAS, GANCHOS, nombreDe, TEMAS } from "./catalogo.ts";
+import { ESCENARIOS, ESTELAS, GANCHOS, nombreDe, TEMAS } from "./catalogo.ts";
 import { avisoEspecial } from "./especiales.ts";
 import { NIVELES, textoMeta, textoObjetivo } from "./niveles.ts";
 import { nombreObjeto, OBJETOS, textoObjeto } from "./objetos.ts";
@@ -33,7 +33,7 @@ describe("textos de la lógica en inglés (C27)", () => {
       ...NIVELES.flatMap((nivel) => [textoObjetivo(nivel, "en"), textoMeta(nivel, "en")]),
       ...[...TEMAS, ...GANCHOS, ...ESTELAS].map((a) => nombreDe(a, "en")),
       ...Object.keys(VENTAJAS).map((id) => ventajaVisible(id, "en")!.texto),
-      ...ESCENARIOS.flatMap((escenario) => [nombreDe(escenario, "en"), conArticuloDe(escenario, "en")]),
+      ...ESCENARIOS.map((escenario) => nombreDe(escenario, "en")),
       ...OBJETOS.flatMap((objeto) => [nombreObjeto(objeto, "en"), textoObjeto(objeto, "en")]),
       ...(["dorada", "pegajosa", "cemento"] as const).map((especial) => avisoEspecial(especial, "en")),
       textoEspera(125 * 60_000, "en"),

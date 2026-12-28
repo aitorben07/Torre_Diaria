@@ -42,9 +42,9 @@ export const NOMBRE_REGLA: Readonly<Record<ReglaSemana, Clave>> = {
   vida: "reglaVida",
 };
 
-/** Número de la semana del día `dia`: la 1 empieza el lunes 2026-11-09. */
+/** Número de la semana del día `dia`: la 1 empieza el lunes 2026-11-09. Nunca negativo, aunque el reloj del equipo esté muy atrasado. */
 export function numeroSemana(dia: number): number {
-  return Math.floor((dia + 2) / 7);
+  return Math.max(0, Math.floor((dia + 2) / 7));
 }
 
 /** Día en que empieza la semana `semana`, siempre lunes. */

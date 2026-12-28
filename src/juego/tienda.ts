@@ -22,6 +22,7 @@ import { formatearNumero, idiomaActual, tx } from "./idioma.ts";
 import { RUTA_CORAZON } from "./iconos.ts";
 import { pintarMuestra, pintarMuestraGrua } from "./muestras.ts";
 import { iconoVentaja } from "./pantallas.ts";
+import { repintarConFoco } from "./foco.ts";
 import { conectarPestanas, marcarPestana, type Pestanas } from "./pestanas.ts";
 import { escenarioPorId, temaPorId } from "./temas.ts";
 
@@ -220,18 +221,19 @@ export class PanelTienda {
     const lista = document.getElementById("articulos")!;
     lista.dataset.pestana = this.pestana;
     if (this.pestana === "objeto") {
-      lista.replaceChildren(...this.objetos(p, ofertas));
+      repintarConFoco(lista, this.objetos(p, ofertas));
       return;
     }
     if (this.pestana === "moneda") {
-      lista.replaceChildren(...this.monedas(p, ofertas));
+      repintarConFoco(lista, this.monedas(p, ofertas));
       return;
     }
     const articulos: readonly Articulo[] = this.pestana === "tema" ? TEMAS : this.pestana === "escenario" ? ESCENARIOS : [...GANCHOS, ...ESTELAS];
     const puesto = equipado(p);
     const muestras: Array<() => void> = [];
-    lista.replaceChildren(
-      ...articulos.flatMap((a) => {
+    repintarConFoco(
+      lista,
+      articulos.flatMap((a) => {
         const { estado, texto } = estadoArticulo(p, a);
         const item = nodo("li", `articulo ${estado}`);
         item.dataset.articulo = a.id;

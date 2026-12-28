@@ -98,3 +98,13 @@ describe("regla de la semana (5.1, sexta versión)", () => {
     expect(estadoSemana(vieja.progreso, domingo + 1).marca).toBe(90);
   });
 });
+
+describe("reloj del equipo muy atrasado", () => {
+  it("antes de la primera semana hay regla y meta, y el premio se paga una sola vez", () => {
+    for (const fecha of ["2026-10-31", "2020-01-01", "1970-01-01"]) {
+      const semana = numeroSemana(numeroDia(fecha));
+      expect(semana).toBe(0);
+      expect(METAS_SEMANA[reglaDe(semana)]).toBeGreaterThan(0);
+    }
+  });
+});
