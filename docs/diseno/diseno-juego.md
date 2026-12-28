@@ -4,7 +4,7 @@ Principio que manda sobre todo lo demás (punto 6 del usuario): **un toque, se e
 
 ## Sexta versión
 
-Véase el apartado 13: puertas por estrellas, pasar con 0 estrellas, Glaciar, ventajas, semana, temporada y copia. Programada y sin publicar (2026-12-28).
+Véase el apartado 13: puertas por estrellas, pasar con 0 estrellas, Glaciar, ventajas, semana, temporada y copia. Publicada el 2026-12-28.
 
 ## Quinta versión
 
@@ -544,7 +544,7 @@ Publicada el 2026-12-27 (rama `quinta-version`). Petición, plan e impacto en `d
 
 ## 13. Sexta versión
 
-Programada y revisada, sin publicar (2026-12-28). Petición, plan, impacto y mediciones en `docs/proceso/sexta-version/` (el impacto prevalece sobre el plan). Reglas, cifras y precios, en el `README.md`; aquí, lo que cambia en el diseño y por qué.
+Publicada el 2026-12-28. Petición, plan, impacto y mediciones en `docs/proceso/sexta-version/` (el impacto prevalece sobre el plan). Reglas, cifras y precios, en el `README.md`; aquí, lo que cambia en el diseño y por qué.
 
 - **No cambian** las reglas 4, el reto diario, los umbrales del experto ni los precios anteriores.
 - **Menos texto:** fuera «Próximo desbloqueo», «te faltan» y las notas de sección (bastan un punto en la Tienda); avisos de símbolo y pocas palabras; Retos en tres pestañas (Hoy, Racha y Metas). Lo pidió el usuario: no se entendía.

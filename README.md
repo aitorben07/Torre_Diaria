@@ -2,7 +2,7 @@
 
 Juego web de apilar piezas con un solo toque. Al abrir la página se ve la pantalla de inicio, con el logo y «Jugar»: las piezas van de lado a lado y hay que soltarlas sobre la torre. Acertar de lleno da perfectos y combos; cada caída cuesta una vida. Aparte hay un reto diario con las mismas piezas para todos, 55 niveles con estrellas en cuatro mundos (con viento, plataforma móvil y hielo), misiones, logros, un reto experto, una regla de la semana, una temporada de invierno, piezas especiales, objetos de ayuda y una tienda de objetos, temas, escenarios, ganchos y estelas que se ganan jugando, con música propia. Se puede instalar y jugar sin conexión. Cualquier resultado se comparte con una imagen generada y un enlace para retar a un amigo. Se juega sin registrarse, en el móvil o en el ordenador, en español o en inglés (según el navegador, con un ajuste para cambiarlo).
 
-No hay servidor ni ranking compartido: todo el progreso se guarda en el navegador. Está publicado en Cloudflare Pages: https://torre-diaria.pages.dev/ (desde el 2026-11-09). Lo publicado es la **quinta versión** (desde el 2026-12-27). Este README describe la **sexta**, programada y revisada pero **aún sin publicar** (2026-12-28; lo que falta, en [`estado.md`](docs/proceso/sexta-version/estado.md)). El código está en GitHub (`aitorben07/Torre_Diaria`, público).
+No hay servidor ni ranking compartido: todo el progreso se guarda en el navegador. Está publicado en Cloudflare Pages: https://torre-diaria.pages.dev/ (desde el 2026-11-09). Este README describe la **sexta versión**, publicada desde el 2026-12-28 (lo que queda por comprobar, en [`estado.md`](docs/proceso/sexta-version/estado.md)). El código está en GitHub (`aitorben07/Torre_Diaria`, público).
 
 Diseño completo en [`docs/diseno/diseno-juego.md`](docs/diseno/diseno-juego.md) (la tercera versión, en su apartado 10; la cuarta, en el 11, la quinta, en el 12, y la sexta, en el 13), plan de anuncios (sin implementar) en [`docs/diseno/anuncios.md`](docs/diseno/anuncios.md) y tienda, vídeos y pagos (solo interfaces) en [`docs/diseno/tienda-y-pagos.md`](docs/diseno/tienda-y-pagos.md). El proceso de cada versión está en `docs/proceso/`.
 
@@ -167,6 +167,8 @@ npm run build
 npx wrangler pages deploy dist --project-name torre-diaria
 ```
 
+Sin ordenador: comprime el contenido de `dist/` en un zip y súbelo en Cloudflare, en Deployments → Create deployment → Production (así se publicó la sexta). Desde una sesión en la nube `wrangler` no puede: el proxy cambia la clave temporal con la que sube los archivos y Cloudflare responde `8000013`.
+
 Requiere iniciar sesión en Cloudflare con la cuenta del propietario (`wrangler` no es dependencia del proyecto: `npx` lo descarga). `public/_headers` pone la CSP (todo de `'self'`, sin orígenes externos ni `'unsafe-inline'`; `img-src` admite además `data:` por el favicon en SVG) y las demás cabeceras de seguridad. La imagen para compartir no necesita nada más: se dibuja en un `<canvas>` y se descarga con un enlace `blob:` temporal. La quinta versión se despliega igual, solo `dist/`: `medicion/` no se sube. Comprobado tras el primer despliegue: la web responde 200 con la CSP de `public/_headers`, carga sin errores de consola y se puede jugar.
 
 ### Quitar el service worker
@@ -240,7 +242,7 @@ No hay anuncios ni pagos. `src/juego/anuncios.ts` define la interfaz `Anuncios` 
 
 ## Limitaciones y lo que no se ha comprobado
 
-- **Sexta versión sin publicar ni probar con personas o en un móvil real** (2026-12-28; lista al día en [`estado.md`](docs/proceso/sexta-version/estado.md)).
+- **Sexta versión sin probar con personas o en un móvil real** (2026-12-28; lista al día en [`estado.md`](docs/proceso/sexta-version/estado.md)).
 - **Perder adrede paga algo más que jugar normal** (simulado, ya en la quinta): el jugador medio saca hasta un 7 % más de monedas por minuto dejándose caer. `npm run medir:economia` termina con código 1 por esto.
 - **Niveles que el novato simulado casi no gana ni con toda la ayuda:** 25, 38, 39 y 40 (0 o 1 de 20); en el 54 y el 55 gana 5 y 3 de 20.
 - **Mapa sin margen:** el fondo completo tiene 110 nodos SVG de un tope de 110.

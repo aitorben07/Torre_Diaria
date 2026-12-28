@@ -1,8 +1,8 @@
 Estado: en curso
-Actualizado: 2026-12-28T01:29:08+00:00
+Actualizado: 2026-12-28T08:16:03+00:00
 Rama: claude/fervent-bohr-zr2aa2
-Paso actual: listo para subir a Cloudflare. Pasada completa hecha: 416 pasan y 6 fallan (3 pruebas en dos tamaños); corregidas y repetidas solo esas, pasan
-Siguiente paso: subir `dist/` a Cloudflare Pages (falta el acceso de red y la clave) y revisión final
+Paso actual: publicada en Cloudflare Pages el 2026-12-28 (despliegue bf0e8de8; el anterior, de la v5, 657d3206). Comprobado: archivos idénticos a los compilados, cabeceras y carga sin errores
+Siguiente paso: respuesta del usuario tras probarla; después, fusionar en `main` y `mejorador-agentes` en su equipo
 Decisiones tomadas:
 - Petición y decisiones D1 a D7: peticion.md. Plan: tareas.md. Impacto aceptado entero (J1 a J16): impacto.md manda sobre tareas.md
 - El usuario pide no repetir las pruebas: la suite completa una vez al final, y después solo lo que falle
@@ -24,3 +24,7 @@ Pendiente para la revisión final:
 - Novato simulado, con toda la ayuda: no llega a ganar 3 de 20 en los niveles 25, 38, 39 y 40 (1, 0, 1 y 1)
 - Copia: guardar y recuperar, sin probar en un móvil real (sobre todo iPhone). Antes de activar pagos, resolver J15 (compras con dinero al recuperar una copia)
 - Inicio en móvil: los botones tapan casi todo el adorno; en la partida se ve entero
+Lecciones:
+- Revisar el código antes de la pasada completa evita repetirla tras las correcciones
+- Al cambiar cuántos artículos hay en una pantalla, buscar en todos los e2e los recuentos fijos: `progreso.spec.ts` no estaba en las pruebas del bloque
+- Cloudflare desde la nube: `wrangler` no puede subir a través del proxy; entregar un zip y que el usuario lo suba en el panel. No pedirle un token para esto
