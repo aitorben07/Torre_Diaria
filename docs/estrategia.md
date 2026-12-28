@@ -32,11 +32,10 @@ Los planes cambian: revísalos antes de apoyarte en una cifra ajustada.
 
 ## Sexta versión (2026-12-28)
 
-**Hecho:** publicada en Cloudflare Pages desde la rama `claude/fervent-bohr-zr2aa2`; sin servicios, costes ni tareas programadas nuevas.
+**Hecho:** publicada en Cloudflare Pages y fusionada en `main`; sin servicios, costes ni tareas programadas nuevas.
 
 **Queda:**
 
-- Fusionar la rama en `main`, con la aprobación del usuario.
 - Comprobar en el equipo del usuario la fluidez del nivel 40, y en un móvil real la copia del progreso.
 
 El detalle y los límites conocidos, en [`estado.md`](proceso/sexta-version/estado.md).

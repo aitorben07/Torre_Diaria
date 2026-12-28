@@ -1,8 +1,8 @@
-Estado: en curso
-Actualizado: 2026-12-28T08:16:03+00:00
+Estado: terminado
+Actualizado: 2026-12-28T10:31:43+00:00
 Rama: claude/fervent-bohr-zr2aa2
 Paso actual: publicada en Cloudflare Pages el 2026-12-28 (despliegue bf0e8de8; el anterior, de la v5, 657d3206). Comprobado: archivos idénticos a los compilados, cabeceras y carga sin errores
-Siguiente paso: respuesta del usuario tras probarla; después, fusionar en `main` y `mejorador-agentes` en su equipo
+Siguiente paso: ninguno aquí. En el equipo del usuario, `mejorador-agentes` con las lecciones de abajo. Lo que el usuario pide cambiar (Retos, invierno, Tienda) va en la séptima versión
 Decisiones tomadas:
 - Petición y decisiones D1 a D7: peticion.md. Plan: tareas.md. Impacto aceptado entero (J1 a J16): impacto.md manda sobre tareas.md
 - El usuario pide no repetir las pruebas: la suite completa una vez al final, y después solo lo que falle
