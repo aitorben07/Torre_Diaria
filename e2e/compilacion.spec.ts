@@ -24,7 +24,7 @@ const IMAGENES: Readonly<Record<string, [number, number]>> = {
 test("dist/ no contiene más imágenes que las cinco de la web instalable, ni más audio que la música de src/musica/, y las únicas fuentes son .woff2 de _astro/ (G6, G8, A4)", () => {
   const prohibidos = /\.(png|jpe?g|gif|webp|avif|ico|bmp|mp3|ogg|wav|m4a|aac|flac|woff|ttf|otf|eot)$/i;
   const musica = archivos().filter((ruta) => /^_astro\/[a-z-]+\.[\w-]+\.mp3$/.test(ruta));
-  expect(musica).toHaveLength(readdirSync(new URL("../src/musica/", import.meta.url)).length);
+  expect(musica).toHaveLength(readdirSync(new URL("../src/musica/", import.meta.url)).filter((nombre) => nombre.endsWith(".mp3")).length);
   expect(archivos().filter((ruta) => prohibidos.test(ruta) && !musica.includes(ruta)).sort()).toEqual(Object.keys(IMAGENES));
   expect(archivos().filter((ruta) => ruta.endsWith(".woff2") && !ruta.startsWith("_astro/"))).toEqual([]);
   expect(html()).toMatch(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,/);
