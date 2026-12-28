@@ -141,7 +141,7 @@ class Pieza:
                     fin = min(HZ, onda.shape[1])
                     onda[:, -fin:] *= np.linspace(1, 0, fin)
                 nombre = self.nombre if not self.pistas["extra"] else f"{self.nombre}-{capa}"
-                canales, tasa = (["-ac", "1"], "56k") if capa == "extra" else ([], "88k")
+                canales, tasa = (["-ac", "1"], "56k") if capa == "extra" else ([], "80k")
                 crudo = onda.T.astype("<f4").tobytes()
                 subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(HZ), "-ac", "2", "-i", "-", *canales, "-ar", "32000", "-c:a", "libmp3lame", "-b:a", tasa, "-map_metadata", "-1", "-id3v2_version", "0", "-write_xing", "0", str(destino / f"{nombre}.mp3")], input=crudo, check=True)
             print(f"{self.nombre}: {self.dura:.4f} s, {20 * np.log10(sube):+.1f} dB, pico {20 * np.log10(np.abs(junto).max() * sube):.1f} dB")

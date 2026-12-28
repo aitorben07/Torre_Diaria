@@ -1,4 +1,4 @@
-// Sonido sintetizado con WebAudio (A4, Anexo 1, 1.6): sin archivos de audio.
+// Efectos sintetizados con WebAudio (A4, Anexo 1, 1.6), sin archivos.
 // El `AudioContext` se crea o se reanuda en el primer gesto del usuario, nunca
 // antes, y se suspende con la pestaña oculta. Hay una salida general con dos
 // ramas (D1): la de los efectos, aquí, y la de la música (`musica.ts`). Con
@@ -11,7 +11,7 @@
 // suenan con la música, no como ruidos.
 import type { SalidaAudio } from "./musica.ts";
 
-/** Volumen de los efectos (la música va a 0,25 y la general a 1). */
+/** Volumen de los efectos (la general va a 1). */
 export const VOLUMEN = 0.5;
 /** Escala pentatónica de Do del perfecto, por combo (1 a 6 o más). */
 export const NOTAS_PERFECTO = [523, 587, 659, 784, 880, 1047] as const;
@@ -58,7 +58,7 @@ export class Sonido {
     this.ajustarContexto(activo);
   }
 
-  /** Enciende o apaga la rama de la música (las notas las programa `Musica`). */
+  /** Enciende o apaga la rama de la música (los temas los pone `Musica`). */
   cambiarMusica(activa: boolean): void {
     this.conMusica = activa;
     this.ajustarContexto(activa);
@@ -215,6 +215,11 @@ export class Sonido {
   caida(): void {
     [SOL4, MI4, DO4].forEach((f, i) => this.marimba(f, i * 0.1, i === 2 ? 0.45 : 0.18, 0.26));
     this.agua(900, 150, 0.35, 0.12);
+  }
+
+  /** Fin de la partida: Sol, Mi y Do, que bajan y se posan. */
+  fin(): void {
+    [NOTAS_PERFECTO[3], MI5, NOTAS_PERFECTO[0]].forEach((f, i) => this.marimba(f, i * 0.22, i === 2 ? 0.9 : 0.4, 0.3));
   }
 
   /** Estrella de nivel número `n` (1 a 3): cada una, una nota más alta (Sol, La y Do, E3). */

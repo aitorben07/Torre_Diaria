@@ -8,7 +8,8 @@ import { progresoDePartes, VERSION_PROGRESO, type Progreso } from "./progreso.ts
 import { fechaDeDia } from "./semilla.ts";
 
 const FORMATO = "torre-diaria";
-export const VERSION_COPIA = 1;
+/** 2 desde la séptima versión, que añade `v7`; las de la 1 se siguen leyendo. */
+export const VERSION_COPIA = 2;
 /** Bytes de un archivo, como mucho: una copia de un año ocupa unos 70 KB. */
 export const MAX_COPIA = 1_000_000;
 
@@ -29,9 +30,9 @@ export function nombreCopia(hoy: number): string {
 }
 
 export function textoCopia(p: Progreso, hoy: number): string {
-  const { v5, v6, ...principal } = p;
+  const { v5, v6, v7, ...principal } = p;
   const { medida: _medida, ajustes: _ajustes, ...v5SinMedida } = v5;
-  const datos = { formato: FORMATO, version: VERSION_COPIA, fecha: fechaDeDia(hoy), progreso: { ...principal, version: VERSION_PROGRESO }, v5: v5SinMedida, v6 };
+  const datos = { formato: FORMATO, version: VERSION_COPIA, fecha: fechaDeDia(hoy), progreso: { ...principal, version: VERSION_PROGRESO }, v5: v5SinMedida, v6, v7 };
   return JSON.stringify({ ...datos, suma: sumaDe(JSON.stringify(datos)) });
 }
 
@@ -47,13 +48,14 @@ export function leerCopia(texto: string): Progreso | FalloCopia {
     return "noEsCopia";
   }
   if (!esObjeto(valor) || valor.formato !== FORMATO || typeof valor.version !== "number" || !Number.isInteger(valor.version) || valor.version < 1) return "noEsCopia";
-  if (valor.version > VERSION_COPIA) return "masNueva";
-  const { formato, version, fecha, progreso, v5, v6, suma } = valor;
-  // Sin `v5` o `v6`, lo ya cobrado se volvería a pagar y se abrirían mundos de más (J14).
-  if (!esObjeto(progreso) || !esObjeto(v5) || !esObjeto(v6)) return "danada";
-  if (suma !== sumaDe(JSON.stringify({ formato, version, fecha, progreso, v5, v6 }))) return "danada";
+  const { version } = valor;
+  if (version > VERSION_COPIA) return "masNueva";
+  const { formato, fecha, progreso, v5, v6, v7, suma } = valor;
+  // Sin alguna de las partes, lo ya cobrado se volvería a pagar y se abrirían mundos de más (J14).
+  if (!esObjeto(progreso) || !esObjeto(v5) || !esObjeto(v6) || (version >= 2 && !esObjeto(v7))) return "danada";
+  if (suma !== sumaDe(JSON.stringify({ formato, version, fecha, progreso, v5, v6, ...(version >= 2 && { v7 }) }))) return "danada";
   if (typeof progreso.version === "number" && progreso.version > VERSION_PROGRESO) return "masNueva";
-  return progresoDePartes(progreso, v5, v6) ?? "danada";
+  return progresoDePartes(progreso, v5, v6, v7) ?? "danada";
 }
 
 /** Lo que queda al recuperar `copia`: todo lo suyo, salvo el permiso y los datos de medición de este navegador. */

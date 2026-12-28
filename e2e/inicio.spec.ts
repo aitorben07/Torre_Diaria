@@ -243,7 +243,7 @@ test("Créditos y licencias nombra la letra, planck, la música original y la pr
   await expect(creditos).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#creditos")).toContainText("Bricolage Grotesque (OFL-1.1)");
   await expect(page.locator("#creditos")).toContainText("planck (MIT)");
-  await expect(page.locator("#creditos")).toContainText("Música original compuesta en código para Torre Diaria");
+  await expect(page.locator("#creditos")).toContainText("Música original compuesta para Torre Diaria");
   await expect(page.locator("#creditos")).toContainText("Todo se guarda solo en este navegador. No hay cuentas, ni cookies de terceros, ni anuncios.");
   await expect(page.locator("#ajustes-version")).toBeVisible();
   await expect(page.locator("#ajustes-version")).toHaveText(`Versión ${REGLAS}`);

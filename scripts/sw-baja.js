@@ -9,7 +9,7 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (evento) => {
   evento.waitUntil(
     (async () => {
-      const nuestras = (await caches.keys()).filter((nombre) => nombre.startsWith("torre-diaria-"));
+      const nuestras = (await caches.keys()).filter((nombre) => nombre.startsWith("torre-diaria-") || nombre === "musica-torre-diaria");
       await Promise.all(nuestras.map((nombre) => caches.delete(nombre)));
       await self.registration.unregister();
     })(),

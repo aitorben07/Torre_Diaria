@@ -1,66 +1,62 @@
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ANTICIPACION_S, capaMusical, CAPA_INICIO, Musica, VOLUMEN_MUSICA, type SalidaAudio } from "./musica.ts";
-import { CORCHEAS, INICIO, PARTIDA } from "./partituras.ts";
-import { segundosCorchea } from "./secuenciador.ts";
+import { ESCENARIOS } from "../logica/catalogo.ts";
+import { CAIDA_S, capaMusical, DURACION, Musica, VOLUMEN_MUSICA, VOLUMEN_TENUE, type SalidaAudio } from "./musica.ts";
 
-/** Parámetro de audio falso: guarda el valor y acepta las rampas; `alCaer` avisa de cada `setTargetAtTime`. */
-function parametro(valor = 1, alCaer: (v: number) => void = () => undefined) {
-  const p = {
-    value: valor,
-    setValueAtTime: (v: number) => ((p.value = v), p),
-    linearRampToValueAtTime: () => p,
-    exponentialRampToValueAtTime: () => p,
-    setTargetAtTime: (v: number) => (alCaer(v), p),
-    cancelScheduledValues: () => p,
-  };
-  return p;
-}
+const carpeta = new URL("../musica/", import.meta.url);
 
-/** `AudioContext` falso con reloj a mano: cuenta los nodos y los osciladores que se arrancan, con su momento. */
+/** `AudioContext` falso con reloj a mano: apunta cada fuente que arranca, los volúmenes pedidos y lo que se suelta. */
 function contextoFalso() {
-  const cuenta = { nodos: 0, arranques: [] as number[], desconectados: 0, caidasACero: 0 };
-  const nodo = (extra: Record<string, unknown> = {}) => {
-    cuenta.nodos++;
-    const n = {
-      ...extra,
-      connect: (destino: unknown) => destino,
-      disconnect: () => void cuenta.desconectados++,
+  const arranques: Array<{ t: number; desde: number; loop: boolean; largo: number }> = [];
+  const cuenta = { sueltos: 0, metas: [] as number[], nodos: 0 };
+  const parametro = (valor = 1) => {
+    const p = {
+      value: valor,
+      setValueAtTime: () => p,
+      exponentialRampToValueAtTime: () => p,
+      setTargetAtTime: (v: number) => (cuenta.metas.push(v), p),
+      cancelScheduledValues: () => p,
     };
-    return n;
+    return p;
   };
-  const fuente = () =>
-    nodo({
-      type: "sine",
-      frequency: parametro(440),
-      detune: parametro(0),
-      buffer: null,
-      setPeriodicWave: () => undefined,
-      start: (t: number) => void cuenta.arranques.push(t),
-      stop: () => undefined,
-    });
+  const nodo = (extra: object = {}) => (cuenta.nodos++, { ...extra, connect: (d: unknown) => d, disconnect: () => void cuenta.sueltos++ });
   const ctx = {
     currentTime: 0,
-    sampleRate: 8000,
-    destination: {},
-    createGain: () => nodo({ gain: parametro(1, (v) => void (v === 0 && cuenta.caidasACero++)) }),
-    createBiquadFilter: () => nodo({ type: "lowpass", frequency: parametro(350), Q: parametro(1) }),
-    createOscillator: fuente,
-    createBufferSource: fuente,
-    createBuffer: (_c: number, largo: number, sampleRate: number) => ({ sampleRate, getChannelData: () => new Float32Array(largo) }),
-    createPeriodicWave: () => ({}),
+    createGain: () => nodo({ gain: parametro() }),
+    createBiquadFilter: () => nodo({ type: "", frequency: parametro(350) }),
+    createBufferSource: () => {
+      const f = nodo({ loop: false, loopStart: 0, loopEnd: 0, start: (t: number, desde: number) => void arranques.push({ t, desde, loop: f.loop, largo: f.loopEnd - f.loopStart }) }) as unknown as { loop: boolean; loopStart: number; loopEnd: number };
+      return f;
+    },
+    decodeAudioData: async () => ({ duration: 23 }),
   };
-  const salida: SalidaAudio = { ctx: ctx as unknown as BaseAudioContext, destino: nodo() as unknown as AudioNode };
-  cuenta.nodos = 0;
-  return { ctx, salida, cuenta };
+  return { ctx, arranques, cuenta, salida: { ctx, destino: {} } as unknown as SalidaAudio };
 }
 
-/** Avanza el reloj de audio a fotogramas de `paso` segundos, llamando a `programar` en cada uno. */
-function fotogramas(musica: Musica, ctx: { currentTime: number }, segundos: number, paso = 1 / 60): void {
-  const hasta = ctx.currentTime + segundos;
-  while (ctx.currentTime < hasta - 1e-9) {
-    ctx.currentTime += paso;
+/** Deja pasar las promesas de la descarga y la lectura. */
+const llegar = () => new Promise((listo) => setTimeout(listo, 0));
+
+function montar({ falla = false } = {}) {
+  const falso = contextoFalso();
+  const estado = { salida: falso.salida as SalidaAudio | null };
+  const pedidos: string[] = [];
+  const musica = new Musica(
+    () => estado.salida,
+    async (url) => {
+      pedidos.push(url.replace(/.*\//, "").replace(/\.mp3.*/, ""));
+      if (falla) throw new Error("sin red");
+      return new ArrayBuffer(8);
+    },
+  );
+  /** Fotogramas hasta que suenan las dos pistas. */
+  const arrancar = async () => {
+    for (let i = 0; i < 4; i++) {
+      musica.programar();
+      await llegar();
+    }
     musica.programar();
-  }
+  };
+  return { ...falso, estado, pedidos, musica, arrancar };
 }
 
 describe("capa de la música (D3, Anexo F con R-2)", () => {
@@ -70,187 +66,194 @@ describe("capa de la música (D3, Anexo F con R-2)", () => {
     expect(capa(1, 4.9, 2.59)).toBe(0);
     expect(capa(0, 5, 1.3)).toBe(1);
     expect(capa(2, 0, 1.3)).toBe(1);
-    expect(capa(3, 12, 2)).toBe(1);
     expect(capa(4, 0, 1.3)).toBe(2);
     expect(capa(0, 0, 2.6)).toBe(2);
-    expect(capa(9, 40, 3.4)).toBe(2);
     expect(capa(4, 0, 1.3, true)).toBe(1);
-    expect(capa(2, 0, 1.3, true)).toBe(0);
     expect(capa(0, 0, 1.3, true)).toBe(0);
   });
 });
 
-describe("música programada desde el bucle de fotogramas (D1)", () => {
-  it("sin contexto en marcha no crea nada, pero dice qué pista toca", () => {
-    const musica = new Musica(() => null);
-    musica.programar();
-    expect(musica.notas).toBe(0);
-    expect(musica.etiqueta).toBe(`inicio:${CAPA_INICIO}`);
-    musica.poner("partida");
-    expect(musica.etiqueta).toBe("partida:0");
-  });
-
-  it("apagada no crea ningún nodo", () => {
-    const { ctx, salida, cuenta } = contextoFalso();
-    const musica = new Musica(() => salida);
-    musica.cambiar(false);
-    fotogramas(musica, ctx, 10);
-    expect(cuenta.nodos).toBe(0);
-    expect(musica.notas).toBe(0);
-  });
-
-  it("cada nota se programa como mucho 0,2 s antes de sonar y ninguna llega tarde", () => {
-    const { ctx, salida, cuenta } = contextoFalso();
-    const musica = new Musica(() => salida);
-    let peor = 0;
-    let antes = 0;
-    for (let i = 0; i < 60 * 30; i++) {
-      // Fotogramas irregulares, como con carga: de 16 a 60 ms.
-      ctx.currentTime += i % 7 === 0 ? 0.06 : 1 / 60;
-      musica.programar();
-      for (const t of cuenta.arranques.slice(antes)) {
-        expect(t).toBeGreaterThanOrEqual(ctx.currentTime);
-        peor = Math.max(peor, t - ctx.currentTime);
+describe("archivos (séptima versión, A1)", () => {
+  it("cada escenario tiene su base, su segunda pista y su duración, y el archivo da para el bucle entero", () => {
+    expect(Object.keys(DURACION).sort()).toEqual(ESCENARIOS.map((e) => e.id).sort());
+    for (const [id, dura] of Object.entries(DURACION)) {
+      for (const [capa, kbps] of [["base", 80], ["extra", 56]] as const) {
+        const archivo = new URL(`${id}-${capa}.mp3`, carpeta);
+        expect(existsSync(archivo), `${id}-${capa}`).toBe(true);
+        const segundos = (statSync(archivo).size * 8) / (kbps * 1000);
+        expect(segundos).toBeGreaterThan(dura + 0.2);
+        expect(segundos).toBeLessThan(dura + 0.6);
       }
-      antes = cuenta.arranques.length;
     }
-    expect(musica.notas).toBeGreaterThan(50);
-    expect(peor).toBeLessThanOrEqual(ANTICIPACION_S + 0.05);
   });
 
-  it("en la pausa y con la pestaña oculta no programa ninguna nota nueva; al seguir, vuelve a sonar", () => {
-    const { ctx, salida } = contextoFalso();
-    const musica = new Musica(() => salida);
-    musica.poner("partida");
-    fotogramas(musica, ctx, 3);
+  it("las duraciones son las de las partituras de scripts/musica/generar.py", () => {
+    const partituras = readFileSync(new URL("../../scripts/musica/generar.py", import.meta.url), "utf8");
+    for (const [id, dura] of Object.entries(DURACION)) {
+      const [, bpm, compases, pulsos] = partituras.match(new RegExp(`Pieza\\("${id}", (\\d+), (\\d+)(?:, pulsos=(\\d))?`))!;
+      expect((Number(compases) * Number(pulsos ?? 4) * 60) / Number(bpm)).toBeCloseTo(dura, 9);
+    }
+  });
+});
+
+describe("reproductor (séptima versión, A2 a A5)", () => {
+  it("sin contexto no pide nada, pero dice qué toca", () => {
+    const { musica, estado, pedidos } = montar();
+    estado.salida = null;
+    musica.poner("puerto");
+    musica.programar();
+    expect(pedidos).toEqual([]);
+    expect(musica.etiqueta).toBe("puerto:0");
+    expect(musica.suena).toBe("");
+  });
+
+  it("apagada no descarga ni crea nodos, tampoco al precargar", async () => {
+    const { musica, cuenta, pedidos, arrancar } = montar();
+    musica.cambiar(false);
+    musica.poner("puerto");
+    musica.precargar("historia-puerto");
+    await arrancar();
+    expect(pedidos).toEqual([]);
+    expect(cuenta.nodos).toBe(0);
+  });
+
+  it("descarga solo su tema y pone las dos pistas a la vez y en bucle exacto", async () => {
+    const { musica, ctx, arranques, pedidos, arrancar } = montar();
+    musica.poner("ciudad");
+    await arrancar();
+    expect(pedidos).toEqual(["ciudad-base", "ciudad-extra"]);
+    expect(musica.suena).toBe("ciudad");
+    expect(arranques).toHaveLength(2);
+    for (const a of arranques) {
+      expect(a.loop).toBe(true);
+      expect(a.largo).toBeCloseTo(DURACION.ciudad!, 9);
+      expect(a.desde - a.t).toBeCloseTo(arranques[0]!.desde - arranques[0]!.t, 9);
+    }
+    ctx.currentTime = 3;
+    musica.programar();
+    expect(arranques).toHaveLength(2);
+  });
+
+  it("si la segunda pista llega tarde, entra por el sitio de la primera", async () => {
+    const { musica, ctx, arranques } = montar();
+    musica.poner("puerto");
+    musica.programar();
+    await llegar();
+    musica.programar();
+    ctx.currentTime = 60;
+    await llegar();
+    musica.programar();
+    expect(arranques[1]!.desde - arranques[0]!.desde).toBeCloseTo(60 % DURACION.puerto!, 6);
+  });
+
+  it("en la pausa y con la pestaña oculta calla, y vuelve por donde iba", async () => {
+    const { musica, ctx, arranques, arrancar } = montar();
+    musica.poner("puerto");
+    await arrancar();
+    ctx.currentTime = 10;
     musica.pausar(true);
-    fotogramas(musica, ctx, 0.3);
-    const enPausa = musica.notas;
-    fotogramas(musica, ctx, 2);
-    expect(musica.notas).toBe(enPausa);
+    musica.programar();
+    expect(musica.suena).toBe("");
+    ctx.currentTime = 30;
     musica.pausar(false);
+    musica.programar();
+    expect(arranques.at(-1)!.desde - arranques[0]!.desde).toBeCloseTo(10, 6);
     musica.ocultar(true);
-    fotogramas(musica, ctx, 2);
-    expect(musica.notas).toBe(enPausa);
-    musica.ocultar(false);
-    fotogramas(musica, ctx, 2);
-    expect(musica.notas).toBeGreaterThan(enPausa);
+    musica.programar();
+    expect(musica.suena).toBe("");
   });
 
-  it("del inicio a la partida cambia al empezar el compás, y la capa de la partida también", () => {
-    const { ctx, salida } = contextoFalso();
-    const musica = new Musica(() => salida);
-    const compasInicio = CORCHEAS * segundosCorchea(INICIO.bpm);
-    fotogramas(musica, ctx, compasInicio / 2);
-    expect(musica.etiqueta).toBe("inicio:1");
-    musica.poner("partida");
-    musica.pedirCapa({ combo: 4, altura: 0, velocidad: 1.3 });
-    // Lo que queda del compás del inicio sigue sonando como inicio.
-    fotogramas(musica, ctx, compasInicio / 2 - 0.3);
-    expect(musica.etiqueta).toBe("inicio:1");
-    fotogramas(musica, ctx, 0.4);
-    expect(musica.etiqueta).toBe("partida:2");
+  it("si el contexto se suspende, al volver sigue por su sitio", async () => {
+    const { musica, ctx, salida, estado, arranques, arrancar } = montar();
+    musica.poner("puerto");
+    await arrancar();
+    ctx.currentTime = 12;
+    musica.programar();
+    estado.salida = null;
+    musica.programar();
+    expect(musica.suena).toBe("");
+    estado.salida = salida;
+    musica.programar();
+    expect(arranques.at(-1)!.desde - arranques[0]!.desde).toBeCloseTo(12, 6);
   });
 
-  it("tras una caída, la capa baja una durante 2 compases y luego vuelve", () => {
-    const { ctx, salida } = contextoFalso();
-    const musica = new Musica(() => salida);
-    musica.poner("partida");
-    const compas = CORCHEAS * segundosCorchea(PARTIDA.bpm);
-    musica.pedirCapa({ combo: 4, altura: 10, velocidad: 1.5 });
-    fotogramas(musica, ctx, compas * 1.5);
-    expect(musica.etiqueta).toBe("partida:2");
+  it("al cambiar de escenario cruza los dos y suelta el viejo; el mismo escenario no se corta", async () => {
+    const { musica, ctx, arranques, cuenta, arrancar } = montar();
+    musica.poner("puerto");
+    await arrancar();
+    musica.poner("puerto");
+    musica.programar();
+    expect(arranques).toHaveLength(2);
+    musica.poner("nubes");
+    await arrancar();
+    expect(musica.suena).toBe("nubes");
+    expect(cuenta.metas).toContain(0);
+    expect(cuenta.sueltos).toBe(0);
+    ctx.currentTime = 5;
+    musica.programar();
+    // Dos fuentes y el filtro del Puerto.
+    expect(cuenta.sueltos).toBe(3);
+  });
+
+  it("la capa mueve la segunda pista; tras una caída baja una y luego vuelve", async () => {
+    const { musica, ctx, cuenta, arrancar } = montar();
+    musica.poner("puerto");
+    await arrancar();
+    const partida = { combo: 4, altura: 10, velocidad: 1.5 };
+    musica.pedirCapa(partida);
+    musica.programar();
+    expect(musica.etiqueta).toBe("puerto:2");
+    expect(cuenta.metas.at(-1)).toBeGreaterThan(1);
     musica.caida();
-    musica.pedirCapa({ combo: 0, altura: 10, velocidad: 1.5 });
-    fotogramas(musica, ctx, compas);
-    expect(musica.etiqueta).toBe("partida:0");
-    fotogramas(musica, ctx, compas * 1.5);
-    musica.pedirCapa({ combo: 0, altura: 10, velocidad: 1.5 });
-    fotogramas(musica, ctx, compas);
-    expect(musica.etiqueta).toBe("partida:1");
+    musica.pedirCapa(partida);
+    expect(musica.etiqueta).toBe("puerto:1");
+    ctx.currentTime += CAIDA_S + 0.1;
+    musica.pedirCapa(partida);
+    expect(musica.etiqueta).toBe("puerto:2");
+    musica.pedirCapa(null);
+    expect(musica.etiqueta).toBe("puerto:0");
   });
 
-  it("al acabar, el motivo de fin empieza en el pulso siguiente y la pista deja de programar", () => {
-    const { ctx, salida, cuenta } = contextoFalso();
-    const musica = new Musica(() => salida);
-    musica.poner("partida");
-    fotogramas(musica, ctx, 1);
-    const ahora = ctx.currentTime;
-    const antes = cuenta.arranques.length;
-    musica.poner("fin");
-    fotogramas(musica, ctx, 1 / 60);
-    const motivo = cuenta.arranques.slice(antes);
-    const negra = 60 / PARTIDA.bpm;
-    expect(motivo.length).toBeGreaterThan(0);
-    expect(Math.min(...motivo)).toBeGreaterThan(ahora);
-    expect(Math.min(...motivo)).toBeLessThanOrEqual(ahora + negra + 0.05);
-    const conMotivo = musica.notas;
-    fotogramas(musica, ctx, 5);
-    expect(musica.notas).toBe(conMotivo);
-    expect(musica.etiqueta).toBe("fin:0");
+  it("con la partida acabada sigue de fondo, más baja", async () => {
+    const { musica, cuenta, arranques, arrancar } = montar();
+    musica.poner("puerto");
+    await arrancar();
+    expect(cuenta.metas).toContain(VOLUMEN_MUSICA);
+    musica.poner("puerto", true);
+    musica.programar();
+    expect(cuenta.metas.at(-1)).toBeCloseTo(VOLUMEN_MUSICA * VOLUMEN_TENUE, 9);
+    expect(arranques).toHaveLength(2);
   });
 
-  it("al apagarla sin salida suelta la sesión y, al encenderla 10 min después, no da de golpe lo que faltaba", () => {
-    const { ctx, salida, cuenta } = contextoFalso();
-    let conMusica = true;
-    // Como `Sonido.paraMusica()`: con la música apagada, la salida es `null`.
-    const musica = new Musica(() => (conMusica ? salida : null));
-    musica.poner("partida");
-    fotogramas(musica, ctx, 10);
+  it("al apagarla con el contexto en marcha se corta con su caída y se suelta después", async () => {
+    const { musica, ctx, cuenta, arrancar } = montar();
+    musica.poner("puerto");
+    await arrancar();
     musica.cambiar(false);
-    conMusica = false;
-    fotogramas(musica, ctx, 1);
-    ctx.currentTime += 600;
-    const notas = musica.notas;
-    const nodos = cuenta.nodos;
-    musica.cambiar(true);
-    conMusica = true;
-    fotogramas(musica, ctx, 1 / 60);
-    expect(musica.notas - notas).toBeLessThan(8);
-    expect(cuenta.nodos - nodos).toBeLessThan(40);
+    expect(cuenta.metas.at(-1)).toBe(0);
+    expect(cuenta.sueltos).toBe(0);
+    ctx.currentTime = 2;
+    musica.programar();
+    expect(cuenta.sueltos).toBe(3);
   });
 
-  it("al apagarla con el contexto en marcha (los Sonidos siguen), la corta con su caída y no la suelta de golpe", () => {
-    const { ctx, salida, cuenta } = contextoFalso();
-    let conMusica = true;
-    // Como el interruptor de Ajustes: `Musica` se apaga primero y `Sonido` deja de dar salida justo después.
-    const musica = new Musica(() => (conMusica ? salida : null));
-    musica.poner("partida");
-    fotogramas(musica, ctx, 10);
-    musica.cambiar(false);
-    conMusica = false;
-    fotogramas(musica, ctx, 1);
-    expect(cuenta.caidasACero).toBe(1);
-    expect(cuenta.desconectados).toBe(0);
-    // Con la salida de vuelta, la sesión cortada (ya muda) se suelta.
-    conMusica = true;
-    fotogramas(musica, ctx, 1 / 60);
-    expect(cuenta.desconectados).toBe(1);
+  it("la música de una escena suena una vez y por donde va la escena", async () => {
+    const { musica, arranques, pedidos, arrancar } = montar();
+    musica.ponerEscena("historia-puerto", () => 1.5);
+    expect(musica.lista).toBe(false);
+    await arrancar();
+    expect(musica.lista).toBe(true);
+    expect(pedidos).toEqual(["historia-puerto"]);
+    expect(arranques).toEqual([{ t: 0, desde: 1.5, loop: false, largo: 0 }]);
   });
 
-  it("si el contexto se suspende a mitad de pista, al volver sigue por su compás sin notas atrasadas", () => {
-    const { ctx, salida, cuenta } = contextoFalso();
-    let enMarcha = true;
-    const musica = new Musica(() => (enMarcha ? salida : null));
-    musica.poner("partida");
-    fotogramas(musica, ctx, 10);
-    enMarcha = false;
-    fotogramas(musica, ctx, 30);
-    const antes = cuenta.arranques.length;
-    enMarcha = true;
-    fotogramas(musica, ctx, 1 / 60);
-    for (const t of cuenta.arranques.slice(antes)) expect(t).toBeGreaterThanOrEqual(ctx.currentTime);
-    expect(cuenta.arranques.length - antes).toBeLessThan(8);
-    expect(musica.etiqueta).toMatch(/^partida:/);
-  });
-
-  it("la salida de la música va a 0,25 y se suelta al cortarla", () => {
-    const { ctx, salida, cuenta } = contextoFalso();
-    expect(VOLUMEN_MUSICA).toBe(0.25);
-    const musica = new Musica(() => salida);
-    fotogramas(musica, ctx, 1);
-    musica.cambiar(false);
-    fotogramas(musica, ctx, 1);
-    expect(cuenta.desconectados).toBe(1);
+  it("sin red, la escena no espera y no se repite la petición en cada fotograma", async () => {
+    const { musica, pedidos, arrancar } = montar({ falla: true });
+    musica.ponerEscena("historia-puerto", () => 0);
+    await arrancar();
+    await arrancar();
+    expect(musica.lista).toBe(true);
+    expect(musica.suena).toBe("");
+    expect(pedidos).toHaveLength(1);
   });
 });

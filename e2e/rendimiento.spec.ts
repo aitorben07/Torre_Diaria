@@ -61,7 +61,7 @@ test("fotogramas en 20 s de partida con música: escritorio mediana ≤ 17,5 ms 
   await page.goto("/");
   await jugarLibre(page);
   // Abrir el dispositivo de audio tarda de 0,4 a 6 s en este equipo: se mide cuando la música ya suena.
-  await expect.poll(async () => Number((await juego(page).getAttribute("data-notas")) ?? "0"), { timeout: 20_000 }).toBeGreaterThan(0);
+  await expect(juego(page)).toHaveAttribute("data-suena", "puerto", { timeout: 20_000 });
   await page.evaluate(() => ((window as unknown as { __costeMusica: number[] }).__costeMusica = []));
   if (conTactil(testInfo)) {
     // Móvil con la CPU 4 veces más lenta: objetivo p95 ≤ 33 ms (impacto, A2).

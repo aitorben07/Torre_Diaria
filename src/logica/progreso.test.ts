@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AVISOS } from "./avisos.ts";
-import { aTramos, CLAVE_PROGRESO, CLAVE_V5, CLAVE_V6, deTramos, escribirProgreso, Guardado, leerProgreso, MAX_COBRADOS, MAX_OBJETO, MAX_TRANSACCIONES, normalizar, normalizarV6, progresoVacio, v5Vacio, v6Vacio, VERSION_PROGRESO, type Progreso } from "./progreso.ts";
+import { aTramos, CLAVE_PROGRESO, CLAVE_V5, CLAVE_V6, CLAVE_V7, deTramos, escribirProgreso, Guardado, leerProgreso, MAX_COBRADOS, MAX_OBJETO, MAX_TRANSACCIONES, normalizar, normalizarV6, progresoVacio, v5Vacio, v6Vacio, VERSION_PROGRESO, type Progreso } from "./progreso.ts";
 import { cambiarV4, normalizarV4 } from "./progreso-v4.muestra.ts";
 import { cambiarV5, GUARDADO_V5 } from "./progreso-v5.muestra.ts";
 import { CLAVE, CLAVE_LIBRE, type Almacen } from "./registro.ts";
@@ -252,7 +252,7 @@ describe("guardado v2 (C1)", () => {
     expect(una.releer().monedas).toBe(180);
   });
 
-  it("365 días de experto, también del reto experto, el inventario lleno y 50 compras ocupan 100 KB o menos entre las tres claves", () => {
+  it("365 días de experto, también del reto experto, el inventario lleno y 50 compras ocupan 100 KB o menos entre las claves", () => {
     const p = progresoVacio();
     for (let dia = 1; dia <= 365; dia++) {
       // Una partida larga de experto: 180 piezas con dos caídas por medio.
@@ -284,9 +284,10 @@ describe("guardado v2 (C1)", () => {
       temporada: { id: "invierno-2026", contadores: { partidas: 9999, piezas: 99_999, perfectos: 99_999, retos: 90, cofres: 90, altura: 47.123 } },
       adornos: Array.from({ length: 8 }, (_, i) => `adorno-de-nombre-largo-${i}`),
     };
+    p.v7 = { escenas: ["puerto", "ciudad", "nubes", "glaciar", "final"], rescatadas: Array.from({ length: 8 }, (_, i) => `caja-de-nombre-${i}`) };
     const almacen = almacenEnMemoria();
     escribirProgreso(almacen, p);
-    const bytes = [CLAVE_PROGRESO, CLAVE_V5, CLAVE_V6].reduce((suma, clave) => suma + new TextEncoder().encode(almacen.datos.get(clave)!).length, 0);
+    const bytes = [CLAVE_PROGRESO, CLAVE_V5, CLAVE_V6, CLAVE_V7].reduce((suma, clave) => suma + new TextEncoder().encode(almacen.datos.get(clave)!).length, 0);
     expect(bytes).toBeLessThanOrEqual(100 * 1024);
     const leido = leerProgreso(almacen);
     expect(Object.keys(leido.diarios)).toHaveLength(365);
@@ -299,7 +300,7 @@ describe("guardado v3 con migración aditiva (C1, tercera versión)", () => {
   it("un progreso v2 completo se lee como v3 con los mismos valores de la v2 y los nuevos por defecto", () => {
     const p = leerTexto(JSON.stringify(V2));
     expect(p.version).toBe(3);
-    const { objetos, recompensas, compras, vistos, v5, v6, ...resto } = p;
+    const { objetos, recompensas, compras, vistos, v5, v6, v7, ...resto } = p;
     expect(resto).toEqual({
       ...V2,
       version: 3,
@@ -311,6 +312,7 @@ describe("guardado v3 con migración aditiva (C1, tercera versión)", () => {
     });
     expect(v5).toEqual(v5Vacio());
     expect(v6).toEqual(v6Vacio());
+    expect(v7).toEqual({ escenas: [], rescatadas: [] });
     expect({ objetos, recompensas, compras, vistos }).toEqual({
       objetos: progresoVacio().objetos,
       recompensas: progresoVacio().recompensas,
@@ -430,7 +432,7 @@ describe("guardado v3 con migración aditiva (C1, tercera versión)", () => {
 describe("lo de la quinta versión, en torre-diaria:v5 (B1)", () => {
   /** Un v3 real: lo que hay hoy en el navegador de un jugador, sin `v5`. */
   const guardadoHoy = () => {
-    const { v5: _v5, v6: _v6, ...v3 } = lleno();
+    const { v5: _v5, v6: _v6, v7: _v7, ...v3 } = lleno();
     return JSON.stringify(v3);
   };
   /** Almacén que falla al escribir la vez número `n` (desde 1). */
@@ -523,7 +525,7 @@ describe("lo de la quinta versión, en torre-diaria:v5 (B1)", () => {
     expect(guardado.actual.monedas).toBe(1234 + 100 + 7);
     // La v4 lee todo lo suyo de lo que guarda la v5, también con los 15 avisos.
     guardado.cambiar((p) => ({ ...p, vistos: [...AVISOS] }));
-    const { v5: _v5, v6: _v6, ...suyo } = guardado.actual;
+    const { v5: _v5, v6: _v6, v7: _v7, ...suyo } = guardado.actual;
     expect(normalizarV4(JSON.parse(almacen.datos.get(CLAVE_PROGRESO)!))).toEqual(suyo);
   });
 
@@ -573,7 +575,7 @@ describe("lo de la sexta versión, en torre-diaria:v6", () => {
 
   it("un guardado real de la v5 se lee sin perder nada, con la Ciudad abierta y el cofre de hoy apuntado", () => {
     const almacen = conGuardadoV5();
-    const { v5, v6, ...principal } = new Guardado(almacen).actual;
+    const { v5, v6, v7: _v7, ...principal } = new Guardado(almacen).actual;
     expect(principal).toEqual(JSON.parse(GUARDADO_V5.principal));
     expect(v5).toEqual(JSON.parse(GUARDADO_V5.v5));
     expect(v6).toEqual({ ...v6Vacio(), mundos: ["ciudad"], cofres: [49] });
@@ -641,7 +643,7 @@ describe("lo de la sexta versión, en torre-diaria:v6", () => {
   it("sin v6 se heredan la Ciudad con el 10 y las Nubes con el 25; ningún mundo más, y un 0 no hereda (J3)", () => {
     const heredados = (p: Progreso) => {
       const almacen = almacenEnMemoria();
-      const { v5: _v5, v6: _v6, ...principal } = p;
+      const { v5: _v5, v6: _v6, v7: _v7, ...principal } = p;
       almacen.datos.set(CLAVE_PROGRESO, JSON.stringify(principal));
       return leerProgreso(almacen).v6.mundos;
     };
@@ -692,5 +694,42 @@ describe("lo de la sexta versión, en torre-diaria:v6", () => {
     ).toEqual({ ...v6Vacio(), mundos: ["ciudad"], cofres: [7] });
     const futuros = Array.from({ length: MAX_COBRADOS }, (_, i) => 900 + i);
     expect(normalizarV6({ cofres: [...futuros, 50] })!.cofres).toEqual([...futuros.slice(1), 50]);
+  });
+});
+
+describe("lo de la séptima versión, en torre-diaria:v7", () => {
+  const conEscena = (p: Progreso): Progreso => ({ ...p, v7: { ...p.v7, escenas: [...p.v7.escenas, "puerto"] } });
+
+  it("solo se escribe al cambiar, y las pestañas anteriores no la tocan", () => {
+    const almacen = almacenEnMemoria();
+    const guardado = new Guardado(almacen);
+    guardado.cambiar((p) => ({ ...p, monedas: 5 }));
+    expect(almacen.datos.has(CLAVE_V7)).toBe(false);
+    guardado.cambiar(conEscena);
+    expect(JSON.parse(almacen.datos.get(CLAVE_V7)!)).toEqual({ escenas: ["puerto"], rescatadas: [] });
+    expect(JSON.parse(almacen.datos.get(CLAVE_PROGRESO)!)).not.toHaveProperty("v7");
+    expect(leerProgreso(almacen).v7.escenas).toEqual(["puerto"]);
+  });
+
+  it("si falla una de las otras, vuelve a como estaba", () => {
+    const almacen = almacenEnMemoria();
+    escribirProgreso(almacen, lleno());
+    const antes = new Map(almacen.datos);
+    const { setItem } = almacen;
+    almacen.setItem = (clave, valor) => {
+      if (clave === CLAVE_PROGRESO) throw new Error("QuotaExceededError");
+      setItem(clave, valor);
+    };
+    expect(new Guardado(almacen).cambiar(conEscena)).toBe(false);
+    expect(almacen.datos).toEqual(antes);
+  });
+
+  it("ilegible o con datos raros, se queda con lo que se entiende", () => {
+    const almacen = almacenEnMemoria();
+    escribirProgreso(almacen, lleno());
+    for (const [texto, escenas] of [["{", []], ["7", []], ['{"escenas":["puerto",3,"<b>","puerto"],"rescatadas":"x"}', ["puerto"]]] as const) {
+      almacen.datos.set(CLAVE_V7, texto);
+      expect(leerProgreso(almacen).v7).toEqual({ escenas, rescatadas: [] });
+    }
   });
 });

@@ -135,7 +135,7 @@ const caidas = new Caidas(NIVEL_AGUA, (x, ahora) => efectos.chapuzon(x, NIVEL_AG
 let limiteTextos = Infinity;
 let ultimoFotograma = performance.now();
 let efectosPintados = -1;
-/** Lo último escrito en `data-musica` y `data-notas`, para escribirlos solo cuando cambian. */
+/** Lo último escrito en `data-musica` y `data-suena`, para escribirlos solo cuando cambian. */
 let musicaPintada = "";
 /** Velocidad de la última pieza que colgó, para la capa de la música mientras la siguiente cae (D3). */
 let velocidadMusica = 0;
@@ -372,7 +372,6 @@ function mostrarReto(): void {
     pintarLibreAmigo(libreAmigo.puntos);
   }
   pintarHud({ puntos: 0, vidas: VIDAS_INICIALES, vidasMax: VIDAS_MAX, combo: 0, record: null });
-  musica.poner("inicio");
   cambiarEstado("reto");
   lienzo.reservarArriba(0);
   lienzo.ponerRecord(null);
@@ -406,8 +405,6 @@ function prepararInicio(): void {
   lienzo.reiniciarCamara();
   lienzo.reservarArriba(0);
   inicioDesde = performance.now();
-  // La música del inicio; en la primera visita no suena hasta el primer toque (autoplay, impacto §5).
-  musica.poner("inicio");
   pintarInicioActual();
 }
 
@@ -471,9 +468,7 @@ function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: stri
   recordCelebrado = false;
   efectos.reiniciar();
   caidas.reiniciar();
-  // La de la partida entra al empezar el compás siguiente, o enseguida si no sonaba nada (D3).
   velocidadMusica = 0;
-  musica.poner("partida");
   const juego = ui.juego();
   juego.dataset.modo = modo;
   juego.dataset.semilla = semilla;
@@ -837,13 +832,9 @@ function terminar(actual: Partida): void {
   // «Nuevo objeto: Reloj de arena. Te regalamos 2» (I3).
   const nuevos = objetosNuevos(antes, guardado.actual);
   const objeto = nuevos.length > 0 ? nuevos.map((o) => tx("nuevoObjeto", { nombre: nombreObjeto(o.id, idiomaActual()), n: REGALO_DESBLOQUEO })).join(" ") : null;
-  // Al acabar, el motivo de fin en el pulso siguiente; con un nivel ganado, la música calla y suena el récord (impacto §5).
-  if (premios.nivel?.victoria) {
-    musica.poner("silencio");
-    sonido.record();
-  } else {
-    musica.poner("fin");
-  }
+  // El tema sigue de fondo, más bajo, y encima suena cómo ha ido.
+  if (premios.nivel?.victoria) sonido.record();
+  else sonido.fin();
   if (rachaPendiente) {
     rachaPendiente = false;
     revisarRacha();
@@ -1400,13 +1391,18 @@ function aterrizar(estado: EstadoPartida, ahora: number): void {
 }
 
 /**
- * Música en cada fotograma (D1): se para en la pausa o con un panel sobre la
- * partida, y programa las notas de los próximos 0,2 s. `data-musica` (pista y
- * capa) y `data-notas` (notas programadas) son para las pruebas. Con
- * `window.__costeMusica`, que solo pone la prueba de rendimiento, se anota lo
- * que tarda cada vuelta (D4).
+ * Música en cada fotograma: el tema del escenario que se ve o, en el mapa, el
+ * del mundo que se mira. Se para en la pausa o con un panel sobre la partida, y
+ * al acabarla sigue de fondo. En la primera visita no suena hasta el primer
+ * toque. `data-musica` (tema y capa) y `data-suena` (el que suena de verdad)
+ * son para las pruebas. Con `window.__costeMusica`, que solo pone la prueba de
+ * rendimiento, se anota lo que tarda cada vuelta (D4).
  */
 function sonarMusica(): void {
+  const juego = ui.juego();
+  const mirado = flujo.pantalla === "niveles" ? ui.niveles().dataset.mundo : undefined;
+  musica.poner(mirado || (juego.dataset.escenario ?? ""), partida === null && escena !== null);
+  if (!partida) musica.pedirCapa(null);
   musica.pausar(partida !== null && flujo.pantalla !== "jugando");
   const coste = (window as { __costeMusica?: number[] }).__costeMusica;
   if (coste) {
@@ -1416,12 +1412,11 @@ function sonarMusica(): void {
   } else {
     musica.programar();
   }
-  const pintada = `${musica.etiqueta}|${musica.notas}`;
+  const pintada = `${musica.etiqueta}|${musica.suena}`;
   if (pintada === musicaPintada) return;
   musicaPintada = pintada;
-  const juego = ui.juego();
   juego.dataset.musica = musica.etiqueta;
-  juego.dataset.notas = String(musica.notas);
+  juego.dataset.suena = musica.suena;
 }
 
 /** Contadores de efectos en `data-efectos`, solo para las pruebas; se escriben cuando cambian. */

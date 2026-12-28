@@ -20,8 +20,14 @@ export function escribirServiceWorker(carpeta: URL): string {
   for (const nombre of recursos) resumen.update(nombre).update(readFileSync(new URL(`_astro/${nombre}`, carpeta)));
   const version = resumen.digest("hex").slice(0, 12);
   writeFileSync(pagina, html.replace("</head>", `<meta name="version-web" content="${version}"></head>`));
-  const rutas = ["/", ...recursos.map((nombre) => `/_astro/${nombre}`)];
-  writeFileSync(new URL("sw.js", carpeta), plantilla.replace('"__VERSION__"', JSON.stringify(version)).replace('["__ARCHIVOS__"]', JSON.stringify(rutas)));
+  // La música va aparte: se guarda al sonar, no al instalar (séptima versión).
+  const esMusica = (nombre: string) => nombre.endsWith(".mp3");
+  const rutas = ["/", ...recursos.filter((nombre) => !esMusica(nombre)).map((nombre) => `/_astro/${nombre}`)];
+  const musica = recursos.filter(esMusica).map((nombre) => `/_astro/${nombre}`);
+  writeFileSync(
+    new URL("sw.js", carpeta),
+    plantilla.replace('"__VERSION__"', JSON.stringify(version)).replace('["__ARCHIVOS__"]', JSON.stringify(rutas)).replace('["__MUSICA__"]', JSON.stringify(musica)),
+  );
   return version;
 }
 

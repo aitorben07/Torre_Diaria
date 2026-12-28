@@ -112,6 +112,9 @@ export async function preparar(
         frequency = new Parametro(440);
         detune = new Parametro(0);
         setPeriodicWave() {}
+        loop = false;
+        loopStart = 0;
+        loopEnd = 0;
         start() {
           const salida = salidaDe(this, this.ctx!.destination);
           if (salida) cuenta[salida]++;
@@ -154,6 +157,9 @@ export async function preparar(
         }
         createBufferSource() {
           return new Fuente("ruido", this);
+        }
+        decodeAudioData() {
+          return Promise.resolve({ duration: 60 });
         }
         createPeriodicWave() {
           return {};

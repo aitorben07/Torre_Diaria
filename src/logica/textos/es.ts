@@ -391,7 +391,7 @@ export const ES = {
   creditos: "Créditos y licencias",
   creditoLetra: "Letra: Bricolage Grotesque (OFL-1.1).",
   creditoFisica: "Física: planck (MIT).",
-  creditoMusica: "Música original compuesta en código para Torre Diaria. Sonidos sintetizados en código.",
+  creditoMusica: "Música original compuesta para Torre Diaria con los instrumentos de MuseScore General (MIT). Sonidos sintetizados en código.",
   privacidad: "Privacidad.",
   privacidadTexto: "Todo se guarda solo en este navegador. No hay cuentas, ni cookies de terceros, ni anuncios.",
   privacidadMedicion:

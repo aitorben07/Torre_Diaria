@@ -1,44 +1,54 @@
-// Música (D1 y D3, Anexo F con impacto §5): sintetizada con WebAudio a partir de
-// las partituras de `partituras.ts`, sin archivos. No tiene temporizador
-// propio: la página llama a `programar()` en cada fotograma y aquí se crean los
-// nodos de las notas que caen en los próximos `ANTICIPACION_S` segundos. Si el
-// fotograma llega tarde, la nota ya está programada en el reloj del audio y
-// suena a tiempo.
+// Música (séptima versión): un tema grabado por escenario y otro por escena de
+// la historia, en `src/musica/` (los compone `scripts/musica/`). Cada tema de
+// escenario son dos pistas a la vez, en bucle: la base y la que entra con la
+// altura, el combo o la velocidad. Se descarga solo el que hace falta, y nunca
+// con la música apagada; mientras llega, se juega en silencio.
 //
-// Cada vez que la música arranca se crea una «sesión»: su salida con el filtro
-// de la caída y un filtro (o ganancia) por instrumento, una sola vez. Cada nota
-// es un oscilador (o un ruido) y su envolvente, nada más: con menos nodos, el
-// móvil emulado pierde menos fotogramas (D4). Al
-// pausar, ocultar la pestaña, apagarla o acabar la partida, la sesión se
-// apaga en un instante y se suelta: las notas que ya estaban programadas
-// suenan en una salida muda.
-import { frecuencia, MOTIVO_FIN, PISTAS, type Instrumento, type NombrePista, type NotaMotivo } from "./partituras.ts";
-import { Secuenciador } from "./secuenciador.ts";
+// Los MP3 llevan un trozo de más en cada punta: el bucle es de exactamente lo
+// que dura el tema, empezando dentro del archivo, así que da igual el silencio
+// que añada cada navegador al leerlo.
+//
+// No hay temporizador propio: la página llama a `programar()` en cada fotograma.
 
-/** Segundos que se programan por delante del reloj de audio (impacto §5: 0,2 s). */
-export const ANTICIPACION_S = 0.2;
-/** Volumen de la música: siempre por debajo de los efectos (0,5). */
-export const VOLUMEN_MUSICA = 0.25;
-/** Tras una caída, el filtro de la música baja a esta frecuencia y vuelve en `COMPASES_CAIDA` compases. */
+/** Volumen de la música: los archivos van a -18 LUFS y así suenan a -24, por debajo de los efectos. */
+export const VOLUMEN_MUSICA = 0.5;
+/** Con la partida acabada, el tema sigue de fondo. */
+export const VOLUMEN_TENUE = 0.35;
+/** Tras una caída, el filtro de la música baja a esta frecuencia y vuelve en `CAIDA_S` segundos. */
 export const FILTRO_CAIDA_HZ = 600;
-export const COMPASES_CAIDA = 2;
-/** Frecuencia del filtro de la música cuando está abierto. */
-const FILTRO_ABIERTO_HZ = 12000;
+export const CAIDA_S = 4;
+const FILTRO_ABIERTO_HZ = 16000;
 /** Altura y combo desde los que entra cada capa (D3 con R-2: capas 0 a 2). */
 export const ALTURA_CAPA_1 = 5;
 export const COMBO_CAPA_1 = 2;
 export const COMBO_CAPA_2 = 4;
 export const VELOCIDAD_CAPA_2 = 2.6;
-/** Capa de la música del inicio: colchón, marimba y bajo, sin percusión. */
-export const CAPA_INICIO = 1;
+/** Volumen de la segunda pista en cada capa. */
+const VOLUMEN_EXTRA = [0, 0.65, 1.1] as const;
+/** Dónde empieza el bucle dentro del archivo, en segundos. */
+const ENTRADA_S = 0.15;
+/** Lo que se espera para volver a pedir un archivo que ha fallado. */
+const REINTENTO_S = 15;
 
-/** Lo que suena: una pista en bucle, el motivo de fin o nada (la victoria usa `sonido.record()`). */
-export type Tema = NombrePista | "fin" | "silencio";
+/** Segundos de cada tema en bucle: pulsos y pulsos por minuto de `scripts/musica/generar.py`. */
+export const DURACION: Readonly<Record<string, number>> = {
+  puerto: (96 * 60) / 108,
+  ciudad: (96 * 60) / 116,
+  nubes: (72 * 60) / 100,
+  glaciar: (96 * 60) / 84,
+};
+
+const ARCHIVOS = import.meta.glob<string>("../musica/*.mp3", { eager: true, query: "?url", import: "default" });
+
+/** La dirección de un archivo de `src/musica/`, sin su extensión; `undefined` si no existe. */
+export function direccion(nombre: string): string | undefined {
+  return ARCHIVOS[`../musica/${nombre}.mp3`];
+}
 
 /**
- * Capa de la música en la partida (D3, Anexo F sin la capa 3):
- * 0, colchón y marimba; 1, más el bajo, desde 5 m o combo 2; 2, más la
- * percusión, con combo 4 o velocidad de 2,6 m/s. Tras una caída, una menos.
+ * Capa de la música en la partida (D3): 0, la base; 1, la segunda pista
+ * asoma, desde 5 m o combo 2; 2, entera, con combo 4 o velocidad de 2,6 m/s.
+ * Tras una caída, una menos.
  */
 export function capaMusical({ combo, altura, velocidad, caidaReciente }: { combo: number; altura: number; velocidad: number; caidaReciente: boolean }): number {
   let capa = 0;
@@ -50,66 +60,91 @@ export function capaMusical({ combo, altura, velocidad, caidaReciente }: { combo
 /** Contexto y nodo al que se conecta la música (la salida general de `Sonido`). */
 export type SalidaAudio = { ctx: BaseAudioContext; destino: AudioNode };
 
-/** Volumen de cada instrumento dentro de la salida de la música. */
-const VOLUMEN: Record<Instrumento, number> = { marimba: 0.7, bajo: 0.65, colchon: 0.17, bombo: 0.7, cepillo: 0.12 };
-
 type Sesion = {
+  tema: string;
   salida: GainNode;
   filtro: BiquadFilterNode;
-  entradas: Record<Instrumento, AudioNode>;
-  /** Onda de la marimba: el seno y su parcial a ×4 en un solo oscilador. */
-  marimba: PeriodicWave;
-  /** Hasta cuándo suena (al cortarla), para soltarla después. */
+  /** Volumen de la segunda pista, cuando ya ha llegado. */
+  extra: GainNode | null;
+  fuentes: AudioBufferSourceNode[];
+  /** Hora del contexto en la que habría empezado el tema por el principio. */
+  origen: number;
+  /** Hora del último fotograma: si el contexto se para, por ahí iba. */
+  vista: number;
+  /** Lo último pedido, para mover los volúmenes solo cuando cambian. */
+  capa: number;
+  volumen: number;
+  /** Cuándo soltarla, ya cortada. */
   hasta: number;
 };
 
+/** Un archivo: sus bytes de camino, su sonido ya leído o el momento en que falló. */
+type Archivo = { bytes?: Promise<ArrayBuffer>; sonido?: AudioBuffer; leyendo?: boolean; fallo?: number };
+
 export class Musica {
   private encendida = true;
-  private tema: Tema = "inicio";
+  private tema = "";
+  private enBucle = true;
+  private segundo: (() => number) | null = null;
+  private tenue = false;
   private pausada = false;
   private oculta = false;
-  private capaPedida = CAPA_INICIO;
+  private capaPedida = 0;
   private sesion: Sesion | null = null;
-  private secuenciador: Secuenciador | null = null;
-  private finPendiente = false;
-  /** Compás por el que iba la pista al cortarla, para seguir por él (pausa, pestaña oculta). */
-  private reanudar: { pista: NombrePista; compas: number } | null = null;
   private cortadas: Sesion[] = [];
-  private ruido: AudioBuffer | null = null;
+  /** Por dónde iba cada tema al cortarlo, para seguir por ahí. */
+  private posiciones = new Map<string, number>();
+  private archivos = new Map<string, Archivo>();
   private caidaHasta = -1;
-  /** Notas programadas desde que se abrió la página (`data-notas`, para las pruebas). */
-  notas = 0;
+  private readonly salida: () => SalidaAudio | null;
+  private readonly traer: (direccion: string) => Promise<ArrayBuffer>;
 
-  constructor(private readonly salida: () => SalidaAudio | null) {}
+  constructor(salida: () => SalidaAudio | null, traer: (direccion: string) => Promise<ArrayBuffer> = descargar) {
+    this.salida = salida;
+    this.traer = traer;
+  }
 
   get activa(): boolean {
     return this.encendida;
   }
 
   /**
-   * Enciende o apaga. Apagada no se crea ningún nodo de música. Al apagarla se
-   * corta ya, con su caída corta, mientras aún hay salida: justo después
-   * `Sonido` deja de darla y soltarla de golpe chascaría a mitad de las notas.
+   * Enciende o apaga. Al apagarla se corta ya, con su caída corta, mientras aún
+   * hay salida: justo después `Sonido` deja de darla y soltarla de golpe chascaría.
    */
   cambiar(activa: boolean): void {
     this.encendida = activa;
     if (activa) return;
-    this.reanudar = null;
-    const s = this.sesion ? this.salida() : null;
-    if (s) this.cortar(s, s.ctx.currentTime);
+    const s = this.salida();
+    if (s) this.cortar(s.ctx.currentTime, 0.06);
   }
 
-  /** Pista o motivo que toca. Las pistas cambian al empezar el compás; el fin, en el pulso siguiente. */
-  poner(tema: Tema): void {
-    if (tema === this.tema) return;
-    this.tema = tema;
-    this.finPendiente = tema === "fin";
-    this.reanudar = null;
-    if (tema === "inicio") this.capaPedida = CAPA_INICIO;
-    if (tema === "partida") this.capaPedida = 0;
+  /** El tema de un escenario, en bucle. Si ya suena, sigue por donde va. `tenue`: de fondo, con la partida acabada. */
+  poner(escenario: string, tenue = false): void {
+    this.tenue = tenue;
+    if (this.tema === escenario) return;
+    this.tema = escenario;
+    this.enBucle = true;
+    this.segundo = null;
+    this.capaPedida = 0;
   }
 
-  /** En la pausa de la partida (o con un panel encima) la música se para; al seguir, retoma su compás desde el principio. */
+  /** La música de una escena, una vez; `segundo` dice por dónde va la escena, y suena desde ahí. */
+  ponerEscena(nombre: string, segundo: () => number): void {
+    this.tema = nombre;
+    this.tenue = false;
+    this.enBucle = false;
+    this.segundo = segundo;
+    this.capaPedida = 0;
+  }
+
+  /** ¿Se puede empezar ya la escena puesta? Sí si su música ha llegado, si no va a sonar o si ha fallado. */
+  get lista(): boolean {
+    const archivo = this.archivos.get(this.tema);
+    return !this.encendida || archivo?.sonido !== undefined || archivo?.fallo !== undefined;
+  }
+
+  /** En la pausa de la partida (o con un panel encima) la música se para; al seguir, retoma por donde iba. */
   pausar(pausada: boolean): void {
     this.pausada = pausada;
   }
@@ -119,235 +154,190 @@ export class Musica {
     this.oculta = oculta;
   }
 
-  /** Capa que pide la partida en este fotograma (D3); se aplica al empezar el compás. */
-  pedirCapa(estado: { combo: number; altura: number; velocidad: number }): void {
-    if (this.tema !== "partida") return;
+  /** Capa de la segunda pista (D3): la de la partida en este fotograma; 0 fuera de ella. */
+  pedirCapa(estado: { combo: number; altura: number; velocidad: number } | null): void {
     const ahora = this.salida()?.ctx.currentTime ?? 0;
-    this.capaPedida = capaMusical({ ...estado, caidaReciente: ahora < this.caidaHasta });
+    this.capaPedida = estado ? capaMusical({ ...estado, caidaReciente: ahora < this.caidaHasta }) : 0;
   }
 
-  /** Una pieza al mar: la música «se hunde» con la torre durante 2 compases y la capa baja una. */
+  /** Una pieza al mar: la música «se hunde» con la torre unos segundos y la capa baja una. */
   caida(): void {
     const s = this.salida();
-    if (!s || !this.sesion || !this.secuenciador) return;
+    if (!s || !this.sesion) return;
     const t = s.ctx.currentTime;
-    const vuelta = COMPASES_CAIDA * this.secuenciador.duracionCompas;
-    this.caidaHasta = t + vuelta;
+    this.caidaHasta = t + CAIDA_S;
     const f = this.sesion.filtro.frequency;
     f.cancelScheduledValues(t);
     f.setValueAtTime(f.value, t);
     f.exponentialRampToValueAtTime(FILTRO_CAIDA_HZ, t + 0.15);
-    f.exponentialRampToValueAtTime(FILTRO_ABIERTO_HZ, t + vuelta);
+    f.exponentialRampToValueAtTime(FILTRO_ABIERTO_HZ, t + CAIDA_S);
   }
 
-  /**
-   * «pista:capa» para `data-musica`: lo que suena, que cambia al empezar el
-   * compás, o lo que tocaría aunque el contexto aún no exista (impacto §5).
-   */
+  /** «tema:capa» para `data-musica`: lo que toca, aunque aún no suene. */
   get etiqueta(): string {
-    if (this.secuenciador) return `${this.secuenciador.nombre}:${this.secuenciador.capa}`;
-    return `${this.tema}:${this.tema === "partida" || this.tema === "inicio" ? this.capaPedida : 0}`;
+    return `${this.tema}${this.tenue ? "~" : ""}:${this.capaPedida}`;
   }
 
-  /** En cada fotograma: arranca, corta o programa lo que toque en los próximos 0,2 s. */
+  /** El tema que suena de verdad ahora, o nada (`data-suena`). */
+  get suena(): string {
+    return this.sesion?.tema ?? "";
+  }
+
+  /** Descarga ya un tema que va a hacer falta, sin leerlo. Con la música apagada, nada. */
+  precargar(nombre: string): void {
+    if (this.encendida) this.pedir(nombre);
+  }
+
+  /** En cada fotograma: arranca, corta o cambia lo que toque. */
   programar(): void {
     const s = this.salida();
     if (!s) {
-      // Sin contexto en marcha (antes del primer gesto, apagada o suspendido): nada que programar,
-      // y el motivo de fin ya no toca: sonaría tarde. La sesión se suelta ya (no suena) y el
-      // secuenciador también: si siguiera, al volver daría de golpe todo lo que faltaba.
-      this.finPendiente = false;
-      this.soltarSesion();
-      return;
-    }
-    this.programarEn(s, s.ctx.currentTime);
-  }
-
-  /** Lo mismo que `programar`, con el contexto y la hora dados (también para grabar con `OfflineAudioContext`). */
-  programarEn(s: SalidaAudio, ahora: number): void {
-    this.soltarCortadas(ahora);
-    const pista = this.tema === "inicio" || this.tema === "partida" ? this.tema : null;
-    const suena = this.encendida && !this.pausada && !this.oculta;
-    if (this.finPendiente) {
-      this.finPendiente = false;
-      if (this.encendida && !this.oculta) {
-        const t = this.secuenciador ? this.secuenciador.siguientePulso(ahora + 0.02) : ahora + 0.05;
-        this.cortar(s, t);
-        this.motivo(s, MOTIVO_FIN, t);
-      }
-    }
-    if (!pista || !suena) {
+      // Contexto apagado o suspendido: su reloj no corre. La sesión se suelta y al volver sigue por su sitio.
       if (this.sesion) {
-        if (pista && this.secuenciador) this.reanudar = { pista, compas: this.secuenciador.compas };
-        this.cortar(s, ahora);
+        this.apuntar(this.sesion, this.sesion.vista - this.sesion.origen);
+        this.soltar(this.sesion);
+        this.sesion = null;
       }
       return;
     }
-    if (!this.sesion || !this.secuenciador) {
-      const desde = this.reanudar?.pista === pista ? this.reanudar.compas : 0;
-      this.reanudar = null;
-      this.sesion = this.abrirSesion(s);
-      this.secuenciador = new Secuenciador(PISTAS[pista], ahora + 0.05, this.capaPedida, desde);
+    const { ctx } = s;
+    const ahora = ctx.currentTime;
+    this.soltarCortadas(ahora);
+    const suena = this.encendida && !this.pausada && !this.oculta && this.tema !== "";
+    if (this.sesion && (!suena || this.sesion.tema !== this.tema)) this.cortar(ahora, suena ? 0.25 : 0.06);
+    if (!suena) return;
+    if (!this.sesion) {
+      const base = this.leer(ctx, this.enBucle ? `${this.tema}-base` : this.tema);
+      if (!base) return;
+      this.sesion = this.abrir(s, base, ahora);
     }
-    const sec = this.secuenciador;
-    if (sec.nombre !== pista) sec.pedirPista(PISTAS[pista]);
-    sec.capaPedida = this.capaPedida;
-    for (const nota of sec.notas(ahora + ANTICIPACION_S, ahora)) this.tocar(s.ctx, this.sesion, nota.instrumento, nota.midi, nota.tiempo, nota.duracion, nota.volumen);
+    const sesion = this.sesion;
+    sesion.vista = ahora;
+    if (this.enBucle && !sesion.extra) {
+      const sonido = this.leer(ctx, `${this.tema}-extra`);
+      if (sonido) {
+        sesion.extra = ctx.createGain();
+        sesion.extra.gain.value = 0;
+        sesion.extra.connect(sesion.salida);
+        sesion.capa = 0;
+        this.arrancar(ctx, sesion, sonido, sesion.extra, ahora);
+      }
+    }
+    if (sesion.extra && sesion.capa !== this.capaPedida) {
+      sesion.capa = this.capaPedida;
+      mover(sesion.extra.gain, VOLUMEN_EXTRA[this.capaPedida] ?? 0, ahora, 0.5);
+    }
+    const volumen = VOLUMEN_MUSICA * (this.tenue ? VOLUMEN_TENUE : 1);
+    if (sesion.volumen !== volumen) {
+      sesion.volumen = volumen;
+      mover(sesion.salida.gain, volumen, ahora, 0.35);
+    }
   }
 
-  /** Suelta la sesión sin contexto y guarda el compás si la música sigue encendida, para seguir por él. */
-  private soltarSesion(): void {
-    const pista = this.tema === "inicio" || this.tema === "partida" ? this.tema : null;
-    if (pista && this.encendida && this.secuenciador?.nombre === pista) this.reanudar = { pista, compas: this.secuenciador.compas };
-    this.sesion?.filtro.disconnect();
-    this.sesion = null;
-    this.secuenciador = null;
-  }
-
-  /** Salida de la sesión: un filtro por instrumento, el de la caída y el volumen de la música. */
-  private abrirSesion(s: SalidaAudio): Sesion {
+  private abrir(s: SalidaAudio, base: AudioBuffer, ahora: number): Sesion {
     const { ctx } = s;
     const salida = ctx.createGain();
-    salida.gain.value = VOLUMEN_MUSICA;
-    // El filtro de la caída va el último, justo antes de la salida general.
+    salida.gain.value = 0;
     const filtro = ctx.createBiquadFilter();
     filtro.type = "lowpass";
     filtro.frequency.value = FILTRO_ABIERTO_HZ;
     salida.connect(filtro).connect(s.destino);
-    const pasoBajo = (hz: number) => {
-      const f = ctx.createBiquadFilter();
-      f.type = "lowpass";
-      f.frequency.value = hz;
-      f.connect(salida);
-      return f;
-    };
-    const directa = () => {
-      const g = ctx.createGain();
-      g.connect(salida);
-      return g;
-    };
-    const cepillo = ctx.createBiquadFilter();
-    cepillo.type = "highpass";
-    cepillo.frequency.value = 6000;
-    cepillo.connect(salida);
-    return {
-      salida,
-      filtro,
-      // Bajo redondo a 600 Hz y colchón tenue a 1,2 kHz (Anexo F); la marimba y el bombo, directos.
-      entradas: { marimba: directa(), bajo: pasoBajo(600), colchon: pasoBajo(1200), bombo: directa(), cepillo },
-      // Seno con el parcial a ×4 al 12 % (Anexo F: 15 %, algo menos porque aquí no se apaga antes).
-      marimba: ctx.createPeriodicWave(new Float32Array([0, 0, 0, 0, 0]), new Float32Array([0, 1, 0, 0, 0.12])),
-      hasta: Infinity,
-    };
+    const desde = this.segundo ? this.segundo() : (this.posiciones.get(this.tema) ?? 0);
+    const sesion: Sesion = { tema: this.tema, salida, filtro, extra: null, fuentes: [], origen: ahora - desde, vista: ahora, capa: 0, volumen: 0, hasta: Infinity };
+    this.arrancar(ctx, sesion, base, salida, ahora);
+    // En memoria, solo lo que suena: un tema leído ocupa unos 30 MB.
+    for (const [nombre, archivo] of this.archivos) if (archivo.sonido && !nombre.startsWith(this.tema)) this.archivos.delete(nombre);
+    return sesion;
   }
 
-  /** Apaga la sesión en `t` con una caída corta (sin chasquido) y la deja para soltarla cuando calle. */
-  private cortar(s: SalidaAudio, t: number): void {
-    const sesion = this.sesion;
-    this.sesion = null;
-    this.secuenciador = null;
+  /** Pone una pista por el sitio que le toca ahora, para que las dos vayan a la vez. */
+  private arrancar(ctx: BaseAudioContext, sesion: Sesion, sonido: AudioBuffer, destino: AudioNode, ahora: number): void {
+    const fuente = ctx.createBufferSource();
+    fuente.buffer = sonido;
+    fuente.connect(destino);
+    const desde = Math.max(0, ahora - sesion.origen);
+    const dura = DURACION[sesion.tema];
+    if (dura) {
+      fuente.loop = true;
+      fuente.loopStart = ENTRADA_S;
+      fuente.loopEnd = ENTRADA_S + dura;
+      fuente.start(ahora, ENTRADA_S + (desde % dura));
+    } else if (desde < sonido.duration) {
+      fuente.start(ahora, desde);
+    }
+    sesion.fuentes.push(fuente);
+  }
+
+  /** Apaga la sesión con una caída corta (sin chasquido) y la deja para soltarla cuando calle. */
+  private cortar(ahora: number, caida: number): void {
+    const { sesion } = this;
     if (!sesion) return;
-    const g = sesion.salida.gain;
-    g.cancelScheduledValues(s.ctx.currentTime);
-    g.setValueAtTime(VOLUMEN_MUSICA, Math.max(s.ctx.currentTime, t));
-    g.setTargetAtTime(0, Math.max(s.ctx.currentTime, t), 0.06);
-    sesion.hasta = t + 0.6;
+    this.sesion = null;
+    this.apuntar(sesion, ahora - sesion.origen);
+    mover(sesion.salida.gain, 0, ahora, caida);
+    sesion.hasta = ahora + caida * 8;
     this.cortadas.push(sesion);
+  }
+
+  private apuntar(sesion: Sesion, segundos: number): void {
+    const dura = DURACION[sesion.tema];
+    if (dura) this.posiciones.set(sesion.tema, Math.max(0, segundos) % dura);
   }
 
   private soltarCortadas(ahora: number): void {
     if (this.cortadas.length === 0) return;
     this.cortadas = this.cortadas.filter((sesion) => {
       if (ahora < sesion.hasta) return true;
-      sesion.filtro.disconnect();
+      this.soltar(sesion);
       return false;
     });
   }
 
-  /** Un motivo suelto (el de fin) en una salida propia que se suelta al acabar. */
-  private motivo(s: SalidaAudio, notas: readonly NotaMotivo[], t: number): void {
-    const sesion = this.abrirSesion(s);
-    for (const n of notas) this.tocar(s.ctx, sesion, n.instrumento, n.midi, t + n.tiempo, n.duracion, n.volumen);
-    sesion.hasta = t + 3;
-    this.cortadas.push(sesion);
+  private soltar(sesion: Sesion): void {
+    for (const fuente of sesion.fuentes) fuente.disconnect();
+    sesion.filtro.disconnect();
   }
 
-  /** Crea los nodos de una nota. Las envolventes empiezan y acaban en silencio: nada chasca. */
-  private tocar(ctx: BaseAudioContext, sesion: Sesion, instrumento: Instrumento, midi: number, t: number, duracion: number, acento: number): void {
-    this.notas++;
-    const volumen = VOLUMEN[instrumento] * acento;
-    const entrada = sesion.entradas[instrumento];
-    if (instrumento === "marimba") {
-      // Ataque de 5 ms y caída exponencial, más larga en las notas largas (Anexo F).
-      const caida = Math.min(0.9, Math.max(0.35, duracion * 0.9));
-      this.parcial(ctx, entrada, sesion.marimba, frecuencia(midi), t, 0.005, caida, volumen);
-    } else if (instrumento === "bajo") {
-      this.parcial(ctx, entrada, "triangle", frecuencia(midi), t, 0.012, Math.min(0.6, duracion + 0.1), volumen);
-    } else if (instrumento === "colchon") {
-      // Triangular con subida lenta. Cada nota del acorde va desafinada -6, 0 o
-      // +6 centésimas: entre ellas baten un poco, como un conjunto (Anexo F).
-      const env = ctx.createGain();
-      const subida = Math.min(0.4, duracion / 3);
-      env.gain.setValueAtTime(0, t);
-      env.gain.linearRampToValueAtTime(volumen, t + subida);
-      env.gain.setValueAtTime(volumen, t + duracion - 0.05);
-      env.gain.linearRampToValueAtTime(0, t + duracion + 0.35);
-      env.connect(entrada);
-      const osc = ctx.createOscillator();
-      osc.type = "triangle";
-      osc.frequency.value = frecuencia(midi);
-      osc.detune.value = ((midi % 3) - 1) * 6;
-      osc.connect(env);
-      osc.start(t);
-      osc.stop(t + duracion + 0.4);
-    } else if (instrumento === "bombo") {
-      // Seno de 120 a 50 Hz en 120 ms.
-      const osc = ctx.createOscillator();
-      const env = ctx.createGain();
-      osc.frequency.setValueAtTime(120, t);
-      osc.frequency.exponentialRampToValueAtTime(50, t + 0.12);
-      env.gain.setValueAtTime(0.0001, t);
-      env.gain.exponentialRampToValueAtTime(volumen, t + 0.004);
-      env.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-      osc.connect(env).connect(entrada);
-      osc.start(t);
-      osc.stop(t + 0.18);
-    } else {
-      // Cepillo: ruido por el paso alto de 6 kHz, 30 ms.
-      const fuente = ctx.createBufferSource();
-      fuente.buffer = this.ruidoDe(ctx);
-      const env = ctx.createGain();
-      env.gain.setValueAtTime(0.0001, t);
-      env.gain.exponentialRampToValueAtTime(volumen, t + 0.003);
-      env.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-      fuente.connect(env).connect(entrada);
-      fuente.start(t);
-      fuente.stop(t + 0.06);
+  private pedir(nombre: string): Archivo {
+    const guardado = this.archivos.get(nombre);
+    if (guardado && !(guardado.fallo !== undefined && performance.now() / 1000 - guardado.fallo > REINTENTO_S)) return guardado;
+    const archivo: Archivo = {};
+    this.archivos.set(nombre, archivo);
+    const url = direccion(nombre);
+    if (!url) {
+      archivo.fallo = Infinity;
+      return archivo;
     }
+    archivo.bytes = this.traer(url);
+    archivo.bytes.catch(() => void (archivo.fallo = performance.now() / 1000));
+    return archivo;
   }
 
-  /** Oscilador con envolvente de percusión: sube en `ataque` y cae en `caida` segundos. */
-  private parcial(ctx: BaseAudioContext, entrada: AudioNode, onda: OscillatorType | PeriodicWave, f: number, t: number, ataque: number, caida: number, volumen: number): void {
-    const osc = ctx.createOscillator();
-    const env = ctx.createGain();
-    if (typeof onda === "string") osc.type = onda as OscillatorType;
-    else osc.setPeriodicWave(onda);
-    osc.frequency.value = f;
-    env.gain.setValueAtTime(0.0001, t);
-    env.gain.exponentialRampToValueAtTime(volumen, t + ataque);
-    env.gain.exponentialRampToValueAtTime(0.0001, t + ataque + caida);
-    osc.connect(env).connect(entrada);
-    osc.start(t);
-    osc.stop(t + ataque + caida + 0.02);
+  /** El sonido de un archivo si ya está; si no, lo pide o lo lee, y `null`. */
+  private leer(ctx: BaseAudioContext, nombre: string): AudioBuffer | null {
+    const archivo = this.pedir(nombre);
+    if (archivo.sonido) return archivo.sonido;
+    if (archivo.leyendo || archivo.fallo !== undefined || !archivo.bytes) return null;
+    archivo.leyendo = true;
+    void archivo.bytes
+      .then((bytes) => ctx.decodeAudioData(bytes))
+      .then((sonido) => {
+        archivo.sonido = sonido;
+        delete archivo.bytes;
+      })
+      .catch(() => void (archivo.fallo = performance.now() / 1000));
+    return null;
   }
+}
 
-  /** Medio segundo de ruido para el cepillo, creado una vez por contexto. */
-  private ruidoDe(ctx: BaseAudioContext): AudioBuffer {
-    if (!this.ruido || this.ruido.sampleRate !== ctx.sampleRate) {
-      this.ruido = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.5), ctx.sampleRate);
-      const datos = this.ruido.getChannelData(0);
-      for (let i = 0; i < datos.length; i++) datos[i] = Math.random() * 2 - 1;
-    }
-    return this.ruido;
-  }
+function mover(parametro: AudioParam, valor: number, ahora: number, tiempo: number): void {
+  parametro.cancelScheduledValues(ahora);
+  parametro.setValueAtTime(parametro.value, ahora);
+  parametro.setTargetAtTime(valor, ahora, tiempo);
+}
+
+async function descargar(url: string): Promise<ArrayBuffer> {
+  const respuesta = await fetch(url);
+  if (!respuesta.ok || !(respuesta.headers.get("content-type") ?? "").startsWith("audio")) throw new Error(url);
+  return respuesta.arrayBuffer();
 }

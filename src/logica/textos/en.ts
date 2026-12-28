@@ -377,7 +377,7 @@ export const EN: Record<Clave, Texto> = {
   creditos: "Credits and licenses",
   creditoLetra: "Font: Bricolage Grotesque (OFL-1.1).",
   creditoFisica: "Physics: planck (MIT).",
-  creditoMusica: "Original music composed in code for Torre Diaria. Sounds synthesized in code.",
+  creditoMusica: "Original music composed for Torre Diaria with the MuseScore General instruments (MIT). Sounds synthesized in code.",
   privacidad: "Privacy.",
   privacidadTexto: "Everything is saved only in this browser. There are no accounts, third-party cookies or ads.",
   privacidadMedicion:

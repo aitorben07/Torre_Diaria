@@ -27,6 +27,7 @@ function jugado(): Progreso {
   const p: Progreso = { ...progresoVacio(), monedas: 4321, niveles: { 1: 3, 2: 2, 5: 1 }, racha: { actual: 6, mejor: 9, ultimoDia: DIA, congeladores: 1 } };
   p.v5 = { ...p.v5, primerDia: 3, medida: { ultimoDia: 40, fallos: 7 }, ajustes: { ...p.v5.ajustes, medicion: true } };
   p.v6 = { ...p.v6, mundos: ["ciudad"], adornos: ["adorno-copo"], semana: { numero: 7, marca: 900, ultima: "x", premiadas: [6, 7] } };
+  p.v7 = { escenas: ["puerto"], rescatadas: ["faro"] };
   return p;
 }
 
@@ -34,8 +35,8 @@ function jugado(): Progreso {
 function retocada(cambio: (datos: Record<string, any>) => void): string {
   const { suma: _suma, ...datos } = JSON.parse(textoCopia(jugado(), DIA));
   cambio(datos);
-  const { formato, version, fecha, progreso, v5, v6 } = datos;
-  return JSON.stringify({ ...datos, suma: sumaDe(JSON.stringify({ formato, version, fecha, progreso, v5, v6 })) });
+  const { formato, version, fecha, progreso, v5, v6, v7 } = datos;
+  return JSON.stringify({ ...datos, suma: sumaDe(JSON.stringify({ formato, version, fecha, progreso, v5, v6, v7 })) });
 }
 
 describe("copia del progreso (5.3, sexta versión)", () => {
@@ -73,12 +74,22 @@ describe("copia del progreso (5.3, sexta versión)", () => {
     }
     expect(leerCopia(bien.replace('"monedas":4321', '"monedas":9321'))).toBe("danada");
     expect(leerCopia(bien.replace(/"suma":"[0-9a-f]+"/, '"suma":7'))).toBe("danada");
-    expect(leerCopia(retocada((d) => (d.version = 2)))).toBe("masNueva");
+    expect(leerCopia(retocada((d) => (d.version = 3)))).toBe("masNueva");
     expect(leerCopia(retocada((d) => (d.progreso.version = 4)))).toBe("masNueva");
   });
 
-  it("sin v5 o sin v6, o si no son objetos, no vale aunque la suma cuadre (J14)", () => {
-    for (const clave of ["progreso", "v5", "v6"]) {
+  it("una copia de la versión 1, sin v7, se sigue leyendo", () => {
+    const leida = leerCopia(
+      retocada((d) => {
+        d.version = 1;
+        delete d.v7;
+      }),
+    ) as Progreso;
+    expect(leida).toMatchObject({ monedas: 4321, v7: { escenas: [], rescatadas: [] } });
+  });
+
+  it("sin v5, v6 o v7, o si no son objetos, no vale aunque la suma cuadre (J14)", () => {
+    for (const clave of ["progreso", "v5", "v6", "v7"]) {
       for (const valor of [undefined, null, [], "x", 3]) expect(leerCopia(retocada((d) => (d[clave] = valor))), `${clave} ${String(valor)}`).toBe("danada");
     }
     expect(leerCopia(retocada((d) => (d.progreso = {})))).toBe("danada");

@@ -5,7 +5,7 @@
 import { CLAVE_PROGRESO, deTramos, MAX_OBJETO, MAX_TRANSACCIONES, OBJETOS, type DiaJugado, type Objeto, type Progreso, type Transaccion } from "./progreso.ts";
 import type { Almacen } from "./registro.ts";
 
-export type ProgresoV4 = Omit<Progreso, "v5" | "v6">;
+export type ProgresoV4 = Omit<Progreso, "v5" | "v6" | "v7">;
 
 const MAX_VISTOS = 16;
 const FECHA_MAXIMA = 4_102_444_800_000;

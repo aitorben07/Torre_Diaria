@@ -21,9 +21,11 @@ const IMAGENES: Readonly<Record<string, [number, number]>> = {
   "og.png": [1200, 630],
 };
 
-test("dist/ no contiene más imágenes que las cinco de la web instalable, ni audio, y las únicas fuentes son .woff2 de _astro/ (G6, G8, A4)", () => {
+test("dist/ no contiene más imágenes que las cinco de la web instalable, ni más audio que la música de src/musica/, y las únicas fuentes son .woff2 de _astro/ (G6, G8, A4)", () => {
   const prohibidos = /\.(png|jpe?g|gif|webp|avif|ico|bmp|mp3|ogg|wav|m4a|aac|flac|woff|ttf|otf|eot)$/i;
-  expect(archivos().filter((ruta) => prohibidos.test(ruta)).sort()).toEqual(Object.keys(IMAGENES));
+  const musica = archivos().filter((ruta) => /^_astro\/[a-z-]+\.[\w-]+\.mp3$/.test(ruta));
+  expect(musica).toHaveLength(readdirSync(new URL("../src/musica/", import.meta.url)).length);
+  expect(archivos().filter((ruta) => prohibidos.test(ruta) && !musica.includes(ruta)).sort()).toEqual(Object.keys(IMAGENES));
   expect(archivos().filter((ruta) => ruta.endsWith(".woff2") && !ruta.startsWith("_astro/"))).toEqual([]);
   expect(html()).toMatch(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,/);
 });
@@ -124,7 +126,12 @@ test("dist/sw.js lista la página y todo _astro/, con la versión de la página,
   const sw = readFileSync(new URL("sw.js", DIST), "utf8");
   expect(sw).not.toContain("__");
   const lista = JSON.parse(/^const ARCHIVOS = (\[.*\]);$/m.exec(sw)![1]!) as string[];
-  expect(lista).toEqual(["/", ...archivos().filter((ruta) => ruta.startsWith("_astro/")).map((ruta) => `/${ruta}`).sort()]);
+  // La música, aparte: se guarda al sonar y no al instalar.
+  const musica = JSON.parse(/^const TEMAS = (\[.*\]);$/m.exec(sw)![1]!) as string[];
+  expect(musica.length).toBeGreaterThan(0);
+  expect(musica.every((ruta) => ruta.endsWith(".mp3"))).toBe(true);
+  expect(lista.some((ruta) => ruta.endsWith(".mp3"))).toBe(false);
+  expect(["/", ...[...lista.slice(1), ...musica].sort()]).toEqual(["/", ...archivos().filter((ruta) => ruta.startsWith("_astro/")).map((ruta) => `/${ruta}`).sort()]);
   const version = /^const VERSION = "([0-9a-f]{12})";$/m.exec(sw)![1]!;
   expect(html()).toContain(`<meta name="version-web" content="${version}">`);
   const bytes = lista.reduce((total, ruta) => total + statSync(new URL(ruta === "/" ? "index.html" : ruta.slice(1), DIST)).size, 0);
