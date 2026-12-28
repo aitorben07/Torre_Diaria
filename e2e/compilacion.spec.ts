@@ -51,6 +51,10 @@ test("las fuentes de dist/ suman como mucho 80 KB y va la licencia OFL (A1, G8)"
   expect(readFileSync(new URL("fuentes/OFL.txt", DIST), "utf8")).toContain("SIL Open Font License");
 });
 
+test("la licencia de los instrumentos de la música va en dist/", () => {
+  expect(readFileSync(new URL("musica/LICENCIA.txt", DIST), "utf8")).toContain("Permission is hereby granted, free of charge");
+});
+
 test("dist/_headers existe y lleva la CSP", () => {
   const cabeceras = readFileSync(new URL("_headers", DIST), "utf8");
   expect(cabeceras).toContain("Content-Security-Policy:");

@@ -2,6 +2,10 @@
 
 Principio que manda sobre todo lo demás (punto 6 del usuario): **un toque, se entiende al instante, y siempre hay un siguiente objetivo cerca** (un perfecto más, el récord, la misión, la medalla, la estrella, el siguiente desbloqueo).
 
+## Séptima versión
+
+Véase el apartado 14: música grabada por escenario, historia, apertura de mundos, Cajas perdidas y pantallas reorganizadas.
+
 ## Sexta versión
 
 Véase el apartado 13: puertas por estrellas, pasar con 0 estrellas, Glaciar, ventajas, semana, temporada y copia. Publicada el 2026-12-28.
@@ -108,6 +112,8 @@ Con movimiento reducido: sin sacudida ni destellos, la mitad de partículas.
 Volumen general 0,5. Sonido y vibración se pueden apagar; iOS no vibra (se ignora en silencio).
 
 *Cambiado en la v3:* hay música sintetizada (apartado 10.5) y Ajustes separa «Música» y «Sonidos» (10.2). La estrella pasa a 784, 880 y 1.047 Hz para no salir de la escala pentatónica.
+
+*Cambiado en la séptima:* la música son archivos MP3 (14); los efectos siguen sintetizados.
 
 ### 1.7. Interfaz
 
@@ -373,6 +379,8 @@ Al tocar un nivel abierto se abre una ventana con «Nivel 8», sus estrellas, el
 
 ### 10.5. Música
 
+*Sustituido en la séptima (14):* lo que sigue describe la música sintetizada de la tercera a la sexta.
+
 - **Estilo:** pop de juguete sobre papel. Marimba suave, bajo redondo, colchón tenue y un poco de percusión de cepillo. Acompaña sin tapar los «tic» y «toc».
 - **Escala:** Do mayor pentatónica (Do, Re, Mi, Sol y La), la misma que el perfecto. Acordes Do, La menor, Fa y Sol.
 - **Instrumentos (síntesis):**
@@ -556,3 +564,14 @@ Publicada el 2026-12-28. Petición, plan, impacto y mediciones en `docs/proceso/
 - **Álbum:** tres temas y, en la Grúa, ganchos y estelas que solo cambian el dibujo.
 - **Regla de la semana** y **temporada de invierno** (adornos sin efecto en la física): motivos para volver.
 - **Copia del progreso** en archivo, sin servidor; sustituye, nunca suma.
+
+## 14. Séptima versión
+
+Sin publicar a 2026-12-28. Petición y requisitos en `docs/proceso/septima-version/` (`estudio.md` y `tareas.md`). Reglas y cifras, en el `README.md`; aquí, lo que cambia en el diseño y por qué.
+
+- **No cambian** las reglas 4.
+- **Música grabada por escenario,** con un motivo común (Do, Mi, Sol, La), instrumentos propios y sonidos del lugar. Sustituye a la regla «sin archivos de audio» por decisión del usuario, que pidió música adaptada a cada escenario. Se descarga al hacer falta, para no cargar la primera visita.
+- **Historia en cinco escenas sin texto,** con la caja turquesa y tres amigas; el final queda abierto. Lo pidió el usuario: que la protagonista tenga amigas, con dibujos y música.
+- **Apertura de un mundo** como momento propio en el mapa, y «Continuará» encima del último.
+- **Cajas perdidas:** ocho niveles sueltos y difíciles fuera del camino. Su premio es solo aspecto, sin ventaja.
+- **Inicio con Retos, Misiones y Niveles;** la Tienda se abre por las monedas. Retos deja las tres pestañas de la sexta: lo diario en una pantalla y la racha tras un botón; misiones, adornos y logros pasan a Misiones.
