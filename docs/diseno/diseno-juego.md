@@ -2,6 +2,10 @@
 
 Principio que manda sobre todo lo demás (punto 6 del usuario): **un toque, se entiende al instante, y siempre hay un siguiente objetivo cerca** (un perfecto más, el récord, la misión, la medalla, la estrella, el siguiente desbloqueo).
 
+## Octava versión
+
+Véase el apartado 15: música de menú y ambientes, historia rehecha, Cajas perdidas en su rincón y Retos más simple.
+
 ## Séptima versión
 
 Véase el apartado 14: música grabada por escenario, historia, apertura de mundos, Cajas perdidas y pantallas reorganizadas.
@@ -567,7 +571,7 @@ Publicada el 2026-12-28. Petición, plan, impacto y mediciones en `docs/proceso/
 
 ## 14. Séptima versión
 
-Sin publicar a 2026-12-28. Petición y requisitos en `docs/proceso/septima-version/` (`estudio.md` y `tareas.md`). Reglas y cifras, en el `README.md`; aquí, lo que cambia en el diseño y por qué.
+Publicada el 2026-12-28. Petición y requisitos en `docs/proceso/septima-version/` (`estudio.md` y `tareas.md`). Reglas y cifras, en el `README.md`; aquí, lo que cambia en el diseño y por qué.
 
 - **No cambian** las reglas 4.
 - **Música grabada por escenario,** con un motivo común (Do, Mi, Sol, La), instrumentos propios y sonidos del lugar. Sustituye a la regla «sin archivos de audio» por decisión del usuario, que pidió música adaptada a cada escenario. Se descarga al hacer falta, para no cargar la primera visita.
@@ -575,3 +579,15 @@ Sin publicar a 2026-12-28. Petición y requisitos en `docs/proceso/septima-versi
 - **Apertura de un mundo** como momento propio en el mapa, y «Continuará» encima del último.
 - **Cajas perdidas:** ocho niveles sueltos y difíciles fuera del camino. Su premio es solo aspecto, sin ventaja.
 - **Inicio con Retos, Misiones y Niveles;** la Tienda se abre por las monedas. Retos deja las tres pestañas de la sexta: lo diario en una pantalla y la racha tras un botón; misiones, adornos y logros pasan a Misiones.
+
+## 15. Octava versión
+
+Sin publicar a 2026-12-28. Petición y requisitos en `docs/proceso/octava-version/tareas.md`; la petición del usuario salió de revisar la séptima. Reglas y cifras, en el `README.md`; la historia, en [`historia.md`](historia.md).
+
+- **No cambian** las reglas 4 ni el guardado.
+- **Música de menú y ambientes aparte:** fuera de la partida suena un tema neutro, así el del escenario marca el comienzo; los sonidos del lugar van en su propia pista para que se oigan con claridad.
+- **Historia rehecha** con un hilo (la etiqueta y la gaviota), un sonido por golpe y voces sin palabras. «Ver la historia», en Ajustes. Sustituye a las escenas del apartado 14, con el final abierto.
+- **Cajas perdidas** sobre algo del fondo y sin pasarela.
+- **Retos más simple:** hoy y la semana, cada uno con qué hacer y qué se gana; el reto experto, tras el de hoy. El camino de hitos pasa a enseñar solo el siguiente.
+- **Monedas** del inicio sin el símbolo de la tienda.
+
