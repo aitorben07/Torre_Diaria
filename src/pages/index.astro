@@ -2,7 +2,7 @@
 import "../estilos.css";
 import { ALTO_LOGO, ALTO_MAYUSCULA, ANCHO_LOGO, faviconSvg, LOGO, MUELLE, type LetraLogo, type PiezaLogo } from "../juego/logo.ts";
 import DibujosMapa from "../componentes/DibujosMapa.astro";
-import { RUTA_CANDADO, RUTA_CORAZON, SIMBOLOS } from "../juego/iconos.ts";
+import { ICONOS_META, RUTA_CANDADO, RUTA_CORAZON, SIMBOLOS } from "../juego/iconos.ts";
 import { MEDICION_ACTIVA } from "../juego/medicion.ts";
 import { COLORES } from "../juego/temas.ts";
 
@@ -523,6 +523,43 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
           <button id="ajustes-tutorial" type="button" data-t="comoSeJuega">Cómo se juega</button>
           <button id="ajustes-avisos" type="button" data-t="volverAvisos">Volver a ver los avisos</button>
           <p id="ajustes-avisos-mensaje" class="suave" role="status"></p>
+          {/* Copia del progreso (sexta versión): recuperarla, solo con el inicio debajo. */}
+          <div class="copia-botones">
+            <button id="copia-guardar" type="button" data-t="guardarCopia">Guardar copia</button>
+            <button id="copia-recuperar" type="button" data-t="recuperarCopia">Recuperar copia</button>
+          </div>
+          <input id="copia-archivo" type="file" accept=".json,application/json" hidden />
+          <p id="copia-mensaje" class="suave" role="status"></p>
+          <dialog id="ventana-copia" class="ventana-nivel" aria-labelledby="copia-titulo">
+            <div class="ventana-papel">
+              <div class="ventana-cabeza">
+                <h3 id="copia-titulo" data-t="copiaPregunta">¿Sustituir?</h3>
+              </div>
+              <table class="copia-tabla">
+                <thead>
+                  <tr><td></td><th scope="col" data-t="copiaAhora">Ahora</th><th scope="col" data-t="copiaCopia">Copia</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row"><svg class="estrella llena" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONOS_META.estrella[0][1]} /></svg><span class="solo-lectores" data-t="copiaEstrellas">Estrellas</span></th>
+                    <td id="copia-ahora-estrellas"></td><td id="copia-copia-estrellas"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><svg class="moneda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle class="canto" cx="12" cy="12" r="5.5" /></svg><span class="solo-lectores" data-t="copiaMonedas">Monedas</span></th>
+                    <td id="copia-ahora-monedas"></td><td id="copia-copia-monedas"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><svg class="llama" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONOS_META.racha[0][1]} /></svg><span class="solo-lectores" data-t="copiaRacha">Racha</span></th>
+                    <td id="copia-ahora-racha"></td><td id="copia-copia-racha"></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="copia-botones">
+                <button id="copia-cancelar" type="button" data-t="cancelar" autofocus>Cancelar</button>
+                <button id="copia-sustituir" type="button" class="principal" data-t="sustituir">Sustituir</button>
+              </div>
+            </div>
+          </dialog>
           <button id="boton-creditos" type="button" aria-expanded="false" aria-controls="creditos" data-t="creditos">Créditos y licencias</button>
           <div id="creditos" class="creditos" hidden>
             <p data-t="creditoLetra">Letra: Bricolage Grotesque (OFL-1.1).</p>

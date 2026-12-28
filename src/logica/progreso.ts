@@ -533,6 +533,15 @@ function completarV6(guardado: ProgresoV6 | null, principal: Progreso, { misione
   return { ...v6, cofres: [...v6.cofres, misiones.dia].slice(-MAX_COBRADOS) };
 }
 
+/** Un progreso a partir de sus tres partes ya analizadas como JSON (la copia, 5.3 de la sexta versión); `null` si alguna no se entiende. */
+export function progresoDePartes(principal: unknown, valorV5: unknown, valorV6: unknown): Progreso | null {
+  const p = normalizar(principal);
+  const v6 = normalizarV6(valorV6);
+  if (!p || !v6) return null;
+  const v5 = normalizarV5(valorV5);
+  return { ...p, v5, v6: completarV6(v6, p, v5) };
+}
+
 /** Lo que hay en la clave (v2 o v3), con su `v5` y su `v6`: el progreso, `"falta"` si no existe o `"ilegible"` si falla o está corrupta. */
 function leerClave(almacen: Almacen | null): Progreso | "falta" | "ilegible" {
   try {
@@ -664,5 +673,13 @@ export class Guardado {
     const leido = leerClave(this.almacen);
     this.memoria = cambio(typeof leido === "string" ? this.memoria : leido);
     return escribirProgreso(this.almacen, this.memoria);
+  }
+
+  /** Como `cambiar`, pero todo o nada: si no se puede guardar, devuelve `false` y tampoco cambia lo que hay en memoria (la copia, 5.3). */
+  sustituir(cambio: Cambio): boolean {
+    const nuevo = cambio(this.releer());
+    if (!escribirProgreso(this.almacen, nuevo)) return false;
+    this.memoria = nuevo;
+    return true;
   }
 }

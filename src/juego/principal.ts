@@ -18,6 +18,7 @@ import { contarDerrota, derrotasSeguidas, estrellasDe, mundoDe, nivelDisponible,
 import { comprarObjeto, gastarObjeto, nombreObjeto, objetoPorId, objetosNuevos, pagarSeguir, pagosSeguir, REGALO_DESBLOQUEO, type PagoSeguir } from "../logica/objetos.ts";
 import { cobrarObjetoVideo, cobrarVideoMonedas, corregirReloj, MONEDAS_VIDEO } from "../logica/recompensas.ts";
 import { cobrarSemana, estadoSemana, NOMBRE_REGLA, numeroSemana, opcionesSemana, reglaDe, semillaSemana, type SemanaCobrada } from "../logica/semana.ts";
+import { conCopia } from "../logica/copia.ts";
 import { adornoEquipado, adornoPorId, equiparAdorno, nombreAdorno } from "../logica/temporada.ts";
 import { leerLibre, leerReto } from "../logica/reto.ts";
 import { almacenDelNavegador } from "../logica/registro.ts";
@@ -50,6 +51,7 @@ import { prepararInstalar, registrarServiceWorker } from "./instalacion.ts";
 import { anunciosDePlataforma, aplicarLlamadas, llamadasAlAbrir, llamadasDeTransicion } from "./anuncios.ts";
 import { anunciosDemo, pagosDemo, ponerBandaDemo } from "./demo.ts";
 import { pagosDePlataforma } from "./pagos.ts";
+import { PanelCopia } from "./copia.ts";
 import { compartir, descargar, ImagenCompartida, puedeCompartirArchivos } from "./compartir.ts";
 import { formasParaImagen, type DatosImagen } from "./imagen.ts";
 import { cambiarEstado, copiar, iconoSimbolo, nombreMedalla, ofrecerDescarga, pintarBarraObjetos, pintarFin, pintarHud, pintarInicio, pintarInterruptor, pintarLibreAmigo, pintarPausa, pintarReto, pintarSeguir, ui, type DatosFin as DatosPantallaFin } from "./pantallas.ts";
@@ -1481,7 +1483,19 @@ function focoEnControl(): boolean {
 document.addEventListener("pointerdown", () => sonido.despertar(), { capture: true });
 document.addEventListener("keydown", () => sonido.despertar(), { capture: true });
 
-/** Ajustes (C2): Música, Sonidos y Vibración (si el navegador vibra), créditos y la versión de las reglas. */
+/** Guardar y recuperar el progreso (5.3, sexta versión). */
+const panelCopia = new PanelCopia({
+  releer: () => ({ progreso: guardado.releer(), hoy }),
+  puedeRecuperar: () => flujo.pantalla === "ajustes" && flujo.debajo === "inicio",
+  sustituir: (copia) => {
+    const hecho = guardado.sustituir((p) => conCopia(p, copia));
+    // Todo (tema, sonido, idioma, racha) se vuelve a leer al cargar.
+    if (hecho) window.location.reload();
+    return hecho;
+  },
+});
+
+/** Ajustes (C2): Música, Sonidos y Vibración (si el navegador vibra), la copia, créditos y la versión de las reglas. */
 function pintarAjustes(): void {
   pintarInterruptor(ui.ajusteMusica(), musica.activa);
   pintarInterruptor(ui.ajusteSonidos(), sonido.activo);
@@ -1489,6 +1503,7 @@ function pintarAjustes(): void {
   ui.ajusteVibracion().hidden = !puedeVibrar();
   if (MEDICION_ACTIVA) pintarInterruptor(ui.ajusteMedicion(), guardado.actual.v5.ajustes.medicion);
   ui.ajustesAvisosMensaje().textContent = "";
+  panelCopia.pintar();
   pintarIdiomas();
 }
 /** El ajuste de idioma elegido (C29): Automático, Español o English. */
@@ -1611,6 +1626,11 @@ document.addEventListener("keydown", (evento) => {
     if (evento.key === "Escape" && panelNiveles.ventanaAbierta()) {
       evento.preventDefault();
       panelNiveles.cerrarVentana();
+      return;
+    }
+    if (evento.key === "Escape" && panelCopia.ventanaAbierta()) {
+      evento.preventDefault();
+      panelCopia.cerrarVentana();
       return;
     }
     if (evento.key === "Escape" && esPanel(flujo.pantalla)) actuar({ tipo: "cerrar" });

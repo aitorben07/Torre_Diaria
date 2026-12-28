@@ -19,9 +19,8 @@ function archivoDePrueba(): File | null {
   }
 }
 
-/** ¿Admite el navegador compartir una imagen PNG como archivo? */
-export function puedeCompartirArchivos(): boolean {
-  const prueba = archivoDePrueba();
+/** ¿Admite el navegador compartir este archivo? Sin él, una imagen PNG. */
+export function puedeCompartirArchivos(prueba: File | null = archivoDePrueba()): boolean {
   if (!prueba || typeof navigator.share !== "function" || typeof navigator.canShare !== "function") return false;
   try {
     return navigator.canShare({ files: [prueba] });
@@ -39,7 +38,7 @@ export function puedeCompartirArchivos(): boolean {
 export async function compartir(texto: string, archivo: File | null = null): Promise<Compartido> {
   try {
     const conArchivo = archivo !== null && typeof navigator.canShare === "function" && navigator.canShare({ files: [archivo] });
-    await navigator.share(conArchivo ? { files: [archivo], text: texto } : { text: texto });
+    await navigator.share(conArchivo ? { files: [archivo], ...(texto ? { text: texto } : {}) } : { text: texto });
     return "compartido";
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") return "cancelado";

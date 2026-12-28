@@ -3440,6 +3440,45 @@ button.interruptor[aria-checked="true"] .pildora::after {
   background: var(--turquesa);
 }
 
+.copia-botones {
+  display: flex;
+  align-self: stretch;
+  gap: 0.6rem;
+}
+
+.copia-botones button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 0.4rem;
+}
+
+#ventana-copia .copia-botones button {
+  align-self: stretch;
+  font-size: 1.1rem;
+}
+
+.copia-tabla {
+  align-self: stretch;
+  border-spacing: 0 0.45rem;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  table-layout: fixed;
+}
+
+.copia-tabla thead {
+  font-size: 1rem;
+}
+
+.copia-tabla td {
+  font-weight: 800;
+}
+
+.copia-tabla svg {
+  width: 1.7rem;
+  height: 1.7rem;
+  vertical-align: middle;
+}
+
 .creditos {
   display: flex;
   flex-direction: column;

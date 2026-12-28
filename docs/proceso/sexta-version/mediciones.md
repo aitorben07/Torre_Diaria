@@ -214,3 +214,7 @@ Se cumple, 6 de 6 en los dos niveles, pero **aquí también se cumplía antes**:
 | Todo el álbum | medio, del 45 al 90; experto, no antes del 21 | no llega | **60** | **29** |
 
 Los 8 adornos no pueden llegar antes de 10 días: uno pide 10 retos diarios. Sale con código 1 solo por J12, como antes, sin fallos nuevos.
+
+### 5.3 Copia y peso
+
+Una copia con 365 retos jugados ocupa 69 KB (tope, 1 MB).
