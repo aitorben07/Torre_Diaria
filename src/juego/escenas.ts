@@ -11,7 +11,7 @@
 // cambia uno, se cambia el otro. Lo que dice cada caja, en `voces.json`.
 import type VOCES from "../musica/voces.json";
 import { bola, cabo, corazones, Cuadro, curva, destello, entre, franja, giraEn, golpe, ladera, linea, mezcla, nieve, NIEVE, nube, PAPEL, paso, poligono, rato, repite, suerte, TINTA, trozos, viento, type C, type Toma, type Vista } from "./cine.ts";
-import { actor, bote, caja, CAJAS, casita, CESTA, EN_CESTA, gaviota, globo, nido, noray, pasajera, pegatina, piensa, PISOS, sombra, TODAS, TRANVIA, tranvia, type Cara, type Parada, type Quien } from "./reparto.ts";
+import { actor, andar, bote, caja, CAJAS, casita, CESTA, EN_CESTA, gaviota, globo, nido, noray, pasajera, pegatina, piensa, PISOS, sombra, TODAS, TRANVIA, tranvia, type Cara, type Parada, type Quien } from "./reparto.ts";
 import { COLORES, mezclar, oscurecer } from "./temas.ts";
 
 export type Escena = {
@@ -262,7 +262,7 @@ const puerto: Escena = {
   ],
   golpes: [[6.25, 0.7], [9.375, 0.8], [12.5, 0.35], [13.125, 0.3], [13.75, 0.3], [16.25, 0.4]],
   foco: (t) => (t < 9 ? [1.46, 0.22] : [curva(t, GAVIOTA_PUERTO)[0]! + 0.3, curva(t, GAVIOTA_PUERTO)[1]! + 0.4]),
-  quietas: [[0, 2.6], [5, 7.2], [10, 16.8], [18, 21.2], [23, 25.9]],
+  quietas: [[0, 3.8], [5, 7.2], [10, 16.8], [18, 19], [21, 25.9]],
   pintar(q, t) {
     fondoPuerto(q, t);
     // La plaza y el muelle.
@@ -313,18 +313,19 @@ const puerto: Escena = {
           ...(quien === "amarilla" ? { lazo: 1 - rato(t, 14.05, 14.65, 16.6, 17.2) } : {}),
         }, t > 9 && t < baja ? undefined : 0);
       }
+      // La turquesa.
+      const pasos: Parada[] = [[0, 1.2, 0], [6.25, 1.2, 0], [7.4, 1.62, 0], [8.7, 1.72, 0], [9.375, CAE_X, -2, 1.4], [15.625, CAE_X, -1.1], [16.25, TORRE_X + baile * 3, PISOS[3], 1.3], ...alTranvia(21.375, PISOS[3], 2)];
       // El lazo de la amarilla se desata y hace de cuerda.
       const lanza = paso(t, 14.65, 15);
       if (t > 14.05 && t < 16.7) {
         const [ax, ay] = [TORRE_X + 0.3, PISOS[1] + 0.62];
         const recoge = paso(t, 16.25, 16.7);
-        const [bx, by] = t < 14.65 ? [ax + 0.35 * paso(t, 14.05, 14.6), ay - 0.5 * paso(t, 14.05, 14.6)] : t < 15.625 ? [mezcla(ax + 0.35, CAE_X - 0.3, lanza), mezcla(ay - 0.5, -0.75, lanza) + Math.sin(lanza * Math.PI) * 1.1] : [TORRE_X + 0.4, mezcla(PISOS[3] + 0.3, ay, recoge)];
+        const volando = andar(t, pasos);
+        const [bx, by] = t < 14.65 ? [ax + 0.35 * paso(t, 14.05, 14.6), ay - 0.5 * paso(t, 14.05, 14.6)] : t < 15.625 ? [mezcla(ax + 0.35, CAE_X - 0.3, lanza), mezcla(ay - 0.5, -0.75, lanza) + Math.sin(lanza * Math.PI) * 1.1] : t < 16.25 ? [volando.x - 0.3 * (1 - recoge), volando.y + 0.3] : [mezcla(TORRE_X, ax, recoge), mezcla(PISOS[3] + 0.3, ay, recoge)];
         const tensa = t > 15;
         cabo(c, [[ax, ay], [mezcla(ax, bx, 0.5), mezcla(ay, by, 0.5) + (tensa ? 0.02 : 0.5 * lanza - 0.2)], [bx, by]], 0.13);
         cabo(c, [[ax, ay], [mezcla(ax, bx, 0.5), mezcla(ay, by, 0.5) + (tensa ? 0.02 : 0.5 * lanza - 0.2)], [bx, by]], 0.08, COLORES.rosa);
       }
-      // La turquesa.
-      const pasos: Parada[] = [[0, 1.2, 0], [6.25, 1.2, 0], [7.4, 1.62, 0], [8.7, 1.72, 0], [9.375, CAE_X, -2, 1.4], [15.625, CAE_X, -1.1], [16.25, TORRE_X + baile * 3, PISOS[3], 1.3], ...alTranvia(21.375, PISOS[3], 2)];
       if (flota) {
         const sale2 = paso(t, 9.9, 10.35);
         const tira = rato(t, 14.95, 15.2, 15.5, 15.625);
@@ -635,7 +636,7 @@ const ciudad: Escena = {
       const baile = Math.sin(t * 3.3) * 0.05 * rato(t, 14.4, 14.9, 16.6, 17) + cae * 0.16;
       const suelos: Readonly<Record<Quien, number>> = { morada: 24.5, amarilla: GLOBO_X + 0.25, rosa: 22.6, turquesa: 23.55 };
       const montan: Readonly<Record<Quien, number>> = { morada: 21.25, rosa: 21.5625, turquesa: 21.875, amarilla: 25.625 };
-      const tira = Math.max(golpe(t, ...VUELTAS), 0);
+      const tira = Math.max(...VUELTAS.map((en) => rato(t, en - 0.12, en + 0.03, en + 0.12, en + 0.45)));
       const cesta = (quien: Quien): [number, number] => [bx + CESTA[quien][0] * e, by + CESTA[quien][1] * e];
       const balancea = Math.sin(t * 1.1) * 0.03 + golpe(t, 17.5, 21.25, 21.5625, 21.875, 25.625) * 0.25;
       const cola = (n: number) => CASA_X + 5.9 - n * 0.02 - 0.72 * n;
@@ -678,7 +679,7 @@ const ciudad: Escena = {
           ...(enTorre ? { mira: 1, alza: 1.6, giro: -baile * 0.5, aplasta: (golpe(t, llegan[i]! + 0.625) * 0.6) - (quien === "turquesa" ? estira : 0) } : {}),
           ...(cayendo ? { giro: Math.sin(entre(t, 16.4, suelo) * Math.PI) * (i % 2 ? -1.1 : 0.9) } : {}),
           ...(t > 17.6 && t < 19.6 && quien !== "amarilla" ? { mira: 1, alza: t < 18.3 ? 1 : 2 } : {}),
-          ...(quien === "amarilla" && t > 21.2 && t < 25.1 ? { mira: 1, alza: t < 24.1 ? -0.6 : 1.4, giro: tira * 0.7, aplasta: tira * 0.5 } : {}),
+          ...(quien === "amarilla" && t > 21.2 && t < 25.1 ? { mira: 1, alza: t < 24.1 ? -0.6 : 1.4, giro: tira * 0.24, aplasta: tira * 0.14 } : {}),
         }, enTorre ? undefined : TECHO);
       }
       trozos(c, t, 24.12, NORAY_X, TECHO + 0.3, "#D9A05B", 7, 0.35);
@@ -754,7 +755,7 @@ const nubes: Escena = {
   ]),
   golpes: [[7.5, 1], [10, 1], [14.375, 0.4], [15.625, 0.4], [23.125, 0.7]],
   foco: (t) => [globoNubes(t)[0], globoNubes(t)[1] + (t < 9 ? 3.4 : 1.2)],
-  quietas: [[0, 4.4], [6, 7.6], [10.5, 13], [14, 15.2], [16, 18.4], [20, 21.6], [23, 24.4]],
+  quietas: [[0, 4.4], [6, 8.85], [10.5, 12.1], [14, 15.2], [16, 18.4], [20, 21.6], [23, 24.4]],
   pintar(q, t) {
     const furia = paso(t, 5.6, 7.3) * (1 - paso(t, 14.8, 17.2));
     const calma = paso(t, 15.4, 18.5);
@@ -902,7 +903,7 @@ function fondoGlaciar(q: Cuadro, t: number, noche: number, alba: number, ventisc
       if (suerte(i + 70) < 0.3) return;
       const h = 0.9 + suerte(i) * 1.1;
       const y = 0.6 + Math.sin(x * 0.6) * 0.3;
-      const verde = tono("#5E8F9C", "#2C3468", "#6F6294");
+      const verde = tono("#5E8F9C", "#45609A", "#6F6294");
       franja(c, oscurecer(verde, 0.4), x - 0.05, y, 0.1, h * 0.3);
       for (const [a, b, w] of [[0.18, 0.62, 0.36], [0.42, 0.82, 0.28], [0.64, 1.02, 0.2]] as const) {
         poligono(c, verde, [x - w * h, y + a * h, x, y + b * h, x + w * h, y + a * h], 0);
@@ -1061,10 +1062,9 @@ const glaciar: Escena = {
         const u = entre(t, a, b);
         const x = mezcla(ax, bx, u * u * (3 - 2 * u));
         const anda = Math.abs(bx - ax) > 0.1;
-        const nidoYa = (t > 20.1 && t < 20.4) || (t > 23.3 && t < 23.9);
         const lleva = t > 20.2 && !devuelta ? "casa" : t > 23.6 ? "arbol" : null;
         sombra(c, x, 0, 0.35);
-        gaviota(c, t, x, (anda ? Math.abs(Math.sin(t * 13)) * 0.12 : 0) + 0.7 * Math.sin(entre(t, 3.4, 3.8) * Math.PI), { posada: true, venda: true, escala: 0.95 * paso(t, 3.35, 3.6), lleva, mira: t < 7.8 ? (t > 4.3 && t < 4.95 ? -1 : 1) : t > 22.6 && t < 23.9 ? 1 : -1, giro: nidoYa ? 0.4 * (t < 21 ? 1 : -1) : golpe(t, 21.25) * 0.7, canta: (t > 4.3 && t < 5) || (t > 8 && t < 8.7) || (t > 18.7 && t < 19.4) || (t > 21.6 && t < 22.3) });
+        gaviota(c, t, x, (anda ? Math.abs(Math.sin(t * 13)) * 0.12 * Math.min(1, u * 6, (1 - u) * 6) : 0) + 0.7 * Math.sin(entre(t, 3.4, 3.8) * Math.PI), { posada: true, venda: true, escala: 0.95 * paso(t, 3.35, 3.6), lleva, mira: t < 7.8 ? (t > 4.3 && t < 4.95 ? -1 : 1) : t > 22.6 && t < 23.9 ? 1 : -1, giro: 0.4 * (rato(t, 19.95, 20.15, 20.3, 20.6) - rato(t, 23.2, 23.45, 23.75, 24)) + golpe(t, 21.25) * 0.7, canta: (t > 4.3 && t < 5) || (t > 8 && t < 8.7) || (t > 18.7 && t < 19.4) || (t > 21.6 && t < 22.3) });
       }
       corazones(c, t, 16.5, NIDO_X, 1.1, 5);
       corazones(c, t, 21.4, 17.75, 1.1, 7);
