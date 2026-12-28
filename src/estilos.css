@@ -3023,6 +3023,15 @@ button.perdida {
   animation: saltito 1.6s ease-in-out infinite;
 }
 
+/* Cerrada, se apaga la caja y no las estrellas que pide. */
+button.perdida:disabled {
+  opacity: 1;
+}
+
+button.perdida:disabled .caja-perdida {
+  opacity: 0.6;
+}
+
 button.perdida .pide {
   position: absolute;
   top: 3.7rem;
@@ -3115,6 +3124,12 @@ svg.avatar {
   margin-left: -2.6rem;
   rotate: -8deg;
   animation: saltito 1.1s ease-in-out infinite;
+}
+
+/* En el nivel 1 va a la derecha: a la izquierda tapaba el nombre del mundo en 320 px. */
+.fila:has(#nivel-1) svg.avatar {
+  top: 1.7rem;
+  margin-left: 2.9rem;
 }
 
 .avatar .registro {
@@ -3770,4 +3785,12 @@ button.interruptor[aria-checked="true"] .pildora::after {
   border-radius: 8px;
   background: var(--papel-oscuro);
   font-size: 0.92rem;
+}
+
+/* Móvil apaisado: la columna de 9:16 se queda en unos 220 px y no caben ni los nombres; el inicio y los paneles se ensanchan. */
+@media (max-height: 30rem) and (orientation: landscape) {
+  .inicio,
+  .panel {
+    --columna: min(100vw, 24rem);
+  }
 }

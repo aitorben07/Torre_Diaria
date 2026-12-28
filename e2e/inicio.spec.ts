@@ -4,7 +4,7 @@
 // escritorio (R17); la pausa y el inicio se prueban también en el móvil.
 import { expect, test, type Page } from "@playwright/test";
 import { REGLAS } from "../src/logica/simulacion.ts";
-import { abrirAjustes, abrirTienda, acelerar, conTactil, DIA, empezarHoy, esperarInicio, irAlInicio, juego, jugarHastaElFin, jugarLibre, pausar, preparar, sembrarProgreso } from "./ayudas.ts";
+import { abrirAjustes, abrirMisiones, abrirRetos, abrirTienda, acelerar, conTactil, DIA, empezarHoy, esperarInicio, irAlInicio, juego, jugarHastaElFin, jugarLibre, pausar, preparar, sembrarProgreso } from "./ayudas.ts";
 
 /** Piezas soltadas en la partida en pantalla (contador de `data-efectos`). */
 const soltadas = (page: Page) => page.evaluate(() => (JSON.parse(document.getElementById("juego")!.dataset.efectos ?? "{}") as { soltada?: number }).soltada ?? 0);
@@ -410,3 +410,18 @@ for (const idioma of ["es", "en"] as const) {
     expect(await page.locator("#fin :is(#fin-logro, #fin-logros, #fin-cofre, #fin-desbloqueo, #fin-objeto):visible").count()).toBeLessThanOrEqual(1);
   });
 }
+
+test("en móvil apaisado (844×390) nada se sale de las tarjetas del inicio, de Retos ni de Misiones", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Solo medidas: basta con escritorio (R17)");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await preparar(page);
+  await page.goto("/");
+  const cortados = (selector: string) => page.locator(selector).evaluateAll((todos) => todos.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.id || e.className));
+  await esperarInicio(page);
+  expect(await cortados("#inicio .tarjeta")).toEqual([]);
+  await abrirMisiones(page);
+  expect(await cortados("#misiones, #misiones .ficha")).toEqual([]);
+  await page.keyboard.press("Escape");
+  await abrirRetos(page);
+  expect(await cortados("#retos, #retos-panel, #retos .racha")).toEqual([]);
+});

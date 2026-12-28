@@ -554,7 +554,7 @@ const ciudad: Escena = {
     },
     {
       // Cada puerta tiene su dibujo, y ninguno es el suyo.
-      desde: 5, fondo: "ciudad", suelo: false, ancho: 6.2, centro: 0.9, quieta: 7.6,
+      desde: 5, fondo: "ciudad", suelo: false, ancho: 6.2, centro: 0.9, quieta: 7.85,
       pintar(c, t, v) {
         const pared = "#D9694A";
         velo(c, v, pared, 1);
@@ -598,14 +598,14 @@ const ciudad: Escena = {
         const [tx, ty] = viaje(t, [[4.8, -4.6, -0.25], [5.2, -2.9, -0.25, 0.4], [5.625, -1.02, -0.25, 0.5], [6.8, -1.02, -0.25], [7.05, 1.02, -0.25, 0.6], [8.05, 1.02, -0.25], [8.3, 1.08, -0.25, 0.25]]);
         const pena = t > 9.1;
         caja(c, t, "turquesa", tx, ty - 0.1, { cara: t > 7.8 ? "triste" : "bien", aplasta: golpe(t, 5.625, 7.05, 8.3), mira: pena ? -0.6 : t > 8 ? 1 : t > 5.7 && t < 6.8 ? -1 : t > 7.05 ? -1 : 0 });
-        const detras: readonly Parada[] = [[5, -5.2, -1], [5.9, -3, -1, 0.35], [6.4, -2.3, -1, 0.35], [7.2, -2.3, -1], [7.6, -1, -1, 0.4], [8.4, -1, -1], [8.8, -0.1, -1, 0.4]];
+        const detras: readonly Parada[] = [[5, -4.2, -1.3], [5.4, -2.6, -1.3, 0.35], [5.9, -0.75, -1.3, 0.35], [7.2, -0.75, -1.3], [7.6, -0.2, -1.3, 0.4], [8.4, -0.2, -1.3], [8.8, 0.1, -1.3, 0.4]];
         const [ax, ay] = viaje(t, detras);
         const apoyo = paso(t, 9.2, 9.6);
-        caja(c, t, "amarilla", ax + apoyo * 0.3, ay + apoyo * 0.35, { giro: -apoyo * 0.12, aplasta: golpe(t, 6.4, 7.6, 8.8), mira: 1 });
-        const [rx, ry] = viaje(t - 0.25, detras);
-        caja(c, t, "rosa", rx - 0.95, ry - 0.1, { aplasta: golpe(t - 0.25, 6.4, 7.6, 8.8), mira: 1 });
-        const [mx, my] = viaje(t - 0.45, detras);
-        caja(c, t, "morada", mx - 2.05, my - 0.1, { aplasta: golpe(t - 0.45, 6.4, 7.6, 8.8), mira: 1 });
+        caja(c, t, "amarilla", ax + apoyo * 0.3, ay + apoyo * 0.35, { giro: -apoyo * 0.12, aplasta: golpe(t, 5.9, 7.6, 8.8), mira: 1 });
+        const [rx, ry] = viaje(t - 0.15, detras);
+        caja(c, t, "rosa", rx - 0.85, ry - 0.1, { aplasta: golpe(t - 0.15, 5.9, 7.6, 8.8), mira: 1 });
+        const [mx, my] = viaje(t - 0.25, detras);
+        caja(c, t, "morada", mx - 1.8, my - 0.1, { aplasta: golpe(t - 0.25, 5.9, 7.6, 8.8), mira: 1 });
       },
     },
     {
@@ -712,11 +712,11 @@ const nubes: Escena = {
     },
     {
       // En globo hacia el frío; al secarse, en la pegatina se ve media casa.
-      desde: 10, fondo: "nubes", suelo: false, ancho: 5.8, centro: 1.9, quieta: 13.4,
+      desde: 10, fondo: "nubes", suelo: false, ancho: 6.3, centro: 2.45, quieta: 13.4,
       pintar(c, t, v) {
         for (let i = 0; i < 4; i++) nube(c, (i % 2 ? 1 : -1) * (1.7 + suerte(i) * v.medio * 0.5), v.arriba + 1.5 - giraEn(i * 2.7 + t * 0.9, v.arriba - v.abajo + 3), 0.55);
         velo(c, v, COLORES.tarde, 0.25 * entre(t, 11.5, 14));
-        const y = -2.4 + 2.5 * paso(t, 9.4, 12.5) + Math.sin(t * 1.4) * 0.09;
+        const y = -1.4 + 1.5 * paso(t, 9.4, 12) + Math.sin(t * 1.4) * 0.09;
         const x = Math.sin(t * 0.9) * 0.14;
         c.save();
         c.translate(x, y);
@@ -724,13 +724,13 @@ const nubes: Escena = {
         c.beginPath();
         for (const lado of [-1, 1]) {
           c.moveTo(lado * 1.2, 0.8);
-          c.lineTo(lado * 0.75, 2.75);
+          c.lineTo(lado * 0.75, 2.4);
         }
         linea(c, 0.04);
         // El globo, a gajos.
-        bola(c, 0.07, 3.75, 1.5, oscurecer(COLORES.naranja, 0.35), 0, 1.65);
-        for (const [i, rx] of [1.5, 1.05, 0.55].entries()) bola(c, 0, 3.82, rx, [COLORES.naranja, PAPEL, COLORES.rosa][i]!, 0.035, 1.65);
-        poligono(c, COLORES.amarillo, [-0.6, 2.38, 0.6, 2.38, 0.42, 2.12, -0.42, 2.12]);
+        bola(c, 0.07, 3.35, 1.5, oscurecer(COLORES.naranja, 0.35), 0, 1.65);
+        for (const [i, rx] of [1.5, 1.05, 0.55].entries()) bola(c, 0, 3.42, rx, [COLORES.naranja, PAPEL, COLORES.rosa][i]!, 0.035, 1.65);
+        poligono(c, COLORES.amarillo, [-0.6, 1.98, 0.6, 1.98, 0.42, 1.72, -0.42, 1.72]);
         const seca = t > 12.5;
         const pose = (cara: Cara, mas: Pose = {}): Pose => ({ escala: 0.82, cara, ...mas });
         caja(c, t, "morada", -0.74, 0.86 + bote(t, 0.04), pose("bien", { mira: 1 }));

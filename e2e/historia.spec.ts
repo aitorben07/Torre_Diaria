@@ -2,7 +2,7 @@
 // primera partida, al abrirse cada mundo y al pasar el último nivel; se salta
 // con un toque, con «Saltar» o con Escape, y se vuelve a ver desde el mapa.
 import { expect, test, type Page } from "@playwright/test";
-import { abrirNiveles, conTactil, esperarInicio, esperarLibre, juego, leerV7, preparar, sembrarProgreso, sembrarV6, sembrarV7, tocar } from "./ayudas.ts";
+import { abrirNiveles, conTactil, esperarFinListo, esperarInicio, esperarLibre, juego, jugarHastaElFin, jugarNivel, leerV7, preparar, sembrarProgreso, sembrarV6, sembrarV7, tocar } from "./ayudas.ts";
 
 const conNiveles = (hasta: number, estrellas = 3) => ({ niveles: Object.fromEntries(Array.from({ length: hasta }, (_, i) => [i + 1, estrellas])) });
 
@@ -181,4 +181,25 @@ test("arrastrar el mapa con el dedo corta la bajada", async ({ page }, testInfo)
   await expect(page.locator("#niveles")).toHaveAttribute("data-marcha", "");
   await page.locator("#mapa").dispatchEvent("touchmove");
   await expect(page.locator("#niveles")).not.toHaveAttribute("data-marcha", "", { timeout: 800 });
+});
+
+test("tras «Siguiente nivel», si se abre un mundo, la apertura acaba con la ventana del nivel abierta (C3)", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Basta con escritorio (R17)");
+  test.setTimeout(90_000);
+  // Con 14 estrellas y el 10 pasado, las del nivel 1 abren la Ciudad.
+  const estrellas = [0, 2, 2, 2, 2, 2, 1, 1, 1, 1];
+  await sembrarV6(page, {});
+  await sembrarV7(page, { escenas: ["puerto"], rescatadas: [] });
+  await sembrarProgreso(page, { niveles: Object.fromEntries(estrellas.map((n, i) => [i + 1, n])) });
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  await jugarNivel(page, 1);
+  await jugarHastaElFin(page, false, { centradas: 10 });
+  await esperarFinListo(page);
+  await page.locator("#boton-otra-vez").click();
+  await enEscena(page, "ciudad");
+  await page.locator("#historia-saltar").click();
+  await expect(page.locator("#ventana-nivel")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator("#ficha-nivel-titulo")).toHaveText("Nivel 2");
 });

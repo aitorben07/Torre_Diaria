@@ -1,10 +1,10 @@
 # Séptima versión: estado
 
 Estado: en curso
-Actualizado: 2026-12-28T12:05Z
+Actualizado: 2026-12-28T12:32Z
 Rama: claude/fervent-bohr-zr2aa2
-Paso actual: `probador` (pruebas) y `documentador` (README y docs/diseno)
-Siguiente paso: arreglar lo que diga `probador` y revisión final con el usuario. No fusionar ni publicar sin su permiso.
+Paso actual: revisión final con el usuario
+Siguiente paso: que el usuario escuche la música y dé (o no) permiso para fusionar y publicar.
 Decisiones tomadas:
 - El usuario aprobó el [estudio](estudio.md) con los cambios de música e historia que recoge `tareas.md`.
 - `analista-impacto` no se lanza: el impacto en datos y servicios está en `tareas.md` y no hay servicios ni coste nuevos.
@@ -18,3 +18,5 @@ Decisiones tomadas:
 - `revisor` sobre `71eada4`: cambios necesarios (1 bloqueante, 4 importantes, 7 menores). Corregidos todos menos la documentación, que es de `documentador`.
 - Música: tras diez cambios de mundo quedan 2 pistas vivas de 20 abiertas (antes no se paraba ninguna).
 - Cajas perdidas (`npm run medir:perdidas`): el medio rescata entre 0,2 y 0,3 y el experto, siempre.
+- `probador`: falla (2 importantes, 2 medios, 1 menor), todos de aspecto: textos cortados en móvil apaisado, amigas fuera de cuadro en la Ciudad, globo cortado, nombre del Puerto tapado y estrellas de las cajas poco legibles. Corregidos y mirados en imagen; 73 pruebas afectadas de escritorio y 3 de móvil, bien. No se ha lanzado una segunda vuelta de `probador`.
+- Sin comprobar: cómo suena la música, un móvil real y la dificultad de las cajas con personas.
