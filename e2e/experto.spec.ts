@@ -16,7 +16,7 @@ test("el experto se juega una vez al día: guarda su medalla y su premio, sin to
   await page.goto("/");
   await expect(page.locator("#tarjeta-reto")).toHaveAccessibleName(/Reto experto sin jugar$/);
   await abrirRetos(page);
-  await expect(page.locator("#experto-titulo")).toHaveText("Modo experto");
+  await expect(page.locator("#experto-titulo")).toHaveText("Reto experto");
   // Su mecánica, con el símbolo: el nombre solo lo oyen los lectores.
   await expect(page.locator("#experto-mecanica svg.viento")).toBeVisible();
   await expect(page.locator("#experto-mecanica")).toHaveText("Con viento");
@@ -79,7 +79,8 @@ test("el experto que cruza la medianoche se guarda en el día en que empezó, y 
   await abrirRetos(page);
   await expect(page.locator("#hoy-titulo")).toHaveText(`Reto de hoy #${DIA + 1}`);
   // El experto del día nuevo espera a que se juegue su reto.
-  await expect(page.locator("#experto")).toBeHidden();
+  await expect(page.locator("#experto-jugar")).toBeHidden();
+  await expect(page.locator("#experto-explica")).toHaveText("Primero, el reto de hoy");
 });
 
 test("pasada la medianoche con Retos abierto, el botón del experto repinta el día nuevo; en marcha no se puede dejar a medias (E3)", async ({ page }, testInfo) => {

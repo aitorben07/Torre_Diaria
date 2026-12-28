@@ -217,5 +217,6 @@ test("en Ajustes, «Ver la historia» encadena las escenas ya vistas y vuelve a 
   await page.waitForTimeout(900);
   await page.locator("#historia-saltar").click();
   await expect(juego(page)).toHaveAttribute("data-estado", "ajustes");
+  await expect(page.locator("#ajustes-historia")).toBeFocused();
   expect((await leerV7(page))!.escenas).toEqual(["puerto", "ciudad"]);
 });
