@@ -1,6 +1,6 @@
 # Séptima versión: estado
 
-Estado: en curso
+Estado: terminado
 Actualizado: 2026-12-28T12:32Z
 Rama: claude/fervent-bohr-zr2aa2
 Paso actual: publicada el 2026-12-28 (la subió el usuario) y comprobada en la web
