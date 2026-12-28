@@ -6,6 +6,7 @@
 // cerrar sigue. Desde la v3 se abre en la pantalla de inicio y la partida se
 // puede pausar en todos los modos (E1).
 import type { Libre, Reto } from "../logica/reto.ts";
+import type { NombreEscena } from "./escenas.ts";
 
 /**
  * En la pantalla de fin y en «¿Seguir?» se ignoran toques y teclas durante
@@ -25,8 +26,9 @@ export type Modo = "libre" | "oficial" | "repeticion" | "nivel" | "experto" | "r
 /**
  * `seguir`: «¿Seguir?» al perder la última vida en la libre, con la partida quieta (I3).
  * `tutorial`: las tres pantallas de la primera partida, o «Cómo se juega» desde Ajustes (C24, C26).
+ * `historia`: una escena, antes de la primera partida o desde el mapa (séptima versión).
  */
-export type Pantalla = "inicio" | "reto" | "jugando" | "pausa" | "seguir" | "fin" | "retos" | "misiones" | "niveles" | "tienda" | "ajustes" | "tutorial";
+export type Pantalla = "inicio" | "reto" | "jugando" | "pausa" | "seguir" | "fin" | "retos" | "misiones" | "niveles" | "tienda" | "ajustes" | "tutorial" | "historia";
 /** Pantallas que se abren encima de otra. */
 export type Panel = "retos" | "misiones" | "niveles" | "tienda" | "ajustes";
 
@@ -41,7 +43,7 @@ export type Flujo = {
   /** Con un panel abierto, la pantalla a la que se vuelve al cerrarlo. */
   debajo: Exclude<Pantalla, Panel> | null;
   /**
-   * En el tutorial, lo que viene al acabarlo (C24, C26): la vuelta a Ajustes
+   * En el tutorial y en la historia, lo que viene al acabarlos (C24, C26): la vuelta a Ajustes o al mapa
    * (`flujo` y `orden`) o la acción que pidió una partida y desde dónde
    * (`accion` y `desde`), que se resuelve al acabar, con el día de entonces.
    */
@@ -62,6 +64,10 @@ export type Orden =
   | { tipo: "seguir" }
   /** El tutorial (C24); la partida no corre mientras tanto. */
   | { tipo: "tutorial" }
+  /** Una escena de la historia. */
+  | { tipo: "historia"; escena: NombreEscena }
+  /** El mapa otra vez, tras una escena: sigue por donde estaba. */
+  | { tipo: "mapa" }
   /** Con `nivel`, el mapa se abre con la ventana de ese nivel (C13). */
   | { tipo: "panel"; panel: Panel; nivel?: number }
   /** Se cierra el panel y se vuelve a `pantalla` (si es una partida, sigue). */
@@ -104,7 +110,11 @@ export type Accion =
   /** «Cómo se juega» en Ajustes (C26): el tutorial, y al acabarlo, de vuelta a Ajustes. */
   | { tipo: "verTutorial" }
   /** «Jugar» en la última pantalla del tutorial, «Saltar» o Escape (C24). */
-  | { tipo: "acabarTutorial" };
+  | { tipo: "acabarTutorial" }
+  /** Una escena desde el mapa: al abrirse un mundo o al tocar su nombre. */
+  | { tipo: "verHistoria"; escena: NombreEscena }
+  /** La escena ha terminado o se ha saltado. */
+  | { tipo: "acabarHistoria" };
 
 export type Contexto = {
   ahora: number;
@@ -116,6 +126,8 @@ export type Contexto = {
   experto?: { abierto: boolean; jugado: (dia: number) => boolean };
   /** ¿Falta ver el tutorial? Con `true`, la primera partida que se pida espera tras él (C24). */
   tutorial?: boolean;
+  /** ¿Falta ver el principio de la historia? Va antes de la primera partida, y antes del tutorial. */
+  presentacion?: boolean;
 };
 
 const NADA: Orden = { tipo: "nada" };
@@ -167,17 +179,19 @@ export function aceptaEntrada(flujo: Flujo, ahora: number): boolean {
  * tras él, en cualquier modo (C24).
  */
 export function transicion(flujo: Flujo, accion: Accion, contexto: Contexto): { flujo: Flujo; orden: Orden } {
-  if (flujo.pantalla === "tutorial") {
-    // En el tutorial solo cuenta acabarlo: entonces, lo que se había pedido.
+  if (flujo.pantalla === "tutorial" || flujo.pantalla === "historia") {
+    // En el tutorial y en la historia solo cuenta acabarlos: entonces, lo que se había pedido.
     const tras = flujo.tras;
-    if (accion.tipo !== "acabarTutorial" || !tras) return { flujo, orden: NADA };
+    if (accion.tipo !== (flujo.pantalla === "tutorial" ? "acabarTutorial" : "acabarHistoria") || !tras) return { flujo, orden: NADA };
     if (!("accion" in tras)) return tras;
     // La acción se resuelve ahora: si el tutorial ha cruzado la medianoche, con el día nuevo.
     // Si ya no lleva a nada (el día pedido ha pasado), al inicio.
-    const siguiente = paso(tras.desde, tras.accion, contexto);
+    // Tras la historia puede tocar aún el tutorial.
+    const siguiente = flujo.pantalla === "historia" ? transicion(tras.desde, tras.accion, { ...contexto, presentacion: false }) : paso(tras.desde, tras.accion, contexto);
     return siguiente.orden.tipo === "nada" ? { flujo: enInicio(contexto.hoy), orden: { tipo: "inicio" } } : siguiente;
   }
   const siguiente = paso(flujo, accion, contexto);
+  if (siguiente.orden.tipo === "jugar" && contexto.presentacion) return { flujo: { ...flujo, pantalla: "historia", tras: { desde: flujo, accion } }, orden: { tipo: "historia", escena: "puerto" } };
   if (siguiente.orden.tipo === "jugar" && contexto.tutorial) return { flujo: { ...flujo, pantalla: "tutorial", tras: { desde: flujo, accion } }, orden: { tipo: "tutorial" } };
   return siguiente;
 }
@@ -258,6 +272,10 @@ function paso(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, nivelDisponibl
       // Desde Ajustes (también sobre la pausa del reto): al acabar, Ajustes otra vez, con lo de debajo igual.
       if (flujo.pantalla !== "ajustes") return { flujo, orden: NADA };
       return { flujo: { ...flujo, pantalla: "tutorial", tras: { flujo, orden: { tipo: "panel", panel: "ajustes" } } }, orden: { tipo: "tutorial" } };
+    case "verHistoria":
+      if (flujo.pantalla !== "niveles") return { flujo, orden: NADA };
+      return { flujo: { ...flujo, pantalla: "historia", tras: { flujo, orden: { tipo: "mapa" } } }, orden: { tipo: "historia", escena: accion.escena } };
+    case "acabarHistoria":
     case "acabarTutorial":
       return { flujo, orden: NADA };
     case "inicio": {

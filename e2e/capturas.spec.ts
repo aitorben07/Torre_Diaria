@@ -674,9 +674,12 @@ for (const idioma of ["es", "en"] as const) {
       await guardar("hoy-pendiente");
       await abajo();
       await guardar("hoy-experto-bloqueado");
-      await page.locator("#pestana-racha").click();
+      await page.locator("#ver-racha").click();
       await guardar("calendario");
-      await page.locator("#pestana-metas").click();
+      await page.keyboard.press("Escape");
+      await page.locator("#tarjeta-misiones").click();
+      await guardar("misiones");
+      await page.locator("#ver-logros").click();
       await guardar("logros");
 
       await sembrar(25, { partidas: 4, piezas: 90, perfectos: 22, combo: 5, altura: 13, cofre: true }, true);
@@ -698,7 +701,7 @@ for (const idioma of ["es", "en"] as const) {
       await guardar("fin-cofre");
 
       await page.locator("#boton-inicio").click();
-      await page.locator("#tarjeta-tienda").click();
+      await page.locator("#inicio-monedas").click();
       await page.locator("#pestana-piezas").click();
       await page.locator('[data-articulo="cometa"]').scrollIntoViewIfNeeded();
       await guardar("tienda-temas");

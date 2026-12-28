@@ -13,12 +13,15 @@ import { FUNCIONES, funcionAbierta, nombreFuncion } from "../logica/funciones.ts
 import type { Clave } from "../logica/idioma.ts";
 import { derrotasSeguidas, ESTRELLAS_POR_NIVEL, estrellasGuardadas, mundoAbierto, MUNDOS, NIVELES, nivelDisponible, nivelPasado, nivelPorNumero, opcionesDeNivel, textoObjetivo, totalEstrellas, ultimoDisponible, type Mundo, type Nivel } from "../logica/niveles.ts";
 import type { Progreso } from "../logica/progreso.ts";
+import type { NombreEscena } from "./escenas.ts";
 import { formatearPuntos, idiomaActual, tx } from "./idioma.ts";
 import { iconoSimbolo } from "./pantallas.ts";
 
 const SVG = "http://www.w3.org/2000/svg";
 /** Estrella de cinco puntas en un `viewBox` de 24 (G11: nunca un carácter). */
 export const RUTA_ESTRELLA = "M12 2.6l2.8 5.9 6.5.8-4.8 4.5 1.2 6.4L12 17l-5.7 3.2 1.2-6.4-4.8-4.5 6.5-.8z";
+/** Un triángulo: ver la escena. */
+const RUTA_VER = "M8 5.5v13l11-6.5z";
 const RUTA_CANDADO = "M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9.5h-13z";
 /** Columna de cada nivel en el zigzag, en % del ancho: centro, derecha, centro, izquierda… */
 export const COLUMNAS = [50, 76, 50, 24] as const;
@@ -103,6 +106,9 @@ export type AccionesNiveles = {
   jugar(nivel: number): void;
   /** Los mundos abiertos que se acaban de ver: se apuntan para no volver a apartar sus nubes. */
   verMundos(mundos: Mundo[]): void;
+  /** Enseña una escena; al acabar, `seguir`. */
+  verHistoria(escena: NombreEscena): void;
+  precargarHistoria(escena: NombreEscena): void;
 };
 
 const porId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -123,14 +129,23 @@ const EN_EL_MAPA: Readonly<Record<Mundo, { nombre: Clave; puerta: Clave | null }
   glaciar: { nombre: "escenarioGlaciar", puerta: "puertaGlaciar" },
 };
 
-/** Lo que tardan en apartarse las nubes de un mundo recién abierto, con algo de margen. */
-const APERTURA_MS = 1200;
+/** La apertura de un mundo, en ms: la subida al candado, la cuenta de las estrellas, el candado y las nubes que se apartan, y la bajada por sus niveles. */
+const SUBIDA_MS = 1200;
+const CUENTA_MS = 1000;
+const NUBES_MS = 1200;
+const BAJADA_MS = 2600;
 
 export class PanelNiveles {
   /** Nivel de la ventana abierta (o de la última que se abrió). */
   private elegido = 1;
   /** Los mundos que están pintados en el fondo, de abajo arriba. */
   private pintados: Mundo[] = [];
+  /** Lo que se está moviendo solo (la apertura de un mundo): se corta con un toque. */
+  private marcha: { cortada: boolean; despertar: () => void } | null = null;
+  /** Cuenta las veces que se abre el mapa: lo que quedara a medias de otra vez no sigue. */
+  private turno = 0;
+  /** Lo que sigue al volver de una escena. */
+  private trasEscena: (() => void) | null = null;
 
   constructor(
     private readonly acciones: AccionesNiveles,
@@ -152,6 +167,13 @@ export class PanelNiveles {
       }),
     );
     porId("mapa").addEventListener("scroll", () => this.pintarMundo(), { passive: true });
+    // Mientras se abre un mundo, el primer toque solo lleva al final.
+    const cortar = (evento: Event) => {
+      if (!this.saltar()) return;
+      evento.preventDefault();
+      evento.stopPropagation();
+    };
+    for (const tipo of ["click", "wheel"]) porId("niveles").addEventListener(tipo, cortar, { capture: true });
   }
 
   /** El título dice el mundo que ocupa el centro del mapa (D3). Con `data-t`, el cambio de idioma lo traduce solo. */
@@ -189,36 +211,151 @@ export class PanelNiveles {
 
   /**
    * Al abrir (con el panel ya visible): el último nivel disponible, centrado en
-   * el mapa. Con `nivel` («Siguiente nivel» en el fin, C13), ese, con su ventana abierta.
+   * el mapa. Con `nivel` («Siguiente nivel» en el fin, C13), ese, con su ventana
+   * abierta. Si hay un mundo por estrenar, antes se ve cómo se abre.
    */
   abrir(nivel?: number): void {
     this.cerrarVentana();
+    this.trasEscena = null;
+    this.turno++;
+    this.saltar();
     this.pintar();
-    const elegido = nivel !== undefined && nivelDisponible(this.progreso(), nivel) ? nivel : ultimoDisponible(this.progreso());
-    const mapa = porId("mapa");
-    const ficha = porId(`nivel-${elegido}`);
-    const caja = mapa.getBoundingClientRect();
-    const deFicha = ficha.getBoundingClientRect();
-    mapa.scrollTop += deFicha.top + deFicha.height / 2 - (caja.top + caja.height / 2);
-    this.pintarMundo();
-    this.apartarNubes();
-    if (nivel !== undefined && elegido === nivel) this.abrirVentana(nivel);
+    const p = this.progreso();
+    const elegido = nivel !== undefined && nivelDisponible(p, nivel) ? nivel : ultimoDisponible(p);
+    const acabar = () => {
+      this.centrar(elegido);
+      if (nivel === elegido) this.abrirVentana(elegido);
+    };
+    const nuevos = this.pintados.filter((id) => mundoDe(id).estrellas > 0 && !p.v6.mundos.includes(id));
+    if (nuevos.length > 0) this.acciones.verMundos(nuevos);
+    const estrena = nuevos.at(-1);
+    this.centrar(elegido);
+    if (estrena && !nivelPasado(p, mundoDe(estrena).desde)) void this.estrenar(estrena, acabar);
+    else if (nivelPasado(p, NIVELES.length) && p.v7.escenas.includes("puerto") && !p.v7.escenas.includes("final")) this.contar("final", acabar);
+    else acabar();
   }
 
-  /** Los mundos recién abiertos (con su primer nivel por jugar) se apuntan y las nubes del último se apartan, una sola vez y sin parar nada; con movimiento reducido, sin verse. */
-  private apartarNubes(): void {
-    const p = this.progreso();
-    const nuevos = this.pintados.filter((id) => mundoDe(id).estrellas > 0 && !p.v6.mundos.includes(id) && nivelDisponible(p, mundoDe(id).desde));
-    if (nuevos.length === 0) return;
-    this.acciones.verMundos(nuevos);
-    const primero = mundoDe(nuevos.at(-1)!).desde;
-    if (nivelPasado(p, primero) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const nubes = document.createElement("div");
-    nubes.className = "apertura";
-    nubes.setAttribute("aria-hidden", "true");
-    nubes.append(bancoDeNubes(), bancoDeNubes());
-    porId(`nivel-${primero}`).parentElement!.append(nubes);
-    window.setTimeout(() => nubes.remove(), APERTURA_MS);
+  /** Vuelve del mapa a la escena y, al acabar, a lo que tocaba. */
+  seguir(): void {
+    const tras = this.trasEscena;
+    this.trasEscena = null;
+    this.pintar();
+    tras?.();
+  }
+
+  private contar(escena: NombreEscena, tras: () => void): void {
+    this.trasEscena = tras;
+    this.acciones.verHistoria(escena);
+  }
+
+  /** Corta lo que se esté moviendo solo y va a su final. `false` si no había nada. */
+  saltar(): boolean {
+    if (!this.marcha) return false;
+    this.marcha.cortada = true;
+    this.marcha.despertar();
+    return true;
+  }
+
+  /** Lo que hay que desplazar el mapa para que el nivel quede en el centro. */
+  private sitioDe(numero: number): number {
+    const mapa = porId("mapa");
+    const caja = mapa.getBoundingClientRect();
+    const ficha = porId(`nivel-${numero}`).getBoundingClientRect();
+    return Math.min(mapa.scrollHeight - mapa.clientHeight, Math.max(0, mapa.scrollTop + ficha.top + ficha.height / 2 - (caja.top + caja.height / 2)));
+  }
+
+  private centrar(numero: number): void {
+    porId("mapa").scrollTop = this.sitioDe(numero);
+    this.pintarMundo();
+  }
+
+  /**
+   * Un mundo que se abre (séptima versión), una sola vez: el camino sube hasta
+   * su puerta, se cuentan las estrellas, se abre el candado, las nubes se
+   * apartan, se ve su escena y el camino baja por sus niveles hasta el primero.
+   * Con movimiento reducido, solo la escena.
+   */
+  private async estrenar(mundo: Mundo, acabar: () => void): Promise<void> {
+    const { desde, hasta, estrellas } = mundoDe(mundo);
+    const turno = this.turno;
+    const sigue = () => turno === this.turno && !porId("niveles").hidden;
+    const escena = this.progreso().v7.escenas.includes(mundo) ? null : mundo;
+    if (escena) this.acciones.precargarHistoria(escena);
+    const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!quieto) {
+      const nubes = document.createElement("div");
+      nubes.className = "apertura";
+      nubes.setAttribute("aria-hidden", "true");
+      const cartel = porId("mapa-puerta").querySelector(".cartel:last-of-type")!.cloneNode(true) as HTMLElement;
+      cartel.hidden = false;
+      const cuenta = cartel.querySelector("span")!;
+      cuenta.removeAttribute("id");
+      cuenta.textContent = `0/${estrellas}`;
+      nubes.append(bancoDeNubes(), bancoDeNubes(), cartel);
+      porId(`nivel-${desde}`).parentElement!.append(nubes);
+      porId("mapa-camino").dataset.estrena = mundo;
+      this.centrar(desde - 1);
+      await this.mover(async (espera) => {
+        await espera(SUBIDA_MS, this.recorrido(this.sitioDe(desde)));
+        await espera(CUENTA_MS, (u) => {
+          cuenta.textContent = `${Math.round(estrellas * Math.min(1, u * 1.25))}/${estrellas}`;
+        });
+        nubes.classList.add("abre");
+        await espera(NUBES_MS);
+      });
+      nubes.remove();
+      delete porId("mapa-camino").dataset.estrena;
+    }
+    // Si entretanto se ha cerrado el mapa, nada más.
+    if (!sigue()) return;
+    const bajar = () => {
+      if (quieto) return acabar();
+      this.centrar(hasta);
+      void this.mover((espera) => espera(BAJADA_MS, this.recorrido(this.sitioDe(desde)))).then(() => {
+        if (sigue()) acabar();
+      });
+    };
+    if (escena) this.contar(escena, bajar);
+    else bajar();
+  }
+
+  /** Mueve el mapa desde donde está hasta `fin`, arrancando y frenando con suavidad. */
+  private recorrido(fin: number): (u: number) => void {
+    const mapa = porId("mapa");
+    const inicio = mapa.scrollTop;
+    return (u) => {
+      mapa.scrollTop = inicio + (fin - inicio) * u * u * (3 - 2 * u);
+    };
+  }
+
+  /** Ejecuta `pasos`, que se pueden cortar con `saltar`: cada espera llama a `pinta` con lo avanzado, de 0 a 1. */
+  private async mover(pasos: (espera: (ms: number, pinta?: (u: number) => void) => Promise<void>) => Promise<void>): Promise<void> {
+    const marcha = { cortada: false, despertar: () => {} };
+    this.marcha = marcha;
+    porId("niveles").dataset.marcha = "";
+    await pasos(
+      (ms, pinta) =>
+        new Promise((listo) => {
+          const desde = performance.now();
+          let pedido = 0;
+          const fin = () => {
+            cancelAnimationFrame(pedido);
+            listo();
+          };
+          marcha.despertar = fin;
+          const vuelta = () => {
+            const u = Math.min(1, (performance.now() - desde) / ms);
+            pinta?.(u);
+            if (u >= 1) fin();
+            else pedido = requestAnimationFrame(vuelta);
+          };
+          if (marcha.cortada) listo();
+          else vuelta();
+        }),
+    );
+    if (this.marcha !== marcha) return;
+    this.marcha = null;
+    delete porId("niveles").dataset.marcha;
   }
 
   /**
@@ -234,11 +371,7 @@ export class PanelNiveles {
         const tramo = document.createElement("div");
         tramo.className = `mapa-tramo ${id}`;
         tramo.dataset.mundo = id;
-        const nombre = document.createElement("p");
-        nombre.className = "nombre-tramo";
-        // Con `data-t`, el cambio de idioma lo traduce solo.
-        nombre.dataset.t = EN_EL_MAPA[id].nombre;
-        nombre.textContent = tx(EN_EL_MAPA[id].nombre);
+        const nombre = this.botonHistoria(id);
         const lejos = document.createElementNS(SVG, "svg");
         lejos.classList.add("lejos");
         lejos.append(nodoSvg("rect", { width: "4000", height: "104rem", fill: `url(#lejos-${id})` }));
@@ -249,15 +382,47 @@ export class PanelNiveles {
     );
   }
 
-  /** La puerta del primer mundo cerrado, encima de todo; sin ninguno, no hay. */
+  /** El nombre del mundo, donde empieza su tramo: tocarlo vuelve a contar su historia. */
+  private botonHistoria(id: Mundo): HTMLButtonElement {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "nombre-tramo";
+    const texto = document.createElement("span");
+    // Con `data-t`, el cambio de idioma lo traduce solo.
+    texto.dataset.t = EN_EL_MAPA[id].nombre;
+    texto.textContent = tx(EN_EL_MAPA[id].nombre);
+    const icono = document.createElementNS(SVG, "svg");
+    icono.setAttribute("viewBox", "0 0 24 24");
+    icono.setAttribute("aria-hidden", "true");
+    const ruta = document.createElementNS(SVG, "path");
+    ruta.setAttribute("d", RUTA_VER);
+    icono.append(ruta);
+    boton.append(texto, icono);
+    boton.addEventListener("click", () => {
+      const altura = porId("mapa").scrollTop;
+      this.contar(id, () => {
+        porId("mapa").scrollTop = altura;
+        document.querySelector<HTMLElement>(`.mapa-tramo.${id} .nombre-tramo`)?.focus({ preventScroll: true });
+      });
+    });
+    return boton;
+  }
+
+  /** La puerta del primer mundo cerrado, encima de todo. Con todos abiertos, las nubes dicen que la historia sigue. */
   private pintarPuerta(p: Progreso, cerrado: (typeof MUNDOS)[number] | undefined): void {
-    const clave = cerrado && EN_EL_MAPA[cerrado.id].puerta;
     const puerta = porId("mapa-puerta");
-    puerta.hidden = !clave;
-    porId("mapa-camino").classList.toggle("con-puerta", !!clave);
-    if (!cerrado || !clave) return;
+    const [continuara, cartel] = puerta.querySelectorAll<HTMLElement>(".cartel");
+    continuara!.hidden = cerrado !== undefined;
+    cartel!.hidden = cerrado === undefined;
+    const clave = cerrado && EN_EL_MAPA[cerrado.id].puerta;
+    puerta.dataset.mundo = cerrado?.id ?? "";
+    if (!cerrado || !clave) {
+      puerta.setAttribute("aria-label", tx("continuara"));
+      return;
+    }
     const estrellas = totalEstrellas(p);
-    puerta.dataset.mundo = cerrado.id;
+    // Con las estrellas ya reunidas, solo falta llegar.
+    puerta.classList.toggle("completa", estrellas >= cerrado.estrellas);
     puerta.setAttribute("aria-label", tx(clave, { n: estrellas, total: cerrado.estrellas }));
     porId("mapa-puerta-estrellas").textContent = `${estrellas}/${cerrado.estrellas}`;
   }
@@ -265,7 +430,7 @@ export class PanelNiveles {
   pintar(): void {
     const p = this.progreso();
     // Hasta el primero cerrado: lo que haya detrás de su puerta no se ve.
-    const cerrado = MUNDOS.find(({ id }) => !mundoAbierto(p, id));
+    const cerrado = MUNDOS.find(({ id, desde }) => !mundoAbierto(p, id) || !(nivelDisponible(p, desde) || p.v6.mundos.includes(id)));
     const abiertos = MUNDOS.slice(0, cerrado ? MUNDOS.indexOf(cerrado) : MUNDOS.length);
     const niveles = NIVELES.slice(0, abiertos.at(-1)!.hasta);
     this.pintarFondo(abiertos.map(({ id }) => id));
@@ -323,7 +488,7 @@ export class PanelNiveles {
     const sendero = porId("mapa-sendero");
     sendero.setAttribute("viewBox", `0 0 100 ${niveles.length * FILA}`);
     sendero.dataset.hasta = String(ultimo);
-    const camino = rutaSendero(niveles.length, niveles.length, cerrado !== undefined);
+    const camino = rutaSendero(niveles.length, niveles.length, true);
     for (const ruta of sendero.querySelectorAll("path")) {
       // Hasta dónde se ha completado: el trazo de color llega a la ficha del último disponible.
       ruta.setAttribute("d", ruta.classList.contains("hecho") ? rutaSendero(niveles.length, ultimo) : camino);

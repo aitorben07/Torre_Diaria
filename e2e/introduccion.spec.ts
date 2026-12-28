@@ -250,7 +250,7 @@ test("en la pausa del reto oficial, Ajustes → «Cómo se juega» vuelve a la p
   await preparar(page);
   await page.goto("/");
   await esperarInicio(page);
-  await page.getByRole("button", { name: /^Reto de hoy/ }).click();
+  await page.getByRole("button", { name: /^Retos/ }).click();
   await page.getByRole("button", { name: "Jugar el reto de hoy" }).click();
   await expect(juego(page)).toHaveAttribute("data-modo", "oficial");
   await pausar(page);

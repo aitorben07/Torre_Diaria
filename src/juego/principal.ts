@@ -36,6 +36,8 @@ import { escribirTextosFijos, formatearAltura, formatearPuntos, idiomaActual, id
 import { acreditarCompra, productoDisponible, productoPorId } from "../logica/tienda.ts";
 import { Bucle, PASO_MS, VigilanteFotogramas } from "./bucle.ts";
 import { PanelTienda, vaciarMensaje } from "./tienda.ts";
+import type { NombreEscena } from "./escenas.ts";
+import { Historia } from "./historia.ts";
 import { Tutorial } from "./introduccion.ts";
 import { PanelNiveles } from "./mapa.ts";
 import { enviarMedida, MEDICION_ACTIVA } from "./medicion.ts";
@@ -335,6 +337,7 @@ function actuar(accion: Accion): void {
     experto: { abierto: funcionAbierta(guardado.actual, "experto"), jugado: (dia) => guardado.actual.v5.experto[dia] !== undefined },
     // Sin el tutorial visto, la primera partida que se pida espera tras él (C24).
     tutorial: !visto(guardado.actual, "tutorial"),
+    presentacion: !guardado.actual.v7.escenas.includes("puerto"),
   });
   const antes = flujo;
   flujo = siguiente.flujo;
@@ -352,6 +355,23 @@ function ejecutar(orden: Orden): void {
   else if (orden.tipo === "panel") mostrarPanel(orden.panel, orden.nivel);
   else if (orden.tipo === "volver") volver(orden.pantalla);
   else if (orden.tipo === "tutorial") mostrarTutorial();
+  else if (orden.tipo === "historia") mostrarHistoria(orden.escena);
+  else if (orden.tipo === "mapa") volverAlMapa();
+}
+
+/** Una escena de la historia, con su música: ocupa toda la pantalla y el juego de debajo no se pinta. */
+function mostrarHistoria(escena: NombreEscena): void {
+  ui.avisoToque().hidden = true;
+  ocultarAvisoEspecial();
+  musica.ponerEscena(`historia-${escena}`, () => historia.segundo);
+  cambiarEstado("historia");
+  historia.abrir(escena);
+}
+
+/** El mapa sigue por donde estaba cuando empezó la escena. */
+function volverAlMapa(): void {
+  cambiarEstado("niveles", flujo.debajo);
+  panelNiveles.seguir();
 }
 
 /** Tutorial (C24): la partida pedida espera a que acabe; desde Ajustes (C26), Ajustes queda debajo. */
@@ -407,6 +427,8 @@ function prepararInicio(): void {
   lienzo.reservarArriba(0);
   inicioDesde = performance.now();
   pintarInicioActual();
+  // La primera partida empieza con la historia: que su música esté ya aquí.
+  if (!guardado.actual.v7.escenas.includes("puerto")) musica.precargar("historia-puerto");
 }
 
 /** Pausa (E3): la partida se queda quieta con su panel; en el reto diario, sin «Inicio» (R-3). */
@@ -1036,6 +1058,8 @@ function cambiarTienda(cambio: (p: typeof guardado.actual) => typeof guardado.ac
 const panelNiveles = new PanelNiveles(
   {
     jugar: (nivel) => actuar({ tipo: "jugarNivel", nivel }),
+    verHistoria: (escena) => actuar({ tipo: "verHistoria", escena }),
+    precargarHistoria: (escena) => musica.precargar(`historia-${escena}`),
     verMundos: (mundos) => guardado.cambiar((p) => ({ ...p, v6: { ...p.v6, mundos: [...new Set([...p.v6.mundos, ...mundos])] } })),
   },
   () => guardado.actual,
@@ -1408,7 +1432,8 @@ function aterrizar(estado: EstadoPartida, ahora: number): void {
 function sonarMusica(): void {
   const juego = ui.juego();
   const mirado = flujo.pantalla === "niveles" ? ui.niveles().dataset.mundo : undefined;
-  musica.poner(mirado || (juego.dataset.escenario ?? ""), partida === null && escena !== null);
+  // La historia pone la suya (`mostrarHistoria`).
+  if (!historia.abierta) musica.poner(mirado || (juego.dataset.escenario ?? ""), partida === null && escena !== null);
   if (!partida) musica.pedirCapa(null);
   musica.pausar(partida !== null && flujo.pantalla !== "jugando");
   const coste = (window as { __costeMusica?: number[] }).__costeMusica;
@@ -1463,6 +1488,12 @@ function escenaInicio(ahora: number): EstadoPartida | null {
 const vigilante = new VigilanteFotogramas();
 const bucle = new Bucle(avanzar, () => {
   const ahora = performance.now();
+  if (historia.abierta) {
+    ultimoFotograma = ahora;
+    historia.dibujar(ahora);
+    sonarMusica();
+    return;
+  }
   // Con el dedo, si el equipo no da abasto, menos píxeles hasta el fin de la partida (4.4 de la sexta versión).
   if (flujo.pantalla === "jugando" && esTactil() && vigilante.anotar(ahora - ultimoFotograma)) densidadBaja(true);
   const sueltas = caidas.avanzar(ahora, ahora - ultimoFotograma);
@@ -1577,6 +1608,15 @@ if (MEDICION_ACTIVA) {
     pintarAjustes();
   });
 }
+// La historia (séptima versión): la escena vista, terminada o saltada, se apunta.
+const historia = new Historia({
+  acabar: (escena) => {
+    if (!guardado.actual.v7.escenas.includes(escena)) guardado.cambiar((p) => ({ ...p, v7: { ...p.v7, escenas: [...new Set([...p.v7.escenas, escena])] } }));
+    actuar({ tipo: "acabarHistoria" });
+  },
+  musicaLista: () => musica.lista,
+  reducido: () => efectos.reducido(),
+});
 // Introducción (C24-C26): el tutorial y, en Ajustes, volver a ver los avisos.
 const tutorial = new Tutorial({
   acabar: () => {
@@ -1611,6 +1651,13 @@ function esPanel(pantalla: Pantalla): pantalla is Panel {
 document.addEventListener("keydown", (evento) => {
   // Escape cierra los paneles y la pausa; durante la partida, como P, la pausa (E3).
   const pausaConP = (evento.key === "p" || evento.key === "P") && !evento.ctrlKey && !evento.metaKey && !evento.altKey;
+  // En la historia, Escape la salta; Espacio e Intro pulsan «Saltar», que tiene el foco.
+  if (flujo.pantalla === "historia") {
+    if (evento.key === "Escape" && !evento.repeat) historia.acabar();
+    return;
+  }
+  // Mientras se abre un mundo en el mapa, Escape va al final.
+  if (evento.key === "Escape" && !evento.repeat && panelNiveles.saltar()) return;
   // En el tutorial (C24), Escape salta y Espacio o Intro pasan a la pantalla siguiente.
   if (flujo.pantalla === "tutorial") {
     if (evento.repeat) return;

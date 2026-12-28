@@ -456,8 +456,8 @@ type Variante = "normal" | "piedra" | "hielo" | Especial;
 /** Decorado que aparece al subir (Anexo 1, 1.4). */
 type Adorno = { tipo: "gaviota" | "globo" | "avion"; x: number; y: number; fase: number; color: string; velocidad: number };
 
-/** Metros de mundo que caben en la columna; las muestras de la colección (C3) usan una vista más cerca y, las de la grúa, la cámara a `camara` metros. */
-export type OpcionesLienzo = { anchoVista?: number; altoVista?: number; camara?: number };
+/** Metros de mundo que caben en la columna; las muestras de la colección (C3) usan una vista más cerca y, las de la grúa, la cámara a `camara` metros. En la historia, algún plano va `sinSuelo`. */
+export type OpcionesLienzo = { anchoVista?: number; altoVista?: number; camara?: number; sinSuelo?: boolean };
 
 /** Lo que pinta `efectos` en cada fotograma, con el mundo ya colocado (A3). */
 export type CapaEfectos = {
@@ -534,12 +534,15 @@ export class Lienzo {
   private readonly anchoVista: number;
   private readonly altoVista: number;
   private readonly camaraInicial: number;
+  private readonly sinSuelo: boolean;
+  /** Altura del centro de la vista en los planos de la historia; en el juego, la cámara sigue a la torre. */
+  private centro: number | null = null;
 
   /** `grano`: elemento sobre el lienzo que lleva la textura de papel como fondo CSS. */
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly grano: HTMLElement | null = null,
-    { anchoVista = ANCHO_VISTA, altoVista = ALTO_VISTA, camara = 0 }: OpcionesLienzo = {},
+    { anchoVista = ANCHO_VISTA, altoVista = ALTO_VISTA, camara = 0, sinSuelo = false }: OpcionesLienzo = {},
   ) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("El navegador no permite dibujar en <canvas>");
@@ -547,6 +550,7 @@ export class Lienzo {
     this.anchoVista = anchoVista;
     this.altoVista = altoVista;
     this.camaraInicial = camara;
+    this.sinSuelo = sinSuelo;
     this.cambiarTema(TEMA_RISO, ESCENARIO_PUERTO);
     this.crearAdornos();
     document.fonts
@@ -666,6 +670,12 @@ export class Lienzo {
     }
   }
 
+  /** Deja la cámara quieta con `metros` en el centro de la vista (historia). Devuelve lo que se ve: medio ancho y medio alto, en metros. */
+  centrarEn(metros: number): { medioAncho: number; medioAlto: number } {
+    this.centro = metros;
+    return { medioAncho: this.canvas.width / 2 / this.escala, medioAlto: this.canvas.height / 2 / this.escala };
+  }
+
   /** Coloca la cámara al empezar una partida. */
   reiniciarCamara(): void {
     this.camaraY = this.camaraInicial;
@@ -714,7 +724,8 @@ export class Lienzo {
     // En el fin no hay barra: la tarjeta manda.
     this.suelo += (margenSuelo(this.enFin ? 0 : this.barra / k) - this.suelo) * 0.08;
     const objetivo = objetivoCamara(altura, (canvas.height - this.arriba) / k, Math.max(0, this.reserva - this.arriba) / k, this.suelo);
-    this.camaraY += (objetivo - this.camaraY) * 0.08;
+    if (this.centro === null) this.camaraY += (objetivo - this.camaraY) * 0.08;
+    else this.camaraY = this.centro - canvas.height / 2 / k + this.suelo;
     const abajo = this.camaraY - this.suelo - 1;
     const arribaVista = abajo + canvas.height / k + 2;
     const anchoVista = canvas.width / k + 2;
@@ -802,10 +813,10 @@ export class Lienzo {
     c.setTransform(1, 0, 0, 1, 0, 0);
     this.dibujarCapas(c, k, sueloY, (abajo + arriba) / 2);
     mundo();
-    if (!this.sueloMovil) this.dibujarSuelo(c, abajo);
+    if (!this.sueloMovil && !this.sinSuelo) this.dibujarSuelo(c, abajo);
     if (this.adorno) pintarAdorno(c, this.adorno, ADORNO_X, ADORNO_ALTO);
     c.setTransform(1, 0, 0, 1, 0, 0);
-    this.dibujarMarcas(c, k, sueloY, abajo, arriba);
+    if (this.centro === null) this.dibujarMarcas(c, k, sueloY, abajo, arriba);
   }
 
   private precalcular(): void {
@@ -1268,7 +1279,8 @@ export class Lienzo {
   /** Capas de fondo en píxeles reales, cada una con su paralaje. */
   private dibujarCapas(ctx: CanvasRenderingContext2D, k: number, sueloY: number, alturaMedia: number): void {
     const { canvas, zoom } = this;
-    const capaY = (factor: number, metros: number) => canvas.height - (this.suelo - this.camaraY * factor) * k - metros * k;
+    // Por debajo del suelo (solo en la historia) no hay paralaje: la costa sigue sobre el agua.
+    const capaY = (factor: number, metros: number) => canvas.height - (this.suelo - this.camaraY * (this.camaraY > 0 ? factor : 1)) * k - metros * k;
     const repetir = (capa: HTMLCanvasElement, factor: number, alpha: number) => {
       if (alpha <= 0.01) return;
       const alto = capa.height * zoom;

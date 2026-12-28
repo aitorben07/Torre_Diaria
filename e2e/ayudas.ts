@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
-import type { Progreso, ProgresoV5, ProgresoV6 } from "../src/logica/progreso.ts";
+import type { Progreso, ProgresoV5, ProgresoV6, ProgresoV7 } from "../src/logica/progreso.ts";
 import type { Ayuda, OpcionesPartida } from "../src/logica/simulacion.ts";
 
 /** Fecha fijada en las pruebas: el día 16 (`2026-11-20`). */
@@ -53,6 +53,17 @@ export async function preparar(
       [CLAVE_PROGRESO, VISTOS_DE_PRUEBA] as const,
     );
   }
+  // La historia se da por vista, salvo que la prueba siembre la suya con `sembrarV7`.
+  await page.addInitScript(
+    ([clave, valor]) => {
+      try {
+        if (localStorage.getItem(clave) === null) localStorage.setItem(clave, valor);
+      } catch {
+        return;
+      }
+    },
+    [CLAVE_V7, JSON.stringify({ escenas: ["puerto", "ciudad", "nubes", "glaciar", "final"], rescatadas: [] })] as const,
+  );
   if (audioFalso) {
     await page.addInitScript(() => {
       const cuenta = { contextos: 0, nodos: 0, musica: 0, efectos: 0 };
@@ -294,17 +305,24 @@ export async function pausar(page: Page): Promise<void> {
   await expect(juego(page)).toHaveAttribute("data-estado", "pausa");
 }
 
-/** Abre Retos desde la tarjeta «Reto de hoy» del inicio (E4). */
+/** Abre Misiones desde su tarjeta del inicio. */
+export async function abrirMisiones(page: Page): Promise<void> {
+  await esperarInicio(page);
+  await page.locator("#tarjeta-misiones").click();
+  await expect(juego(page)).toHaveAttribute("data-estado", "misiones");
+}
+
+/** Abre Retos desde su tarjeta del inicio (E4). */
 export async function abrirRetos(page: Page): Promise<void> {
   await esperarInicio(page);
-  await page.getByRole("button", { name: /^Reto de hoy/ }).click();
+  await page.getByRole("button", { name: /^Retos/ }).click();
   await expect(juego(page)).toHaveAttribute("data-estado", "retos");
 }
 
 /** Retos en la pestaña Racha, la del calendario: se abre en Hoy. */
 export async function abrirCalendario(page: Page): Promise<void> {
   await abrirRetos(page);
-  await page.getByRole("tab", { name: "Racha" }).click();
+  await page.getByRole("button", { name: "Calendario" }).click();
   await expect(page.locator("#calendario")).toBeVisible();
 }
 
@@ -327,7 +345,7 @@ export async function jugarNivel(page: Page, n: number): Promise<void> {
 /** Abre Tienda desde su tarjeta del inicio (E4). */
 export async function abrirTienda(page: Page): Promise<void> {
   await esperarInicio(page);
-  await page.locator("#tarjeta-tienda").click();
+  await page.locator("#inicio-monedas").click();
   await expect(juego(page)).toHaveAttribute("data-estado", "tienda");
 }
 
@@ -338,7 +356,7 @@ export async function abrirAjustes(page: Page): Promise<void> {
   await expect(juego(page)).toHaveAttribute("data-estado", "ajustes");
 }
 
-/** Empieza el reto de hoy: la tarjeta «Reto de hoy» del inicio y «Jugar el reto de hoy» en la ficha de hoy. */
+/** Empieza el reto de hoy: la tarjeta «Retos» del inicio y «Jugar el reto de hoy» en la ficha de hoy. */
 export async function empezarHoy(page: Page): Promise<void> {
   await abrirRetos(page);
   await page.getByRole("button", { name: "Jugar el reto de hoy" }).click();
@@ -376,6 +394,25 @@ export async function sembrarProgreso(page: Page, progreso: Record<string, unkno
 export const CLAVE_V5 = "torre-diaria:v5";
 /** Lo de la sexta. */
 export const CLAVE_V6 = "torre-diaria:v6";
+/** Lo de la séptima: escenas vistas y cajas rescatadas. */
+export const CLAVE_V7 = "torre-diaria:v7";
+
+export async function leerV7(page: Page): Promise<ProgresoV7 | null> {
+  const texto = await page.evaluate((clave) => localStorage.getItem(clave), CLAVE_V7);
+  return texto ? (JSON.parse(texto) as ProgresoV7) : null;
+}
+
+/** Lo de la séptima versión, una sola vez. Va antes de `preparar`. */
+export async function sembrarV7(page: Page, v7: Partial<ProgresoV7>): Promise<void> {
+  await page.addInitScript(
+    ([clave, valor]) => {
+      if (sessionStorage.getItem("sembrado-v7")) return;
+      sessionStorage.setItem("sembrado-v7", "1");
+      localStorage.setItem(clave as string, valor as string);
+    },
+    [CLAVE_V7, JSON.stringify(v7)] as const,
+  );
+}
 
 export async function leerV6(page: Page): Promise<ProgresoV6 | null> {
   const texto = await page.evaluate((clave) => localStorage.getItem(clave), CLAVE_V6);

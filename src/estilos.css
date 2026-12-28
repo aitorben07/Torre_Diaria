@@ -1024,6 +1024,30 @@ button.con-icono {
   margin-bottom: auto;
 }
 
+/* La historia: toda la pantalla, con papel debajo para los fundidos. */
+.historia {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  overflow: hidden;
+  background: var(--papel);
+  touch-action: manipulation;
+}
+
+.historia-planos canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#historia-saltar {
+  position: absolute;
+  right: max(0.9rem, env(safe-area-inset-right));
+  bottom: max(0.9rem, env(safe-area-inset-bottom));
+}
+
+#juego[data-estado="historia"] .hud,
 #juego[data-estado="tutorial"] .hud {
   visibility: hidden;
 }
@@ -2310,18 +2334,15 @@ svg.estrella.llena path {
   --cielo-ciudad: var(--tarde);
   --cielo-nubes: color-mix(in srgb, var(--violeta) 45%, var(--papel));
   --cielo-glaciar: color-mix(in srgb, var(--tarde) 45%, var(--papel));
+  --nubes-atras: #b3ccdb;
   --cielo-final: color-mix(in srgb, var(--azul) 45%, var(--tinta));
-  /* Lo que hay encima de la última fila: aire o, con la del mundo siguiente cerrada, su puerta. */
-  --cabeza: 6.5rem;
+  /* Lo que hay encima de la última fila: la puerta del mundo siguiente. */
+  --cabeza: 13rem;
 }
 
 .mapa-camino {
   position: relative;
   padding-top: var(--cabeza);
-}
-
-.mapa-camino.con-puerta {
-  --cabeza: 13rem;
 }
 
 .mapa-fondo {
@@ -2535,6 +2556,19 @@ svg.estrella.llena path {
   text-transform: uppercase;
   rotate: -3deg;
   translate: 0 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  pointer-events: auto;
+}
+
+.nombre-tramo svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-right: -0.25rem;
+  fill: var(--tinta);
 }
 
 .mapa-tramo.puerto .nombre-tramo {
@@ -2598,7 +2632,7 @@ svg.estrella.llena path {
   transform: translate(50px, 84px);
 }
 
-.mapa-puerta .cartel {
+.cartel {
   position: relative;
   display: flex;
   align-items: center;
@@ -2614,26 +2648,98 @@ svg.estrella.llena path {
   rotate: -2deg;
 }
 
+.cartel[hidden] {
+  display: none;
+}
+
+/* Con las estrellas ya reunidas, el cartel lo celebra. */
+.mapa-puerta.completa .cartel {
+  background: var(--amarillo);
+}
+
 /* Al abrirse un mundo, sus nubes se apartan una vez: dos mitades, cada una hacia su lado. */
 .fila > .apertura {
   z-index: 3;
   bottom: -1.5rem;
   width: 100vw;
-  height: 14.5rem;
+  height: 60rem;
   overflow: hidden;
   pointer-events: none;
 }
 
 .apertura .banco {
+  inset: auto auto 0 0;
   width: 54%;
   height: 14rem;
-  border-radius: 0 6rem 6rem 0;
-  animation: aparta 1s ease-in both;
 }
 
+/* Por encima de las nubes, el color de las de detrás hasta salir de la vista. */
+.apertura::before,
+.apertura::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 13rem 0;
+  width: 54%;
+  z-index: 1;
+  background: var(--nubes-atras);
+}
+
+.apertura .cartel {
+  z-index: 2;
+}
+
+.apertura.abre::before,
+.apertura.abre::after,
+.apertura.abre .banco {
+  animation: aparta 1s 0.2s ease-in both;
+  mask: linear-gradient(var(--hacia, 90deg), #000 72%, transparent);
+}
+
+.apertura .cartel {
+  position: absolute;
+  bottom: 6rem;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.apertura.abre .cartel {
+  animation: se-abre 0.7s ease-in both;
+}
+
+.apertura.abre .candado {
+  animation: candado-abre 0.25s ease-out both;
+}
+
+@keyframes candado-abre {
+  to {
+    rotate: -24deg;
+    scale: 1.25;
+  }
+}
+
+@keyframes se-abre {
+  40% {
+    scale: 1.18;
+    opacity: 1;
+  }
+
+  to {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+
+/* Lo de detrás de la puerta no se ve hasta que se abre. */
+[data-estrena="ciudad"] :is(.fila:nth-child(n + 12), .ciudad .nombre-tramo),
+[data-estrena="nubes"] :is(.fila:nth-child(n + 27), .nubes .nombre-tramo),
+[data-estrena="glaciar"] :is(.fila:nth-child(n + 42), .glaciar .nombre-tramo) {
+  visibility: hidden;
+}
+
+.apertura::after,
 .apertura .banco + .banco {
   left: 46%;
-  border-radius: 6rem 0 0 6rem;
+  --hacia: -90deg;
   --lado: 100%;
 }
 
@@ -2644,6 +2750,7 @@ svg.estrella.llena path {
 }
 
 .sendero {
+  pointer-events: none;
   position: absolute;
   inset: var(--cabeza) 0 0;
   width: 100%;
@@ -2683,6 +2790,12 @@ svg.estrella.llena path {
   margin: 0;
   padding: 0;
   list-style: none;
+  /* Los nombres de los mundos, que están detrás, se pueden tocar. */
+  pointer-events: none;
+}
+
+.mapa-niveles button {
+  pointer-events: auto;
 }
 
 .fila {
@@ -3117,7 +3230,7 @@ svg.avatar {
 .ficha-monedas .punto {
   position: absolute;
   top: -0.25rem;
-  right: -0.25rem;
+  right: 0;
 }
 
 .inicio-arriba svg .rueda {

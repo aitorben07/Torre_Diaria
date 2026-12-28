@@ -78,7 +78,7 @@ test("dist/index.html sigue en español, con «Jugar» y los aria-label de siemp
   expect(pagina).toMatch(/<button id="inicio-jugar"[^>]*data-t="jugar"[^>]*>Jugar<\/button>/);
   expect(pagina).toContain('aria-label="Zona de juego: toca o pulsa Espacio para soltar la pieza"');
   expect(pagina).toContain('aria-label="Ajustes"');
-  expect(pagina).toContain('aria-label="Tienda: objetos, piezas y escenarios"');
+  expect(pagina).toContain('aria-label="Tienda: 0 monedas"');
   expect(pagina.match(/data-t="/g)?.length ?? 0).toBeGreaterThan(40);
 });
 

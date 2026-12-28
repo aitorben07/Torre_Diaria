@@ -77,7 +77,7 @@ test("un día pasado sin jugar no responde; uno jugado solo se ve; hoy jugado ti
   await expect(page.locator("#ficha button:visible")).toHaveText(["Compartir", "Descargar imagen"]);
   await expect(page.getByRole("button", { name: /^Jugar/ })).toHaveCount(0);
   // Hoy, ya jugado: su resultado y «Jugar otra vez (no cuenta)», en su pestaña.
-  await page.getByRole("tab", { name: "Hoy" }).click();
+  await page.locator("#ver-racha").click();
   await expect(page.locator("#hoy-titulo")).toHaveText(`Reto de hoy #${DIA}`);
   await expect(page.locator("#hoy-texto")).toHaveText("600 puntos");
   await expect(page.getByRole("button", { name: "Jugar otra vez (no cuenta)" })).toBeVisible();
@@ -242,7 +242,7 @@ test("el camino de la racha cabe en una sola fila a 320 y 390 px, con todos sus 
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
     await abrirRetos(page);
-    await page.locator("#pestana-racha").click();
+    await page.locator("#ver-racha").click();
     const { filas, cortados } = await page.locator("#hitos").evaluate((lista) => ({
       filas: new Set([...lista.children].map((hito) => Math.round(hito.getBoundingClientRect().top))).size,
       cortados: [...lista.querySelectorAll<HTMLElement>(".nombre, .dias")].filter((e) => e.getBoundingClientRect().width > e.closest("li")!.getBoundingClientRect().width + 1).map((e) => e.textContent),

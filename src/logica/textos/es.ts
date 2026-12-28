@@ -115,6 +115,9 @@ export const ES = {
   tutorialSiguiente: "Siguiente",
   tutorialJugar: "Jugar",
   tutorialSaltar: "Saltar",
+  historia: "Historia",
+  verHistoria: "Ver la historia de {mundo}",
+  continuara: "Continuará",
   // Novedades (C25)
   avisoObjetoReloj: "Reloj de arena: las 5 piezas siguientes van más despacio",
   avisoObjetoCemento: "Cemento: la pieza que cuelga se vuelve piedra al apoyarse",
@@ -197,7 +200,7 @@ export const ES = {
   sinMedalla: "Sin medalla",
   sinJugar: "sin jugar",
   rachaDias: { uno: "racha de {n} día", otros: "racha de {n} días" },
-  inicioReto: "Reto de hoy #{dia}: {estado}{racha}",
+  inicioReto: "Retos: hoy #{dia}, {estado}{racha}",
   inicioMisiones: "Misiones: queda el cofre de hoy",
   tiendaNovedades: ". Hay novedades",
   inicioQuedaExperto: ". Reto experto sin jugar",

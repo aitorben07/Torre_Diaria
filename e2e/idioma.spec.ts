@@ -179,7 +179,7 @@ test.describe("con el navegador en inglés (en-US)", () => {
     await esperarInicio(page);
 
     // Tienda, en sus cuatro pestañas, y Ajustes.
-    await page.locator("#tarjeta-tienda").click();
+    await page.locator("#inicio-monedas").click();
     await expect(juego(page)).toHaveAttribute("data-estado", "tienda");
     await expect(page.locator("#tienda-titulo")).toHaveText("Shop");
     for (const pestana of ["objetos", "piezas", "escenarios", "grua"]) {

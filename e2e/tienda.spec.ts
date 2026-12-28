@@ -183,7 +183,7 @@ test("el dibujo del congelador mide lo mismo que el del reloj y se ve el hielo; 
   }
   // Las casillas de congeladores de Retos, en Racha, miden 40×40 px para que quepa su copo (sexta versión), con rayas si están vacías.
   await abrirRetos(page);
-  await page.locator("#pestana-racha").click();
+  await page.locator("#ver-racha").click();
   const casilla = page.locator("#congeladores .congelador").first();
   const caja = (await casilla.boundingBox())!;
   expect(Math.round(caja.width)).toBe(40);

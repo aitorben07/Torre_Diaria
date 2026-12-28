@@ -68,8 +68,8 @@ test("la tarjeta del reto lleva la racha y el punto de hoy sin jugar, y abre Ret
   await preparar(page);
   await page.goto("/");
   await esperarInicio(page);
-  const tarjeta = page.getByRole("button", { name: /^Reto de hoy/ });
-  await expect(tarjeta).toHaveAccessibleName(`Reto de hoy #${DIA}: sin jugar. Racha de 3 días`);
+  const tarjeta = page.getByRole("button", { name: /^Retos/ });
+  await expect(tarjeta).toHaveAccessibleName(`Retos: hoy #${DIA}, sin jugar. Racha de 3 días`);
   await expect(page.locator("#tarjeta-reto .punto")).toBeVisible();
   await expect(page.locator("#tarjeta-racha")).toHaveText("3");
   await expect(page.locator("#tarjeta-racha")).toBeVisible();
@@ -89,7 +89,7 @@ test("la tarjeta del reto lleva la racha y el punto de hoy sin jugar, y abre Ret
   }, DIA);
   await page.reload();
   await esperarInicio(page);
-  await expect(tarjeta).toHaveAccessibleName(`Reto de hoy #${DIA}: Plata, 2.650 puntos. Racha de 4 días`);
+  await expect(tarjeta).toHaveAccessibleName(`Retos: hoy #${DIA}, Plata, 2.650 puntos. Racha de 4 días`);
   await expect(page.locator("#tarjeta-reto .punto")).toBeHidden();
   await expect(page.locator("#tarjeta-racha")).toHaveText("4");
 });
@@ -347,7 +347,7 @@ test("las tarjetas del inicio son sencillas: sin línea de estado, del mismo tam
   ] as const) {
     await page.setViewportSize({ width: ancho, height: alto });
     const cajas = await page.evaluate(() =>
-      ["tarjeta-reto", "tarjeta-niveles", "tarjeta-tienda"].map((id) => {
+      ["tarjeta-reto", "tarjeta-misiones", "tarjeta-niveles"].map((id) => {
         const boton = document.getElementById(id)!;
         const nombre = boton.querySelector(".tarjeta-nombre")!;
         const b = boton.getBoundingClientRect();
@@ -373,9 +373,9 @@ test("con monedas para algo nuevo, la Tienda lleva un punto; al abrirla se va y 
   await preparar(page);
   await page.goto("/");
   await esperarInicio(page);
-  const punto = page.locator("#tarjeta-tienda .punto");
+  const punto = page.locator("#inicio-tienda-marca");
   await expect(punto).toBeVisible();
-  await expect(page.locator("#tarjeta-tienda")).toHaveAccessibleName("Tienda: hay novedades");
+  await expect(page.locator("#inicio-monedas")).toHaveAccessibleName("Tienda: 500 monedas. Hay novedades");
   await abrirTienda(page);
   await page.keyboard.press("Escape");
   await esperarInicio(page);
@@ -383,7 +383,7 @@ test("con monedas para algo nuevo, la Tienda lleva un punto; al abrirla se va y 
   await page.reload();
   await esperarInicio(page);
   await expect(punto).toBeHidden();
-  await expect(page.locator("#tarjeta-tienda")).toHaveAccessibleName("Tienda: objetos, piezas y escenarios");
+  await expect(page.locator("#inicio-monedas")).toHaveAccessibleName("Tienda: 500 monedas");
 });
 
 for (const idioma of ["es", "en"] as const) {

@@ -49,6 +49,7 @@ export const ui = {
   pausaTexto: () => elemento("pausa-texto"),
   pausaObjetivo: () => elemento("pausa-objetivo"),
   tutorial: () => elemento("tutorial"),
+  historia: () => elemento("historia"),
   seguirNovedad: () => elemento("seguir-novedad"),
   ajustesInstalar: () => elemento<HTMLButtonElement>("ajustes-instalar"),
   instalarIphone: () => elemento("instalar-iphone"),
@@ -156,6 +157,7 @@ export function cambiarEstado(estado: Pantalla, debajo: Pantalla | null = null):
   ui.niveles().hidden = estado !== "niveles";
   ui.tienda().hidden = estado !== "tienda";
   ui.tutorial().hidden = estado !== "tutorial";
+  ui.historia().hidden = estado !== "historia";
 }
 
 export function mostrarTexto(nodo: HTMLElement, texto: string | null): void {
