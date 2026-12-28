@@ -118,6 +118,7 @@ export const ES = {
   historia: "Historia",
   verHistoria: "Ver la historia de {mundo}",
   continuara: "Continuará",
+  verLaHistoria: "Ver la historia",
   verFinal: "Continuará: ver el final otra vez",
   // Novedades (C25)
   avisoObjetoReloj: "Reloj de arena: las 5 piezas siguientes van más despacio",

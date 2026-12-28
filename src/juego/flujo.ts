@@ -114,7 +114,7 @@ export type Accion =
   | { tipo: "verTutorial" }
   /** «Jugar» en la última pantalla del tutorial, «Saltar» o Escape (C24). */
   | { tipo: "acabarTutorial" }
-  /** Una escena desde el mapa: al abrirse un mundo o al tocar su nombre. */
+  /** Una escena: desde el mapa, al abrirse un mundo o al tocar su nombre; desde Ajustes, la historia entera. */
   | { tipo: "verHistoria"; escena: NombreEscena }
   /** La escena ha terminado o se ha saltado. */
   | { tipo: "acabarHistoria" };
@@ -281,8 +281,8 @@ function paso(flujo: Flujo, accion: Accion, { ahora, hoy, jugado, nivelDisponibl
       if (flujo.pantalla !== "ajustes") return { flujo, orden: NADA };
       return { flujo: { ...flujo, pantalla: "tutorial", tras: { flujo, orden: { tipo: "panel", panel: "ajustes" } } }, orden: { tipo: "tutorial" } };
     case "verHistoria":
-      if (flujo.pantalla !== "niveles") return { flujo, orden: NADA };
-      return { flujo: { ...flujo, pantalla: "historia", tras: { flujo, orden: { tipo: "mapa" } } }, orden: { tipo: "historia", escena: accion.escena } };
+      if (flujo.pantalla !== "niveles" && flujo.pantalla !== "ajustes") return { flujo, orden: NADA };
+      return { flujo: { ...flujo, pantalla: "historia", tras: { flujo, orden: flujo.pantalla === "niveles" ? { tipo: "mapa" } : { tipo: "panel", panel: "ajustes" } } }, orden: { tipo: "historia", escena: accion.escena } };
     case "acabarHistoria":
     case "acabarTutorial":
       return { flujo, orden: NADA };

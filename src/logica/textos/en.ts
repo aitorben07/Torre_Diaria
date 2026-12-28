@@ -108,6 +108,7 @@ export const EN: Record<Clave, Texto> = {
   historia: "Story",
   verHistoria: "Watch the {mundo} story",
   continuara: "To be continued",
+  verLaHistoria: "Watch the story",
   verFinal: "To be continued: watch the ending again",
   avisoObjetoReloj: "Hourglass: the next 5 pieces move slower",
   avisoObjetoCemento: "Cement: the hanging piece turns to stone when it lands",

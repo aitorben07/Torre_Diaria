@@ -53,6 +53,7 @@ export const ui = {
   seguirNovedad: () => elemento("seguir-novedad"),
   ajustesInstalar: () => elemento<HTMLButtonElement>("ajustes-instalar"),
   instalarIphone: () => elemento("instalar-iphone"),
+  ajustesHistoria: () => elemento<HTMLButtonElement>("ajustes-historia"),
   ajustesTutorial: () => elemento<HTMLButtonElement>("ajustes-tutorial"),
   ajustesAvisos: () => elemento<HTMLButtonElement>("ajustes-avisos"),
   ajustesAvisosMensaje: () => elemento("ajustes-avisos-mensaje"),

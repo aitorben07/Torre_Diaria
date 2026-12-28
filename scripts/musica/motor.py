@@ -2,7 +2,7 @@
 
 No forma parte del juego: solo se usa para rehacer los archivos de `src/musica/`.
 Los instrumentos son grabaciones de MuseScore_General (licencia MIT); los
-sonidos de cada lugar (olas, gaviotas, viento, hielo) se fabrican aquí.
+sonidos de cada lugar y las voces de las cajas, en `sonidos.py`.
 """
 import random
 import subprocess
@@ -124,8 +124,16 @@ class Pieza:
     def exporta(self, destino):
         with tempfile.TemporaryDirectory() as t:
             carpeta = Path(t)
-            base = self._graba("base", carpeta) + self.ambiente.onda * 1.45
+            base = self._graba("base", carpeta)
             extra = self._graba("extra", carpeta)
+            if np.any(self.ambiente.onda):
+                # En las escenas mandan las voces y los golpes: la música baja un poco mientras suenan.
+                base = base / np.sqrt((base**2).mean()) * 0.06
+                fuerza = np.abs(self.ambiente.onda).max(axis=0)
+                n = HZ // 5
+                nivel = np.convolve(np.pad(np.maximum.reduceat(fuerza, np.arange(0, len(fuerza), n)), 1, "edge"), (0.25, 0.5, 0.25), "valid")
+                base *= 1 - 0.55 * np.minimum(1, np.interp(np.arange(len(fuerza)), np.arange(len(nivel)) * n + n / 2, nivel) / 0.12)
+                base += self.ambiente.onda
             if self.pistas["extra"]:
                 # La segunda pista se tiene que notar al entrar: 6 dB por debajo de la base, ni más ni menos.
                 extra *= 0.5 * np.sqrt((base**2).mean() / (extra**2).mean())
@@ -133,19 +141,22 @@ class Pieza:
             sube = min(10 ** ((-18 - sonoridad(junto, carpeta)) / 20), 0.84 / np.abs(junto).max())
             capas = {"base": base} if not self.pistas["extra"] else {"base": base, "extra": extra}
             for capa, onda in capas.items():
-                onda = onda * sube
-                if self.bucle:
-                    # Un trozo de más por cada lado: el juego repite justo `dura` segundos en cualquier punto, y el retraso del MP3 da igual.
-                    onda = np.concatenate([onda[:, -HZ // 10:], onda, onda[:, :HZ // 5]], axis=1)
-                else:
-                    fin = min(HZ, onda.shape[1])
-                    onda[:, -fin:] *= np.linspace(1, 0, fin)
                 nombre = self.nombre if not self.pistas["extra"] else f"{self.nombre}-{capa}"
-                canales, tasa = (["-ac", "1"], "56k") if capa == "extra" else ([], "80k")
-                crudo = onda.T.astype("<f4").tobytes()
-                subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(HZ), "-ac", "2", "-i", "-", *canales, "-ar", "32000", "-c:a", "libmp3lame", "-b:a", tasa, "-map_metadata", "-1", "-id3v2_version", "0", "-write_xing", "0", str(destino / f"{nombre}.mp3")], input=crudo, check=True)
+                escribe(onda * sube, destino / f"{nombre}.mp3", self.bucle, capa == "extra")
             print(f"{self.nombre}: {self.dura:.4f} s, {20 * np.log10(sube):+.1f} dB, pico {20 * np.log10(np.abs(junto).max() * sube):.1f} dB")
         return junto * sube
+
+
+def escribe(onda, ruta, bucle, mono=False):
+    if bucle:
+        # Un trozo de más por cada lado: el juego repite justo lo que dura en cualquier punto, y el retraso del MP3 da igual.
+        onda = np.concatenate([onda[:, -HZ // 10:], onda, onda[:, :HZ // 5]], axis=1)
+    else:
+        fin = min(HZ, onda.shape[1])
+        onda = onda.copy()
+        onda[:, -fin:] *= np.linspace(1, 0, fin)
+    canales, tasa = (["-ac", "1"], "56k") if mono else ([], "80k")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(HZ), "-ac", "2", "-i", "-", *canales, "-ar", "32000", "-c:a", "libmp3lame", "-b:a", tasa, "-map_metadata", "-1", str(ruta)], input=onda.T.astype("<f4").tobytes(), check=True)
 
 
 def sonoridad(onda, carpeta):
@@ -181,6 +192,14 @@ class Ambiente:
         for canal, g in enumerate((np.cos(a), np.sin(a))):
             np.add.at(self.onda[canal], donde, sonido * volumen * g)
 
+    def cruza(self, t, sonido, volumen, desde=-1.0, hasta=1.0):
+        """Un sonido que pasa de un lado a otro."""
+        lado = np.linspace(desde, hasta, len(sonido))
+        donde = round(t * HZ) + np.arange(len(sonido))
+        vale = np.ones(len(sonido), bool) if self.bucle else donde < self.n
+        for canal, g in enumerate((np.cos((lado + 1) * np.pi / 4), np.sin((lado + 1) * np.pi / 4))):
+            np.add.at(self.onda[canal], donde[vale] % self.n, (sonido * volumen * g)[vale])
+
     def ruido(self, grave, agudo, forma, volumen):
         """Ruido entre dos frecuencias, sin corte al repetirse; `forma(t)` va de 0 a 1 con la vuelta."""
         t = np.arange(self.n) / self.n
@@ -190,116 +209,3 @@ class Ambiente:
             peso = np.exp(-(np.log(np.maximum(f, 1) / np.sqrt(grave * agudo)) / np.log(agudo / grave) * 1.7) ** 2)
             onda = np.fft.irfft(peso * np.exp(1j * fase), self.n)
             self.onda[canal] += onda / onda.std() * forma((t + canal * 0.013) % 1) * volumen
-
-
-def _t(d):
-    return np.arange(round(d * HZ)) / HZ
-
-
-def _bordes(onda, sube=0.01, baja=0.05):
-    a, b = (min(round(s * HZ), len(onda) // 2) for s in (sube, baja))
-    onda[:a] *= np.linspace(0, 1, a)
-    onda[-b:] *= np.linspace(1, 0, b)
-    return onda
-
-
-def gaviota(tono=1.0, gritos=3):
-    partes = []
-    for i in range(gritos):
-        d = 0.42 - 0.06 * i
-        t = _t(d)
-        x = t / d
-        f = tono * (850 + 700 * np.sin(np.pi * x ** 0.55) - 180 * x)
-        fase = 2 * np.pi * np.cumsum(f) / HZ
-        voz = sum(np.sin(fase * k) / k ** 1.1 for k in range(1, 7)) * (1 + 0.35 * np.sin(2 * np.pi * 38 * t))
-        partes += [_bordes(voz * np.sin(np.pi * x) ** 0.7 * (1 - 0.18 * i)), np.zeros(round(0.09 * HZ))]
-    return np.concatenate(partes) / 3
-
-
-def sirena(notas, d):
-    """Sirena de barco afinada."""
-    t = _t(d)
-    onda = sum(sum(np.sin(2 * np.pi * hz(m) * k * t + k) / k ** 1.3 for k in range(1, 9)) for m in notas)
-    return _bordes(onda * (1 + 0.04 * np.sin(2 * np.pi * 5 * t)), 0.35, 0.9) / 4
-
-
-def campana(m, d=2.5, parciales=((1, 1), (2.0, .5), (2.4, .35), (3.0, .25), (4.5, .16), (5.33, .1))):
-    t = _t(d)
-    return _bordes(sum(g * np.sin(2 * np.pi * hz(m) * r * t) * np.exp(-t * (1.6 + r * .9)) for r, g in parciales), 0.002, 0.1)
-
-
-def timbre_bici(m=88):
-    uno = np.concatenate([campana(m, 0.07, ((1, 1), (2.7, .5), (5.1, .3))) for _ in range(5)] + [campana(m, 0.7, ((1, 1), (2.7, .4)))])
-    return np.concatenate([uno, uno * 0.8])
-
-
-def claxon(notas, veces=2):
-    t = _t(0.16)
-    uno = _bordes(sum(np.tanh(2 * np.sin(2 * np.pi * hz(m) * t)) for m in notas), 0.01, 0.04)
-    return np.concatenate([np.concatenate([uno, np.zeros(round(0.07 * HZ))]) for _ in range(veces)]) / 3
-
-
-def tren(d, pulso):
-    """Traqueteo de un tren lejano, al compás."""
-    azar = np.random.default_rng(3)
-    onda = np.zeros(round(d * HZ))
-    golpe = azar.standard_normal(round(0.05 * HZ)) * np.exp(-np.linspace(0, 7, round(0.05 * HZ)))
-    golpe = np.convolve(golpe, np.ones(24) / 24, "same")
-    i = 0
-    while (i + 1) * pulso < d:
-        for dt, g in ((0, 1), (0.16, .8)):
-            a = round((i * pulso + dt * pulso) * HZ)
-            onda[a:a + len(golpe)] += golpe[: len(onda) - a] * g
-        i += 1
-    return onda * np.sin(np.pi * np.linspace(0, 1, len(onda))) * 4
-
-
-def pajaro(semilla=0):
-    azar = np.random.default_rng(semilla)
-    partes = []
-    for _ in range(azar.integers(3, 6)):
-        d = azar.uniform(0.06, 0.13)
-        t = _t(d)
-        f = azar.uniform(2600, 3600) + azar.uniform(-900, 1100) * t / d + 220 * np.sin(2 * np.pi * 32 * t)
-        partes += [_bordes(np.sin(2 * np.pi * np.cumsum(f) / HZ) * np.sin(np.pi * t / d), 0.005, 0.01), np.zeros(round(azar.uniform(0.03, 0.09) * HZ))]
-    return np.concatenate(partes)
-
-
-def silbido(d, desde, hasta, semilla=0):
-    """Racha de viento que silba entre dos alturas."""
-    t = _t(d)
-    x = t / d
-    f = desde + (hasta - desde) * np.sin(np.pi * x) ** 2
-    fino = np.random.default_rng(semilla).standard_normal(len(t))
-    suave = np.convolve(fino, np.ones(900) / 900, "same")
-    fase = 2 * np.pi * np.cumsum(f * (1 + suave * 0.5)) / HZ
-    aire = np.convolve(fino, np.ones(60) / 60, "same")
-    return (np.sin(fase) * 0.5 + aire * 2.2) * np.sin(np.pi * x) ** 1.6
-
-
-def hielo(semilla=0):
-    """El «piu» grave de un lago helado que cruje."""
-    azar = np.random.default_rng(semilla)
-    d = 0.55
-    t = _t(d)
-    f = 120 + azar.uniform(1700, 2600) * np.exp(-t * 26)
-    onda = np.sin(2 * np.pi * np.cumsum(f) / HZ) * np.exp(-t * 9)
-    onda[:400] += azar.standard_normal(400) * np.linspace(1, 0, 400) * 0.7
-    return _bordes(onda, 0.001, 0.1)
-
-
-def gota(m):
-    t = _t(0.25)
-    f = hz(m) * (1 + 0.35 * np.exp(-t * 60))
-    return _bordes(np.sin(2 * np.pi * np.cumsum(f) / HZ) * np.exp(-t * 22), 0.002, 0.05)
-
-
-def chapuzon():
-    azar = np.random.default_rng(5)
-    t = _t(1.3)
-    aire = np.convolve(azar.standard_normal(len(t)), np.ones(14) / 14, "same") * (1 - np.exp(-t * 60)) * np.exp(-t * 4) * 3
-    for i in range(9):
-        a = round((0.2 + i * 0.09) * HZ)
-        b = gota(int(azar.integers(66, 84)))
-        aire[a:a + len(b)] += b * 0.5
-    return _bordes(aire, 0.003, 0.2)

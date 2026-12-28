@@ -1,8 +1,9 @@
-// Música (séptima versión): un tema grabado por escenario y otro por escena de
-// la historia, en `src/musica/` (los compone `scripts/musica/`). Cada tema de
+// Música: un tema para los menús, otro por escenario y otro por escena de la
+// historia, en `src/musica/` (los compone `scripts/musica/`). Cada tema de
 // escenario son dos pistas a la vez, en bucle: la base y la que entra con la
-// altura, el combo o la velocidad. Se descarga solo el que hace falta, y nunca
-// con la música apagada; mientras llega, se juega en silencio.
+// altura, el combo o la velocidad. El ambiente de cada lugar (`ambiente-…`) va
+// en otra `Musica`, a la vez. Se descarga solo lo que hace falta, y nunca con la
+// música apagada; mientras llega, sigue bajo lo que sonaba.
 //
 // Los MP3 llevan un trozo de más en cada punta: el bucle es de exactamente lo
 // que dura el tema, empezando dentro del archivo, así que da igual el silencio
@@ -14,6 +15,10 @@
 export const VOLUMEN_MUSICA = 0.5;
 /** Con la partida acabada, el tema sigue de fondo. */
 export const VOLUMEN_TENUE = 0.35;
+/** El tema de todas las pantallas fuera de la partida. Es el único que, al volver, sigue por donde iba. */
+export const TEMA_MENU = "menu";
+/** Lo que tarda en irse un tema cuando llega otro. */
+const RELEVO_S = 0.3;
 /** Tras una caída, el filtro de la música baja a esta frecuencia y vuelve en `CAIDA_S` segundos. */
 export const FILTRO_CAIDA_HZ = 600;
 export const CAIDA_S = 4;
@@ -32,10 +37,15 @@ const REINTENTO_S = 15;
 
 /** Segundos de cada tema en bucle: pulsos y pulsos por minuto de `scripts/musica/generar.py`. */
 export const DURACION: Readonly<Record<string, number>> = {
+  menu: (96 * 60) / 92,
   puerto: (96 * 60) / 108,
   ciudad: (96 * 60) / 116,
   nubes: (72 * 60) / 100,
   glaciar: (96 * 60) / 84,
+  "ambiente-puerto": 47,
+  "ambiente-ciudad": 43,
+  "ambiente-nubes": 45,
+  "ambiente-glaciar": 49,
 };
 
 const ARCHIVOS = import.meta.glob<string>("../musica/*.mp3", { eager: true, query: "?url", import: "default" });
@@ -119,11 +129,15 @@ export class Musica {
     if (s) this.cortar(s.ctx.currentTime, 0.06);
   }
 
-  /** El tema de un escenario, en bucle. Si ya suena, sigue por donde va. `tenue`: de fondo, con la partida acabada. */
+  /**
+   * Un tema en bucle. Si ya suena, sigue por donde va; si no, empieza por su
+   * principio, salvo el del menú. `tenue`: de fondo, con la partida acabada.
+   */
   poner(escenario: string, tenue = false): void {
     this.tenue = tenue;
     if (this.tema === escenario) return;
     this.tema = escenario;
+    if (escenario !== TEMA_MENU) this.posiciones.delete(escenario);
     this.enBucle = true;
     this.segundo = null;
     this.capaPedida = 0;
@@ -206,11 +220,18 @@ export class Musica {
     const ahora = ctx.currentTime;
     this.soltarCortadas(ahora);
     const suena = this.encendida && !this.pausada && !this.oculta && this.tema !== "";
-    if (this.sesion && (!suena || this.sesion.tema !== this.tema)) this.cortar(ahora, suena ? 0.25 : 0.06);
+    if (this.sesion && !suena) this.cortar(ahora, 0.06);
     if (!suena) return;
-    if (!this.sesion) {
-      const base = this.leer(ctx, this.enBucle ? `${this.tema}-base` : this.tema);
-      if (!base) return;
+    if (this.sesion?.tema !== this.tema) {
+      const nombre = this.enBucle ? `${this.tema}-base` : this.tema;
+      const base = this.leer(ctx, nombre);
+      if (!base) {
+        // Lo que sonaba sigue, bajo, hasta que llegue lo nuevo; en una escena o si no va a llegar, se va.
+        if (this.sesion && this.enBucle && this.archivos.get(nombre)?.fallo === undefined) this.volumen(this.sesion, VOLUMEN_MUSICA * VOLUMEN_TENUE, ahora);
+        else this.cortar(ahora, RELEVO_S);
+        return;
+      }
+      this.cortar(ahora, RELEVO_S);
       this.sesion = this.abrir(s, base, ahora);
     }
     const sesion = this.sesion;
@@ -229,11 +250,15 @@ export class Musica {
       sesion.capa = this.capaPedida;
       mover(sesion.extra.gain, VOLUMEN_EXTRA[this.capaPedida] ?? 0, ahora, 0.5);
     }
-    const volumen = VOLUMEN_MUSICA * (this.tenue ? VOLUMEN_TENUE : 1);
-    if (sesion.volumen !== volumen) {
-      sesion.volumen = volumen;
-      mover(sesion.salida.gain, volumen, ahora, 0.35);
-    }
+    this.volumen(sesion, VOLUMEN_MUSICA * (this.tenue ? VOLUMEN_TENUE : 1), ahora);
+  }
+
+  /** Un tema que empieza por su principio entra casi de golpe, para que se oiga su primera nota; lo demás, poco a poco. */
+  private volumen(sesion: Sesion, volumen: number, ahora: number): void {
+    if (sesion.volumen === volumen) return;
+    const entra = sesion.volumen === 0 && ahora - sesion.origen < 0.1;
+    sesion.volumen = volumen;
+    mover(sesion.salida.gain, volumen, ahora, entra ? 0.04 : 0.35);
   }
 
   private abrir(s: SalidaAudio, base: AudioBuffer, ahora: number): Sesion {

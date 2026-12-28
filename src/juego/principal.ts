@@ -36,7 +36,7 @@ import { escribirTextosFijos, formatearAltura, formatearPuntos, idiomaActual, id
 import { acreditarCompra, productoDisponible, productoPorId } from "../logica/tienda.ts";
 import { Bucle, PASO_MS, VigilanteFotogramas } from "./bucle.ts";
 import { PanelTienda, vaciarMensaje } from "./tienda.ts";
-import type { NombreEscena } from "./escenas.ts";
+import { ESCENAS, type NombreEscena } from "./escenas.ts";
 import { Historia } from "./historia.ts";
 import { Tutorial } from "./introduccion.ts";
 import { PanelNiveles } from "./mapa.ts";
@@ -46,7 +46,7 @@ import { bajarRatio, esTactil, Lienzo, NIVEL_AGUA, ratioDePantalla } from "./dib
 import { Caidas, Efectos } from "./efectos.ts";
 import { Haptica, puedeVibrar } from "./haptica.ts";
 import type { Simbolo } from "./iconos.ts";
-import { Musica } from "./musica.ts";
+import { Musica, TEMA_MENU } from "./musica.ts";
 import { Sonido } from "./sonido.ts";
 import { abrir, aceptaEntrada, sinSalida, transicion, type Accion, type Flujo, type Modo, type Orden, type Panel, type Pantalla } from "./flujo.ts";
 import { estadoDeInicio } from "./inicio.ts";
@@ -117,12 +117,15 @@ const lienzo = new Lienzo(ui.lienzo(), ui.grano());
 const sonido = new Sonido();
 // La música va por su rama del mismo `AudioContext` (D1): un solo contexto en la página.
 const musica = new Musica(() => sonido.paraMusica());
+/** Lo que se oye del lugar: olas, coches, viento… */
+const ambiente = new Musica(() => sonido.paraMusica());
 const haptica = new Haptica();
 // Encender el sonido despierta el AudioContext, que no se crea hasta el primer gesto: solo se aplica si está apagado.
 if (!guardado.actual.ajustes.sonido) sonido.cambiar(false);
 if (!guardado.actual.ajustes.musica) {
   sonido.cambiarMusica(false);
   musica.cambiar(false);
+  ambiente.cambiar(false);
 }
 haptica.cambiar(guardado.actual.ajustes.vibracion);
 const movimientoReducido = window.matchMedia?.("(prefers-reduced-motion: reduce)") ?? null;
@@ -367,6 +370,16 @@ function ejecutar(orden: Orden): void {
   else if (orden.tipo === "mapa") volverAlMapa();
 }
 
+/** Lo que falta de la historia entera, si se está viendo seguida desde Ajustes. */
+let pelicula: NombreEscena[] = [];
+
+/** Las escenas ya vistas, seguidas (octava versión). */
+function verPelicula(): void {
+  const [primera, ...resto] = (Object.keys(ESCENAS) as NombreEscena[]).filter((e) => guardado.actual.v7.escenas.includes(e));
+  pelicula = resto;
+  actuar({ tipo: "verHistoria", escena: primera ?? "puerto" });
+}
+
 /** Una escena de la historia, con su música: ocupa toda la pantalla y el juego de debajo no se pinta. */
 function mostrarHistoria(escena: NombreEscena): void {
   ui.avisoToque().hidden = true;
@@ -374,6 +387,7 @@ function mostrarHistoria(escena: NombreEscena): void {
   musica.ponerEscena(`historia-${escena}`, () => historia.segundo);
   cambiarEstado("historia");
   historia.abrir(escena);
+  if (pelicula[0]) musica.precargar(`historia-${pelicula[0]}`);
 }
 
 /** El mapa sigue por donde estaba cuando empezó la escena. */
@@ -1459,38 +1473,56 @@ let miradoDesde = 0;
 const MIRADA_MS = 400;
 
 /**
- * Música en cada fotograma: el tema del escenario que se ve o, en el mapa, el
- * del mundo que se mira. Se para en la pausa o con un panel sobre la partida, y
- * al acabarla sigue de fondo. En la primera visita no suena hasta el primer
- * toque. `data-musica` (tema y capa) y `data-suena` (el que suena de verdad)
- * son para las pruebas. Con `window.__costeMusica`, que solo pone la prueba de
+ * Música en cada fotograma: en la partida, el tema de su escenario, que al
+ * acabarla sigue de fondo; fuera, el del menú. Con ella, el ambiente del lugar:
+ * el de la partida, el del inicio o, en el mapa, el del mundo que se mira. Todo
+ * se para en la pausa o con un panel sobre la partida. En la primera visita no
+ * suena nada hasta el primer toque. `data-musica` (tema y capa), `data-suena`
+ * (el que suena de verdad) y `data-ambiente` son para las pruebas. Con `window.__costeMusica`, que solo pone la prueba de
  * rendimiento, se anota lo que tarda cada vuelta (D4).
  */
 function sonarMusica(): void {
   const juego = ui.juego();
+  const { escenario } = juego.dataset;
   const mirado = flujo.pantalla === "niveles" ? ui.niveles().dataset.mundo : undefined;
   // La historia pone la suya (`mostrarHistoria`).
   if (!historia.abierta && mirado !== mundoMirado) {
     mundoMirado = mirado;
     miradoDesde = performance.now();
   }
-  // En el mapa, al pasar de largo por un mundo no se cambia (ni se baja) su música.
-  if (!historia.abierta && (!mirado || performance.now() - miradoDesde > MIRADA_MS)) musica.poner(mirado || (juego.dataset.escenario ?? ""), partida === null && escena !== null);
+  if (historia.abierta) {
+    ambiente.poner("");
+  } else {
+    const jugando = escena !== null;
+    if (escenario) musica.poner(jugando ? escenario : TEMA_MENU, jugando && !partida);
+    // En el mapa, al pasar de largo por un mundo no se cambia (ni se baja) su ambiente.
+    if (!mirado || performance.now() - miradoDesde > MIRADA_MS) {
+      const lugar = mirado || escenario;
+      ambiente.poner(lugar ? `ambiente-${lugar}` : "", !partida);
+      // Con el menú ya sonando, se baja el tema de la partida que puede empezar.
+      if (lugar && musica.suena === TEMA_MENU && (!mirado || document.querySelector("#ventana-nivel[open]"))) musica.precargar(`${lugar}-base`);
+    }
+  }
   if (!partida) musica.pedirCapa(null);
-  musica.pausar(partida !== null && flujo.pantalla !== "jugando");
+  const parada = partida !== null && flujo.pantalla !== "jugando" && !historia.abierta;
+  musica.pausar(parada);
+  ambiente.pausar(parada);
   const coste = (window as { __costeMusica?: number[] }).__costeMusica;
   if (coste) {
     const desde = performance.now();
     musica.programar();
+    ambiente.programar();
     coste.push(performance.now() - desde);
   } else {
     musica.programar();
+    ambiente.programar();
   }
-  const pintada = `${musica.etiqueta}|${musica.suena}`;
+  const pintada = `${musica.etiqueta}|${musica.suena}|${ambiente.suena}`;
   if (pintada === musicaPintada) return;
   musicaPintada = pintada;
   juego.dataset.musica = musica.etiqueta;
   juego.dataset.suena = musica.suena;
+  juego.dataset.ambiente = ambiente.suena;
 }
 
 /** Contadores de efectos en `data-efectos`, solo para las pruebas; se escriben cuando cambian. */
@@ -1578,6 +1610,7 @@ function pintarAjustes(): void {
   ui.ajusteVibracion().hidden = !puedeVibrar();
   if (MEDICION_ACTIVA) pintarInterruptor(ui.ajusteMedicion(), guardado.actual.v5.ajustes.medicion);
   ui.ajustesAvisosMensaje().textContent = "";
+  ui.ajustesHistoria().hidden = !guardado.actual.v7.escenas.includes("puerto");
   panelCopia.pintar();
   pintarIdiomas();
 }
@@ -1627,6 +1660,7 @@ ui.ajusteMusica().addEventListener("click", () => {
   const activa = !musica.activa;
   // Antes que `Sonido`: al apagarla, la música aún tiene salida para cortarse sin chasquido.
   musica.cambiar(activa);
+  ambiente.cambiar(activa);
   sonido.cambiarMusica(activa);
   guardado.cambiar((p) => ({ ...p, ajustes: { ...p.ajustes, musica: activa } }));
   pintarAjustes();
@@ -1652,8 +1686,11 @@ if (MEDICION_ACTIVA) {
 }
 // La historia (séptima versión): la escena vista, terminada o saltada, se apunta.
 const historia = new Historia({
-  acabar: (escena) => {
+  acabar: (escena, saltada) => {
     if (!guardado.actual.v7.escenas.includes(escena)) guardado.cambiar((p) => ({ ...p, v7: { ...p.v7, escenas: [...new Set([...p.v7.escenas, escena])] } }));
+    const sigue = saltada ? undefined : pelicula.shift();
+    if (sigue) return mostrarHistoria(sigue);
+    pelicula = [];
     actuar({ tipo: "acabarHistoria" });
   },
   musicaLista: () => musica.lista,
@@ -1667,6 +1704,7 @@ const tutorial = new Tutorial({
   },
 });
 prepararInstalar(ui.ajustesInstalar(), ui.instalarIphone());
+ui.ajustesHistoria().addEventListener("click", verPelicula);
 ui.ajustesTutorial().addEventListener("click", () => actuar({ tipo: "verTutorial" }));
 ui.ajustesAvisos().addEventListener("click", () => {
   guardado.cambiar(olvidarNovedades);
@@ -1842,6 +1880,7 @@ ui.botonDescargar().addEventListener("click", async () => {
 document.addEventListener("visibilitychange", () => {
   sonido.visibilidad(document.hidden);
   musica.ocultar(document.hidden);
+  ambiente.ocultar(document.hidden);
   // Al ocultar la pestaña, la partida queda en pausa con su panel: al volver no sigue sola (E3, T29).
   if (document.hidden && flujo.pantalla === "jugando") actuar({ tipo: "pausar" });
   if (document.visibilityState !== "visible") return;

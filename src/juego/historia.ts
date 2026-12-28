@@ -1,9 +1,9 @@
-// La historia (séptima versión): enseña una escena de `escenas.ts` a pantalla
+// La historia: enseña una escena de `escenas.ts` a pantalla
 // completa, con su música. Aquí están el reloj, los lienzos y cómo se salta;
 // los dibujos, en `escenas.ts`. Cada plano lleva su propio `Lienzo`, el mismo
 // del juego, que le pone el cielo, la costa y el mar de su escenario.
 import { Lienzo, type CapaEfectos } from "./dibujo.ts";
-import { ESCENAS, type Escena, type NombreEscena, type Plano, type Vista } from "./escenas.ts";
+import { ESCENAS, ponerVoces, type Escena, type NombreEscena, type Plano, type Vista } from "./escenas.ts";
 import { escenarioPorId, TEMA_RISO } from "./temas.ts";
 
 /** Lo que se espera, como mucho, a que llegue la música: con mala conexión, la escena sale sin ella y la coge después. */
@@ -19,8 +19,8 @@ const SIN_TOQUES_MS = 700;
 const MEDIO_ALTO = 0.475;
 
 export type AccionesHistoria = {
-  /** La escena ha terminado o se ha saltado. */
-  acabar(nombre: NombreEscena): void;
+  /** La escena ha terminado o, `saltada`, se ha cortado. */
+  acabar(nombre: NombreEscena, saltada: boolean): void;
   /** ¿Se puede empezar ya con su música? */
   musicaLista(): boolean;
   reducido(): boolean;
@@ -116,6 +116,7 @@ export class Historia {
   /** Empieza la escena (con `#historia` ya a la vista): monta un plano por fotograma mientras llega la música. */
   abrir(nombre: NombreEscena): void {
     this.nombre = nombre;
+    ponerVoces(nombre);
     this.segundos = 0;
     this.empezada = false;
     this.abiertaEn = this.ultimo = performance.now();
@@ -130,7 +131,7 @@ export class Historia {
     porId("historia-saltar").focus();
   }
 
-  acabar(): void {
+  acabar(saltada = true): void {
     const nombre = this.nombre;
     if (!nombre) return;
     this.nombre = null;
@@ -138,7 +139,7 @@ export class Historia {
     this.lienzos = [];
     porId("historia-planos").replaceChildren();
     delete porId("historia").dataset.escena;
-    this.acciones.acabar(nombre);
+    this.acciones.acabar(nombre, saltada);
   }
 
   /** En cada fotograma, mientras está abierta. */
@@ -152,7 +153,7 @@ export class Historia {
     else if (!this.empezada) this.empezada = this.acciones.musicaLista() || ahora - this.abiertaEn > ESPERA_MUSICA_MS;
     if (this.empezada) this.segundos += pasado / 1000;
     if (this.segundos >= escena.dura) {
-      this.acabar();
+      this.acabar(false);
       return;
     }
     this.pintar(escena);

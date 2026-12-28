@@ -1,10 +1,12 @@
 """La música de las escenas de la historia, medida al compás de cada una.
 
 A 96 pulsos por minuto un compás dura 2,5 segundos. Los golpes importantes
-(chapuzones, cajas que se apilan) caen en un pulso; `src/juego/historia.ts` usa
-esos mismos segundos: si se cambia uno, se cambia el otro.
+(chapuzones, cajas que se apilan) caen en un pulso; `src/juego/escenas.ts` usa
+esos mismos segundos: si se cambia uno, se cambia el otro. Lo que pasa en cada
+escena está en `docs/diseno/historia.md`; las voces, en `src/musica/voces.json`.
 """
 from motor import *
+from sonidos import *
 
 PULSO_S = 0.625
 
@@ -43,108 +45,233 @@ def _final(p, compas, acorde="C", brillo=True):
     p.toca(0, 70, 64, 60, [(compas * 4, 2, 49, 46)], tambor=True)
 
 
+def _guitarra(p, acordes, volumen=84, v=58, programa=24):
+    """Un acorde por pulso y compás; `None`, silencio."""
+    p.toca(programa, volumen, 44, 35, [(c * 4 + g, .5, m, v) for c, x in enumerate(acordes) if x for g in range(4) for m in sorted(cerca(k, 57) for k in ACORDES[x])])
+
+
+def _persigue(p, desde, compases, acordes, v=84):
+    """La persecución: contrabajo que anda y escobillas. Suena siempre que van detrás de la gaviota."""
+    bajo = []
+    for i in range(compases):
+        x = ACORDES[acordes[i % len(acordes)]]
+        r = cerca(x[0], 40)
+        bajo += [((desde + i) * 4 + g, .9, m, v) for g, m in enumerate((r, cerca(x[1], r + 4), cerca(x[2], r + 6), cerca(x[1], r + 4)))]
+    p.toca(32, 110, 62, 20, bajo)
+    p.toca(40, 100, 64, 25, [((desde + c) * 4 + g, .2, k, w) for c in range(compases) for g, k, w in ((0, 51, 58), (1, 51, 66), (1.66, 51, 42), (2, 51, 58), (3, 51, 66), (3.66, 51, 42), (1, 38, 46), (3, 38, 46))], tambor=True)
+
+
+GAVIOTA = "G5:.34 E6:.66 D6:.5 B5:.5"  # Su motivo, en flautín: se oye cada vez que manda ella.
+
+
+def _gaviota(p, *pulsos, v=80, octava=0):
+    p.toca(72, 92, 80, 55, [n for t in pulsos for n in melodia(GAVIOTA, v, t, octava)])
+
+
+def _torre(a, *segundos):
+    """Cajas que se apilan: salto, golpe y cada una un poco más aguda."""
+    for i, t in enumerate(segundos):
+        a.pon(t - .32, salto(0.8 + .14 * i), .05, -.2 + .1 * i)
+        a.pon(t, golpe(0.85 + .16 * i, i), .24, -.1 + .1 * i, .15)
+
+
 def historia_puerto():
-    """8 compases, 20 s: la grúa (0), la caída (5, agua en 7), sola en el agua (7,5), las amigas se apilan (12,5) y el abrazo (17,5)."""
-    p = _pieza("historia-puerto", 8, 0.4)
-    p.toca(21, 84, 78, 45, melodia("E4:1 G4:1 C5:2  A4:1 G4:1 B4:2", 74, largo=8))
-    p.toca(71, 100, 54, 50, melodia("C4:.5 E4:.5 G4:.5 A4:1.5 G4:1  A4:.5 C5:.5 D5:1.5 E5:1.5", 84, largo=8)
-           + melodia("-:.5 A3:1 C4:1 E4:1.5  D4:1 C4:1 A3:2", 70, 12, largo=8)
-           + melodia("C5:1 E5:1 G5:2", 88, 28, largo=4))
-    p.toca(24, 86, 44, 35, [(c * 4 + g, .5, m, 60) for c, x in ((0, "C"), (1, "F"), (5, "F"), (6, "G")) for g in (0, 1, 2, 3) for m in sorted(cerca(k, 57) for k in ACORDES[x])])
-    # La caída: el cable tiembla y la caja baja de nota en nota hasta el agua.
-    p.toca(44, 90, 64, 60, [(8, 3, m, 62) for m in (62, 65, 69)])
-    p.toca(13, 100, 70, 40, [(9.5 + i * .2, .2, m, 96 - 3 * i) for i, m in enumerate((84, 81, 79, 76, 72, 69, 67, 64, 60))])
-    p.toca(47, 110, 64, 60, [(11.2, 1.5, 36, 96)])
-    p.toca(8, 78, 84, 85, [(12 + g, 1.4, nota(n), 50) for g, n in ((0, "E6"), (1.5, "C6"), (3, "A5"), (4, "F6"), (5.5, "C6"), (7, "A5"))])
-    _colchon(p, [("C", -8), ("F", -6), (None, 0), ("Am", -10), ("F", -10), ("F", 0), ("G", 8), ("C", 14)])
-    _apilar(p, 5)
-    p.toca(45, 80, 60, 50, [(24 + g * .5, .4, m, 62 + 4 * g) for g, m in enumerate((67, 71, 74, 71, 74, 79, 83, 86))])
-    _final(p, 7)
+    """9 compases, 22,5 s: su etiqueta (0), la gaviota se la quita (5), al agua (6,4), la torre (10 a 12,5) y el tranvía (18,1)."""
+    p = _pieza("historia-puerto", 9, 0.4)
+    p.toca(21, 84, 78, 45, melodia("E4:1 G4:1 C5:2  A4:1 G4:1 E4:2", 72, largo=8))
+    p.toca(71, 100, 54, 50, melodia("C4:.5 E4:.5 G4:.5 A4:1.5 G4:1  E4:.5 G4:.5 A4:.5 C5:1.5 -:1", 82, largo=8))
+    p.toca(8, 84, 80, 70, melodia("C5:.5 E5:.5 G5:.5 A5:1.5 G5:1", 62, 2, 1, largo=4))
+    _guitarra(p, ("C", "F"))
+    _gaviota(p, 7, 12.5, 24.5)
+    p.toca(44, 92, 64, 50, [(7, 1.2, m, 74) for m in (62, 65, 69)] + [(8, 2, m, 82) for m in (62, 65, 68)])
+    p.toca(47, 110, 64, 60, [(8, 1, 38, 92), (10.24, 1.5, 36, 100)])
+    p.toca(13, 100, 70, 40, [(8.8 + i * .16, .15, m, 92) for i, m in enumerate((84, 81, 79, 76, 72, 69, 67, 64, 60))])
+    _colchon(p, [(None, 0), (None, 0), (None, 0), ("Am", -6), ("F", 0), ("C", 8), ("F", 0), ("G", 0), ("C", 10)])
+    _apilar(p, 4)
+    _final(p, 5, "C", False)
+    p.toca(71, 100, 54, 50, melodia("A4:1 C5:1 E5:1.5 -:.5  D5:.5 E5:.5 G5:1 A5:1.5 -:.5  G5:1 E5:1 C5:2", 84, 24, largo=12))
+    _persigue(p, 7, 2, ("G", "C"))
     a = p.ambiente
-    a.ruido(180, 1500, lambda t: 0.5 + 0.5 * np.sin(np.pi * ((t * 5) % 1)) ** 2, 0.010)
-    a.pon(1.2, gaviota(), .03, -.5, .7)
-    a.pon(7.0, chapuzon(), .11, .1, .5)
-    a.pon(17.6, gaviota(1.1, 2), .025, .6, .7)
+    a.ruido(140, 1200, lambda t: 0.5 + 0.5 * np.sin(np.pi * ((t * 5) % 1)) ** 2, 0.013)
+    for t in (0, 5.5, 11, 16.5):
+        a.cruza(t, grabado(122, 60, 6), .07, -.5, .4)
+    a.pon(1.9, campana(nota("G5")), .03, .5, 1.2)
+    a.pon(3.9, gaviota(1.0, 2), .12, .8, .7)
+    a.cruza(4.3, aleteo(6), .12, .9, .1)
+    a.pon(5.0, papel(.4), .2, .1)
+    a.cruza(5.25, llamada(1.05, 5), .13, .2, .8)
+    a.pon(5.75, salto(1.1), .06, .2)
+    a.pon(6.4, chapuzon(), .14, .4, .5)
+    a.pon(8.6, llamada(1.0, 6), .11, .7, .8)
+    _torre(a, 10, 10.625, 11.25)
+    a.pon(11.45, rafaga(.35, 3, 500, 3000), .1, .3)
+    a.pon(11.75, cuerda(.35), .06, .4)
+    a.pon(11.97, chapuzon(), .07, .5, .4)
+    _torre(a, 12.5)
+    a.pon(15.2, gaviota(1.0, 3), .06, .8, 1.6)
+    a.pon(17.9, tranvia(), .13, -.8, .4)
+    a.cruza(18.0, tren(4.5, PULSO_S), .12, -.9, .9)
+    a.pon(18.75, frenazo(.35), .02, -.1)
+    for i, t in enumerate((19.375, 19.7, 20.0, 20.3)):
+        a.pon(t, golpe(1.1 + .1 * i, i + 5), .12, -.2 + .1 * i)
+    a.pon(20.6, tranvia(3), .11, .2, .4)
+    hablan(a, "puerto")
     return p
 
 
 def historia_ciudad():
-    """6 compases, 15 s: el tranvía (0), ninguna puerta es la suya (5) y la torre en la azotea (10)."""
-    p = _pieza("historia-ciudad", 6, 0.3)
-    p.toca(32, 110, 62, 20, [(c * 4 + g, .9, m, 88) for c, linea in enumerate(((36, 40, 43, 45), (45, 43, 40, 43), (38, 41, 45, 41), (43, 41, 38, 43), (41, 45, 48, 47), (36, 43, 48, 36))) for g, m in enumerate(linea)])
-    p.toca(0, 86, 42, 35, [(c * 4 + g, .4, m, 60) for c, x in enumerate(("C6", "Am7", "Dm7", "G7", "F7+")) for g in (.66, 2, 3.66) for m in sorted(cerca(k, 62) for k in ACORDES[x])])
-    p.toca(59, 104, 56, 45, melodia("-:.66 C4:.67 E4:.67 G4:.5 A4:1.5  G4:.66 A4:.34 C5:1 E5:2", 86)
-           + melodia("D5:1 A4:1 F4:2  D5:1 B4:1 G4:2", 78, 8, largo=8) + melodia("C5:.66 E5:.34 G5:3", 92, 20))
-    p.toca(11, 96, 80, 60, melodia("-:2 C5:.66 A4:1.34  -:2 B4:.66 G4:1.34", 74, 8))
-    p.toca(40, 100, 64, 25, [(c * 4 + g, .2, k, v) for c in range(5) for g, k, v in ((0, 51, 60), (1, 51, 68), (1.66, 51, 44), (2, 51, 60), (3, 51, 68), (3.66, 51, 44), (1, 38, 46), (3, 38, 46))], tambor=True)
-    _apilar(p, 4, ("C5", "D5", "F5", "G5", "A5"), 0, .75)
-    _colchon(p, [(None, 0)] * 4 + [("F", 0), ("C", 10)])
-    _final(p, 5, "C6")
+    """8 compases, 20 s: en tranvía (0), la torre (6,25 a 8,125), la gaviota se escapa (10) y el globo (12,5; despega en 17,5)."""
+    p = _pieza("historia-ciudad", 8, 0.3)
+    _persigue(p, 0, 2, ("C6", "Am7"), 88)
+    p.toca(0, 86, 42, 35, [(c * 4 + g, .4, m, 60) for c, x in enumerate(("C6", "Am7")) for g in (.66, 2, 3.66) for m in sorted(cerca(k, 62) for k in ACORDES[x])])
+    p.toca(59, 104, 56, 45, melodia("-:.66 C4:.67 E4:.67 G4:.5 A4:1.5  G4:.66 A4:.34 C5:1 E5:2", 84, largo=8))
+    _gaviota(p, 5, 13.8, 16)
+    p.toca(45, 100, 60, 40, [(8 + g * .5, .4, m, 66 + 2 * g) for g, m in enumerate((48, 55, 50, 57, 52, 59, 53, 60, 55, 62, 57, 64, 59, 66))])
+    _apilar(p, 2, ("C5", "D5", "E5", "G5"), 2)
+    p.toca(13, 100, 70, 40, [(16.6 + i * .16, .15, m, 88) for i, m in enumerate((86, 83, 79, 76, 72, 69, 65, 62))])
+    p.toca(47, 104, 64, 60, [(17.8, 1.4, 38, 90)])
+    _colchon(p, [(None, 0)] * 4 + [("F", -10), ("Am", -10), ("F", 4), ("C", 14)], v=52)
+    p.toca(66, 90, 60, 60, melodia("E4:1.5 D4:.5 C4:1 -:1", 72, 20, largo=4))
+    p.toca(59, 100, 56, 50, melodia("A4:.5 C5:.5 D5:.5 E5:1.5 -:1  G5:1 A5:1 C6:2", 84, 24, largo=8))
+    _final(p, 7, "C6")
     a = p.ambiente
-    a.ruido(70, 420, lambda t: 0.7 + 0.3 * np.sin(2 * np.pi * t * 3), 0.009)
-    a.pon(0.6, timbre_bici(88), .02, .5, .4)
-    a.pon(0, tren(5, PULSO_S), .05, -.2, .4)
-    a.pon(4.4, claxon((60, 64)), .02, -.6, .8)
+    a.ruido(70, 420, lambda t: 0.7 + 0.3 * np.sin(2 * np.pi * t * 3), 0.014)
+    a.cruza(0, tren(5.2, PULSO_S), .14, -.2, .2)
+    a.pon(0.2, tranvia(3), .11, -.3, .4)
+    a.pon(1.9, claxon((60, 64)), .07, .7, .5)
+    a.cruza(2.2, coche(2.6), .12, .9, -.9)
+    a.pon(3.2, gaviota(1.0, 2), .09, .8, .7)
+    a.pon(4.7, frenazo(.4), .03, 0)
+    a.cruza(6.8, coche(3, .85, 3), .07, -.9, .9)
+    a.pon(8.55, gaviota(1.15, 2), .07, .3, .7)
+    _torre(a, 6.25, 6.875, 7.5, 8.125)
+    for t in (8.9, 9.3):
+        a.pon(t, cuerda(.5, int(t * 10)), .07, 0)
+    a.pon(9.7, papel(.2, 3), .08, .1)
+    a.pon(10.0, llamada(1.1, 6), .14, .3, .8)
+    a.cruza(10.0, aleteo(10), .12, .1, .8)
+    for i, t in enumerate((11.0, 11.15, 11.32, 11.5)):
+        a.pon(t, golpe(.8 + .15 * i, i + 3), .2, -.4 + .25 * i, .2)
+    a.pon(12.9, gaviota(1.0, 3), .035, .3, 2.0)
+    a.pon(14.6, rafaga(1.2, 6), .04, .4)
+    for i, t in enumerate((15, 15.375, 15.75, 16.125)):
+        a.pon(t - .3, salto(.8 + .12 * i), .05, .2)
+        a.pon(t, golpe(1 + .12 * i, i + 9), .14, .3)
+    a.pon(16.8, papel(.15, 7), .1, .5)
+    a.pon(17.0, cuerda(.5, 8), .07, .5)
+    a.pon(17.4, quemador(1.6), .14, .3, .2)
+    a.pon(19.2, quemador(.8), .08, .3, .3)
+    hablan(a, "ciudad")
     return p
 
 
 def historia_nubes():
-    """6 compases, 15 s: por encima de las nubes (0), el viento se lleva la pegatina (5; la atrapan en 9,375) y el globo (10)."""
-    p = _pieza("historia-nubes", 6, 0.75)
-    p.toca(73, 104, 56, 75, melodia("C5:1 E5:1 G5:1 A5:1  B5:2 G5:2", 80, largo=8) + melodia("A5:1 C6:1 D6:2  E6:1 D6:1 C6:2", 84, 16, largo=8))
-    p.toca(46, 100, 44, 70, [(c * 4 + g * .5, 2, m, 66) for c, x in enumerate(("C7+", "Em", None, None, "F", "C")) if x for g, m in enumerate(sorted(cerca(k, z) for z in (50, 62, 74) for k in ACORDES[x])[:8])])
-    # La pegatina revolotea: escalas rápidas que suben y bajan, y el salto de quien la atrapa.
-    p.toca(8, 100, 80, 70, [(8 + i * .25, .3, m, 66 + (i % 4 == 0) * 10) for i, m in enumerate((76, 77, 79, 81, 83, 84, 86, 88, 86, 84, 83, 81, 84, 86, 88, 89, 91, 89, 88, 86, 88, 89, 91, 93))])
-    p.toca(45, 100, 60, 45, [(8 + g, .4, m, 80) for g, m in enumerate((53, 60, 53, 62, 55, 62, 55))])
-    p.toca(14, 90, 70, 80, [(15, 3, 79, 84), (15, 3, 72, 74)])
-    p.toca(10, 88, 80, 70, melodia("C6:.5 E6:.5 G6:.5 A6:.5 G6:1 E6:1", 80, 20, largo=4))
-    _colchon(p, [("C7+", 0), ("Em", 0), ("F", 6), ("G", 10), ("F", 6), ("C", 8)])
-    _final(p, 5)
+    """8 compases, 20 s: sobre las nubes (0), la tormenta (5; rayo en 6,25), se le cae la etiqueta (8,125), la salvan (11,25) y la nieve (13,75)."""
+    p = _pieza("historia-nubes", 8, 0.75)
+    p.toca(73, 104, 56, 75, melodia("C5:1 E5:1 G5:1 A5:1  C6:2 G5:2", 80, largo=8))
+    p.toca(46, 100, 44, 70, [(c * 4 + g * .5, 2, m, 64) for c, x in enumerate(("C7+", "F")) for g, m in enumerate(sorted(cerca(k, z) for z in (50, 62, 74) for k in ACORDES[x])[:8])])
+    _gaviota(p, 3.5, 26.5, v=74)
+    # La tormenta: trémolo, timbal y escalas que suben hasta que la cogen.
+    p.toca(44, 104, 64, 60, [(8 + c * 4, 4, m, 70 + 6 * c) for c, x in enumerate(("Am", "Dm")) for m in sorted(cerca(k, 60) for k in ACORDES[x])] + [(16, 2, m, 86) for m in (60, 63, 66, 69)])
+    p.toca(47, 112, 64, 60, [(10, 2, 33, 104)] + [(12 + g * .5, .4, 38, 60 + 5 * g) for g in range(11)])
+    p.toca(45, 104, 56, 45, [(12 + g * .25, .22, m, 70 + g) for g, m in enumerate((57, 60, 64, 60, 57, 60, 65, 60, 59, 62, 65, 62, 59, 62, 67, 62, 60, 63, 66, 69, 72, 75))])
+    p.toca(14, 90, 70, 80, [(18, 3, 79, 86), (18, 3, 72, 76)])
+    _colchon(p, [("C7+", -6), ("F", -4), (None, 0), (None, 0), (None, 0), ("F", 2), ("Am", -4), ("F", 6)])
+    p.toca(60, 100, 72, 85, melodia("C4:1 F4:1 A4:2  G4:1 E4:1 C5:2  A4:1 C5:1 D5:2", 80, 20, largo=12))
+    p.toca(8, 92, 82, 85, [(24 + i * .5, .9, m, 54) for i, m in enumerate((88, 84, 81, 84, 86, 81, 77, 81, 89, 84, 81, 84, 86, 88, 91, 93))])
     a = p.ambiente
-    a.ruido(250, 1100, lambda t: 0.4 + 0.6 * np.exp(-((t - .38) / .13) ** 2), 0.016)
-    a.pon(4.6, silbido(4.2, 420, 980, 3), .035, -.3, .8)
-    a.pon(1.8, pajaro(2), .02, .6, .8)
+    a.ruido(250, 1100, lambda t: 0.25 + 0.75 * np.exp(-((t - .4) / .14) ** 2), 0.035)
+    a.pon(0.2, quemador(1.2), .1, 0, .3)
+    a.pon(1.0, pajaro(2), .05, .6, .8)
+    a.pon(2.6, gaviota(1.0, 2), .08, .6, 1.0)
+    for i, t in enumerate((5.0, 6.8, 8.4, 9.9)):
+        a.cruza(t, rafaga(2.2, i, 260, 1800), .16, .9, -.9)
+        a.pon(t, silbido(2.4, 420, 900, i), .05, .3, .8)
+    a.pon(6.3, trueno(), .26, .3, .5)
+    a.pon(9.0, trueno(2.6, 6), .13, -.6, .8)
+    a.pon(7.4, llamada(1.2, 5), .11, .5, .6)
+    a.pon(8.125, papel(.7, 4), .14, .3)
+    a.cruza(8.4, papel(2.2, 5), .06, .2, -.9)
+    a.pon(9.375, gaviota(1.35, 2), .13, .6, .5)
+    a.pon(10.9, salto(1.1), .07, .3)
+    a.pon(11.25, golpe(1.2, 2), .22, .3, .2)
+    a.pon(11.5, gaviota(1.2, 1), .07, .2, .4)
+    a.pon(15.0, papel(.25, 8), .05, .2)
+    a.pon(16.0, gaviota(1.0, 2), .10, .2, .5)
+    a.pon(17.6, silbido(2.4, 380, 640, 21), .04, .5, 1.6)
+    hablan(a, "nubes")
     return p
 
 
 def historia_glaciar():
-    """6 compases, 15 s: el tobogán de hielo (0, frenan en 4,375), las cajas dormidas (5) y el despertar (10; el hielo cruje en 11,25)."""
-    p = _pieza("historia-glaciar", 6, 0.8)
-    p.toca(8, 104, 80, 75, [(i * .25, .3, 96 - m, 76) for i, m in enumerate((0, 1, 3, 5, 3, 5, 7, 8, 7, 8, 10, 12, 10, 12, 13, 15, 13, 15, 17, 19, 17, 19, 20, 22, 24, 24, 24))])
-    p.toca(45, 104, 60, 45, [(g * .5, .3, cerca(ACORDES["C" if g < 8 else "G"][(0, 2, 1, 2)[g % 4]], 58), 78) for g in range(14)])
-    p.toca(47, 100, 64, 60, [(7, 1.5, 43, 90)])
-    p.toca(68, 88, 58, 85, melodia("-:1 A4:1 C5:1 E5:1  D5:1.5 C5:.5 A4:2", 66, 8, largo=8))
+    """8 compases, 20 s: aterrizan (0,6), siguen a la gaviota, el nido (5), el refugio (10 a 11,875) y le devuelve la etiqueta (15,625)."""
+    p = _pieza("historia-glaciar", 8, 0.8)
+    p.toca(47, 100, 64, 60, [(1, 1.5, 41, 96)])
+    p.toca(8, 100, 80, 75, [(1 + i * .25, .3, m, 70) for i, m in enumerate((96, 93, 91, 88, 86, 84))])
+    _gaviota(p, 3.5, 22.4, 28.6, v=70)
+    p.toca(45, 104, 60, 45, [(4 + g * .5, .4, cerca(ACORDES["Am"][(0, 2, 1, 2)[g % 4]], 57), 74) for g in range(8)])
+    p.toca(68, 92, 58, 85, melodia("A4:1 C5:1 E5:2  D5:1 C5:1 A4:2", 68, 8, largo=8))
     p.toca(14, 70, 84, 90, [(8, 3, 76, 50), (11, 1, 81, 44), (12, 3, 77, 50), (14, 2, 72, 44)])
-    p.toca(52, 84, 64, 100, [(c * 4, 4, m, v) for c, x, v in ((2, "Am", 46), (3, "F", 48), (4, "F", 62), (5, "C", 74)) for m in sorted(cerca(k, 66) for k in ACORDES[x])])
-    _colchon(p, [("C", -4), ("G", -4), ("Am", -10), ("F", -8), ("G", 6), ("C", 14)], 49)
-    p.toca(60, 100, 70, 85, melodia("G3:1 A3:1 B3:1 D4:1  C4:1 E4:1 G4:2", 86, 16, largo=8))
-    _apilar(p, 4, ("G5", "A5", "D6"), 2, .5)
-    _final(p, 5)
+    _colchon(p, [(None, 0), ("Am", -8), ("Am", -8), ("F", -8), ("F", 2), ("C", 10), ("F", 8), ("C", 12)], 49)
+    p.toca(52, 84, 64, 100, [(c * 4, 4, m, v) for c, x, v in ((4, "F", 50), (5, "C", 66), (6, "F", 66), (7, "C", 74)) for m in sorted(cerca(k, 66) for k in ACORDES[x])])
+    _apilar(p, 4, ("C5", "E5", "G5", "C6"))
+    p.toca(60, 104, 70, 85, melodia("C4:.5 E4:.5 G4:.5 A4:2.5  C5:1 A4:1 G4:2  E4:1 G4:1 C5:2", 86, 20, largo=12))
+    _final(p, 7)
     a = p.ambiente
-    a.ruido(300, 900, lambda t: 0.6 + 0.4 * np.sin(2 * np.pi * t * 2), 0.010)
-    a.pon(5, silbido(4.5, 380, 640, 21), .02, .4, 1.6)
-    for t, i in ((11.25, 1), (11.45, 4), (11.7, 2)):
-        a.pon(t, hielo(i), .07, (-.5, .2, .6)[i % 3], 1.6)
+    a.ruido(300, 1000, lambda t: np.where(t < .55, 0.7 + 0.3 * np.sin(2 * np.pi * t * 6), np.maximum(.12, 1 - (t - .5) * 9)), 0.03)
+    a.pon(0.1, rafaga(.9, 3), .14, -.3)
+    a.pon(0.625, golpe(.6), .28, 0, .5)
+    a.pon(0.7, nieve_pisada(3, .2), .12, .1)
+    a.pon(2.2, gaviota(1.0, 2), .11, .5, .8)
+    a.cruza(2.9, nieve_pisada(7, .31), .12, -.3, .6)
+    a.pon(3.6, silbido(4.0, 380, 700, 21), .07, -.4, 1.6)
+    for i, t in enumerate((5.2, 7.2, 8.4)):
+        a.pon(t, pio(3 + i % 2, .9 + .08 * i, i), .07, .2, .4)
+    a.pon(7.6, rafaga(1.8, 8, 300, 1900), .13, -.4)
+    _torre(a, 10, 10.625, 11.25, 11.875)
+    a.pon(12.3, pio(5, 1.1, 7), .09, .1, .3)
+    a.pon(13.0, pio(4, 1.2, 8), .06, .3, .3)
+    a.pon(14.2, gaviota(.95, 2), .10, .3, .6)
+    a.pon(14.9, papel(.3, 2), .10, .2)
+    a.pon(15.625, papel(.25, 3), .13, 0)
+    a.pon(17.6, pio(4, 1.15, 9), .06, .4, .3)
+    a.pon(18.1, papel(.3, 6), .1, .3)
+    for t, i in ((3.3, 1), (13.6, 4)):
+        a.pon(t, hielo(i), .08, -.7, 1.8)
+    hablan(a, "glaciar")
     return p
 
 
 def historia_final():
-    """7 compases, 17,5 s: la aurora (0), dos pegatinas que encajan (5; en 8,75) y el camino a lo lejos (10). Acaba sin cerrar: continuará."""
-    p = _pieza("historia-final", 7, 0.8)
-    p.toca(49, 86, 64, 90, [(c * 4, 4.1, m, v) for c, (x, v) in enumerate((("Am", 48), ("F", 52), ("C", 50), ("G", 58), ("F", 72), ("G", 78), ("Gs", 70))) for m in sorted(cerca(k, 62) for k in ACORDES[x])])
-    p.toca(43, 90, 64, 50, [(c * 4, 4, m, 74) for c, m in enumerate((33, 41, 36, 43, 41, 43, 43))])
-    p.toca(40, 92, 50, 85, melodia("A4:1 C5:1 E5:2  F5:1 E5:1 C5:2", 72, largo=8) + melodia("A5:1 C6:1 D6:2  B5:1 D6:1 G5:2", 84, 16, largo=8))
-    p.toca(8, 92, 82, 80, [(8 + g * .5, .9, m, 60) for g, m in enumerate((72, 76, 79, 81, 79, 76, 79, 84, 74, 79, 83, 86))])
-    p.toca(14, 96, 70, 85, [(14, 4, 79, 84), (14, 4, 86, 70)])
-    p.toca(60, 108, 74, 85, melodia("C4:.5 E4:.5 G4:.5 A4:2.5  B4:1 A4:1 G4:2", 90, 16, largo=8))
-    p.toca(47, 104, 64, 70, [(16 + g, .8, 41 if g < 4 else 43, 60 + 4 * g) for g in range(8)])
-    p.toca(0, 90, 64, 40, [(16 + g * .5, .2, 70, 44 + 2 * g) for g in range(16)] + [(16, 2, 49, 60)], tambor=True)
-    # Las cuatro notas del motivo, solas, y la última se queda en el aire.
-    p.toca(73, 100, 56, 90, melodia("C5:.75 E5:.75 G5:.75 A5:1.75", 78, 24, largo=4))
-    p.toca(46, 92, 44, 80, [(24 + i * .3, 3, m, 66) for i, m in enumerate((43, 50, 55, 60, 62, 67, 72, 74))])
+    """9 compases, 22,5 s: las etiquetas de las demás (1,25 a 3,125), el mapa que se junta (7,5) con su camino (10 a 13,1) y en marcha (15). No cierra: continuará."""
+    p = _pieza("historia-final", 9, 0.8)
+    _colchon(p, [("Am", -8), ("F", -6), ("C", -4), ("F", 0), ("G", 4), ("C", 12), ("F", 10), ("G", 14), ("Gs", 8)], 49, 82)
+    p.toca(40, 92, 50, 85, melodia("A4:1 C5:1 E5:2  F5:1 E5:1 C5:2  G4:1 C5:1 E5:2", 70, largo=12))
+    p.toca(9, 90, 80, 75, [(2 + i, 1.4, nota(n), 76) for i, n in enumerate(("E5", "G5", "A5", "C6"))])
+    # Los papeles que se dan la vuelta y el camino que se dibuja nota a nota.
+    p.toca(12, 100, 60, 50, [(12 + i * .75, .4, m, 82) for i, m in enumerate((60, 64, 67, 69))])
+    p.toca(8, 100, 82, 75, [(16 + i * .5, .8, m, 70 + 2 * i) for i, m in enumerate((72, 74, 76, 79, 81, 84, 86, 88, 91, 93))])
+    p.toca(14, 100, 70, 85, [(21, 4, 84, 90), (21, 4, 76, 74)])
+    p.toca(60, 108, 74, 85, melodia("C4:.5 E4:.5 G4:.5 A4:2.5  B4:1 A4:1 G4:1 D5:1  C5:3 -:1", 90, 24, largo=12))
+    p.toca(0, 90, 64, 40, [(24 + g * .5, .2, 38 if g % 2 == 0 else 70, 40 + 2 * g) for g in range(20)] + [(24, 2, 49, 60)], tambor=True)
+    p.toca(47, 104, 64, 70, [(24 + g, .8, 41 if g < 4 else 43, 66) for g in range(8)])
+    _gaviota(p, 26.5, 32.5, v=72)
     a = p.ambiente
-    a.ruido(300, 900, lambda t: 0.5 + 0.5 * np.sin(np.pi * t) ** 2, 0.010)
-    a.pon(0.5, silbido(4.5, 420, 700, 9), .02, -.5, 1.6)
+    a.ruido(300, 900, lambda t: 0.5 + 0.5 * np.sin(np.pi * t) ** 2, 0.012)
+    a.pon(0.5, silbido(4.5, 420, 700, 9), .04, -.5, 1.6)
+    for i, t in enumerate((1.25, 1.875, 2.5, 3.125)):
+        a.pon(t, papel(.25, i), .13, -.6 + .4 * i)
+    a.pon(4.4, gaviota(.95, 2), .08, .7, .8)
+    for i, t in enumerate((7.5, 7.97, 8.44, 8.91)):
+        a.pon(t, papel(.35, i + 9), .14, -.5 + .33 * i)
+    a.pon(9.5, golpe(1.4, 3), .1, 0)
+    a.pon(13.1, campana(84, 2.4), .08, .5, 1.2)
+    a.cruza(15.2, nieve_pisada(20, .3125), .10, -.4, .5)
+    a.pon(16.2, gaviota(1.0, 2), .10, .6, .8)
+    a.cruza(16.4, aleteo(10, .16), .06, .3, .8)
+    a.pon(20.4, llamada(1.0, 5), .08, .7, 1.8)
+    a.pon(18.6, pio(4, 1.1, 5), .04, -.8, .8)
+    hablan(a, "final")
     return p
 
 
