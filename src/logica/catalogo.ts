@@ -1,5 +1,5 @@
 // Catálogo de la colección (C3, Anexo 1, 4.4 y 5, con el recorte I1 de
-// impacto): 6 temas de piezas que se compran con monedas, 4 escenarios que se
+// impacto): los temas de piezas que se compran con monedas, 4 escenarios que se
 // desbloquean por altura en la partida libre o por racha, y el congelador de
 // racha. Precios de los temas ×1,5 sobre los de la v2 (revisión final de la
 // v3), y el Oro de 6.300 a 7.000 con las reglas 4 (C22: el experto simulado

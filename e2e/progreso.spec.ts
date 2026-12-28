@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 import { abrirAjustes, abrirTienda, abrirRetos, CLAVE_PROGRESO, CLAVE_V5, CLAVE_V6, conTactil, DIA, empezarHoy, esperarFinListo, esperarInicio, irAlInicio, juego, jugarHastaElFin, jugarLibre, leerProgreso, preparar, sembrarProgreso, tocar } from "./ayudas.ts";
 
-test("solo se escriben torre-diaria:progreso y torre-diaria:v5, y un día de la v1 se ve en piezas, sin medalla (C1)", async ({ page }, testInfo) => {
+test("solo se escriben torre-diaria:progreso, torre-diaria:v5 y torre-diaria:v6, y un día de la v1 se ve en piezas, sin medalla (C1)", async ({ page }, testInfo) => {
   const v1 = JSON.stringify({ dia: DIA, puntos: 7, altura: 4.2, formas: [{ forma: "bloque", color: 0 }] });
   await page.addInitScript((valor) => {
     if (!sessionStorage.getItem("v1")) {
@@ -95,7 +95,7 @@ test("comprar Madera resta su precio, la pone en el lienzo y sigue tras recargar
   for (const pestana of ["Escenarios", "Piezas"]) {
     await page.getByRole("tab", { name: pestana }).click();
     const muestras = page.locator("#articulos .muestra");
-    await expect(muestras).toHaveCount(pestana === "Piezas" ? 13 : 3);
+    await expect(muestras).toHaveCount(pestana === "Piezas" ? 13 : 4);
     const pintadas = await muestras.evaluateAll((lienzos) =>
       (lienzos as HTMLCanvasElement[]).map((l) => {
         const datos = l.getContext("2d")!.getImageData(0, 0, l.width, l.height).data;

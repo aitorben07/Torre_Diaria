@@ -1,8 +1,8 @@
 Estado: en curso
-Actualizado: 2026-12-28T01:14:18+00:00
+Actualizado: 2026-12-28T01:29:08+00:00
 Rama: claude/fervent-bohr-zr2aa2
-Paso actual: pasada completa de pruebas de navegador (`npm run e2e:ci`) en marcha; revisión aprobada y corregida; documentación al día
-Siguiente paso: repetir solo lo que falle y subir a Cloudflare
+Paso actual: listo para subir a Cloudflare. Pasada completa hecha: 416 pasan y 6 fallan (3 pruebas en dos tamaños); corregidas y repetidas solo esas, pasan
+Siguiente paso: subir `dist/` a Cloudflare Pages (falta el acceso de red y la clave) y revisión final
 Decisiones tomadas:
 - Petición y decisiones D1 a D7: peticion.md. Plan: tareas.md. Impacto aceptado entero (J1 a J16): impacto.md manda sobre tareas.md
 - El usuario pide no repetir las pruebas: la suite completa una vez al final, y después solo lo que falle

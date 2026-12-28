@@ -36,7 +36,6 @@ Los planes cambian: revísalos antes de apoyarte en una cifra ajustada.
 
 **Queda:**
 
-- Terminar la pasada completa de pruebas (la revisión ya está corregida).
 - Publicar en Cloudflare Pages (autorizado; la red de la nube lo bloqueaba y el permiso se pide al final).
 - Comprobar en el equipo del usuario la fluidez del nivel 40, y en un móvil real la copia del progreso.
 
