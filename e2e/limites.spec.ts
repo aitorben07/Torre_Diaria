@@ -17,9 +17,11 @@ test("con localStorage bloqueado se juega entera y sin errores en consola", asyn
   });
   const { errores, ajenas } = await preparar(page);
   await page.goto("/");
-  // Sin almacenamiento no se puede sembrar nada: sale el tutorial (C24), y saltarlo se recuerda en memoria.
+  // Sin almacenamiento no se puede sembrar nada: salen la historia y el tutorial (C24), y saltarlos se recuerda en memoria.
   await esperarInicio(page);
   await page.getByRole("button", { name: "Jugar", exact: true }).click();
+  await page.locator("#historia-saltar").click();
+  await expect(juego(page)).toHaveAttribute("data-estado", "tutorial");
   await page.getByRole("button", { name: "Saltar" }).click();
   await esperarLibre(page);
   await jugarHastaElFin(page, conTactil(testInfo), { conRetraso: 1, retrasoMs: 1600 });
@@ -38,6 +40,8 @@ test("con localStorage bloqueado se juega entera y sin errores en consola", asyn
   await page.reload();
   await abrirRetos(page);
   await page.getByRole("button", { name: "Jugar el reto de hoy" }).click();
+  await page.locator("#historia-saltar").click();
+  await expect(juego(page)).toHaveAttribute("data-estado", "tutorial");
   await page.getByRole("button", { name: "Saltar" }).click();
   await expect(juego(page)).toHaveAttribute("data-modo", "oficial");
   await expect(juego(page)).toHaveAttribute("data-estado", "jugando");

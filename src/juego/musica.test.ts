@@ -8,6 +8,7 @@ const carpeta = new URL("../musica/", import.meta.url);
 /** `AudioContext` falso con reloj a mano: apunta cada fuente que arranca, los volúmenes pedidos y lo que se suelta. */
 function contextoFalso() {
   const arranques: Array<{ t: number; desde: number; loop: boolean; largo: number }> = [];
+  const paradas: Array<number | undefined> = [];
   const cuenta = { sueltos: 0, metas: [] as number[], nodos: 0 };
   const parametro = (valor = 1) => {
     const p = {
@@ -25,12 +26,12 @@ function contextoFalso() {
     createGain: () => nodo({ gain: parametro() }),
     createBiquadFilter: () => nodo({ type: "", frequency: parametro(350) }),
     createBufferSource: () => {
-      const f = nodo({ loop: false, loopStart: 0, loopEnd: 0, start: (t: number, desde: number) => void arranques.push({ t, desde, loop: f.loop, largo: f.loopEnd - f.loopStart }) }) as unknown as { loop: boolean; loopStart: number; loopEnd: number };
+      const f = nodo({ loop: false, loopStart: 0, loopEnd: 0, start: (t: number, desde: number) => void arranques.push({ t, desde, loop: f.loop, largo: f.loopEnd - f.loopStart }), stop: (t?: number) => void paradas.push(t) }) as unknown as { loop: boolean; loopStart: number; loopEnd: number };
       return f;
     },
     decodeAudioData: async () => ({ duration: 23 }),
   };
-  return { ctx, arranques, cuenta, salida: { ctx, destino: {} } as unknown as SalidaAudio };
+  return { ctx, arranques, paradas, cuenta, salida: { ctx, destino: {} } as unknown as SalidaAudio };
 }
 
 /** Deja pasar las promesas de la descarga y la lectura. */
@@ -235,6 +236,36 @@ describe("reproductor (séptima versión, A2 a A5)", () => {
     ctx.currentTime = 2;
     musica.programar();
     expect(cuenta.sueltos).toBe(3);
+  });
+
+  it("cada pista cortada se para de verdad, también si justo después no hay salida: en bucle retendría su memoria", async () => {
+    const { musica, estado, paradas, arrancar } = montar();
+    musica.poner("puerto");
+    await arrancar();
+    musica.cambiar(false);
+    // La base y la segunda, cuando acaba su caída.
+    expect(paradas).toHaveLength(2);
+    expect(paradas.every((t) => t! > 0 && t! < 1)).toBe(true);
+    estado.salida = null;
+    musica.programar();
+    expect(paradas).toHaveLength(2);
+    // Y con el contexto suspendido a media pista, en el acto.
+    const otra = montar();
+    otra.musica.poner("puerto");
+    await otra.arrancar();
+    otra.estado.salida = null;
+    otra.musica.programar();
+    expect(otra.paradas).toEqual([undefined, undefined]);
+  });
+
+  it("si la escena ya va por detrás de su música, no la arranca ni intenta pararla", async () => {
+    const { musica, arranques, paradas, arrancar } = montar();
+    musica.ponerEscena("historia-puerto", () => 30);
+    await arrancar();
+    musica.poner("puerto");
+    await arrancar();
+    expect(arranques.map((a) => a.loop)).toEqual([true, true]);
+    expect(paradas).toEqual([]);
   });
 
   it("la música de una escena suena una vez y por donde va la escena", async () => {

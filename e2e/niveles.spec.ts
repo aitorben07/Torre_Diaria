@@ -644,7 +644,7 @@ test("la puerta de la Ciudad se abre con 15 estrellas y el 10 pasado, con sus nu
   await expect(page.locator(".apertura")).toHaveCount(1);
   await expect(page.locator("#nivel-41")).toBeEnabled();
   // Detrás del último mundo, las nubes dicen que la historia sigue.
-  await expect(puerta).toHaveAccessibleName("Continuará");
+  await expect(page.getByRole("button", { name: "Continuará: ver el final otra vez" })).toBeAttached();
   await expect(puerta.locator(".cartel:visible")).toHaveText("Continuará");
   await expect(page.locator("#niveles-estrellas-total")).toHaveText("/165");
   await expect.poll(async () => (await leerV6(page))!.mundos).toContain("glaciar");

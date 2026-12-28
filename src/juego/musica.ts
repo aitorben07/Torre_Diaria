@@ -198,6 +198,8 @@ export class Musica {
         this.soltar(this.sesion);
         this.sesion = null;
       }
+      // Las ya cortadas llevan su hora de parar y se sueltan solas.
+      this.cortadas = [];
       return;
     }
     const { ctx } = s;
@@ -264,6 +266,10 @@ export class Musica {
       fuente.start(ahora, ENTRADA_S + (desde % dura));
     } else if (desde < sonido.duration) {
       fuente.start(ahora, desde);
+    } else {
+      // La escena ya va por detrás de su música: sin empezar, tampoco se puede parar.
+      fuente.disconnect();
+      return;
     }
     sesion.fuentes.push(fuente);
   }
@@ -276,6 +282,11 @@ export class Musica {
     this.apuntar(sesion, ahora - sesion.origen);
     mover(sesion.salida.gain, 0, ahora, caida);
     sesion.hasta = ahora + caida * 8;
+    // Una pista en bucle sin parar sigue ocupando su memoria aunque no se oiga.
+    for (const fuente of sesion.fuentes) {
+      fuente.onended = () => fuente.disconnect();
+      fuente.stop(sesion.hasta);
+    }
     this.cortadas.push(sesion);
   }
 
@@ -294,7 +305,11 @@ export class Musica {
   }
 
   private soltar(sesion: Sesion): void {
-    for (const fuente of sesion.fuentes) fuente.disconnect();
+    for (const fuente of sesion.fuentes) {
+      fuente.stop();
+      fuente.disconnect();
+      fuente.buffer = null;
+    }
     sesion.filtro.disconnect();
   }
 
@@ -336,8 +351,19 @@ function mover(parametro: AudioParam, valor: number, ahora: number, tiempo: numb
   parametro.setTargetAtTime(valor, ahora, tiempo);
 }
 
+/** La caché de la música en `scripts/sw.js`. */
+const CACHE_MUSICA = "musica-torre-diaria";
+
+/**
+ * Baja un tema. En la primera visita el service worker aún no atiende a la
+ * página: se guarda aquí la copia, para que la siguiente suene sin conexión.
+ */
 async function descargar(url: string): Promise<ArrayBuffer> {
   const respuesta = await fetch(url);
   if (!respuesta.ok || !(respuesta.headers.get("content-type") ?? "").startsWith("audio")) throw new Error(url);
+  if (import.meta.env.PROD && "caches" in window && navigator.serviceWorker && !navigator.serviceWorker.controller) {
+    const copia = respuesta.clone();
+    void caches.open(CACHE_MUSICA).then((cache) => cache.put(url, copia)).catch(() => undefined);
+  }
   return respuesta.arrayBuffer();
 }

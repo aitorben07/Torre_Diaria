@@ -1,9 +1,9 @@
 // Bloque C: guardado v2, migración de la v1, monedas, récord, colección y
 // ajustes guardados.
 import { expect, test } from "@playwright/test";
-import { abrirAjustes, abrirTienda, abrirRetos, CLAVE_PROGRESO, CLAVE_V5, CLAVE_V6, conTactil, DIA, empezarHoy, esperarFinListo, esperarInicio, irAlInicio, juego, jugarHastaElFin, jugarLibre, leerProgreso, preparar, sembrarProgreso, tocar } from "./ayudas.ts";
+import { abrirAjustes, abrirTienda, abrirRetos, CLAVE_PROGRESO, CLAVE_V5, CLAVE_V6, CLAVE_V7, conTactil, DIA, empezarHoy, esperarFinListo, esperarInicio, esperarLibre, irAlInicio, juego, jugarHastaElFin, jugarLibre, leerProgreso, preparar, sembrarProgreso, tocar } from "./ayudas.ts";
 
-test("solo se escriben torre-diaria:progreso, torre-diaria:v5 y torre-diaria:v6, y un día de la v1 se ve en piezas, sin medalla (C1)", async ({ page }, testInfo) => {
+test("solo se escriben torre-diaria:progreso, torre-diaria:v5, torre-diaria:v6 y torre-diaria:v7, y un día de la v1 se ve en piezas, sin medalla (C1)", async ({ page }, testInfo) => {
   const v1 = JSON.stringify({ dia: DIA, puntos: 7, altura: 4.2, formas: [{ forma: "bloque", color: 0 }] });
   await page.addInitScript((valor) => {
     if (!sessionStorage.getItem("v1")) {
@@ -23,7 +23,11 @@ test("solo se escriben torre-diaria:progreso, torre-diaria:v5 y torre-diaria:v6,
   }, v1);
   const { errores } = await preparar(page);
   await page.goto("/");
-  await jugarLibre(page);
+  // Quien viene de la v1 ve antes la historia.
+  await esperarInicio(page);
+  await page.getByRole("button", { name: "Jugar", exact: true }).click();
+  await page.locator("#historia-saltar").click();
+  await esperarLibre(page);
   // El récord libre y el aviso visto vienen de la clave vieja.
   await expect(page.locator("#record")).toHaveText("Récord 540");
   await expect(page.getByText("Toca para soltar", { exact: true })).toBeHidden();
@@ -38,8 +42,8 @@ test("solo se escriben torre-diaria:progreso, torre-diaria:v5 y torre-diaria:v6,
   await expect(page.locator("#tarjeta")).toContainText("7 piezas");
   await expect(page.locator("#tarjeta")).not.toContainText("reto=");
   const escritas = await page.evaluate(() => JSON.parse(sessionStorage.getItem("escritas") ?? "[]") as string[]);
-  // Desde la quinta versión, al acabar la partida se guardan las misiones del día en su propia clave (E2); desde la sexta, también v6. Ninguna más.
-  expect(new Set(escritas)).toEqual(new Set([CLAVE_PROGRESO, CLAVE_V5, CLAVE_V6]));
+  // Desde la quinta versión, al acabar la partida se guardan las misiones del día en su propia clave (E2); desde la sexta, también v6, y desde la séptima, v7. Ninguna más.
+  expect(new Set(escritas)).toEqual(new Set([CLAVE_PROGRESO, CLAVE_V5, CLAVE_V6, CLAVE_V7]));
   expect(await page.evaluate(() => localStorage.getItem("torre-diaria:resultado"))).toBe(v1);
   expect((await leerProgreso(page))!.diarios[DIA]).toMatchObject({ piezas: 7, puntos: 0, reglas: 1 });
   expect(errores).toEqual([]);
@@ -95,7 +99,7 @@ test("comprar Madera resta su precio, la pone en el lienzo y sigue tras recargar
   for (const pestana of ["Escenarios", "Piezas"]) {
     await page.getByRole("tab", { name: pestana }).click();
     const muestras = page.locator("#articulos .muestra");
-    await expect(muestras).toHaveCount(pestana === "Piezas" ? 13 : 4);
+    await expect(muestras).toHaveCount(pestana === "Piezas" ? 22 : 4);
     const pintadas = await muestras.evaluateAll((lienzos) =>
       (lienzos as HTMLCanvasElement[]).map((l) => {
         const datos = l.getContext("2d")!.getImageData(0, 0, l.width, l.height).data;

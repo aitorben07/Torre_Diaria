@@ -2655,6 +2655,12 @@ svg.estrella.llena path {
   rotate: -2deg;
 }
 
+/* Hasta que se ve el final, solo es un letrero. */
+#mapa-continuara:disabled {
+  opacity: 1;
+  box-shadow: 4px 4px 0 var(--rosa);
+}
+
 .cartel[hidden] {
   display: none;
 }

@@ -92,6 +92,10 @@ export class Historia {
       evento.stopPropagation();
       this.acabar();
     });
+    // La tecla que la abrió, aún apretada, no la salta.
+    porId("historia-saltar").addEventListener("keydown", (evento) => {
+      if (evento.repeat) evento.preventDefault();
+    });
     porId("historia").addEventListener("click", () => {
       if (performance.now() - this.abiertaEn > SIN_TOQUES_MS) this.acabar();
     });

@@ -66,7 +66,7 @@ test.describe("con service worker (G3, quinta versión)", () => {
       const respuesta = await page.goto(servidor.url);
       expect(respuesta?.headers()["content-security-policy"]).toBe(cabecerasDeDist()["content-security-policy"]);
       await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-      expect(await page.evaluate(() => caches.keys().then((c) => c.length))).toBe(1);
+      expect(await page.evaluate(() => caches.keys().then((c) => c.filter((nombre) => nombre.startsWith("torre-diaria-")).length))).toBe(1);
       const cdp = await page.context().newCDPSession(page);
       const manifiesto = await cdp.send("Page.getAppManifest");
       expect(manifiesto.url).toBe(`${servidor.url}manifest.webmanifest`);

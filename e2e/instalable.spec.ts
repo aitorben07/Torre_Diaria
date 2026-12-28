@@ -32,7 +32,8 @@ const test = base.extend<{ servidor: Servidor; v1: string; v2: string }>({
 
 /** La compilación que se ve. */
 const marca = (page: Page) => page.evaluate(() => document.documentElement.dataset.prueba);
-const cachesDe = (page: Page) => page.evaluate(() => caches.keys());
+/** Las cachés del juego, sin la de la música, que va aparte. */
+const cachesDe = (page: Page) => page.evaluate(() => caches.keys().then((c) => c.filter((nombre) => nombre !== "musica-torre-diaria")));
 /** ¿No ha quedado ningún service worker, ni instalándose? */
 const sinInstalar = (page: Page) =>
   page.evaluate(async () => {

@@ -182,6 +182,14 @@ export class PanelNiveles {
       evento.stopPropagation();
     };
     for (const tipo of ["click", "wheel"]) porId("niveles").addEventListener(tipo, cortar, { capture: true });
+    // Arrastrar con el dedo: el mapa se deja llevar.
+    porId("mapa").addEventListener("touchmove", () => void this.saltar(), { passive: true });
+    porId("mapa-continuara").addEventListener("click", () => {
+      this.contar("final", () => {
+        porId("mapa").scrollTop = 0;
+        porId("mapa-continuara").focus({ preventScroll: true });
+      });
+    });
   }
 
   /** El título dice el mundo que ocupa el centro del mapa (D3). Con `data-t`, el cambio de idioma lo traduce solo. */
@@ -230,10 +238,13 @@ export class PanelNiveles {
       if (nivel === elegido) this.abrirVentana(elegido);
     };
     const nuevos = this.pintados.filter((id) => mundoDe(id).estrellas > 0 && !p.v6.mundos.includes(id));
-    if (nuevos.length > 0) this.acciones.verMundos(nuevos);
-    const estrena = nuevos.at(-1);
+    const ultimo = nuevos.at(-1);
+    const estrena = ultimo && !nivelPasado(p, mundoDe(ultimo).desde) ? ultimo : null;
+    // El que se estrena se apunta cuando se ha visto entero: si se deja a medias, sale otra vez.
+    const vistos = nuevos.filter((id) => id !== estrena);
+    if (vistos.length > 0) this.acciones.verMundos(vistos);
     this.centrar(elegido);
-    if (estrena && !nivelPasado(p, mundoDe(estrena).desde)) void this.estrenar(estrena, acabar);
+    if (estrena) void this.estrenar(estrena, acabar);
     else if (nivelPasado(p, NIVELES.length) && p.v7.escenas.includes("puerto") && !p.v7.escenas.includes("final")) this.contar("final", acabar);
     else acabar();
   }
@@ -257,6 +268,11 @@ export class PanelNiveles {
     this.marcha.cortada = true;
     this.marcha.despertar();
     return true;
+  }
+
+  /** Se ha jugado otra cosa: el mapa se abre por el último nivel, y no por la última caja. */
+  olvidarCaja(): void {
+    this.junto = 0;
   }
 
   /** Lo que hay que desplazar el mapa para que el nivel quede en el centro. */
@@ -289,7 +305,7 @@ export class PanelNiveles {
       const nubes = document.createElement("div");
       nubes.className = "apertura";
       nubes.setAttribute("aria-hidden", "true");
-      const cartel = porId("mapa-puerta").querySelector(".cartel:last-of-type")!.cloneNode(true) as HTMLElement;
+      const cartel = porId("mapa-puerta").querySelector("p.cartel")!.cloneNode(true) as HTMLElement;
       cartel.hidden = false;
       const cuenta = cartel.querySelector("span")!;
       cuenta.removeAttribute("id");
@@ -312,6 +328,7 @@ export class PanelNiveles {
     // Si entretanto se ha cerrado el mapa, nada más.
     if (!sigue()) return;
     const bajar = () => {
+      this.acciones.verMundos([mundo]);
       if (quieto) return acabar();
       this.centrar(hasta);
       void this.mover((espera) => espera(BAJADA_MS, this.recorrido(this.sitioDe(desde)))).then(() => {
@@ -367,7 +384,11 @@ export class PanelNiveles {
    * plano y las nubes de las fronteras. Solo se rehace si se abre otro mundo.
    */
   private pintarFondo(abiertos: Mundo[]): void {
-    if (abiertos.join() === this.pintados.join()) return;
+    if (abiertos.join() !== this.pintados.join()) this.montarFondo(abiertos);
+    for (const id of abiertos) document.querySelector(`.mapa-tramo.${id} .nombre-tramo`)!.setAttribute("aria-label", tx("verHistoria", { mundo: tx(EN_EL_MAPA[id].nombre) }));
+  }
+
+  private montarFondo(abiertos: Mundo[]): void {
     this.pintados = abiertos;
     porId("mapa-fondo").replaceChildren(
       ...abiertos.map((id) => {
@@ -414,9 +435,17 @@ export class PanelNiveles {
     const clave = cerrado && EN_EL_MAPA[cerrado.id].puerta;
     puerta.dataset.mundo = cerrado?.id ?? "";
     if (!cerrado || !clave) {
-      puerta.setAttribute("aria-label", tx("continuara"));
+      // Con el final ya visto, las nubes lo cuentan otra vez.
+      const visto = p.v7.escenas.includes("final");
+      puerta.classList.remove("completa");
+      puerta.removeAttribute("role");
+      puerta.removeAttribute("aria-label");
+      (continuara as HTMLButtonElement).disabled = !visto;
+      if (visto) continuara!.setAttribute("aria-label", tx("verFinal"));
+      else continuara!.removeAttribute("aria-label");
       return;
     }
+    puerta.setAttribute("role", "img");
     const estrellas = totalEstrellas(p);
     // Con las estrellas ya reunidas, solo falta llegar.
     puerta.classList.toggle("completa", estrellas >= cerrado.estrellas);

@@ -144,4 +144,41 @@ test("con el último nivel pasado, el mapa cuenta el final una vez", async ({ pa
   await abrirNiveles(page);
   await page.waitForTimeout(300);
   await expect(juego(page)).toHaveAttribute("data-estado", "niveles");
+  // Desde «Continuará» se ve otra vez.
+  await page.locator("#mapa").evaluate((mapa) => mapa.scrollTo(0, 0));
+  await page.getByRole("button", { name: "Continuará: ver el final otra vez" }).click();
+  await enEscena(page, "final");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#mapa-continuara")).toBeFocused();
+});
+
+test("si se sale del mapa a mitad de la apertura, sale entera la próxima vez; y Escape sirve en la pantalla nueva", async ({ page }, testInfo) => {
+  test.skip(conTactil(testInfo), "Basta con escritorio (R17)");
+  await sembrarV6(page, {});
+  await sembrarV7(page, { escenas: ["puerto"], rescatadas: [] });
+  await sembrarProgreso(page, conNiveles(10, 2));
+  await preparar(page);
+  await page.goto("/");
+  await abrirNiveles(page);
+  await expect(page.locator(".apertura .cartel")).toHaveCount(1);
+  await page.getByRole("button", { name: "Volver" }).click();
+  await expect(juego(page)).toHaveAttribute("data-estado", "inicio");
+  await abrirNiveles(page);
+  await expect(page.locator(".apertura .cartel")).toHaveCount(1);
+  await enEscena(page, "ciudad");
+});
+
+test("arrastrar el mapa con el dedo corta la bajada", async ({ page }, testInfo) => {
+  test.skip(!conTactil(testInfo), "Solo táctil");
+  await sembrarV6(page, {});
+  await sembrarV7(page, { escenas: ["puerto"], rescatadas: [] });
+  await sembrarProgreso(page, conNiveles(10, 2));
+  await preparar(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Niveles/ }).click();
+  await enEscena(page, "ciudad");
+  await page.locator("#historia-saltar").click();
+  await expect(page.locator("#niveles")).toHaveAttribute("data-marcha", "");
+  await page.locator("#mapa").dispatchEvent("touchmove");
+  await expect(page.locator("#niveles")).not.toHaveAttribute("data-marcha", "", { timeout: 800 });
 });

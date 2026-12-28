@@ -468,6 +468,7 @@ function verGuardado(dia: number): void {
 function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: string): void {
   const nivel = modo === "nivel" ? nivelPorNumero(numeroNivel) : null;
   const caja = modo === "perdida" ? perdidaPorNumero(numeroNivel) : null;
+  if (!caja) panelNiveles.olvidarCaja();
   const experto = esExperto(modo);
   const semilla = nivel ? nivel.semilla : caja ? semillaPerdida(caja) : modo === "libre" ? semillaLibre(codigo) : experto ? semillaExperto(dia) : modo === "semana" ? semillaSemana(numeroSemana(dia)) : fechaDeDia(dia);
   const opciones = nivel ? conVentajas(opcionesDeNivel(nivel, derrotasSeguidas(guardado.actual, nivel.numero))) : caja ? opcionesDePerdida(caja) : modo === "libre" ? conVentajas(opcionesDeLibre()) : experto ? opcionesExperto(dia) : modo === "semana" ? opcionesSemana(numeroSemana(dia)) : OPCIONES_RETO;
@@ -1452,6 +1453,11 @@ function aterrizar(estado: EstadoPartida, ahora: number): void {
   }
 }
 
+/** Mundo que se mira en el mapa, desde cuándo, y lo que se espera para poner su música. */
+let mundoMirado: string | undefined;
+let miradoDesde = 0;
+const MIRADA_MS = 400;
+
 /**
  * Música en cada fotograma: el tema del escenario que se ve o, en el mapa, el
  * del mundo que se mira. Se para en la pausa o con un panel sobre la partida, y
@@ -1464,7 +1470,12 @@ function sonarMusica(): void {
   const juego = ui.juego();
   const mirado = flujo.pantalla === "niveles" ? ui.niveles().dataset.mundo : undefined;
   // La historia pone la suya (`mostrarHistoria`).
-  if (!historia.abierta) musica.poner(mirado || (juego.dataset.escenario ?? ""), partida === null && escena !== null);
+  if (!historia.abierta && mirado !== mundoMirado) {
+    mundoMirado = mirado;
+    miradoDesde = performance.now();
+  }
+  // En el mapa, al pasar de largo por un mundo no se cambia (ni se baja) su música.
+  if (!historia.abierta && (!mirado || performance.now() - miradoDesde > MIRADA_MS)) musica.poner(mirado || (juego.dataset.escenario ?? ""), partida === null && escena !== null);
   if (!partida) musica.pedirCapa(null);
   musica.pausar(partida !== null && flujo.pantalla !== "jugando");
   const coste = (window as { __costeMusica?: number[] }).__costeMusica;
@@ -1688,7 +1699,7 @@ document.addEventListener("keydown", (evento) => {
     return;
   }
   // Mientras se abre un mundo en el mapa, Escape va al final.
-  if (evento.key === "Escape" && !evento.repeat && panelNiveles.saltar()) return;
+  if (evento.key === "Escape" && !evento.repeat && flujo.pantalla === "niveles" && panelNiveles.saltar()) return;
   // En el tutorial (C24), Escape salta y Espacio o Intro pasan a la pantalla siguiente.
   if (flujo.pantalla === "tutorial") {
     if (evento.repeat) return;

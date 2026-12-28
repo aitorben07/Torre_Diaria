@@ -87,7 +87,8 @@ test("un archivo ajeno, dañado, enorme, incompleto o más nuevo se rechaza sin 
     [bien.replace("4321", "9321"), "La copia está dañada"],
     [conSuma({ v5: undefined }), "La copia está dañada"],
     [conSuma({ v6: null }), "La copia está dañada"],
-    [conSuma({ version: 2 }), "La copia es de una versión más nueva"],
+    [conSuma({ v7: undefined }), "La copia está dañada"],
+    [conSuma({ version: 3 }), "La copia es de una versión más nueva"],
   ];
   for (const [contenido, mensaje] of casos) {
     await elegir(page, contenido, "<img src=x onerror=alert(1)>.json");

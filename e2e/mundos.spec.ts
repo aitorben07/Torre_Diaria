@@ -3,7 +3,7 @@
 // espera siempre a atributos o contadores, nunca a un tiempo fijo.
 import { expect, test, type Page } from "@playwright/test";
 import { jugar } from "../src/logica/simulacion.ts";
-import { abrirNiveles, conTactil, datosFin, irAlInicio, juego, jugarHastaElFin, jugarLibre, jugarNivel, leerProgreso, preparar, sembrarProgreso, soltarSobreObjetivo, VISTOS_DE_PRUEBA } from "./ayudas.ts";
+import { abrirNiveles, conTactil, datosFin, irAlInicio, juego, jugarHastaElFin, jugarLibre, jugarNivel, leerProgreso, preparar, sembrarProgreso, sembrarV6, soltarSobreObjetivo, VISTOS_DE_PRUEBA } from "./ayudas.ts";
 
 /** Progreso con los niveles 1 a `hasta` completados con 1 estrella. */
 const hechos = (hasta: number, extra: Record<string, unknown> = {}) => ({ version: 3, niveles: Object.fromEntries(Array.from({ length: hasta }, (_, i) => [i + 1, 1])), ...extra });
@@ -77,6 +77,7 @@ test("el nivel 26, con plataforma móvil, acaba igual que jugar() en Node (D1)",
 test("el nivel 41, con hielo: el aviso sale con la primera pieza, que lleva su símbolo, y la partida acaba igual que jugar() en Node (sexta versión)", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   const vigilancia = await preparar(page);
+  await sembrarV6(page, { mundos: ["ciudad", "nubes", "glaciar"] });
   await sembrarProgreso(page, hechos(40, { niveles: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, 2])), vistos: VISTOS_DE_PRUEBA.filter((id) => id !== "hielo") }));
   await page.goto("/");
   await abrirNiveles(page);

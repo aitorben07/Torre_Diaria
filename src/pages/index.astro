@@ -428,7 +428,7 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
               <ol id="mapa-niveles" class="mapa-niveles" data-t-aria="mapaNiveles" aria-label="Mapa de niveles"></ol>
               <div id="mapa-puerta" class="mapa-puerta" role="img" aria-label="Continuará">
                 <svg class="banco" aria-hidden="true"><use href="#banco-de-nubes" /></svg>
-                <p class="cartel" data-t="continuara" hidden>Continuará</p>
+                <button id="mapa-continuara" type="button" class="cartel" data-t="continuara" hidden>Continuará</button>
                 <p class="cartel" aria-hidden="true">
                   <svg class="candado" aria-hidden="true" viewBox="0 0 24 24"><path d={RUTA_CANDADO} /></svg>
                   <span id="mapa-puerta-estrellas"></span>

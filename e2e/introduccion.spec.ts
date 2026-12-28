@@ -8,6 +8,9 @@ const vistos = async (page: Page) => (await leerProgreso(page))?.vistos ?? [];
 
 /** El tutorial a la vista, en la pantalla `paso`. */
 async function enTutorial(page: Page, paso: number): Promise<void> {
+  // En un navegador nuevo, antes va la historia (séptima versión).
+  await expect(juego(page)).toHaveAttribute("data-estado", /^(historia|tutorial)$/);
+  if ((await juego(page).getAttribute("data-estado")) === "historia") await page.locator("#historia-saltar").click();
   await expect(juego(page)).toHaveAttribute("data-estado", "tutorial");
   await expect(page.locator("#tutorial")).toHaveAttribute("data-paso", String(paso));
   await expect(page.locator(`#tutorial .tutorial-paso[data-paso="${paso}"]`)).toBeVisible();
