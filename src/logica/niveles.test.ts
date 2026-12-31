@@ -250,13 +250,6 @@ describe("ayuda por derrotas seguidas (sexta versión)", () => {
     for (const n of [1, 2, 3]) expect(conDerrotas(n, 9)).toEqual(opcionesDeNivel(nivelPorNumero(n)!));
   });
 
-  it("con plataforma, la pieza ayudada no va a la par de la plataforma: fuera de 1,1 a 1,5 m/s", () => {
-    for (const n of NIVELES.filter((n) => n.plataforma)) {
-      const { velocidad } = conDerrotas(n.numero, 6);
-      expect(velocidad! <= 1.1 || velocidad! >= 1.5, `nivel ${n.numero}`).toBe(true);
-    }
-  });
-
   it("cuenta las seguidas en un mismo nivel, y ganar las pone a 0", () => {
     let p = progresoVacio();
     for (let i = 0; i < 3; i++) p = contarDerrota(p, 9, false);

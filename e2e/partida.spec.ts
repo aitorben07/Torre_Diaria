@@ -92,7 +92,7 @@ test("tocando sobre el objetivo, la partida libre con una pausa en medio equival
 
 /** Con Madera y la Ciudad puestas, y todo lo de los niveles 1 a 25 abierto. */
 const CON_VENTAJAS = { version: 3, niveles: nivelesHasta(25), racha: { actual: 0, mejor: 7, ultimoDia: 0, congeladores: 0 }, catalogo: { comprados: ["madera"], equipado: { tema: "madera", escenario: "ciudad" } } };
-const VENTAJAS = { rozamiento: 0.8, viento: 0.85 };
+const VENTAJAS = { rozamiento: 0.9, viento: 0.85 };
 
 test("la libre lleva las ventajas de lo equipado y se repite en Node con sus opciones (D3)", async ({ page }, testInfo) => {
   test.setTimeout(90_000);

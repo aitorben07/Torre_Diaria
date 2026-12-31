@@ -8,7 +8,7 @@ import { caja, CAJAS, type Quien } from "./cajas.ts";
 import { bola, destello, entre, franja, linea, nube, NIEVE, PAPEL, paso, poligono, suerte, TINTA, type C } from "./cine.ts";
 import { COLORES, mezclar, oscurecer } from "./temas.ts";
 
-/** Centro del balcón y la mitad de su ancho: la pieza que se mece no llega. */
+/** Centro del balcón y la mitad de su ancho: la pieza que se mece no llega casi nunca, y pasa por delante. */
 const BALCON_X = -3.85;
 const MEDIO = 0.68;
 /** Por dónde empieza lo que sale del mar. */

@@ -97,7 +97,7 @@ describe("niveles, misiones, experto y logros en la economÃ­a (F1, quinta versiÃ
     expect(simular([conExtra(larga, EQUIPO_INICIAL)], 3, 1).monedasAlDia).toBe(simular([larga], 3, 1).monedasAlDia + 2 * 3);
     expect(conExtra({ ...partida, piezas: 29 }, EQUIPO_INICIAL).extra).toBe(0);
     expect(conEquipo({}, EQUIPO_INICIAL)).toEqual({});
-    expect(conEquipo({ modo: "nivel" }, { tema: "neon", escenario: "ciudad" })).toEqual({ modo: "nivel", ventajas: { racha: 1.05, viento: 0.85 } });
+    expect(conEquipo({ modo: "nivel" }, { tema: "neon", escenario: "ciudad" })).toEqual({ modo: "nivel", ventajas: { racha: 1, viento: 0.85 } });
   });
 
   it("las partidas cortas colocan sus piezas y se dejan caer; por minuto cuentan con y sin las monedas del equipo (J12)", () => {

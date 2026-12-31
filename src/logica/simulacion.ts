@@ -365,8 +365,8 @@ function conEspecial<T extends object>(valor: T, especial: Especial | null, hiel
 
 type Soltada = { pieza: Pieza; cuerpo: Body; fixture: Fixture; cementada: boolean; especial: Especial | null; hielo: boolean; indice: number };
 
-/** Pieza soltada que aún no cuenta como colocada. `tocado`: ya ha tocado la torre (o la plataforma), para el cemento (C17). */
-type EnEspera = { indice: number; soltada: Soltada; tocado: boolean };
+/** Pieza soltada que aún no cuenta como colocada. `tocado`: ya ha tocado la torre (o la plataforma), para el cemento (C17) y el viento. `distancia`: lo que se aparta del centro de la de debajo. */
+type EnEspera = { indice: number; soltada: Soltada; tocado: boolean; distancia: number };
 
 /** Piezas por debajo de un cemento que aún se movían al cementarlo (C17): pasan a piedra en cuanto están quietas. */
 type CementoPendiente = { indice: number; piezas: Soltada[] };
@@ -528,7 +528,7 @@ export class Partida {
     this.ritmo = siguienteRitmo(this.ritmo, "soltada");
     this.relojAcabado = this.relojPiezas === 1;
     if (this.relojPiezas > 0) this.relojPiezas--;
-    this.enEspera = { indice: this.indice, soltada, tocado: false };
+    this.enEspera = { indice: this.indice, soltada, tocado: false, distancia: 0 };
     this.eventos.push({ tipo: "soltada", paso: this.pasosHechos, indice: this.indice, x, destino });
     this.faseActual = "esperando";
     this.pasoSoltada = this.pasosHechos;
@@ -540,7 +540,7 @@ export class Partida {
    * no cambia nada) si no se puede: sin pieza colgando, en el reto diario
    * (R13), el reloj con otro activo o el cemento sobre una especial.
    * - Reloj: la pieza que cuelga y las siguientes, `relojTotal` en todo, van a la
-   *   velocidad × `RELOJ_MULT` (con plataforma móvil, algo menos si irían a la par). La que cuelga sigue desde donde está.
+   *   velocidad × `RELOJ_MULT`. La que cuelga sigue desde donde está.
    * - Cemento: la pieza que cuelga pasa a ser de cemento (H2).
    */
   usar(objeto: Objeto): boolean {
@@ -608,6 +608,8 @@ export class Partida {
     this.mundo.step(PASO, ITERACIONES_VELOCIDAD, ITERACIONES_POSICION);
     this.pasosHechos++;
     if (this.faseActual === "asentando") {
+      // Si se posa mientras otra cae, el viento también la suelta.
+      if (this.enEspera && !this.enEspera.tocado) this.enEspera.tocado = this.toca(this.enEspera.soltada.cuerpo);
       const todasQuietas = this.soltadas.filter((s) => this.sigueEnPie(s)).every((s) => this.quieta(s));
       if (todasQuietas || this.pasosHechos - this.pasoCaida >= MAX_PASOS_ASENTAR) this.cerrarEpisodio();
       return;
@@ -624,6 +626,8 @@ export class Partida {
       this.enEspera.tocado = true;
       this.caerSobreBicho(this.enEspera.soltada);
     }
+    // También antes: entre dos piezas de piedra ya no hay contactos con los que medir.
+    if (this.enEspera && !yaDePiedra && this.toca(this.enEspera.soltada.cuerpo)) this.enEspera.distancia = this.distanciaAlCentro(this.enEspera.soltada);
     this.revisarCementos();
     this.cementarPendientes();
     if (this.faseActual === "esperando") {
@@ -838,7 +842,7 @@ export class Partida {
 
   /** Velocidad de la pieza que se cuelga con el ritmo, el combo y el reloj de ahora (B1, I1). */
   private velocidadDeColgar(): number {
-    return velocidadDe(this.ritmo, { inicial: this.velocidadInicial, combo: this.marcador.combo, reloj: this.relojPiezas > 0, plataforma: this.plataforma !== undefined, racha: this.ventajas.racha, tope: this.ventajas.tope }) * pasoDe(this.piezaActual());
+    return velocidadDe(this.ritmo, { inicial: this.velocidadInicial, combo: this.marcador.combo, reloj: this.relojPiezas > 0, racha: this.ventajas.racha, tope: this.ventajas.tope }) * pasoDe(this.piezaActual());
   }
 
   private objetivo(): number {
@@ -874,7 +878,7 @@ export class Partida {
     this.enEspera = null;
     const pieza = this.secuencia.pieza(enEspera.indice);
     const { especial } = enEspera.soltada;
-    const calidad = calidadDeSuelta(this.distanciaAlCentro(enEspera.soltada), this.turno, this.ventajas);
+    const calidad = calidadDeSuelta(enEspera.distancia, this.turno, this.ventajas);
     const { puntos, combo, vidaExtra } = this.marcador.colocar(calidad, { dorada: especial === "dorada" });
     this.colocadas.push(conEspecial({ forma: pieza.forma, color: pieza.color, ancho: pieza.ancho, alto: pieza.alto }, especial));
     this.indicesColocadas.push(enEspera.indice);

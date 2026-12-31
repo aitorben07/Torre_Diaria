@@ -9,4 +9,5 @@ Decisiones tomadas:
 - La carga cruza a la mitad de la velocidad nominal: con inercia hay que calcular dónde caerá, no solo cuándo pasa.
 - Umbrales medidos otra vez: reto (800, 1.650 y 2.250), experto y semana. Los días ya jugados conservan los suyos.
 - Una pieza que falla con la torre muy alta ya no cuenta como colocada mientras aún cae (fallo anterior a esta versión).
-- El Neón y la Madera daban demasiados puntos con la física nueva: ahora, algo menos.
+- Ventajas: con 30 partidas, el Neón y la Madera parecían dar demasiados puntos; con 300, un 5 % y un 1 %. Siguen igual, y la medida repasa los casos dudosos.
+- Fuera la regla que evitaba que la pieza y la base móvil fueran a la par: con la física nueva ya no hace falta.

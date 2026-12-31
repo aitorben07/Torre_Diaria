@@ -74,9 +74,7 @@ export type Nivel = {
 /** Las filas desde el nivel 11 llevan su semilla escrita. */
 type Fila = Omit<Nivel, "numero" | "mundo" | "semilla" | "jefe" | "estrellasPor"> & { semilla?: string };
 
-// Las tres plataformas móviles (C3). Van y vienen en 8 s, igual que la pieza a
-// 1,3 m/s: ahí las dos se cruzan siempre en el mismo sitio, así que los niveles
-// de las Nubes empiezan más deprisa.
+// Las tres plataformas móviles (C3). Van y vienen en 8 s.
 const P04: OpcionPlataforma = { amplitud: 0.4, velocidad: 0.2 };
 const P06: OpcionPlataforma = { amplitud: 0.6, velocidad: 0.3 };
 const P08: OpcionPlataforma = { amplitud: 0.8, velocidad: 0.4 };

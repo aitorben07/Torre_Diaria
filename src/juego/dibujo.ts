@@ -2199,7 +2199,7 @@ export class Lienzo {
         ctx.lineTo(ox + RADIO_OJO, alto);
         ctx.stroke();
       } else {
-        // La pupila mira un poco hacia donde va la pieza que cuelga.
+        // La pupila mira un poco hacia la torre.
         const dx = Math.max(-0.02, Math.min(0.02, -mirada * 0.3));
         ctx.fillStyle = COLORES.tinta;
         ctx.beginPath();

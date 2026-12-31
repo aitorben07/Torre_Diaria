@@ -54,13 +54,13 @@ type Ventaja = { icono: IconoVentaja; texto: Clave; juego?: Ventajas; monedas?: 
 
 /**
  * La ventaja de cada artículo, por su id. Riso no tiene: el juego inicial sigue
- * igual. Medidas con `npm run medir:ventajas`: con la física de la duodécima versión,
- * que el combo no acelerase nada subía un 29 % los puntos del medio.
+ * igual. Medidas con `npm run medir:ventajas`: con 300 partidas, el Neón es la que
+ * más sube los puntos del medio, un 5 %.
  */
 export const VENTAJAS: Readonly<Record<string, Ventaja>> = {
-  madera: { icono: "agarre", texto: "ventajaMadera", juego: { rozamiento: 0.8 } },
+  madera: { icono: "agarre", texto: "ventajaMadera", juego: { rozamiento: 0.9 } },
   caramelo: { icono: "puntos", texto: "ventajaCaramelo", juego: { puntosBueno: 10 } },
-  neon: { icono: "velocidad", texto: "ventajaNeon", juego: { racha: 1.05 } },
+  neon: { icono: "velocidad", texto: "ventajaNeon", juego: { racha: 1 } },
   marmol: { icono: "calma", texto: "ventajaMarmol", juego: { respiro: 7 } },
   oro: { icono: "moneda", texto: "ventajaOro", monedas: { porDorada: 5 } },
   medianoche: { icono: "diana", texto: "ventajaMedianoche", juego: { perfecto: 0.19 } },

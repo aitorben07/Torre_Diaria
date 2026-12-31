@@ -192,6 +192,44 @@ describe("vidas y episodios de caída (B1)", () => {
     }
   });
 
+  it("un cemento se mide como las demás: sobre la de debajo, no sobre el centro de la base", () => {
+    for (let i = 0; i < 12; i++) {
+      const partida = new Partida(`cemento-${i}`);
+      const eventos = jugarConPartida(partida, (p) => sobreObjetivo(p, -0.6), 1);
+      seguir(partida, 150, eventos);
+      partida.usar("cemento");
+      jugarConPartida(partida, (p) => sobreObjetivo(p), 1, eventos);
+      seguir(partida, 150, eventos);
+      const [debajo, cemento] = partida.estado().cuerpos;
+      const colocada = eventos.find((e) => e.tipo === "colocada" && e.indice === 1);
+      if (!colocada || !cemento) continue;
+      expect(Math.abs(debajo!.x)).toBeGreaterThan(0.4);
+      if (Math.abs(cemento.x - debajo!.x) < TOLERANCIA_PERFECTO - 0.02) expect(colocada, `semilla ${i}`).toMatchObject({ calidad: "perfecto" });
+    }
+  });
+
+  it("el viento suelta la pieza en cuanto se posa, aunque otra esté cayendo", () => {
+    type PorDentro = { enEspera: { tocado: boolean; soltada: { cuerpo: unknown } } | null; toca(cuerpo: unknown): boolean };
+    let medidas = 0;
+    for (let i = 0; i < 40; i++) {
+      const partida = new Partida(`posada-${i}`, { viento: { fuerza: 0.55 } });
+      const dentro = partida as unknown as PorDentro;
+      for (let n = 0; n < 12 && !partida.terminada && partida.pasos < 8000; ) {
+        if (sobreObjetivo(partida, 0.3)) {
+          partida.soltar();
+          n++;
+        }
+        partida.paso();
+        if (partida.fase !== "asentando" || !dentro.enEspera || !dentro.toca(dentro.enEspera.soltada.cuerpo)) continue;
+        // En el paso en que empieza a caer algo se sale antes: cuenta desde el siguiente.
+        partida.paso();
+        if (dentro.enEspera) expect(dentro.enEspera.tocado).toBe(true);
+        medidas++;
+      }
+    }
+    expect(medidas).toBeGreaterThan(0);
+  });
+
   it("con la torre alta, una que falla y aún va cayendo no cuenta como colocada aunque tarde", () => {
     const { partida, eventos } = jugarCon((p, n) => {
       if (n % 3 === 2) p.usar("cemento");
@@ -1036,19 +1074,6 @@ describe("plataforma móvil (A2, quinta versión)", () => {
     { amplitud: 0.6, velocidad: 0.3 },
     { amplitud: 0.8, velocidad: 0.4 },
   ];
-
-  it("con el reloj, la partida no va a la par de ninguna plataforma: fuera de 1,1 a 1,5 m/s (sexta versión)", () => {
-    for (const plataforma of LAS_TRES) {
-      const partida = new Partida(SEMILLA, { velocidad: 2.2, plataforma, modo: "nivel" });
-      expect(partida.usar("reloj")).toBe(true);
-      expect(partida.estado().colgada!.velocidad).toBeCloseTo(1.1 * pasoDe(partida.estado().colgada!.pieza), 9);
-      // Sin plataforma, el freno de siempre.
-      const quieta = new Partida(SEMILLA, { velocidad: 2.2, modo: "nivel" });
-      quieta.usar("reloj");
-      expect(quieta.estado().colgada!.velocidad).toBeCloseTo(2.2 * RELOJ_MULT * pasoDe(quieta.estado().colgada!.pieza), 9);
-    }
-  });
-
 
   it("prueba dorada con plataforma: una partida fija da siempre los mismos valores", () => {
     const opciones: OpcionesPartida = { plataforma: { amplitud: 0.6, velocidad: 0.3 }, modo: "nivel" };

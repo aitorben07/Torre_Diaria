@@ -1,8 +1,7 @@
 // Umbrales de las medallas del reto experto (quinta versión, E3), con los
 // jugadores simulados de `duracion.ts`: bronce, la mediana del novato; plata,
-// la del medio; oro, el percentil 25 del experto; redondeados a 50 hacia abajo
-// para que cada perfil llegue en la mitad de los días o más, como en el reto
-// clásico (`diarios.ts`).
+// la del medio; oro, la del experto; redondeados a 50 hacia abajo
+// para que cada perfil llegue en la mitad de los días o más.
 import { MECANICAS, mecanicaDe, opcionesExperto, semillaExperto, umbralesExperto, type Mecanica } from "../src/logica/experto.ts";
 import type { Umbrales } from "../src/logica/diarios.ts";
 import { mediana, PERFILES } from "./duracion.ts";

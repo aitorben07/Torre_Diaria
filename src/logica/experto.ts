@@ -14,7 +14,7 @@ export type Mecanica = "viento" | "plataforma" | "ambas";
 /** Las mecánicas rotan por día, en este orden desde el día 1. */
 export const MECANICAS: readonly Mecanica[] = ["viento", "plataforma", "ambas"];
 
-/** Metros por segundo de la primera pieza. Con plataforma no puede ser 1,3: las dos irían siempre a la par (nota de `niveles.ts`). */
+/** Metros por segundo de la primera pieza. */
 export const VELOCIDAD_EXPERTO = 1.5;
 
 const OPCIONES: Readonly<Record<Mecanica, OpcionesPartida>> = {
@@ -40,7 +40,7 @@ export function opcionesExperto(dia: number): OpcionesPartida {
  * Umbrales por versión de las reglas, como `UMBRALES` del reto clásico, y por
  * mecánica: las medianas del novato difieren un 41 % entre una y otra. Medidos
  * con `npm run medir:experto` (días 1 a 30, el 2026-12-31): bronce, la mediana
- * del novato; plata, la del medio; oro, el percentil 25 del experto;
+ * del novato; plata, la del medio; oro, la del experto;
  * redondeados a 50 hacia abajo.
  */
 const UMBRALES_EXPERTO: Readonly<Record<number, Readonly<Record<Mecanica, Umbrales>>>> = {

@@ -38,13 +38,6 @@ export function siguienteRitmo(ritmo: number, evento: EventoRitmo, respiro: numb
   }
 }
 
-/**
- * Entre estas velocidades la pieza y la plataforma móvil van casi a la par (a
- * 1,3 m/s las dos tardan 8 s en ir y volver): se cruzan siempre en el mismo
- * sitio. Con el reloj, una velocidad de este tramo baja a `desde` (sexta versión).
- */
-export const PAREJAS = { desde: 1.1, hasta: 1.5 } as const;
-
 export type OpcionesVelocidad = {
   /** Velocidad de la primera pieza de la partida (por defecto `VEL_INICIAL`). */
   inicial?: number;
@@ -52,8 +45,6 @@ export type OpcionesVelocidad = {
   combo?: number;
   /** Con el reloj de arena activo. */
   reloj?: boolean;
-  /** Con plataforma móvil: solo cuenta con el reloj. */
-  plataforma?: boolean;
   /** Lo que multiplica ir en racha (por defecto `RACHA_MULT`). */
   racha?: number;
   /** Velocidad máxima (por defecto `VEL_TOPE`). */
@@ -69,12 +60,10 @@ function centesimas(valor: number): number {
  * `min(VEL_TOPE, centésimas((inicial + VEL_INCREMENTO · ritmo) · racha)) · reloj`.
  * Sin velocidad mínima (impacto, B1): con el ritmo ≥ 0, la base no baja de la
  * inicial, y el reloj multiplica después sin redondear, para que frene
- * exactamente `RELOJ_MULT`, salvo para no ir a la par de la plataforma (`PAREJAS`).
+ * exactamente `RELOJ_MULT`.
  */
-export function velocidadDe(ritmo: number, { inicial = VEL_INICIAL, combo = 0, reloj = false, plataforma = false, racha: enRacha = RACHA_MULT, tope = VEL_TOPE }: OpcionesVelocidad = {}): number {
+export function velocidadDe(ritmo: number, { inicial = VEL_INICIAL, combo = 0, reloj = false, racha: enRacha = RACHA_MULT, tope = VEL_TOPE }: OpcionesVelocidad = {}): number {
   const racha = combo >= RACHA_COMBO ? enRacha : 1;
   const base = Math.min(tope, centesimas((inicial + VEL_INCREMENTO * Math.max(0, ritmo)) * racha));
-  if (!reloj) return base;
-  const frenada = base * RELOJ_MULT;
-  return plataforma && frenada > PAREJAS.desde && frenada < PAREJAS.hasta ? PAREJAS.desde : frenada;
+  return reloj ? base * RELOJ_MULT : base;
 }

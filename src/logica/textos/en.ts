@@ -305,7 +305,7 @@ export const EN: Record<Clave, Texto> = {
   // Ventajas de temas y lugares (sexta versión): 6 palabras como mucho
   ventajaMadera: "Less slippery",
   ventajaCaramelo: "“Good”: +5 points",
-  ventajaNeon: "Combos speed up less",
+  ventajaNeon: "Combos don't speed up",
   ventajaMarmol: "Calmer after a fall",
   ventajaOro: "Golden: +5 coins",
   ventajaMedianoche: "Easier perfects",
