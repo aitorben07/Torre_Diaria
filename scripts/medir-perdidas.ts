@@ -1,12 +1,12 @@
-// Juega cada Caja perdida 40 veces por perfil y comprueba su dificultad: el
+// Juega cada Caja perdida 100 veces por perfil y comprueba su dificultad: el
 // jugador medio (con práctica) rescata del 15 al 35 % y el experto, el 70 % o
-// más. Sale con código 1 si alguna no cumple. Tarda unos 20 s.
+// más. Sale con código 1 si alguna no cumple. Tarda unos 40 s.
 // Uso: npm run medir:perdidas
 import { opcionesDePerdida, PERDIDAS, semillaPerdida } from "../src/logica/perdidas.ts";
 import { mediana } from "./duracion.ts";
 import { jugarRepartido, type Tarea } from "./reparto.ts";
 
-const INTENTOS = 40;
+const INTENTOS = 100;
 const perfiles = ["novato", "medio", "experto"] as const;
 const tareas = PERDIDAS.flatMap((caja) =>
   perfiles.flatMap((perfil) => Array.from({ length: INTENTOS }, (_, i): Tarea => ({ semilla: semillaPerdida(caja), perfil, opciones: opcionesDePerdida(caja), intento: i + 1 }))),

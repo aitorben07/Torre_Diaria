@@ -21,14 +21,14 @@ export type CajaPerdida = {
 } & Pick<OpcionesPartida, "viento" | "plataforma" | "hielo">;
 
 export const PERDIDAS: readonly CajaPerdida[] = [
-  { id: "faro", mundo: "puerto", junto: 4, estrellas: 10, velocidad: 2, objetivo: { tipo: "combo", combo: 7 } },
-  { id: "marinero", mundo: "puerto", junto: 8, estrellas: 20, velocidad: 2.1, objetivo: { tipo: "altura", metros: 10 } },
-  { id: "ladrillo", mundo: "ciudad", junto: 16, estrellas: 30, velocidad: 2.2, objetivo: { tipo: "piezas", piezas: 18 }, viento: { fuerza: 0.7 } },
-  { id: "periodico", mundo: "ciudad", junto: 22, estrellas: 40, velocidad: 1.8, objetivo: { tipo: "perfectos", perfectos: 14 }, viento: { fuerza: 0.55 } },
-  { id: "algodon", mundo: "nubes", junto: 30, estrellas: 60, velocidad: 1.6, objetivo: { tipo: "altura", metros: 10 }, plataforma: { amplitud: 0.8, velocidad: 0.4 } },
-  { id: "globo", mundo: "nubes", junto: 36, estrellas: 75, velocidad: 1.8, objetivo: { tipo: "combo", combo: 10 }, plataforma: { amplitud: 0.6, velocidad: 0.3 }, viento: { fuerza: 0.4 } },
-  { id: "escarcha", mundo: "glaciar", junto: 46, estrellas: 95, velocidad: 1.9, objetivo: { tipo: "altura", metros: 10 }, hielo: { cada: 2, friccion: FRICCION_HIELO } },
-  { id: "pinguino", mundo: "glaciar", junto: 52, estrellas: 115, velocidad: 2.1, objetivo: { tipo: "piezas", piezas: 18 }, hielo: { cada: 2, friccion: FRICCION_HIELO }, plataforma: { amplitud: 0.6, velocidad: 0.3 }, viento: { fuerza: 0.4 } },
+  { id: "faro", mundo: "puerto", junto: 4, estrellas: 10, velocidad: 2, objetivo: { tipo: "combo", combo: 6 } },
+  { id: "marinero", mundo: "puerto", junto: 8, estrellas: 20, velocidad: 2.4, objetivo: { tipo: "altura", metros: 12 } },
+  { id: "ladrillo", mundo: "ciudad", junto: 16, estrellas: 30, velocidad: 2, objetivo: { tipo: "piezas", piezas: 18 }, viento: { fuerza: 0.5 } },
+  { id: "periodico", mundo: "ciudad", junto: 22, estrellas: 40, velocidad: 1.8, objetivo: { tipo: "perfectos", perfectos: 14 }, viento: { fuerza: 0.4 } },
+  { id: "algodon", mundo: "nubes", junto: 30, estrellas: 60, velocidad: 1.6, objetivo: { tipo: "altura", metros: 13 }, plataforma: { amplitud: 0.8, velocidad: 0.4 } },
+  { id: "globo", mundo: "nubes", junto: 36, estrellas: 75, velocidad: 1.4, objetivo: { tipo: "combo", combo: 10 }, plataforma: { amplitud: 0.6, velocidad: 0.3 }, viento: { fuerza: 0.4 } },
+  { id: "escarcha", mundo: "glaciar", junto: 46, estrellas: 95, velocidad: 2.2, objetivo: { tipo: "altura", metros: 9 }, hielo: { cada: 4, friccion: FRICCION_HIELO } },
+  { id: "pinguino", mundo: "glaciar", junto: 52, estrellas: 115, velocidad: 2.2, objetivo: { tipo: "piezas", piezas: 18 }, hielo: { cada: 2, friccion: FRICCION_HIELO }, plataforma: { amplitud: 0.6, velocidad: 0.3 }, viento: { fuerza: 0.3 } },
 ];
 
 /** El tema que se gana al rescatarlas todas. */

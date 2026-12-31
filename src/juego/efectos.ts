@@ -379,9 +379,9 @@ export class Efectos implements CapaEfectos {
   }
 
   /** Alguien sube a la torre desde su balcón: papelitos y cuántas van. */
-  aBordo(x: number, y: number, texto: string, ahora: number): void {
+  aBordo(x: number, y: number, balcon: { x: number; y: number }, texto: string, ahora: number): void {
     this.estallar(x, y, [COLORES.rosa, COLORES.amarillo, COLORES.turquesa], 18, ahora);
-    this.textos.push({ texto, x, y: y + 1.2, desde: ahora, vida: 1100, tipo: "especial" });
+    this.textos.push({ texto, ...balcon, desde: ahora, vida: 1100, tipo: "especial" });
     this.contar("aBordo");
   }
 
