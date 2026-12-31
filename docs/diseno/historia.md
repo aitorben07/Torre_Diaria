@@ -66,7 +66,7 @@ La casa está siempre al final del mapa: se puede añadir cualquier parada antes
 Cada uno trae lo mismo y se puede publicar solo:
 
 1. 15 niveles nuevos (`scripts/generar-niveles.ts`) y su puerta de estrellas.
-2. Una mecánica nueva, como mucho.
+2. Una mecánica nueva, como mucho. Además, su bicho (`especieDe`, en `src/juego/fauna.ts`) y el dibujo de sus dos bases.
 3. Una escena de unos 27,5 a 30 s con las reglas de arriba (cómo, justo debajo). Empieza en la imagen con la que acabó la anterior.
 4. Su tema de música y su ambiente (`scripts/musica/`).
 5. Dos Cajas perdidas, puestas sobre algo del fondo.

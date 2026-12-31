@@ -2,6 +2,10 @@
 
 Principio que manda sobre todo lo demás (punto 6 del usuario): **un toque, se entiende al instante, y siempre hay un siguiente objetivo cerca** (un perfecto más, el récord, la misión, la medalla, la estrella, el siguiente desbloqueo).
 
+## Novena a undécima versión
+
+Véase el apartado 16: caída recta, equipaje, mascota, bichos, jefes, grúa, paquetes y dos torres.
+
 ## Octava versión
 
 Véase el apartado 15: música de menú y ambientes, historia rehecha, Cajas perdidas en su rincón y Retos más simple.
@@ -240,7 +244,7 @@ Total comprable en el diseño: 8.500. *Implementado:* temas por 14.520 en total 
 
 ## 6. Niveles tipo saga
 
-*Implementado:* en la segunda versión, solo el mundo 1, Puerto (10 niveles); en la quinta, también Ciudad y Nubes, con otro diseño (12), y en la sexta, Glaciar y puertas por estrellas (13). Valores en `src/logica/niveles.ts`.
+*Implementado:* en la segunda versión, solo el mundo 1, Puerto (10 niveles); en la quinta, también Ciudad y Nubes, con otro diseño (12), y en la sexta, Glaciar y puertas por estrellas (13); la décima y la undécima rehacen la tabla (16). Valores en `src/logica/niveles.ts`.
 
 Diseño original: 30 niveles en 3 mundos de 10: **Puerto** (1-10, aprendizaje, lento), **Ciudad** (11-20, más rápido, columnas y trapecios), **Nubes** (21-30, rápido, piezas estrechas, retos de 1 vida). Nivel 10, 20 y 30: «jefe», más largo.
 
@@ -582,7 +586,7 @@ Publicada el 2026-12-28. Petición y requisitos en `docs/proceso/septima-version
 
 ## 15. Octava versión
 
-Sin publicar a 2026-12-28. Petición y requisitos en `docs/proceso/octava-version/tareas.md`; la petición del usuario salió de revisar la séptima. Reglas y cifras, en el `README.md`; la historia, en [`historia.md`](historia.md).
+Publicada (estado a 2026-12-28 en `docs/proceso/octava-version/estado.md`). Petición y requisitos en `docs/proceso/octava-version/tareas.md`; la petición del usuario salió de revisar la séptima. Reglas y cifras, en el `README.md`; la historia, en [`historia.md`](historia.md).
 
 - **No cambian** las reglas 4 ni el guardado.
 - **Música de menú y ambientes aparte:** fuera de la partida suena un tema neutro, así el del escenario marca el comienzo; los sonidos del lugar van en su propia pista para que se oigan con claridad.
@@ -591,4 +595,15 @@ Sin publicar a 2026-12-28. Petición y requisitos en `docs/proceso/octava-versio
 - **Cajas perdidas** sobre algo del fondo y sin pasarela.
 - **Retos más simple:** hoy y la semana, cada uno con qué hacer y qué se gana; el reto experto, tras el de hoy. El camino de hitos pasa a enseñar solo el siguiente.
 - **Monedas** del inicio sin el símbolo de la tienda.
+
+## 16. Novena, décima y undécima versión
+
+Sin publicar a 2026-12-31. Petición y requisitos en `docs/proceso/novena-version/`, `decima-version/` y `undecima-version/`. Reglas, niveles y cifras, en el `README.md`; aquí, lo que cambia en el diseño y por qué.
+
+- **No cambian** las reglas 4, el reto diario ni los niveles 1, 2, 3 y 5. Las estrellas ganadas se conservan, porque van por número de nivel.
+- **Caída recta con la base móvil:** la pieza seguía a la base mientras caía. Ahora es la guía la que se adelanta, así sigue valiendo «suelta sobre la línea».
+- **Piezas como equipaje y mascota:** las cajas de la historia pasan al juego; la mascota explica y guía.
+- **Niveles que evolucionan:** el usuario los veía repetitivos. Cada mecánica se estrena sola, en un nivel fácil, y después se mezcla. Cada mundo acaba en batalla con un jefe por asaltos (con golpes seguidos se ganaba siempre).
+- **Bichos** con el mismo toque de siempre, solo en la libre y los niveles: el reto diario, el experto y la semana siguen iguales para todos.
+- **Dos torres,** primero como tipo de nivel; si gusta, se hará un modo aparte.
 
