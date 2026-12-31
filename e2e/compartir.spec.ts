@@ -272,7 +272,7 @@ test("sin navigator.share, el fin solo ofrece «Compartir», que copia el texto 
   await expect(page.locator("#boton-compartir")).toBeVisible();
   await expect(page.getByRole("button", { name: "Copiar texto" })).toHaveCount(0);
   await expect(page.locator("#tarjeta")).toBeHidden();
-  await expect(page.locator("#fin canvas")).toHaveCount(0);
+  await expect(page.locator("#fin canvas:not(#fin-mascota)")).toHaveCount(0);
   await expect(page.locator("#boton-descargar")).toBeHidden();
   await page.getByRole("button", { name: "Compartir" }).click();
   await expect(page.locator("#mensaje")).toHaveText("Copiado");

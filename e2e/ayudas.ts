@@ -1,3 +1,4 @@
+import { NOVEDADES } from "../src/logica/avisos.ts";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import type { Progreso, ProgresoV5, ProgresoV6, ProgresoV7 } from "../src/logica/progreso.ts";
 import type { Ayuda, OpcionesPartida } from "../src/logica/simulacion.ts";
@@ -62,7 +63,7 @@ export async function preparar(
         return;
       }
     },
-    [CLAVE_V7, JSON.stringify({ escenas: ["puerto", "ciudad", "nubes", "glaciar", "final"], rescatadas: [] })] as const,
+    [CLAVE_V7, JSON.stringify({ escenas: ["puerto", "ciudad", "nubes", "glaciar", "final"], rescatadas: [], avisos: NOVEDADES })] as const,
   );
   if (audioFalso) {
     await page.addInitScript(() => {

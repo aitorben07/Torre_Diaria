@@ -148,10 +148,10 @@ test("la primera vez, guardar, el viento y la plataforma se explican con un avis
   test.setTimeout(90_000);
   await preparar(page);
   const vistos = VISTOS_DE_PRUEBA.filter((id) => !["viento", "plataforma", "guardar"].includes(id));
-  await sembrarProgreso(page, hechos(32, { vistos }));
+  await sembrarProgreso(page, hechos(20, { vistos }));
   await page.goto("/");
   await abrirNiveles(page);
-  await jugarNivel(page, 33);
+  await jugarNivel(page, 21);
   const aviso = page.locator("#aviso-especial");
   await expect(aviso).toHaveAttribute("data-aviso", "plataforma");
   await expect(aviso).toBeVisible();

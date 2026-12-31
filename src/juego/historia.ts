@@ -20,7 +20,7 @@ const TELON_MS = 420;
 
 export type AccionesHistoria = {
   /** La escena ha terminado o, `saltada`, se ha cortado. */
-  acabar(nombre: NombreEscena, saltada: boolean): void;
+  acabar(nombre: NombreEscena, saltada: boolean, vista: boolean): void;
   /** ¿Se puede empezar ya con su música? */
   musicaLista(): boolean;
   reducido(): boolean;
@@ -107,7 +107,7 @@ export class Historia {
     void this.precargar().then((cine) => {
       if (this.nombre !== nombre || this.proyector) return;
       // Si no se ha podido descargar, el juego sigue sin ella.
-      if (!cine) return this.acabar();
+      if (!cine) return this.acabar(true, false);
       cine.ponerVoces(nombre);
       const canvas = document.createElement("canvas");
       porId("historia-planos").replaceChildren(canvas);
@@ -118,7 +118,8 @@ export class Historia {
     porId("historia-saltar").focus();
   }
 
-  acabar(saltada = true): void {
+  /** `vista`: false si no se ha podido descargar; queda para otra vez. */
+  acabar(saltada = true, vista = true): void {
     const nombre = this.nombre;
     if (!nombre) return;
     this.nombre = null;
@@ -126,7 +127,7 @@ export class Historia {
     this.proyector = null;
     porId("historia-planos").replaceChildren();
     delete porId("historia").dataset.escena;
-    this.acciones.acabar(nombre, saltada);
+    this.acciones.acabar(nombre, saltada, vista);
     if (!this.nombre) this.telon(true);
   }
 

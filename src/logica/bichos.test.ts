@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { blancoDe, jugarConPerfil, PERFILES } from "../../scripts/duracion.ts";
 import { PACIENCIA, PUNTOS_BANDADA, PUNTOS_BICHO, PUNTOS_JEFE_VENCIDO, visitaDe } from "./bichos.ts";
 import { balanceoDe } from "./grua.ts";
+import { DOS_TORRES } from "./niveles.ts";
 import { jugar, Partida, type Evento, type OpcionesPartida } from "./simulacion.ts";
 
 /** Juega soltando cuando la pieza cruza `apunta`, y devuelve los eventos y los toques. */
@@ -100,6 +101,25 @@ describe("el que pica (décima versión)", () => {
   });
 });
 
+describe("con cemento", () => {
+  it("también aplasta: el jefe se vence solo con cementos", () => {
+    const partida = new Partida("jefe-cemento", { vidas: 3, objetivo: { tipo: "jefe" }, bichos: { jefe: { desde: 0, vidas: 3 }, despistada: { desde: 0, cada: 1 } }, formas: "faciles", modo: "nivel" });
+    let pica = false;
+    let antes: number | null = null;
+    while (!partida.terminada && partida.pasos < 20_000) {
+      const e = partida.estado();
+      const d = e.colgada ? e.colgada.x - blancoDe(e) : null;
+      if (d !== null && antes === null) partida.usar("cemento");
+      if (d !== null && antes !== null && d * antes <= 0) partida.soltar();
+      antes = partida.fase === "apuntando" ? d : null;
+      partida.paso();
+      pica ||= partida.tomarEventos().some((x) => x.tipo === "bicho" && x.bicho === "despistada" && x.que === "pica");
+    }
+    expect(partida.resultado().victoria).toBe(true);
+    expect(pica).toBe(false);
+  });
+});
+
 describe("la bandada (décima versión)", () => {
   const opciones: OpcionesPartida = { bichos: { bandada: { desde: 1, cada: 2 } }, formas: "faciles" };
   it("se anuncia siempre antes; un perfecto la espanta y, si no, empuja un poco, casi nunca un cuarto de metro", () => {
@@ -168,6 +188,48 @@ describe("grúa, objetos y torres", () => {
     expect(partida.resultado().victoria).toBe(true);
     expect(partida.estado().columnas!.every((c) => c.altura >= 3)).toBe(true);
     expect(jugarConPerfil("torres-1", PERFILES[2]!, opciones).victoria).toBe(true);
+  });
+
+  it("un tablón entre las dos bases no vale: cae y quita una vida", () => {
+    const partida = new Partida("puente", { vidas: 1, torres: DOS_TORRES, objetivo: { tipo: "torres", metros: 3 }, modo: "nivel" });
+    while (!partida.terminada && partida.pasos < 20_000) {
+      const { colgada } = partida.estado();
+      if (colgada && Math.abs(colgada.x) < 0.05) partida.soltar();
+      partida.paso();
+    }
+    expect(partida.resultado()).toMatchObject({ victoria: false, vidas: 0, piezas: 0 });
+  });
+
+  it("con base móvil y dos alturas, cada guía marca dónde soltar para caer en el centro de su torre", () => {
+    const opciones: OpcionesPartida = { vidas: 3, formas: "faciles", torres: DOS_TORRES, plataforma: { amplitud: 0.6, velocidad: 0.3 }, velocidad: 1.6, objetivo: { tipo: "torres", metros: 9 }, modo: "nivel" };
+    const partida = new Partida("guias", opciones);
+    let antes: number | null = null;
+    let peor = 0;
+    let medidas = 0;
+    while (!partida.terminada && medidas < 14 && partida.pasos < 20_000) {
+      const e = partida.estado();
+      // Las primeras, todas a la derecha, para que quede más alta; después, a las dos.
+      const lado = medidas < 5 || medidas % 2 === 0 ? 1 : 0;
+      const d = e.colgada ? e.colgada.x - e.columnas![lado]!.guia : null;
+      if (d !== null && antes !== null && d * antes <= 0 && Math.abs(d) < 0.2) {
+        const centro = e.columnas![lado]!.x;
+        partida.soltar();
+        // Hasta que toca: deja de bajar cada vez más deprisa.
+        const y = () => partida.estado().cuerpos.at(-1)!.y;
+        for (let [alto, baja] = [y(), 0]; ; ) {
+          partida.paso();
+          const ahora = alto - y();
+          if (ahora < baja) break;
+          [alto, baja] = [y(), ahora];
+        }
+        peor = Math.max(peor, Math.abs(partida.estado().cuerpos.at(-1)!.x - centro));
+        medidas++;
+        antes = null;
+      } else antes = d;
+      partida.paso();
+    }
+    expect(medidas).toBe(14);
+    expect(peor).toBeLessThan(0.05);
   });
 
   it("quién viene solo depende de la semilla, el turno y la altura", () => {

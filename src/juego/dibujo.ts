@@ -2247,7 +2247,7 @@ export class Lienzo {
     // Guía tenue sobre la cima, en la x del objetivo; con base móvil, donde estará al llegar la pieza.
     const adelanto = estado.punteria + estado.viento - estado.objetivo;
     // Con paquetes o con dos torres, una guía por columna, cada una desde su cima.
-    const guias = estado.columnas?.map((c) => ({ x: c.x + adelanto, altura: c.altura })) ?? [{ x: estado.objetivo + adelanto, altura: estado.altura }];
+    const guias = estado.columnas?.map((c) => ({ x: c.guia, altura: c.altura })) ?? [{ x: estado.objetivo + adelanto, altura: estado.altura }];
     ctx.save();
     ctx.strokeStyle = COLORES.tinta;
     ctx.globalAlpha = 0.28;

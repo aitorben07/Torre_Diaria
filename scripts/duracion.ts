@@ -7,7 +7,7 @@
 // apunta a la puntería, compensando el viento solo en parte.
 import { crearGenerador, fechaDeDia } from "../src/logica/semilla.ts";
 import { balanceoDe, type OpcionGrua } from "../src/logica/grua.ts";
-import { AMPLITUD, AMPLITUD_TORRES, PASO, PASOS_CAIDA, Partida, posicionPlataforma, posicionVaiven, type EstadoPartida, type OpcionesPartida, type OpcionPlataforma } from "../src/logica/simulacion.ts";
+import { AMPLITUD, AMPLITUD_TORRES, PASO, PASOS_CAIDA, pasosDeCaida, Partida, posicionPlataforma, posicionVaiven, type EstadoPartida, type OpcionesPartida, type OpcionPlataforma } from "../src/logica/simulacion.ts";
 
 export type Perfil = {
   nombre: string;
@@ -67,8 +67,8 @@ export function pasosHastaObjetivo(objetivo: number, velocidad: number, desdeDer
  * `desde` (A4): el primer paso en que la pieza cruza `x` contando desde donde
  * estará la plataforma cuando la pieza llegue, y con el balanceo de la grúa. Si en dos idas y vueltas no pasa por ahí, el más cercano.
  */
-export function pasosConPlataforma(x: number, velocidad: number, desdeDerecha: boolean, desde: number, plataforma: OpcionPlataforma | undefined, grua?: OpcionGrua, amplitud: number = AMPLITUD): number {
-  const distancia = (n: number) => posicionVaiven(n * velocidad * PASO, desdeDerecha, amplitud) + balanceoDe(desde + n, grua) - posicionPlataforma(desde + n + PASOS_CAIDA, plataforma) - x;
+export function pasosConPlataforma(x: number, velocidad: number, desdeDerecha: boolean, desde: number, plataforma: OpcionPlataforma | undefined, grua?: OpcionGrua, amplitud: number = AMPLITUD, caida: number = PASOS_CAIDA): number {
+  const distancia = (n: number) => posicionVaiven(n * velocidad * PASO, desdeDerecha, amplitud) + balanceoDe(desde + n, grua) - posicionPlataforma(desde + n + caida, plataforma) - x;
   const limite = Math.ceil((8 * amplitud) / (velocidad * PASO));
   let cercano = 0;
   for (let n = 0; n < limite; n++) {
@@ -102,6 +102,13 @@ export function blancoDe({ objetivo, columnas, objetos, bicho, colgada }: Estado
   return blanco;
 }
 
+/** Pasos que tarda en caer la pieza hasta donde apunta: con columnas, según la altura de la suya. */
+function caidaHasta({ columnas, colgada }: EstadoPartida, x: number): number {
+  if (!columnas?.length || !colgada) return PASOS_CAIDA;
+  const { altura } = columnas.reduce((mejor, c) => (Math.abs(c.x - x) < Math.abs(mejor.x - x) ? c : mejor));
+  return pasosDeCaida(colgada.y - colgada.pieza.alto / 2 - altura);
+}
+
 /**
  * Juega una partida con el perfil dado. El azar del error depende solo de la
  * semilla, del perfil y del `intento` (E2 repite cada nivel con errores distintos).
@@ -126,7 +133,7 @@ export function jugarConPerfil(semilla: string, perfil: Perfil, opciones: Opcion
       // La pieza aparece en un extremo: el de la derecha si está en x > 0.
       const apunta = blancoDe(estado) - viento * perfil.compensa;
       const alObjetivo = opciones.plataforma || opciones.grua || opciones.torres
-        ? pasosConPlataforma(apunta, colgada.velocidad, colgada.x > 0, partida.pasos, opciones.plataforma, opciones.grua, opciones.torres ? AMPLITUD_TORRES : AMPLITUD)
+        ? pasosConPlataforma(apunta, colgada.velocidad, colgada.x > 0, partida.pasos, opciones.plataforma, opciones.grua, opciones.torres ? AMPLITUD_TORRES : AMPLITUD, caidaHasta(estado, apunta))
         : pasosHastaObjetivo(apunta, colgada.velocidad, colgada.x > 0);
       const error = Math.round(((azar() * 2 - 1) * perfil.errorMs) / (PASO * 1000));
       pasoToque = colocadas >= hastaPiezas ? partida.pasos : partida.pasos + Math.max(1, alObjetivo + error);

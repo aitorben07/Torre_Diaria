@@ -55,12 +55,18 @@ export const AMPLITUD = 2.6;
 export const AMPLITUD_TORRES = 3.1;
 /** Un objeto se alcanza cuando una pieza colocada llega a esta distancia de él. */
 export const ALCANCE_OBJETO = 0.3;
+/** De lado, más: que una torre torcida no lo deje atrás sin remedio. */
+const ALCANCE_LADO = 0.6;
+/** Con dos bases, una pieza cuyo centro está en el hueco, a más de esto del borde, hace de puente y no vale. */
+const MARGEN_PUENTE = 0.25;
 /** Una pieza es de una columna si la tapa o le falta como mucho esto. */
 const MARGEN_COLUMNA = 0.35;
 /** Hueco entre la cima de la torre y la base de la pieza que cuelga. */
 export const HUECO_COLGADA = 1.8;
 /** Pasos que tarda en caer `HUECO_COLGADA`: con base móvil, se apunta a donde estará entonces. */
 export const PASOS_CAIDA = 36;
+/** Los que tarda en caer `metros`: a una columna más baja que la otra tarda más. */
+export const pasosDeCaida = (metros: number): number => Math.round(60 * Math.sqrt(Math.max(0, metros) / 5));
 
 /** Espera mínima y máxima, en pasos, antes de que aparezca la siguiente pieza. */
 export const ESPERA_MIN = 20;
@@ -144,7 +150,7 @@ export type EstadoPartida = {
   /** Lo que hay que alcanzar (décima versión). */
   objetos?: ObjetoVisible[];
   /** x de la guía de cada torre o columna, y la altura de su cima; sin ellas, la guía es `objetivo`. */
-  columnas?: Array<{ x: number; altura: number }>;
+  columnas?: Array<{ x: number; altura: number; guia: number }>;
   /** Medio ancho y centro de cada base, si no es la de siempre (undécima versión). */
   bases?: readonly Base[];
 };
@@ -634,15 +640,21 @@ export class Partida {
     }
     // Un cemento que ya era de piedra antes de este paso cuenta como colocado (I4).
     const yaDePiedra = this.enEspera?.soltada.cementada === true;
-    this.revisarCementos();
-    this.cementarPendientes();
+    // Antes que los cementos: también aplastan.
     if (this.posado && this.enEspera && !this.enEspera.tocado && this.toca(this.enEspera.soltada.cuerpo)) {
       this.enEspera.tocado = true;
       this.caerSobreBicho(this.enEspera.soltada);
     }
+    this.revisarCementos();
+    this.cementarPendientes();
     if (this.faseActual === "esperando") {
       const espera = this.pasosHechos - this.pasoSoltada;
       if ((espera >= ESPERA_MIN && this.quieta(this.soltadas.at(-1)!)) || espera >= ESPERA_MAX || yaDePiedra) {
+        if (this.haceDePuente(this.soltadas.at(-1)!)) {
+          this.faseActual = "asentando";
+          this.pasoCaida = this.pasosHechos;
+          return;
+        }
         this.colocarEnEspera();
         this.siguienteTurno();
         if (!this.revisarObjetivo()) {
@@ -689,7 +701,7 @@ export class Partida {
       ...(this.posado && { bicho: this.bichoVisible(this.posado) }),
       ...(this.bandada !== 0 && { bandada: this.bandada }),
       ...(this.objetos.length > 0 && { objetos: this.objetos.map((o) => ({ ...o })) }),
-      ...(this.columnas.length > 0 && { columnas: this.columnas.map((x) => this.cimaDeColumna(x)) }),
+      ...(this.columnas.length > 0 && { columnas: this.columnas.map((x) => this.cimaDeColumna(x)).map((c) => ({ ...c, guia: c.x - (this.faseActual === "apuntando" ? this.derivaActual(c.altura) : 0) })) }),
       ...(this.bases && { bases: this.bases }),
     };
   }
@@ -769,8 +781,16 @@ export class Partida {
    * Lo que se apartará la pieza de la torre mientras cae (novena versión): cae
    * recta en el mundo y es la base la que se mueve. 0 sin base móvil.
    */
-  private derivaActual(): number {
-    return posicionPlataforma(this.pasosHechos, this.plataforma) - posicionPlataforma(this.pasosHechos + PASOS_CAIDA, this.plataforma);
+  private derivaActual(cima?: number): number {
+    if (!this.plataforma) return 0;
+    const pasos = this.columnas.length > 0 ? pasosDeCaida(this.colgadaY - this.piezaActual().alto / 2 - (cima ?? this.columnaCercana().altura)) : PASOS_CAIDA;
+    return posicionPlataforma(this.pasosHechos, this.plataforma) - posicionPlataforma(this.pasosHechos + pasos, this.plataforma);
+  }
+
+  /** La cima de la columna más cercana a la pieza que cuelga (o a la que cae). */
+  private columnaCercana(): { x: number; altura: number } {
+    const donde = this.faseActual === "apuntando" ? this.xColgada() : (this.soltadas.at(-1)?.cuerpo.getPosition().x ?? 0);
+    return this.columnas.map((x) => this.cimaDeColumna(x)).reduce((mejor, c) => (Math.abs(c.x - donde) < Math.abs(mejor.x - donde) ? c : mejor));
   }
 
   /**
@@ -808,15 +828,7 @@ export class Partida {
 
   private objetivo(): number {
     // Con columnas, el de la que está más cerca de la pieza que cuelga (o de la que cae).
-    if (this.columnas.length > 0) {
-      const donde = this.faseActual === "apuntando" ? this.xColgada() : (this.soltadas.at(-1)?.cuerpo.getPosition().x ?? 0);
-      let mejor = this.cimaDeColumna(this.columnas[0]!).x;
-      for (const columna of this.columnas) {
-        const { x } = this.cimaDeColumna(columna);
-        if (Math.abs(x - donde) < Math.abs(mejor - donde)) mejor = x;
-      }
-      return mejor;
-    }
+    if (this.columnas.length > 0) return this.columnaCercana().x;
     return objetivoDe(
       this.sobrePlataforma().map((s) => ({ x: s.cuerpo.getPosition().x, cima: s.fixture.getAABB(0).upperBound.y })),
     );
@@ -1016,6 +1028,14 @@ export class Partida {
     this.colgarPieza();
   }
 
+  /** Entre las dos bases, apoyada en ambas: no es de ninguna torre, así que cuenta como caída. */
+  private haceDePuente({ cuerpo }: Soltada): boolean {
+    if (!this.bases) return false;
+    const { x } = cuerpo.getPosition();
+    const lados = this.bases.map((b) => b.x);
+    return x > Math.min(...lados) && x < Math.max(...lados) && this.bases.every((b) => Math.abs(x - b.x) > b.medio + MARGEN_PUENTE);
+  }
+
   private debeRetirarse(s: Soltada): boolean {
     const p = s.cuerpo.getPosition();
     return (
@@ -1150,7 +1170,7 @@ export class Partida {
    */
   private picar(): void {
     const posado = this.posado;
-    if (!posado) return;
+    if (!posado || posado.tipo === "despistada") return;
     const { tipo, vidas } = posado;
     const picadas = posado.picadas + 1;
     this.posar(tipo, vidas, picadas);
@@ -1197,8 +1217,8 @@ export class Partida {
     const { lowerBound, upperBound } = fixture.getAABB(0);
     for (const [i, o] of this.objetos.entries()) {
       if (o.recogido) continue;
-      const lejos = Math.max(lowerBound.x - o.x, o.x - upperBound.x, lowerBound.y - o.y, o.y - upperBound.y);
-      if (lejos > ALCANCE_OBJETO) continue;
+      if (Math.max(lowerBound.y - o.y, o.y - upperBound.y) > ALCANCE_OBJETO) continue;
+      if (Math.max(lowerBound.x - o.x, o.x - upperBound.x) > ALCANCE_LADO) continue;
       o.recogido = true;
       this.eventos.push({ tipo: "recogido", paso: this.pasosHechos, objeto: i, x: o.x, y: o.y });
     }

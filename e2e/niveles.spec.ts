@@ -142,10 +142,10 @@ test("perder un nivel ofrece Repetir y Mapa; el nivel en pantalla equivale a jug
   await expect(juego(page)).toHaveAttribute("data-victoria", "false");
   await expect(page.locator("#boton-otra-vez")).toHaveText("Repetir");
   await expect(page.locator("#boton-mapa")).toBeVisible();
-  await expect(page.locator("#fin-objetivo")).toHaveText("Sin superar: Coloca 16 piezas");
+  await expect(page.locator("#fin-objetivo")).toHaveText("Sin superar: Aplasta 3 bichos");
 
   const fin = await datosFin(page);
-  expect(fin.semilla).toBe("nivel-7");
+  expect(fin.semilla).toBe("nivel-7-1");
   const enNode = jugar(fin.semilla, fin.toques, { ...fin.opciones, ayudas: fin.ayudas });
   expect(enNode.terminada).toBe(true);
   expect(enNode.victoria).toBe(false);
@@ -272,7 +272,7 @@ test("tocar un nivel abre su ventana, que cierran Escape y «Cerrar», y su «Ju
   // El 7, con 1 estrella: solo la primera fila marcada (C14).
   await page.locator("#nivel-7").click();
   await expect(page.locator("#ficha-nivel-requisitos li")).toHaveCount(3);
-  await expect(page.locator("#ficha-nivel-requisitos .conseguido .solo-lectores")).toHaveText("1 estrella: 800 puntos. Conseguido");
+  await expect(page.locator("#ficha-nivel-requisitos .conseguido .solo-lectores")).toHaveText("1 estrella: En 12 piezas. Conseguido");
   await page.keyboard.press("Escape");
   await expect(ventana).toBeHidden();
 
@@ -477,9 +477,9 @@ test("los niveles 5, 10 y 25 dicen lo que desbloquean hasta completarlos, y la v
   for (const [n, nombres] of [
     [11, ["Con viento"]],
     [26, ["Plataforma móvil"]],
-    [33, ["Con viento", "Plataforma móvil"]],
+    [21, ["Con viento", "Plataforma móvil"]],
     [41, ["Con hielo"]],
-    [55, ["Con viento", "Plataforma móvil", "Con hielo"]],
+    [55, ["Con viento", "Plataforma móvil", "Con hielo", "Batalla con el jefe"]],
   ] as const) {
     await page.locator(`#nivel-${n}`).click();
     await expect(page.locator("#ficha-nivel-mecanica svg")).toHaveCount(nombres.length);
@@ -570,18 +570,18 @@ test("con la puerta siguiente cerrada, el botón principal del fin es «Mapa» y
 
 test("con la ayuda por derrotas, el objetivo dice las vidas con las que se juega (sexta versión)", async ({ page }, testInfo) => {
   test.skip(conTactil(testInfo), "Solo DOM: basta con escritorio (R17)");
-  await sembrarProgreso(page, { niveles: Object.fromEntries(Array.from({ length: 9 }, (_, i) => [i + 1, 1])) });
-  await sembrarV6(page, { derrotas: { nivel: 10, seguidas: 3 } });
+  await sembrarProgreso(page, { niveles: Object.fromEntries(Array.from({ length: 22 }, (_, i) => [i + 1, 2])) });
+  await sembrarV6(page, { derrotas: { nivel: 23, seguidas: 3 } });
   await preparar(page);
   await page.goto("/");
   await abrirNiveles(page);
-  await page.locator("#nivel-10").click();
-  // El 10 se juega con 2 vidas; con la ayuda, con 3, y el objetivo ya no las dice.
-  await expect(page.locator("#ficha-nivel-objetivo")).toHaveText("Llega a 14 m");
+  await page.locator("#nivel-23").click();
+  // El 23 se juega con 2 vidas; con la ayuda, con 3, y el objetivo ya no las dice.
+  await expect(page.locator("#ficha-nivel-objetivo")).toHaveText("Alcanza 4 paquetes");
   await page.locator("#ficha-nivel-jugar").click();
   await expect(page.locator("#vidas")).toHaveAttribute("aria-label", "3 vidas");
   await pausar(page);
-  await expect(page.locator("#pausa-objetivo")).toHaveText("Llega a 14 m");
+  await expect(page.locator("#pausa-objetivo")).toHaveText("Alcanza 4 paquetes");
 });
 
 /** Los niveles 1 a `hasta`, pasados, con `total` estrellas entre todos. */

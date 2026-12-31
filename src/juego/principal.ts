@@ -1101,6 +1101,7 @@ function volver(pantalla: Exclude<Pantalla, Panel>): void {
     if (!anterior) ui.botonJugar().focus();
   } else if (pantalla === "fin") {
     reservarTarjeta();
+    mascotaFin.seguir();
   }
 }
 
@@ -1753,8 +1754,8 @@ if (MEDICION_ACTIVA) {
 }
 // La historia (séptima versión): la escena vista, terminada o saltada, se apunta.
 const historia = new Historia({
-  acabar: (escena, saltada) => {
-    if (!guardado.actual.v7.escenas.includes(escena)) guardado.cambiar((p) => ({ ...p, v7: { ...p.v7, escenas: [...new Set([...p.v7.escenas, escena])] } }));
+  acabar: (escena, saltada, vista) => {
+    if (vista && !guardado.actual.v7.escenas.includes(escena)) guardado.cambiar((p) => ({ ...p, v7: { ...p.v7, escenas: [...new Set([...p.v7.escenas, escena])] } }));
     const sigue = saltada ? undefined : pelicula.shift();
     if (sigue) return mostrarHistoria(sigue, true);
     pelicula = [];

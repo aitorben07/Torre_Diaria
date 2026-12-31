@@ -85,6 +85,10 @@ export function otraCompilacion(marca: string, { sinRegistro = false } = {}): st
   const codigo = readFileSync(join(recursos, js), "utf8");
   writeFileSync(join(recursos, js), `${sinRegistro ? codigo.replaceAll("serviceWorker", "sinServiceWorker") : codigo}\n// ${marca}`);
   renameSync(join(recursos, js), join(recursos, nuevo));
+  // El archivo de la historia, que va aparte, importa el principal por su nombre.
+  for (const otro of readdirSync(recursos).filter((nombre) => nombre.endsWith(".js") && nombre !== nuevo)) {
+    writeFileSync(join(recursos, otro), readFileSync(join(recursos, otro), "utf8").replaceAll(js, nuevo));
+  }
   const pagina = join(carpeta, "index.html");
   writeFileSync(pagina, readFileSync(pagina, "utf8").replaceAll(js, nuevo).replace("<html", `<html data-prueba="${marca}"`));
   if (sinRegistro) rmSync(join(carpeta, "sw.js"));

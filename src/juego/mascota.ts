@@ -49,6 +49,12 @@ export class Mascota {
     this.pintar();
   }
 
+  /** Vuelve a moverse donde estaba, tras haber estado oculta. */
+  seguir(): void {
+    cancelAnimationFrame(this.marcha);
+    this.pintar();
+  }
+
   private pintar = (): void => {
     const { canvas } = this;
     // Oculta o fuera de la página, se para: `poner` la despierta.

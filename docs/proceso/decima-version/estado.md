@@ -1,8 +1,8 @@
 Estado: en curso
-Actualizado: 2026-12-31T13:25Z
+Actualizado: 2026-12-31T13:55Z
 Rama: claude/fervent-bohr-zr2aa2
-Paso actual: hecho el motor, la tabla de niveles, el dibujo, los sonidos y los avisos
-Siguiente paso: undécima versión; después, pruebas en navegador de las tres juntas
+Paso actual: hecho (niveles que evolucionan, grúa, paquetes, bichos y batallas); se prueba y revisa junto con las otras dos (ver undecima-version/estado.md)
+Siguiente paso: una sola revisión del usuario para la novena, la décima y la undécima
 Decisiones tomadas:
 - Del 1 al 3 y el 5 quedan como estaban. Los demás niveles cambian de objetivo y de semilla.
 - El jefe por asaltos: con golpes seguidos se ganaba siempre.
