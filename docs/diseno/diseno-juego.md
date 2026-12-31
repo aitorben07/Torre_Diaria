@@ -2,6 +2,10 @@
 
 Principio que manda sobre todo lo demás (punto 6 del usuario): **un toque, se entiende al instante, y siempre hay un siguiente objetivo cerca** (un perfecto más, el récord, la misión, la medalla, la estrella, el siguiente desbloqueo).
 
+## Duodécima versión
+
+Véase el apartado 17: física con inercia y pesos, y balcones en lugar de paquetes. Cambia lo que dicen los apartados anteriores sobre el imán, la caída recta, la guía y los paquetes.
+
 ## Novena a undécima versión
 
 Véase el apartado 16: caída recta, equipaje, mascota, bichos, jefes, grúa, paquetes y dos torres.
@@ -606,4 +610,15 @@ Sin publicar a 2026-12-31. Petición y requisitos en `docs/proceso/novena-versio
 - **Niveles que evolucionan:** el usuario los veía repetitivos. Cada mecánica se estrena sola, en un nivel fácil, y después se mezcla. Cada mundo acaba en batalla con un jefe por asaltos (con golpes seguidos se ganaba siempre).
 - **Bichos** con el mismo toque de siempre, solo en la libre y los niveles: el reto diario, el experto y la semana siguen iguales para todos.
 - **Dos torres,** primero como tipo de nivel; si gusta, se hará un modo aparte.
+
+## 17. Duodécima versión
+
+Sin publicar a 2026-12-31. Petición y requisitos en `docs/proceso/duodecima-version/`. Reglas y cifras, en el `README.md`; aquí, lo que cambia en el diseño y por qué. Sale de la revisión del usuario de las versiones novena a undécima.
+
+- **Reglas 5:** se miden otra vez medallas y niveles. Los días ya jugados conservan sus umbrales; el guardado no cambia.
+- **Sin recolocar:** fuera el imán del perfecto, el enderezado, la caída recta y la línea de puntos. La pieza conserva sitio, inclinación, velocidad y giro, y la calidad se mide donde se para, sobre la de debajo.
+- **Inercia:** péndulo, segundo balanceo de la grúa, base móvil suave como un barco y viento como fuerza. La carga cruza a la mitad de la velocidad nominal, porque ahora hay que calcular dónde caerá y no solo cuándo pasa.
+- **Pesos:** cada bulto, su densidad, con los kilos en una etiqueta.
+- **Las piezas que se tocan se frenan un poco:** sin eso la torre temblaba y andaba sola. Al aire no se frena nada.
+- **Balcones en lugar de paquetes con globo,** con las amigas de la historia. Van solo a la izquierda: a la derecha los tapaba el botón de guardar.
 
