@@ -440,23 +440,25 @@ body {
   transform: translateY(-50%);
 }
 
-/* Con dos torres, la carga llega más a la derecha: la barra baja al agua para no taparla. */
-#juego[data-torres] .barra-objetos {
+/* En los niveles (dos torres, balcones, grúa que se mece) la carga llega más a los lados: la barra va en fila, sobre el agua. */
+#juego[data-modo="nivel"] .barra-objetos {
   top: auto;
   bottom: 0.5rem;
+  flex-direction: row;
   transform: none;
 }
 
-/* En los niveles de una pantalla baja la carga cuelga a la altura de la barra: también baja. */
-@media (max-height: 37.5rem) and (orientation: portrait) {
+/* Con la pantalla ancha sobra sitio a los lados: la barra sale de la columna. */
+@media (orientation: landscape) {
   #juego[data-modo="nivel"] .barra-objetos {
-    top: auto;
-    bottom: 0.5rem;
-    transform: none;
+    top: 58%;
+    right: calc(50% - var(--columna) / 2 - 4.6rem);
+    bottom: auto;
+    flex-direction: column;
+    transform: translateY(-50%);
   }
 }
 
-/* Con el móvil tumbado sobra sitio a los lados: la barra sale de la columna. */
 @media (max-height: 30rem) and (orientation: landscape) {
   .barra-objetos {
     right: calc(50% - var(--columna) / 2 - 4.6rem);

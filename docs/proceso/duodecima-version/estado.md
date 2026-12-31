@@ -1,7 +1,7 @@
 Estado: en pruebas
 Actualizado: 2026-12-31T18:00Z
 Rama: claude/fervent-bohr-zr2aa2
-Paso actual: corregida la revisión (vuelta 1); documentación y prueba independiente
+Paso actual: revisión aprobada (vuelta 2, sin hallazgos obligatorios); esperando la revisión y el permiso del usuario para fusionar y publicar
 Siguiente paso: probador y revisor, documentador y revisión del usuario
 Decisiones tomadas:
 - Los balcones van solo a la izquierda: a la derecha los tapaba el botón de guardar.
@@ -15,3 +15,6 @@ Decisiones tomadas:
 - Cajas perdidas ajustadas otra vez: con la física nueva el jugador medio rescataba del 2 al 20 %. Ahora, del 20 al 33 % (experto, 72 % o más; 100 intentos).
 - Medidas en la nube: cuatro mundos sin fallos y las tres puertas bien. Economía: solo sigue el fallo ya conocido de perder adrede con 25 o 30 piezas (menos de un 3 % más por minuto).
 - Playwright antes de la revisión: 446 de 446. Vitest después: 767 de 767.
+- Prueba independiente: física continua al soltar en 648 sueltas por caso; encontró que el botón de guardar tapaba la carga, textos encimados y una prueba de la semana sin margen. Corregido.
+- Revisión, vuelta 2 (`d7fb4b1`): aprobada. Hechos los opcionales de la barra (en fila abajo en los niveles), la meta de la semana de plataforma (550) y los textos. Se deja: la marca de la semana no guarda con qué reglas se hizo; si se publica a mitad de semana, la marca vieja se compara con la meta nueva hasta el lunes, sin tocar monedas.
+- Sin probar: móvil de verdad, personas y fotogramas en el equipo del usuario.

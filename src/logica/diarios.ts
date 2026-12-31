@@ -33,7 +33,7 @@ export type Umbrales = { bronce: number; plata: number; oro: number };
  *   días, medio con plata o más el 50 % y experto con oro el 80 %.
  * - Reglas 5 (duodécima versión: inercia, pesos y viento de verdad; días 1 a
  *   30, medidas el 2026-12-31): medianas del novato (847,5), del medio
- *   (1.697,5) y del experto (2.260). El oro pasa a ser su mediana: su percentil
+ *   (1.595) y del experto (2.362,5). El oro pasa a ser su mediana: su percentil
  *   25 (1.830) quedaba pegado a la plata.
  */
 export const UMBRALES: Readonly<Record<number, Umbrales>> = {
