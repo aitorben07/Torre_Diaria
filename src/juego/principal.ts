@@ -1357,7 +1357,7 @@ function avisarObjetos(p: typeof guardado.actual): void {
 }
 
 /**
- * La primera vez de cada mecánica (D4): su símbolo y tres palabras como mucho
+ * La primera vez de cada mecánica (D4): su símbolo y una frase corta
  * (sexta versión). Como los objetos, espera a que no haya otro aviso.
  */
 function avisarMecanica(aviso: Simbolo): void {

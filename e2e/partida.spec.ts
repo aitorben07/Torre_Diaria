@@ -2,6 +2,7 @@
 // Node, en partida libre y en el reto de hoy, con las reglas actuales (vidas,
 // perfectos con imán y combos).
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { BICHOS_LIBRE } from "../src/logica/bichos.ts";
 import { jugar } from "../src/logica/simulacion.ts";
 import { PASO_MS } from "../src/juego/bucle.ts";
 import { abrirNiveles, abrirRetos, conTactil, datosFin, DIA, empezarHoy, esperarFinListo, irAlInicio, juego, jugarHastaElFin, jugarLibre, jugarNivel, nivelesHasta, pausar, preparar, SEMILLA, sembrarProgreso } from "./ayudas.ts";
@@ -45,7 +46,7 @@ async function compararConNode(page: Page, testInfo: TestInfo, modo: "libre" | "
   await jugarHastaElFin(page, conTactil(testInfo), { centradas: 4 });
   const fin = await datosFin(page);
   expect(await segundosDeJuego(page)).toBeLessThan(60);
-  expect(fin.opciones).toEqual({ vidas: 3, modo });
+  expect(fin.opciones).toEqual({ vidas: 3, modo, ...(modo === "libre" && { bichos: BICHOS_LIBRE }) });
   // Sin barra de objetos todavía (I3), la lista de ayudas va vacía, pero ya se repite con ella (I1, R3).
   expect(fin.ayudas).toEqual([]);
 
@@ -101,7 +102,7 @@ test("la libre lleva las ventajas de lo equipado y se repite en Node con sus opc
   await jugarLibre(page);
   await jugarHastaElFin(page, conTactil(testInfo), { centradas: 4 });
   const fin = await datosFin(page);
-  expect(fin.opciones).toEqual({ vidas: 3, modo: "libre", guardar: true, ventajas: VENTAJAS });
+  expect(fin.opciones).toEqual({ vidas: 3, modo: "libre", bichos: BICHOS_LIBRE, guardar: true, ventajas: VENTAJAS });
   const enNode = jugar(fin.semilla, fin.toques, { ...fin.opciones, ayudas: fin.ayudas });
   expect(enNode.puntos).toBe(fin.puntos);
   expect(enNode.altura).toBeCloseTo(fin.altura, 9);
@@ -146,7 +147,7 @@ test("con 30 piezas, el Puerto paga 3 monedas más en la libre, y el fin las ens
   await jugarLibre(page);
   await jugarHastaElFin(page, false, { centradas: 32 });
   const fin = await datosFin(page);
-  expect(fin.opciones).toEqual({ vidas: 3, modo: "libre" });
+  expect(fin.opciones).toEqual({ vidas: 3, modo: "libre", bichos: BICHOS_LIBRE });
   const enNode = jugar(fin.semilla, fin.toques, { ...fin.opciones, ayudas: fin.ayudas });
   expect(enNode.piezas).toBeGreaterThanOrEqual(30);
   expect(Number(await juego(page).getAttribute("data-ganadas"))).toBe(enNode.monedas + 3);
