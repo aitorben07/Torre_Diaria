@@ -318,7 +318,7 @@ export const ES = {
   // Ventajas de temas y lugares (sexta versión): 6 palabras como mucho
   ventajaMadera: "Resbala menos",
   ventajaCaramelo: "«Bien»: +5 puntos",
-  ventajaNeon: "El combo no acelera",
+  ventajaNeon: "El combo acelera menos",
   ventajaMarmol: "Más calma tras caer",
   ventajaOro: "Dorada: +5 monedas",
   ventajaMedianoche: "Perfecto más fácil",

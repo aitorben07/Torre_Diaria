@@ -553,6 +553,7 @@ function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: stri
   fauna.reiniciar(juego.dataset.escenario ?? "puerto");
   lienzo.ponerSueloMovil(opciones.plataforma !== undefined);
   lienzo.ponerTorres(opciones.torres);
+  ui.juego().toggleAttribute("data-torres", opciones.torres !== undefined);
   lienzo.ponerRecord(modo === "libre" ? guardado.actual.libre.alturaRecord : null);
   densidadBaja(false);
   lienzo.reiniciarCamara();

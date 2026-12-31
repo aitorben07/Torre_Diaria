@@ -32,11 +32,11 @@ async function soltarA(page: Page, min: number, max: number, extremo = false): P
           const el = document.getElementById("juego")!;
           if (el.dataset.estado === "fin") return listo(false);
           // Al empezar, la fase ya es «apuntando» antes del primer paso, que es
-          // el que escribe `data-x` y `data-objetivo`: sin ellos no se suelta.
+          // el que escribe `data-x` y `data-punteria`: sin ellos no se suelta.
           const listos = !!el.dataset.x && !!el.dataset.objetivo;
           const x = Number(el.dataset.x);
-          const d = Math.abs(x - Number(el.dataset.objetivo));
-          if (el.dataset.fase === "apuntando" && listos && (borde ? Math.abs(x) >= 2.2 : d >= desde && d <= hasta)) {
+          const d = Math.abs(x - Number(el.dataset.punteria));
+          if (el.dataset.fase === "apuntando" && listos && (borde ? Math.abs(x - Number(el.dataset.punteria) + Number(el.dataset.objetivo)) >= 1.97 : d >= desde && d <= hasta)) {
             document.getElementById("zona")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
             const esperar = () => (el.dataset.fase === "apuntando" && el.dataset.estado !== "fin" ? requestAnimationFrame(esperar) : listo(true));
             return requestAnimationFrame(esperar);

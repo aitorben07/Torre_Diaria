@@ -38,7 +38,7 @@ test("el experto se juega una vez al día: guarda su medalla y su premio, sin to
   const toques = JSON.parse((await juego(page).getAttribute("data-toques"))!) as number[];
   expect(jugar(semillaExperto(DIA), toques, opcionesExperto(DIA)).puntos).toBe(puntos);
   const p = (await leerProgreso(page))!;
-  expect((await leerV5(page))!.experto[DIA]).toMatchObject({ puntos, reglas: 4 });
+  expect((await leerV5(page))!.experto[DIA]).toMatchObject({ puntos, reglas: 5 });
   expect(p.diarios).toEqual(ABIERTO.diarios);
   expect(p.racha.actual).toBe(1);
   expect(p.monedas).toBe(Number(await juego(page).getAttribute("data-ganadas")));

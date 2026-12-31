@@ -41,7 +41,7 @@ async function soltarCerca(page: Page, max: number): Promise<void> {
         const mirar = () => {
           const el = document.getElementById("juego")!;
           if (el.dataset.estado === "fin") return listo();
-          if (el.dataset.fase === "apuntando" && Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.objetivo || "0")) <= hasta) {
+          if (el.dataset.fase === "apuntando" && Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.punteria || "0")) <= hasta) {
             document.getElementById("zona")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
             const esperar = () => (el.dataset.fase === "apuntando" && el.dataset.estado !== "fin" ? requestAnimationFrame(esperar) : listo());
             return requestAnimationFrame(esperar);

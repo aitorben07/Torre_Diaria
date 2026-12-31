@@ -41,7 +41,7 @@ async function soltarCentrada(page: Page): Promise<void> {
         const mirar = () => {
           const el = document.getElementById("juego")!;
           if (el.dataset.estado === "fin") return listo();
-          if (el.dataset.fase === "apuntando" && Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.objetivo || "0")) <= 0.08) {
+          if (el.dataset.fase === "apuntando" && Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.punteria || "0")) <= 0.05) {
             document.getElementById("zona")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
             return listo();
           }

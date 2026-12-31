@@ -25,7 +25,7 @@ async function soltarCentrada(page: Page, distancia = 0.05): Promise<void> {
         const mirar = () => {
           const el = document.getElementById("juego")!;
           if (el.dataset.estado === "fin") return listo();
-          if (Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.objetivo || "0")) <= maximo) {
+          if (Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.punteria || "0")) <= maximo) {
             document.getElementById("zona")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
             return listo();
           }
@@ -50,7 +50,7 @@ async function soltarEnExtremo(page: Page): Promise<void> {
         const mirar = () => {
           const el = document.getElementById("juego")!;
           if (el.dataset.estado === "fin") return listo();
-          if (Math.abs(Number(el.dataset.x || "0")) >= 3.2) {
+          if (Math.abs(Number(el.dataset.x || "0") - Number(el.dataset.punteria || "0") + Number(el.dataset.objetivo || "0")) >= 1.97) {
             document.getElementById("zona")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
             return listo();
           }

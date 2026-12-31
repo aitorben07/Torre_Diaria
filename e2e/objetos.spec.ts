@@ -334,7 +334,7 @@ test("la barra no se cruza con la pieza que cuelga (piezas 1 y 15, extremos y ce
                 const el = document.getElementById("juego")!;
                 const lienzo = document.getElementById("lienzo")!;
                 const x = Number(el.dataset.x);
-                const cumple = el.dataset.fase === "apuntando" && (donde === "izquierda" ? x < -2.4 : donde === "derecha" ? x > 2.4 : Math.abs(x) < 0.1);
+                const cumple = el.dataset.fase === "apuntando" && (donde === "izquierda" ? x < -1.85 : donde === "derecha" ? x > 1.85 : Math.abs(x) < 0.1);
                 if (cumple && lienzo.dataset.colgadaCaja) return listo(lienzo.dataset.colgadaCaja);
                 requestAnimationFrame(mirar);
               };

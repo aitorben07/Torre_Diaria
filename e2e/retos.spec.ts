@@ -181,7 +181,7 @@ test("abrir /?reto=<hoy>.500 sin haber jugado y acabar la partida la guarda como
   await jugarHastaElFin(page, conTactil(testInfo));
   await expect(page.locator("#fin-reto")).toBeVisible();
   const progreso = await leerProgreso(page);
-  expect(progreso!.diarios[DIA]).toMatchObject({ enSuDia: true, reglas: 4 });
+  expect(progreso!.diarios[DIA]).toMatchObject({ enSuDia: true, reglas: 5 });
   expect(progreso!.racha).toMatchObject({ actual: 1, ultimoDia: DIA });
 });
 

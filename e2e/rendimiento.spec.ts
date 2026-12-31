@@ -30,7 +30,7 @@ async function medirFotogramas(page: Page, ms: number): Promise<{ mediana: numbe
           if (el.dataset.estado === "fin") document.getElementById("boton-otra-vez")!.click();
           // Con un nivel ganado, «Siguiente nivel» abre el mapa con su ventana.
           else if (el.dataset.estado === "niveles") document.getElementById("ficha-nivel-jugar")!.click();
-          else if (el.dataset.fase === "apuntando" && Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.punteria || "0")) <= 0.1) {
+          else if (el.dataset.fase === "apuntando" && Math.abs(Number(el.dataset.x || "9") - Number(el.dataset.punteria || "0")) <= 0.06) {
             document.getElementById("zona")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
             piezas++;
           }

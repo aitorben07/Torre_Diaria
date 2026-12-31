@@ -40,7 +40,7 @@ describe("ventajas de temas y lugares (D3)", () => {
   it("se suman la del tema y la del lugar; Riso y Puerto no escriben nada en las opciones, y las de monedas tampoco", () => {
     expect(ventajasDe("riso", "puerto")).toBeNull();
     expect(ventajasDe("oro", "puerto")).toBeNull();
-    expect(ventajasDe("madera", "ciudad")).toEqual({ rozamiento: 0.9, viento: 0.85 });
+    expect(ventajasDe("madera", "ciudad")).toEqual({ rozamiento: 0.8, viento: 0.85 });
     expect(ventajaMonedasDe("oro", "puerto")).toEqual({ porDorada: 5, porPartida: 3 });
     // Ningún tema toca lo mismo que un lugar: no hay una que pise a otra.
     for (const tema of TEMAS) {

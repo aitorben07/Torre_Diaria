@@ -440,6 +440,13 @@ body {
   transform: translateY(-50%);
 }
 
+/* Con dos torres, la carga llega más a la derecha: la barra baja al agua para no taparla. */
+#juego[data-torres] .barra-objetos {
+  top: auto;
+  bottom: 0.5rem;
+  transform: none;
+}
+
 #juego:not([data-estado="jugando"]) .barra-objetos {
   display: none;
 }
