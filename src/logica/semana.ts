@@ -29,7 +29,7 @@ const OPCIONES: Readonly<Record<ReglaSemana, OpcionesPartida>> = {
  * Puntos con los que se gana el premio de cada regla: la mediana del novato,
  * a 50, medida con `npm run medir:semana` (30 semanas por regla).
  */
-export const METAS_SEMANA: Readonly<Record<ReglaSemana, number>> = { viento: 350, hielo: 350, plataforma: 400, deprisa: 300, vientoHielo: 400, vida: 250 };
+export const METAS_SEMANA: Readonly<Record<ReglaSemana, number>> = { viento: 300, hielo: 800, plataforma: 500, deprisa: 450, vientoHielo: 500, vida: 500 };
 export const PREMIO_SEMANA = 300;
 
 /** Nombre de cada regla. */

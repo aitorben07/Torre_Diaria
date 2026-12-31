@@ -124,7 +124,7 @@ const PLANOS: Plano[] = [
   { numero: 42, dificultad: "facil", vidas: [3], velocidad: [1.2, 1.3], objetivos: piezas(12, 14), hielo: 4 },
   { numero: 43, dificultad: "facil", vidas: [3], velocidad: [1.1, 1.2], formas: "faciles", ...desdeBalcones(2, 4, 6), hielo: 4 },
   { numero: 44, dificultad: "medio", vidas: [2, 3], velocidad: [1.4, 1.6, 1.7], objetivos: bichos(4, 5), hielo: 3, bichos: { ...DESPISTADO, ...PICA } },
-  { numero: 45, dificultad: "medio", vidas: [2], velocidad: [1.6, 1.7, 1.8], objetivos: puntos(1000, 1200), rasgo: "doradas", hielo: 3, grua: G1 },
+  { numero: 45, dificultad: "medio", vidas: [2, 3], velocidad: [1.5, 1.6, 1.7], objetivos: puntos(700, 800), rasgo: "doradas", hielo: 3, grua: G1 },
   { numero: 46, dificultad: "facil", vidas: [3], velocidad: [1.2, 1.3], objetivos: combo(8, 9), rasgo: "tablones", hielo: 3 },
   { numero: 47, dificultad: "dificil", vidas: [1, 2], velocidad: [1.5, 1.6, 1.7], objetivos: piezas(16, 18), hielo: 3, viento: 0.4, bichos: PICA },
   { numero: 48, dificultad: "medio", vidas: [2, 3], velocidad: [1.5, 1.6, 1.7], objetivos: perfectos(12, 14), hielo: 3, bichos: BANDADA },

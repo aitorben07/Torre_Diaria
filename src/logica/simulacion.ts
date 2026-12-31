@@ -71,7 +71,7 @@ export const HUECO_COLGADA = 1.2;
 /** Lo que resbala al caer, de lo que daría el rozamiento solo: algo se va en girar y en mover la de abajo. Medido. */
 const RESBALA = 0.5;
 /** Lo que se frenan por segundo las piezas que se tocan, como cartón sobre cartón: sin esto, la torre tiembla y anda sola. Al aire no se frena nada. */
-const AMORTIGUA = 3;
+const AMORTIGUA = 4;
 
 /** Espera mínima y máxima, en pasos, antes de que aparezca la siguiente pieza. */
 export const ESPERA_MIN = 20;

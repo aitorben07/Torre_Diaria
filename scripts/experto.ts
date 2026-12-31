@@ -5,7 +5,7 @@
 // clásico (`diarios.ts`).
 import { MECANICAS, mecanicaDe, opcionesExperto, semillaExperto, umbralesExperto, type Mecanica } from "../src/logica/experto.ts";
 import type { Umbrales } from "../src/logica/diarios.ts";
-import { mediana, percentil, PERFILES } from "./duracion.ts";
+import { mediana, PERFILES } from "./duracion.ts";
 import { redondear50 } from "./niveles.ts";
 import type { Tarea } from "./reparto.ts";
 
@@ -26,7 +26,7 @@ export function umbralesDe(jugadas: readonly JugadaExperto[]): Umbrales {
   return {
     bronce: redondear50(mediana(puntosDe(jugadas, "novato"))),
     plata: redondear50(mediana(puntosDe(jugadas, "medio"))),
-    oro: redondear50(percentil(puntosDe(jugadas, "experto"), 0.25)),
+    oro: redondear50(mediana(puntosDe(jugadas, "experto"))),
   };
 }
 

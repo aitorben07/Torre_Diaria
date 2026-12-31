@@ -29,7 +29,7 @@ export function desvioDe(semilla: string, turno: number, viento: OpcionViento | 
 }
 
 /** Segundos de una caída normal, para los que vale la `fuerza`. */
-const CAIDA_S = 0.55;
+const CAIDA_S = 0.63;
 
 /**
  * Aceleración en m/s² con que empuja a la pieza (duodécima versión). Va con la
