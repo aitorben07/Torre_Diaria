@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { blancoDe, jugarConPerfil, PERFILES } from "../../scripts/duracion.ts";
 import { PACIENCIA, PUNTOS_BANDADA, PUNTOS_BICHO, PUNTOS_JEFE_VENCIDO, visitaDe } from "./bichos.ts";
 import { balanceoDe } from "./grua.ts";
-import { DOS_TORRES } from "./niveles.ts";
+import { DOS_TORRES, nivelPorNumero, opcionesDeNivel } from "./niveles.ts";
 import { jugar, Partida, type Evento, type OpcionesPartida } from "./simulacion.ts";
 
 /** Juega soltando cuando la pieza cruza `apunta`, y devuelve los eventos y los toques. */
@@ -190,14 +190,35 @@ describe("grúa, objetos y torres", () => {
     expect(jugarConPerfil("torres-1", PERFILES[2]!, opciones).victoria).toBe(true);
   });
 
-  it("un tablón entre las dos bases no vale: cae y quita una vida", () => {
+  it.each([false, true])("un tablón entre las dos bases no vale: cae y quita una vida (de cemento: %s)", (cemento) => {
     const partida = new Partida("puente", { vidas: 1, torres: DOS_TORRES, objetivo: { tipo: "torres", metros: 3 }, modo: "nivel" });
     while (!partida.terminada && partida.pasos < 20_000) {
       const { colgada } = partida.estado();
-      if (colgada && Math.abs(colgada.x) < 0.05) partida.soltar();
+      if (colgada && Math.abs(colgada.x) < 0.05) {
+        if (cemento) partida.usar("cemento");
+        partida.soltar();
+      }
       partida.paso();
     }
     expect(partida.resultado()).toMatchObject({ victoria: false, vidas: 0, piezas: 0 });
+    expect(partida.estado().cuerpos.filter((c) => Math.abs(c.x) < 0.6 && c.y > 0)).toEqual([]);
+  });
+
+  it("una sola torre en el centro no da las tres estrellas en los niveles de paquetes", () => {
+    for (const [n, lado] of [[4, -0.2], [4, 0], [4, 0.2], [27, 0], [27, 0.2], [43, 0.2]] as const) {
+      const nivel = nivelPorNumero(n)!;
+      const partida = new Partida(nivel.semilla, opcionesDeNivel(nivel));
+      let antes: number | null = null;
+      while (!partida.terminada && partida.resultado().piezas <= nivel.p3) {
+        const { colgada } = partida.estado();
+        const d = colgada ? colgada.x - lado : null;
+        if (d !== null && antes !== null && d * antes <= 0) partida.soltar();
+        antes = partida.fase === "apuntando" ? d : null;
+        partida.paso();
+      }
+      const { victoria, piezas } = partida.resultado();
+      expect(victoria && piezas <= nivel.p3, `nivel ${n}`).toBe(false);
+    }
   });
 
   it("con base móvil y dos alturas, cada guía marca dónde soltar para caer en el centro de su torre", () => {

@@ -57,6 +57,8 @@ export const AMPLITUD_TORRES = 3.1;
 export const ALCANCE_OBJETO = 0.3;
 /** De lado, más: que una torre torcida no lo deje atrás sin remedio. */
 const ALCANCE_LADO = 0.6;
+/** Solo a las piezas de su lado: una torre en el centro no recoge los de las dos columnas. */
+const LADO_DE_COLUMNA = 0.6;
 /** Con dos bases, una pieza cuyo centro está en el hueco, a más de esto del borde, hace de puente y no vale. */
 const MARGEN_PUENTE = 0.25;
 /** Una pieza es de una columna si la tapa o le falta como mucho esto. */
@@ -999,7 +1001,7 @@ export class Partida {
    * pieza sobre lo que sigue en pie. La pieza que estaba en espera no puntúa.
    */
   private cerrarEpisodio(): void {
-    const retirar = this.soltadas.filter((s) => !s.cementada && this.debeRetirarse(s));
+    const retirar = this.soltadas.filter((s) => (!s.cementada && this.debeRetirarse(s)) || (s === this.enEspera?.soltada && this.haceDePuente(s)));
     for (const s of retirar) this.mundo.destroyBody(s.cuerpo);
     this.soltadas = this.soltadas.filter((s) => !retirar.includes(s));
     // Con el derrumbe se asustan; el jefe se queda, si le queda torre.
@@ -1218,7 +1220,8 @@ export class Partida {
     for (const [i, o] of this.objetos.entries()) {
       if (o.recogido) continue;
       if (Math.max(lowerBound.y - o.y, o.y - upperBound.y) > ALCANCE_OBJETO) continue;
-      if (Math.max(lowerBound.x - o.x, o.x - upperBound.x) > ALCANCE_LADO) continue;
+      const suya = Math.abs((lowerBound.x + upperBound.x) / 2 - o.x) <= LADO_DE_COLUMNA;
+      if (Math.max(lowerBound.x - o.x, o.x - upperBound.x) > (suya ? ALCANCE_LADO : ALCANCE_OBJETO)) continue;
       o.recogido = true;
       this.eventos.push({ tipo: "recogido", paso: this.pasosHechos, objeto: i, x: o.x, y: o.y });
     }

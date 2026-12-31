@@ -127,7 +127,7 @@ const FILAS: Fila[] = [
   { semilla: "nivel-20-1", vidas: 3, velocidad: 1.3, formas: "faciles", objetivo: { tipo: "torres", metros: 3 }, torres: DOS_TORRES, viento: { fuerza: 0.25 }, p1: 14, p2: 12, p3: 11 },
   { semilla: "nivel-21-9", vidas: 2, velocidad: 1.5, formas: "todas", objetivo: { tipo: "combo", combo: 7 }, viento: { fuerza: 0.4 }, plataforma: P04, p1: 11, p2: 9, p3: 8 },
   { semilla: "nivel-22-4", vidas: 3, velocidad: 1.7, formas: "todas", objetivo: { tipo: "bichos", bichos: 5 }, viento: { fuerza: 0.55 }, bichos: { ...DESPISTADO, ...PICA }, p1: 18, p2: 16, p3: 15 },
-  { semilla: "nivel-23-5", vidas: 2, velocidad: 1.5, formas: "todas", ...paquetes([-1.1, 2], [1.1, 3], [-1.1, 4], [1.1, 4.8]), viento: { fuerza: 0.4 }, grua: G2, p1: 16, p2: 14, p3: 13 },
+  { semilla: "nivel-23-31", vidas: 2, velocidad: 1.6, formas: "todas", ...paquetes([-1.1, 2], [1.1, 3], [-1.1, 4], [1.1, 4.8]), viento: { fuerza: 0.4 }, grua: G2, p1: 16, p2: 14, p3: 13 },
   { semilla: "nivel-24-5", vidas: 3, velocidad: 1.8, formas: "todas", objetivo: { tipo: "torres", metros: 5 }, torres: DOS_TORRES, viento: { fuerza: 0.4 }, p1: 19, p2: 17, p3: 16 },
   { semilla: "nivel-25-6", vidas: 3, velocidad: 2, formas: "todas", objetivo: { tipo: "jefe" }, viento: { fuerza: 0.55 }, bichos: { ...BANDADA, jefe: { desde: 6, vidas: 4 } }, p1: 24, p2: 19, p3: 18 },
   // Nubes: la base móvil, cada vez más larga, con todo lo anterior.

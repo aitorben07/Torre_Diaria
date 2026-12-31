@@ -226,7 +226,7 @@ describe("ayuda por derrotas seguidas (sexta versión)", () => {
 
   it("con 3, una vida más sin pasar de 3; con 6, además la pieza más lenta y medio viento; antes del 4, nada", () => {
     const nivel = opcionesDeNivel(nivelPorNumero(23)!);
-    expect(nivel).toMatchObject({ vidas: 2, velocidad: 1.5, viento: { fuerza: 0.4 }, grua: { amplitud: 0.5, periodo: 140 } });
+    expect(nivel).toMatchObject({ vidas: 2, velocidad: 1.6, viento: { fuerza: 0.4 }, grua: { amplitud: 0.5, periodo: 140 } });
     for (const n of [0, 1, 2]) expect(conDerrotas(23, n)).toEqual(nivel);
     for (const n of [3, 5]) expect(conDerrotas(23, n)).toEqual({ ...nivel, vidas: 3 });
     for (const n of [6, 60]) expect(conDerrotas(23, n)).toEqual({ ...nivel, vidas: 3, velocidad: 0.7, viento: { fuerza: 0.2 }, grua: { amplitud: 0.25, periodo: 140 } });
