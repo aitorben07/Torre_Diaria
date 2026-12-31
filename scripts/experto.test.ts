@@ -26,8 +26,8 @@ describe("umbrales del reto experto (E3)", () => {
   });
 
   it("señala al perfil que no llega a su medalla en la mitad de los días", () => {
-    const oro = Math.max(...[1, 2, 3].map((d) => umbralesExperto(d).oro));
-    expect(fallosExperto(jugadas(1, { novato: 400, medio: 2000, experto: oro }))).toEqual([]);
-    expect(fallosExperto(jugadas(1, { novato: 400, medio: 2000, experto: oro / 2 }))).toEqual(["experto con oro en menos de la mitad de los días"]);
+    const [bronce, plata, oro] = (["bronce", "plata", "oro"] as const).map((m) => Math.max(...[1, 2, 3].map((d) => umbralesExperto(d)[m]))) as [number, number, number];
+    expect(fallosExperto(jugadas(1, { novato: bronce, medio: plata, experto: oro }))).toEqual([]);
+    expect(fallosExperto(jugadas(1, { novato: bronce, medio: plata, experto: oro / 2 }))).toEqual(["experto con oro en menos de la mitad de los días"]);
   });
 });
