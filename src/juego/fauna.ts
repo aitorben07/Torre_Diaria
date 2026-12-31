@@ -211,7 +211,7 @@ type Animacion = { tipo: "mareado" | "huye" | "cruza" | "espantada"; desde: numb
 const DURA_MS: Readonly<Record<Animacion["tipo"], number>> = { mareado: 2200, huye: 900, cruza: 1300, espantada: 1100 };
 /** Pasos que tarda en llegar a posarse. */
 const LLEGA_PASOS = 42;
-const ESCALA: Readonly<Record<TipoBicho, number>> = { despistada: 1.05, carpintero: 1, jefe: 2 };
+const ESCALA: Readonly<Record<TipoBicho, number>> = { despistada: 1.4, carpintero: 1.35, jefe: 2.2 };
 /** Los de la bandada: dónde va cada uno y su desfase. */
 const BANDADA = [[0, 0], [-0.6, 0.35], [-0.65, -0.35], [-1.25, 0.65], [-1.3, -0.1], [-1.35, -0.7]] as const;
 
@@ -230,8 +230,8 @@ export class Fauna {
 
   /** Lo que se ve cuando a un bicho le pasa algo. `plataforma`: dónde está la base móvil. */
   anotar(evento: Evento, ahora: number, plataforma: number, altura: number): void {
-    if (evento.tipo === "bicho" && (evento.que === "aplastado" || evento.que === "huye")) {
-      const tipo = evento.que === "huye" ? "huye" : "mareado";
+    if (evento.tipo === "bicho" && (evento.que === "aplastado" || evento.que === "huye" || evento.que === "golpe")) {
+      const tipo = evento.que === "aplastado" ? "mareado" : "huye";
       this.animaciones.push({ tipo, desde: ahora, x: evento.x + plataforma, y: evento.y, lado: evento.x < 0 ? -1 : 1, especie: especieDe(this.escenario, evento.bicho), escala: ESCALA[evento.bicho] });
     } else if (evento.tipo === "bandada" && evento.que !== "avisa") {
       this.animaciones.push({ tipo: evento.que === "empuja" ? "cruza" : "espantada", desde: ahora, x: 0, y: altura, lado: evento.lado, especie: especieDe(this.escenario, "bandada"), escala: 0.72 });
@@ -242,7 +242,7 @@ export class Fauna {
   dibujar(c: C, estado: EstadoPartida, ahora: number, vista: VistaFauna): void {
     const quieto = this.reducido();
     const t = quieto ? 0 : ahora / 1000;
-    for (const o of estado.objetos ?? []) if (!o.recogido) paquete(c, t, o.x + estado.plataforma, o.y);
+    for (const o of estado.objetos ?? []) if (!o.recogido) paquete(c, t, o.x + estado.plataforma, o.y, 1.3);
     if (estado.bicho) this.posado(c, t, estado.bicho, estado.plataforma, quieto);
     if (estado.bandada) this.acecha(c, t, estado.bandada, estado.altura, vista);
     this.animaciones = this.animaciones.filter((a) => ahora - a.desde < DURA_MS[a.tipo]);
@@ -263,9 +263,9 @@ export class Fauna {
     ave(c, t, especie, { x: px, y: py, escala, mira: lado, posado: !llega, cara: tipo === "despistada" ? "tonta" : "seria", pica, corona: tipo === "jefe", giro: tipo === "despistada" && !llega ? Math.sin(t * 1.7) * 0.07 : 0 });
     if (llega) return;
     if (tipo === "jefe") {
-      for (let i = 0; i < vidas; i++) corazon(c, px + (i - (vidas - 1) / 2) * 0.32, py + 1.62);
+      for (let i = 0; i < vidas; i++) corazon(c, px + (i - (vidas - 1) / 2) * 0.32, py + 1.8);
     }
-    if (picadas > 0) aviso(c, px + lado * 0.05, py + (tipo === "jefe" ? 2.0 : 0.95), t);
+    if (picadas > 0) aviso(c, px + lado * 0.05, py + (tipo === "jefe" ? 2.2 : 1.2), t);
   }
 
   /** La bandada anunciada espera a un lado de la vista, sobre la altura de la torre. */
@@ -273,9 +273,9 @@ export class Fauna {
     const x = lado > 0 ? izquierda + 1 : derecha - 1;
     const especie = especieDe(this.escenario, "bandada");
     for (const [i, [dx, dy]] of BANDADA.slice(0, 4).entries()) {
-      ave(c, t + i * 0.17, especie, { x: x + lado * (dx * 0.6 + 0.2), y: altura + 0.4 + dy * 0.9 + Math.sin(t * 3 + i) * 0.08, escala: 0.62, mira: lado });
+      ave(c, t + i * 0.17, especie, { x: x + lado * (dx * 0.6 + 0.2), y: altura + 1.5 + dy * 0.9 + Math.sin(t * 3 + i) * 0.08, escala: 0.62, mira: lado });
     }
-    aviso(c, x + lado * 0.25, altura + 1.5, t);
+    aviso(c, x + lado * 0.25, altura + 2.6, t);
   }
 
   private animar(c: C, { tipo, x, y, lado, especie, escala }: Animacion, s: number, quieto: boolean, { izquierda, derecha }: VistaFauna): void {

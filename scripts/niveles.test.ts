@@ -59,15 +59,15 @@ describe("validación de los niveles (E2)", () => {
       "novato gana el nivel 7 3/10",
       "medio gana el nivel 3 5/10 (< 6)",
       "experto con 3 estrellas en el nivel 7 2/10",
-      "duración mediana del medio al ganar 0.0 s (fuera de 30 a 120)",
+      "duración mediana del medio al ganar 0.0 s (fuera de 20 a 120)",
     ]);
   });
 });
 
 describe("novato con ayuda (sexta versión)", () => {
-  it("señala los niveles que gana menos de 3 de 20 veces, salvo los declarados", () => {
+  it("señala los niveles que gana menos de 3 de 20 veces", () => {
     const con = (nivel: number, ganadas: number) => medida("novato", nivel, { intentos: 20, ganadas });
-    expect(fallosDeAyuda([con(8, 3), con(9, 2), con(40, 0)])).toEqual(["novato con ayuda gana el nivel 9 2/20"]);
+    expect(fallosDeAyuda([con(8, 3), con(9, 2), con(40, 3)])).toEqual(["novato con ayuda gana el nivel 9 2/20"]);
   });
 });
 
@@ -113,15 +113,15 @@ describe("validación de los mundos nuevos (C2, C3)", () => {
   it("señala cada requisito de un nivel que no se cumple", () => {
     const normal = nivelPorNumero(16)!;
     expect(fallosDeNivel(normal, de20("novato", 16, { ganadas: 0 }), de20("medio", 16), de20("experto", 16))).toEqual([]);
-    expect(fallosDeNivel(normal, de20("novato", 16), de20("medio", 16, { ganadas: 7, segundosGanadas: 19 }), de20("experto", 16, { ganadas: 13, tresEstrellas: 5 }))).toEqual([
+    expect(fallosDeNivel(normal, de20("novato", 16), de20("medio", 16, { ganadas: 7, segundosGanadas: 14 }), de20("experto", 16, { ganadas: 13, tresEstrellas: 5 }))).toEqual([
       "experto gana el nivel 16 13/20",
       "experto con 3 estrellas en el nivel 16 5/20",
       "medio gana el nivel 16 7/20",
-      "duración mediana del medio en el nivel 16 19.0 s (fuera de 20 a 120)",
+      "duración mediana del medio en el nivel 16 14.0 s (fuera de 15 a 120)",
     ]);
     // Los que enseñan la mecánica los gana también el novato, y el jefe es más largo.
     expect(fallosDeNivel(nivelPorNumero(11)!, de20("novato", 11, { ganadas: 11 }), de20("medio", 11), de20("experto", 11))).toEqual(["novato gana el nivel 11 11/20"]);
-    expect(fallosDeNivel(nivelPorNumero(25)!, de20("novato", 25), de20("medio", 25), de20("experto", 25))).toEqual(["duración mediana del medio en el nivel 25 40.0 s (fuera de 60 a 150)"]);
+    expect(fallosDeNivel(nivelPorNumero(25)!, de20("novato", 25), de20("medio", 25, { segundosGanadas: 20 }), de20("experto", 25))).toEqual(["duración mediana del medio en el nivel 25 20.0 s (fuera de 25 a 150)"]);
   });
 
   it("en un mundo comprueba el reparto y que no haya dos difíciles seguidos, salvo antes del jefe", () => {

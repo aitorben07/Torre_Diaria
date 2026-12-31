@@ -27,7 +27,7 @@ function jugado(): Progreso {
   const p: Progreso = { ...progresoVacio(), monedas: 4321, niveles: { 1: 3, 2: 2, 5: 1 }, racha: { actual: 6, mejor: 9, ultimoDia: DIA, congeladores: 1 } };
   p.v5 = { ...p.v5, primerDia: 3, medida: { ultimoDia: 40, fallos: 7 }, ajustes: { ...p.v5.ajustes, medicion: true } };
   p.v6 = { ...p.v6, mundos: ["ciudad"], adornos: ["adorno-copo"], semana: { numero: 7, marca: 900, ultima: "x", premiadas: [6, 7] } };
-  p.v7 = { escenas: ["puerto"], rescatadas: ["faro"] };
+  p.v7 = { escenas: ["puerto"], rescatadas: ["faro"], avisos: ["grua"] };
   return p;
 }
 

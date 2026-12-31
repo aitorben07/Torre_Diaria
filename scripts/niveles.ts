@@ -82,7 +82,8 @@ export function umbrales({ estrellasPor }: Pick<Nivel, "estrellasPor">, medio: M
  * Requisitos del Puerto, los de E2 con el recorte de impacto: el novato gana los niveles 1 a 5
  * en 6 de 10 o más y el 7, en 4 (sexta versión); el medio gana cada nivel en 6 de 10 o más, salvo el jefe
  * (4 de 10); el experto saca 3 estrellas en 3 de 10 o más en cada nivel; y la
- * mediana de duración de las partidas ganadas por el medio va de 30 a 120 s.
+ * mediana de duración de las partidas ganadas por el medio va de 20 a 120 s (desde
+ * la décima versión, con niveles más cortos y variados; antes, desde 30).
  */
 export function fallos(medidas: MedidaNivel[]): string[] {
   const de = (perfil: string) => medidas.filter((m) => m.perfil === perfil);
@@ -96,7 +97,7 @@ export function fallos(medidas: MedidaNivel[]): string[] {
   for (const m of de("experto")) if (m.tresEstrellas < 3) errores.push(`experto con 3 estrellas en el nivel ${m.nivel} ${m.tresEstrellas}/10`);
   const segundos = de("medio").flatMap((m) => m.medidas.filter((x) => x.victoria).map((x) => x.segundos));
   const duracion = segundos.length > 0 ? mediana(segundos) : 0;
-  if (duracion < 30 || duracion > 120) errores.push(`duración mediana del medio al ganar ${duracion.toFixed(1)} s (fuera de 30 a 120)`);
+  if (duracion < 20 || duracion > 120) errores.push(`duración mediana del medio al ganar ${duracion.toFixed(1)} s (fuera de 20 a 120)`);
   return errores;
 }
 
@@ -110,8 +111,8 @@ export function dificultadDe(medio: Pick<MedidaNivel, "ganadas" | "intentos">): 
   return parte >= 0.4 ? "dificil" : null;
 }
 
-/** Niveles que enseñan la mecánica de su mundo: el novato tiene que ganarlos (C3). */
-export const NIVELES_DE_APRENDER: readonly number[] = [11, 12, 13, 26, 27, 28, 41, 42, 43];
+/** Niveles que enseñan una mecánica (desde la décima versión, también en el Puerto): el novato tiene que ganarlos (C3). */
+export const NIVELES_DE_APRENDER: readonly number[] = [4, 6, 7, 8, 11, 12, 13, 14, 26, 27, 28, 41, 42, 43];
 /** Niveles de cada dificultad en los mundos nuevos, con el jefe (C3). */
 export const REPARTO: Readonly<Record<Exclude<Mundo, "puerto">, Readonly<Record<Dificultad, number>>>> = {
   ciudad: { facil: 6, medio: 6, dificil: 3 },
@@ -127,7 +128,7 @@ export function fallosDeNivel(nivel: Nivel, novato: MedidaNivel, medio: MedidaNi
   if (experto.tresEstrellas < 0.3 * experto.intentos) errores.push(`experto con 3 estrellas en el nivel ${nivel.numero} ${cifra(experto, experto.tresEstrellas)}`);
   if (NIVELES_DE_APRENDER.includes(nivel.numero) && novato.ganadas < 0.6 * novato.intentos) errores.push(`novato gana el nivel ${nivel.numero} ${cifra(novato)}`);
   if (!dificultadDe(medio)) errores.push(`medio gana el nivel ${nivel.numero} ${cifra(medio)}`);
-  const [min, max] = nivel.jefe ? [60, 150] : [20, 120];
+  const [min, max] = nivel.jefe ? [25, 150] : [15, 120];
   const segundos = medio.segundosGanadas ?? 0;
   if (segundos < min || segundos > max) errores.push(`duración mediana del medio en el nivel ${nivel.numero} ${segundos.toFixed(1)} s (fuera de ${min} a ${max})`);
   return errores;
@@ -154,8 +155,8 @@ export const AYUDA_MAXIMA = DERROTAS_FRENO;
 export const NIVEL_AYUDADO = 8;
 /** El novato, con toda la ayuda, gana cada nivel en 3 de 20 o más. */
 export const AYUDADAS_MIN = 0.15;
-/** No llegan a `AYUDADAS_MIN`: requisito no cumplido, con sus cifras en `mediciones.md` de la sexta versión. */
-export const SIN_LLEGAR: readonly number[] = [25, 38, 39, 40];
+/** Los que no llegan a `AYUDADAS_MIN` y se aceptan así: ninguno desde la décima versión. */
+export const SIN_LLEGAR: readonly number[] = [];
 
 /** Niveles donde al novato no le basta la ayuda, fuera de los ya sabidos. */
 export function fallosDeAyuda(ayudado: readonly MedidaNivel[]): string[] {

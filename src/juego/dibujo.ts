@@ -15,6 +15,7 @@ import {
   PLATAFORMA_MEDIO_ANCHO,
   type CuerpoVisible,
   type EstadoPartida,
+  type Base,
 } from "../logica/simulacion.ts";
 import { crearAzarVisual, entreVisual } from "./efectos.ts";
 import { pintarAdorno } from "./adornos.ts";
@@ -533,6 +534,8 @@ export class Lienzo {
   private alturaRecord: number | null = null;
   /** La partida tiene plataforma móvil (D1): el suelo no va en el fondo, sino en su imagen. */
   private sueloMovil = false;
+  /** Las bases de un nivel con dos torres (undécima versión), o `null` con la de siempre. */
+  private torres: readonly Base[] | null = null;
   /** El suelo móvil, el mar de nubes y las filas de olas, ya pintados a la escala actual. */
   private imagenSuelo: HTMLCanvasElement | null = null;
   private tira: Tira | null = null;
@@ -650,6 +653,12 @@ export class Lienzo {
   ponerSueloMovil(movil: boolean): void {
     if (movil === this.sueloMovil) return;
     this.sueloMovil = movil;
+    this.fondoCamara.y = Number.NaN;
+  }
+
+  ponerTorres(torres: readonly Base[] | undefined): void {
+    if ((torres ?? null) === this.torres) return;
+    this.torres = torres ?? null;
     this.fondoCamara.y = Number.NaN;
   }
 
@@ -1381,6 +1390,18 @@ export class Lienzo {
 
   /** Lo que sostiene la torre según el escenario: muelle, azotea, isla flotante o témpano. */
   private dibujarSuelo(ctx: CanvasRenderingContext2D, abajo: number): void {
+    // Con dos torres (undécima versión), el mismo suelo, más pequeño, bajo cada una.
+    for (const { x, medio } of this.torres ?? [{ x: 0, medio: PLATAFORMA_MEDIO_ANCHO }]) {
+      const escala = medio / PLATAFORMA_MEDIO_ANCHO;
+      ctx.save();
+      ctx.translate(x, 0);
+      ctx.scale(escala, escala);
+      this.dibujarUnSuelo(ctx, abajo / escala);
+      ctx.restore();
+    }
+  }
+
+  private dibujarUnSuelo(ctx: CanvasRenderingContext2D, abajo: number): void {
     if (this.escenario.suelo === "azotea") this.dibujarAzotea(ctx, abajo);
     else if (this.escenario.suelo === "isla") this.dibujarIsla(ctx);
     else if (this.escenario.suelo === "tempano") this.dibujarTempano(ctx, abajo);
@@ -2207,20 +2228,24 @@ export class Lienzo {
     const xMundo = x + estado.plataforma;
     const dx = antes && antes.pieza === pieza ? xMundo - antes.x : 0;
     this.colgadaAntes = { pieza, x: xMundo };
-    const inclinacionObjetivo = dx === 0 ? 0 : -Math.sign(dx) * INCLINACION_GANCHO;
+    const inclinacionObjetivo = (dx === 0 ? 0 : -Math.sign(dx) * INCLINACION_GANCHO) + (estado.balanceo ?? 0) * 0.5;
     this.inclinacion += (inclinacionObjetivo - this.inclinacion) * 0.15;
     const ganchoY = y + pieza.alto / 2 + 0.22;
 
     // Guía tenue sobre la cima, en la x del objetivo; con base móvil, donde estará al llegar la pieza.
-    const guia = estado.punteria + estado.viento;
+    const adelanto = estado.punteria + estado.viento - estado.objetivo;
+    // Con paquetes o con dos torres, una guía por columna, cada una desde su cima.
+    const guias = estado.columnas?.map((c) => ({ x: c.x + adelanto, altura: c.altura })) ?? [{ x: estado.objetivo + adelanto, altura: estado.altura }];
     ctx.save();
     ctx.strokeStyle = COLORES.tinta;
     ctx.globalAlpha = 0.28;
     ctx.lineWidth = 0.03;
     ctx.setLineDash([0.14, 0.14]);
     ctx.beginPath();
-    ctx.moveTo(guia, estado.altura + 0.1);
-    ctx.lineTo(guia, y - pieza.alto / 2 - 0.15);
+    for (const guia of guias) {
+      ctx.moveTo(guia.x, guia.altura + 0.1);
+      ctx.lineTo(guia.x, y - pieza.alto / 2 - 0.15);
+    }
     ctx.stroke();
     ctx.restore();
 
@@ -2229,7 +2254,8 @@ export class Lienzo {
     ctx.strokeStyle = COLORES.tinta;
     ctx.lineWidth = 0.035;
     ctx.beginPath();
-    ctx.moveTo(x, desde);
+    // La grúa que se balancea lleva el cable torcido hacia donde va la pieza (décima versión).
+    ctx.moveTo(x - (estado.balanceo ?? 0) * 1.8, desde);
     ctx.lineTo(x, ganchoY + 0.12);
     ctx.stroke();
     this.anotarColgada(xMundo, y, pieza, ganchoY + 0.16);

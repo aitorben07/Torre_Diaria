@@ -2,8 +2,9 @@
 // pieza de arriba, a un lado, y se los aplasta soltando la siguiente encima, con
 // el mismo toque de siempre. La despistada solo da puntos; el carpintero picotea
 // y, si se le deja, tira la última pieza; el jefe hace lo mismo y aguanta varios
-// golpes. La bandada no se posa: pasa y empuja lo de arriba, salvo que un
-// perfecto la espante. Aquí se decide cuándo viene cada uno: solo depende de la
+// golpes: con cada uno se retira un turno, manda a su bandada y vuelve. La
+// bandada no se posa: pasa y empuja lo de arriba, salvo que un perfecto la
+// espante. Aquí se decide cuándo viene cada uno: solo depende de la
 // semilla y del turno, con generadores aparte, así que no cambia las piezas, el
 // viento ni las especiales. Puro: sin física ni reloj.
 import { crearGenerador } from "./semilla.ts";
@@ -48,6 +49,10 @@ export function visitaDe(semilla: string, turno: number, altura: number, bichos:
 /** Hacia dónde empuja la bandada de este turno (-1 o 1), o 0 si no pasa. */
 export function bandadaDe(semilla: string, turno: number, altura: number, bandada: OpcionBichos["bandada"]): number {
   if (!bandada || altura < bandada.desde || !toca(semilla, "bandada", turno, bandada.cada)) return 0;
+  return ladoBandada(semilla, turno);
+}
+
+export function ladoBandada(semilla: string, turno: number): number {
   return crearGenerador(`${semilla}|bandada-lado|${turno}`)() < 0.5 ? -1 : 1;
 }
 

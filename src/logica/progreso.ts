@@ -101,6 +101,8 @@ export type ProgresoV7 = {
   escenas: string[];
   /** Cajas perdidas rescatadas, por el tema que dan. */
   rescatadas: string[];
+  /** Novedades ya explicadas (décima versión, `NOVEDADES` de `avisos.ts`). */
+  avisos: string[];
 };
 
 /** Lo que añade la sexta versión: se guarda en `CLAVE_V6`. */
@@ -184,7 +186,7 @@ export function v6Vacio(): ProgresoV6 {
 }
 
 export function v7Vacio(): ProgresoV7 {
-  return { escenas: [], rescatadas: [] };
+  return { escenas: [], rescatadas: [], avisos: [] };
 }
 
 export function progresoVacio(): Progreso {
@@ -404,7 +406,7 @@ export function normalizarV6(valor: unknown): ProgresoV6 | null {
 
 /** Lo legible de lo guardado en `CLAVE_V7`; lo que no se entiende, vacío. */
 export function normalizarV7(valor: unknown): ProgresoV7 {
-  return esObjeto(valor) ? { escenas: leerIds(valor.escenas), rescatadas: leerIds(valor.rescatadas) } : v7Vacio();
+  return esObjeto(valor) ? { escenas: leerIds(valor.escenas), rescatadas: leerIds(valor.rescatadas), avisos: leerIds(valor.avisos) } : v7Vacio();
 }
 
 /** Lo legible de un valor ya analizado como JSON (la clave principal, sin `v5`, `v6` ni `v7`); `null` si no es un progreso. */

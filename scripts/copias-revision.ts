@@ -33,6 +33,6 @@ for (const [nombre, niveles, mundos, escenas, rescatadas] of COPIAS) {
   p.ajustes.tutorialVisto = true;
   p.vistos = VISTOS;
   p.v6.mundos = mundos;
-  p.v7 = { escenas, rescatadas: rescatadas ? PERDIDAS.map((c) => c.id) : [] };
+  p.v7 = { escenas, rescatadas: rescatadas ? PERDIDAS.map((c) => c.id) : [], avisos: [] };
   writeFileSync(join(carpeta, `${nombre}.json`), textoCopia(p, numeroDia(fechaUTC(new Date()))));
 }

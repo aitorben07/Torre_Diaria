@@ -360,7 +360,7 @@ export class Efectos implements CapaEfectos {
   /** Un bicho aplastado (novena versión): plumas y sus puntos. */
   bicho(x: number, y: number, puntos: number, ahora: number): void {
     this.estallar(x, y, [COLORES.papel, COLORES.plata, COLORES.estrella], 16, ahora);
-    this.textos.push({ texto: `+${puntos}`, x, y: y + 1.5, desde: ahora, vida: 1000, tipo: "especial" });
+    this.textos.push({ texto: `+${puntos}`, x, y: y + 2.1, desde: ahora, vida: 1000, tipo: "especial" });
     this.contar("bicho-aplastado");
   }
 

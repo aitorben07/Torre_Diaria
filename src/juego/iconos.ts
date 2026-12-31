@@ -28,6 +28,36 @@ export const SIMBOLOS = {
     ["cuerpo", "M3.5 13v7h17v-7h-4.5l-1.5 2.5h-5L8 13z"],
     ["linea", "M12 3v8M8.5 7.8 12 11.3l3.5-3.5"],
   ],
+  // Décima y undécima versión.
+  grua: [
+    ["linea", "M3 3h18M12 3 7 13"],
+    ["cuerpo", "M3 12.5l7.6 3.2-2.6 6L.4 18.5z"],
+    ["linea", "M14.5 19.5c3-.6 5-2.6 6-5.5M20.8 9.8l-.3 4.6-4-2.2"],
+  ],
+  paquetes: [
+    ["cuerpo", "M4 11h16v10H4z"],
+    ["franja", "M10 11h4v10h-4z"],
+    ["linea", "M12 11C7 11 5.5 4.5 9 4.5c2.4 0 3 4 3 6.5 0-2.5.6-6.5 3-6.5 3.5 0 2 6.5-3 6.5z"],
+  ],
+  despistada: [
+    ["cuerpo", "M2.5 15c0-5 3.5-7 7-7a5 5 0 0 1 9.5 1.5c0 6-3 9-8.5 9-4.5 0-8-1-8-3.5z"],
+    ["franja", "M18.8 8.5l4 1.8-4.2 1.6z"],
+    ["linea", "M9 18.5v3M13 18.3v3.2M13.5 9.5h.01M16.5 8.5h.01"],
+  ],
+  pica: [
+    ["cuerpo", "M12 21a3.5 3.5 0 1 0 .01 0z"],
+    ["franja", "M10 2.5h4.5L12.2 12z"],
+    ["linea", "M4.5 9.5l2.5 2.5M19.5 9.5 17 12M3 16h3M21 16h-3"],
+  ],
+  bandada: [["linea", "M2 9c2-3 4-3 5 0 1-3 3-3 5 0M12 17c2-3 4-3 5 0 1-3 3-3 5 0M13 6.5c1.5-2.2 3-2.2 4 0 1-2.2 2.5-2.2 4 0"]],
+  jefe: [
+    ["cuerpo", "M3 7l4.5 4L12 4.5l4.5 6.5L21 7l-2 12H5z"],
+    ["linea", "M5.5 15.5h13"],
+  ],
+  torres: [
+    ["cuerpo", "M3.5 13.5h7V20h-7zM4.5 7h5v6.5h-5zM13.5 13.5h7V20h-7zM14.5 7h5v6.5h-5z"],
+    ["linea", "M1.5 20h21"],
+  ],
 } as const satisfies Record<string, ReadonlyArray<readonly [string, string]>>;
 export type Simbolo = keyof typeof SIMBOLOS;
 

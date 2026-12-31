@@ -7,7 +7,7 @@ import { progresoVacio, type Progreso } from "./progreso.ts";
 const con = (hasta: number, estrellas: number, rescatadas: string[] = []): Progreso => ({
   ...progresoVacio(),
   niveles: Object.fromEntries(NIVELES.slice(0, hasta).map((n) => [n.numero, estrellas])),
-  v7: { escenas: [], rescatadas },
+  v7: { escenas: [], rescatadas, avisos: [] },
 });
 
 describe("Cajas perdidas (séptima versión)", () => {

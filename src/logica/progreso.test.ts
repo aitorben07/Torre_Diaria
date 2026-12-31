@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AVISOS } from "./avisos.ts";
+import { AVISOS, NOVEDADES } from "./avisos.ts";
 import { aTramos, CLAVE_PROGRESO, CLAVE_V5, CLAVE_V6, CLAVE_V7, deTramos, escribirProgreso, Guardado, leerProgreso, MAX_COBRADOS, MAX_OBJETO, MAX_TRANSACCIONES, normalizar, normalizarV6, progresoVacio, v5Vacio, v6Vacio, VERSION_PROGRESO, type Progreso } from "./progreso.ts";
 import { cambiarV4, normalizarV4 } from "./progreso-v4.muestra.ts";
 import { cambiarV5, GUARDADO_V5 } from "./progreso-v5.muestra.ts";
@@ -284,7 +284,7 @@ describe("guardado v2 (C1)", () => {
       temporada: { id: "invierno-2026", contadores: { partidas: 9999, piezas: 99_999, perfectos: 99_999, retos: 90, cofres: 90, altura: 47.123 } },
       adornos: Array.from({ length: 8 }, (_, i) => `adorno-de-nombre-largo-${i}`),
     };
-    p.v7 = { escenas: ["puerto", "ciudad", "nubes", "glaciar", "final"], rescatadas: Array.from({ length: 8 }, (_, i) => `caja-de-nombre-${i}`) };
+    p.v7 = { escenas: ["puerto", "ciudad", "nubes", "glaciar", "final"], rescatadas: Array.from({ length: 8 }, (_, i) => `caja-de-nombre-${i}`), avisos: [...NOVEDADES] };
     const almacen = almacenEnMemoria();
     escribirProgreso(almacen, p);
     const bytes = [CLAVE_PROGRESO, CLAVE_V5, CLAVE_V6, CLAVE_V7].reduce((suma, clave) => suma + new TextEncoder().encode(almacen.datos.get(clave)!).length, 0);
@@ -312,7 +312,7 @@ describe("guardado v3 con migración aditiva (C1, tercera versión)", () => {
     });
     expect(v5).toEqual(v5Vacio());
     expect(v6).toEqual(v6Vacio());
-    expect(v7).toEqual({ escenas: [], rescatadas: [] });
+    expect(v7).toEqual({ escenas: [], rescatadas: [], avisos: [] });
     expect({ objetos, recompensas, compras, vistos }).toEqual({
       objetos: progresoVacio().objetos,
       recompensas: progresoVacio().recompensas,
@@ -706,7 +706,7 @@ describe("lo de la séptima versión, en torre-diaria:v7", () => {
     guardado.cambiar((p) => ({ ...p, monedas: 5 }));
     expect(almacen.datos.has(CLAVE_V7)).toBe(false);
     guardado.cambiar(conEscena);
-    expect(JSON.parse(almacen.datos.get(CLAVE_V7)!)).toEqual({ escenas: ["puerto"], rescatadas: [] });
+    expect(JSON.parse(almacen.datos.get(CLAVE_V7)!)).toEqual({ escenas: ["puerto"], rescatadas: [], avisos: [] });
     expect(JSON.parse(almacen.datos.get(CLAVE_PROGRESO)!)).not.toHaveProperty("v7");
     expect(leerProgreso(almacen).v7.escenas).toEqual(["puerto"]);
   });
@@ -729,7 +729,7 @@ describe("lo de la séptima versión, en torre-diaria:v7", () => {
     escribirProgreso(almacen, lleno());
     for (const [texto, escenas] of [["{", []], ["7", []], ['{"escenas":["puerto",3,"<b>","puerto"],"rescatadas":"x"}', ["puerto"]]] as const) {
       almacen.datos.set(CLAVE_V7, texto);
-      expect(leerProgreso(almacen).v7).toEqual({ escenas, rescatadas: [] });
+      expect(leerProgreso(almacen).v7).toEqual({ escenas, rescatadas: [], avisos: [] });
     }
   });
 });

@@ -76,7 +76,7 @@ describe("catálogo (C3 con el recorte I1)", () => {
   });
 
   it("los temas de las Cajas perdidas se ganan rescatándolas, y el Tesoro con las ocho; no se compran (séptima versión)", () => {
-    const con = (rescatadas: string[]): Progreso => ({ ...conMonedas(99_999), v7: { escenas: [], rescatadas } });
+    const con = (rescatadas: string[]): Progreso => ({ ...conMonedas(99_999), v7: { escenas: [], rescatadas, avisos: [] } });
     const todas = PERDIDAS.map((c) => c.id);
     for (const id of [...todas, TESORO]) {
       expect(loTiene(con([]), id), id).toBe(false);

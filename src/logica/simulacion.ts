@@ -10,7 +10,7 @@
 // orden; y aquí no se lee el reloj ni se usa azar. planck sí usa seno y coseno
 // por dentro, así que el resultado solo se garantiza igual en el mismo motor.
 import { Box, Polygon, Vec2, WeldJoint, World, type Body, type Fixture } from "planck";
-import { bandadaDe, EMPUJE_BANDADA, MARGEN_APLASTAR, PACIENCIA, PUNTOS_BANDADA, PUNTOS_BICHO, PUNTOS_JEFE_VENCIDO, sitioDe, visitaDe, type OpcionBichos, type TipoBicho } from "./bichos.ts";
+import { bandadaDe, ladoBandada, EMPUJE_BANDADA, MARGEN_APLASTAR, PACIENCIA, PUNTOS_BANDADA, PUNTOS_BICHO, PUNTOS_JEFE_VENCIDO, sitioDe, visitaDe, type OpcionBichos, type TipoBicho } from "./bichos.ts";
 import { especialDe, MONEDAS_DORADA, type Especial } from "./especiales.ts";
 import { balanceoDe, type OpcionGrua } from "./grua.ts";
 import { esDeHielo, type OpcionHielo } from "./hielo.ts";
@@ -382,7 +382,7 @@ type EnEspera = { indice: number; calidad: Calidad; soltada: Soltada; tocado: bo
 type CementoPendiente = { indice: number; piezas: Soltada[] };
 
 /** Quien está posado: sobre qué pieza, a cuánto de su centro, desde cuándo y cuánto aguanta. */
-type Posado = { tipo: TipoBicho; sobre: Soltada; dx: number; desde: number; picadas: number; vidas: number; /** Le acaban de dar: en este turno no pica. */ golpeado?: true };
+type Posado = { tipo: TipoBicho; sobre: Soltada; dx: number; desde: number; picadas: number; vidas: number; };
 
 export class Partida {
   private readonly mundo = new World(OPCIONES_MUNDO);
@@ -460,8 +460,8 @@ export class Partida {
   private posado: Posado | null = null;
   /** Altura a la que viene el próximo jefe, o `null` si no queda ninguno. */
   private proximoJefe: number | null = null;
-  /** Los golpes que le quedaban si se fue con el derrumbe. */
-  private vidasJefe: number | null = null;
+  /** El jefe que se ha retirado y vuelve: los golpes que le quedan y desde qué turno. Mientras, manda a su bandada. */
+  private jefeVuelve: { vidas: number; turno: number } | null = null;
   private jefeVencido = false;
   private aplastados = 0;
   /** Hacia dónde empujará la bandada de este turno; 0 si no hay. */
@@ -998,7 +998,7 @@ export class Partida {
       if (tipo === "jefe") {
         this.posar("jefe", vidas);
         // Sin torre donde posarse, volverá.
-        if (!this.posado) [this.proximoJefe, this.vidasJefe] = [0, vidas];
+        if (!this.posado) this.jefeVuelve = { vidas, turno: this.turno + 1 };
       }
     }
     this.bandada = 0;
@@ -1082,11 +1082,18 @@ export class Partida {
     const altura = this.alturaTorre(this.sobrePlataforma());
     if (altura <= 0) return;
     this.bandada = 0;
+    if (this.jefeVuelve) {
+      if (this.turno >= this.jefeVuelve.turno) {
+        this.posar("jefe", this.jefeVuelve.vidas);
+        this.jefeVuelve = null;
+        this.contarBicho("llega");
+      } else this.avisarBandada(ladoBandada(this.semilla, this.turno));
+      return;
+    }
     if (this.posado?.tipo !== "jefe" && bichos.jefe && this.proximoJefe !== null && altura >= this.proximoJefe) {
       this.contarBicho("huye");
       this.proximoJefe = bichos.jefe.cada ? this.proximoJefe + bichos.jefe.cada : null;
-      this.posar("jefe", this.vidasJefe ?? bichos.jefe.vidas);
-      this.vidasJefe = null;
+      this.posar("jefe", bichos.jefe.vidas);
       this.contarBicho("llega");
       return;
     }
@@ -1097,8 +1104,12 @@ export class Partida {
       this.contarBicho("llega");
       return;
     }
-    this.bandada = bandadaDe(this.semilla, this.turno, altura, bichos.bandada);
-    if (this.bandada !== 0) this.eventos.push({ tipo: "bandada", paso: this.pasosHechos, que: "avisa", lado: this.bandada, puntos: 0 });
+    this.avisarBandada(bandadaDe(this.semilla, this.turno, altura, bichos.bandada));
+  }
+
+  private avisarBandada(lado: number): void {
+    this.bandada = lado;
+    if (lado !== 0) this.eventos.push({ tipo: "bandada", paso: this.pasosHechos, que: "avisa", lado, puntos: 0 });
   }
 
   /** La pieza que caía acaba de tocar algo: si le ha caído encima al bicho, lo aplasta; si no, la despistada se va. */
@@ -1121,7 +1132,8 @@ export class Partida {
     if (posado.vidas > 0) {
       this.marcador.sumar(puntos);
       this.contarBicho("golpe", puntos);
-      posado.golpeado = true;
+      this.jefeVuelve = { vidas: posado.vidas, turno: this.turno + 2 };
+      this.posado = null;
       return;
     }
     const total = puntos + (posado.tipo === "jefe" ? PUNTOS_JEFE_VENCIDO : 0);
@@ -1139,18 +1151,19 @@ export class Partida {
   private picar(): void {
     const posado = this.posado;
     if (!posado) return;
-    const { tipo, vidas, golpeado } = posado;
-    this.posar(tipo, vidas, golpeado ? 0 : posado.picadas + 1);
-    if (golpeado || !this.posado) return;
-    if (this.posado.picadas < PACIENCIA) {
+    const { tipo, vidas } = posado;
+    const picadas = posado.picadas + 1;
+    this.posar(tipo, vidas, picadas);
+    if (!this.posado) return;
+    if (picadas < PACIENCIA) {
       this.contarBicho("pica");
       return;
     }
-    const { sobre } = this.posado;
+    const { sobre, dx } = this.posado;
     if (!sobre.cementada && this.sobrePlataforma().length > 1) {
       const p = sobre.cuerpo.getPosition();
       const cuerpo = conEspecial({ pieza: sobre.pieza, x: p.x, y: p.y, angulo: sobre.cuerpo.getAngle() }, sobre.especial, sobre.hielo);
-      this.eventos.push({ tipo: "tirada", paso: this.pasosHechos, bicho: tipo, cuerpo, lado: this.posado.dx < 0 ? 1 : -1 });
+      this.eventos.push({ tipo: "tirada", paso: this.pasosHechos, bicho: tipo, cuerpo, lado: dx < 0 ? 1 : -1 });
       this.mundo.destroyBody(sobre.cuerpo);
       this.soltadas = this.soltadas.filter((s) => s !== sobre);
     }

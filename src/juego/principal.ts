@@ -68,7 +68,7 @@ import { ESPECIALES_DIBUJO, escenarioPorId, HIELO_DIBUJO, temaPorId } from "./te
  * Opciones de la partida libre y del reto diario; van en `data-opciones` para
  * reproducirla con `jugar` (G3). El modo decide si hay objetos y «seguir» (I1, R13).
  */
-const OPCIONES_LIBRE: OpcionesPartida = { vidas: VIDAS_INICIALES, modo: "libre", bichos: { despistada: { desde: 5, cada: 5 } } };
+const OPCIONES_LIBRE: OpcionesPartida = { vidas: VIDAS_INICIALES, modo: "libre", bichos: { despistada: { desde: 5, cada: 5 }, carpintero: { desde: 12, cada: 9 }, bandada: { desde: 18, cada: 8 }, jefe: { desde: 25, vidas: 3, cada: 25 } } };
 const OPCIONES_RETO: OpcionesPartida = { vidas: VIDAS_INICIALES, modo: "reto" };
 /** Pausa entre estrellas al acabar un nivel (E3). */
 const ESTRELLA_MS = 380;
@@ -77,7 +77,7 @@ const AVISO_ESPECIAL_MS = 2500;
 /** Aviso de un objeto nuevo en la barra (C25): algo más largo que el de las especiales. */
 const AVISO_NOVEDAD_MS = 3000;
 /** El texto del aviso de cada mecánica. */
-const AVISO_MECANICA = { viento: "avisoViento", plataforma: "avisoPlataforma", hielo: "avisoHielo", guardar: "avisoGuardar" } as const satisfies Record<Simbolo, Clave>;
+const AVISO_MECANICA = { viento: "avisoViento", plataforma: "avisoPlataforma", hielo: "avisoHielo", guardar: "avisoGuardar", grua: "avisoGrua", paquetes: "avisoPaquetes", despistada: "avisoDespistada", pica: "avisoPica", bandada: "avisoBandada", jefe: "avisoJefe", torres: "avisoTorres" } as const satisfies Record<Simbolo, Clave>;
 
 /** Día de hoy en UTC. Se recalcula en cada acción y al volver a la pestaña. */
 let hoy = numeroDia(fechaUTC(new Date()));
@@ -456,6 +456,7 @@ function prepararInicio(): void {
   caidas.reiniciar();
   aplicarEquipado();
   lienzo.ponerSueloMovil(false);
+  lienzo.ponerTorres(undefined);
   lienzo.ponerRecord(null);
   densidadBaja(false);
   lienzo.reiniciarCamara();
@@ -549,6 +550,7 @@ function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: stri
   aplicarEquipado();
   fauna.reiniciar(juego.dataset.escenario ?? "puerto");
   lienzo.ponerSueloMovil(opciones.plataforma !== undefined);
+  lienzo.ponerTorres(opciones.torres);
   lienzo.ponerRecord(modo === "libre" ? guardado.actual.libre.alturaRecord : null);
   densidadBaja(false);
   lienzo.reiniciarCamara();
@@ -1297,6 +1299,12 @@ function avanzar(pasos: number): void {
   if (colgada && estado.plataforma !== 0) avisarMecanica("plataforma");
   // La primera pieza de hielo, al colgar (sexta versión).
   if (colgada?.hielo) avisarMecanica("hielo");
+  // Lo de la décima y la undécima versión: lo dice la mascota la primera vez.
+  if (colgada && estado.balanceo) avisarMecanica("grua");
+  if (colgada && estado.objetos) avisarMecanica("paquetes");
+  if (colgada && estado.bases) avisarMecanica("torres");
+  if (colgada && estado.bicho) avisarMecanica(estado.bicho.tipo === "carpintero" ? "pica" : estado.bicho.tipo);
+  if (colgada && estado.bandada) avisarMecanica("bandada");
   // Velocidad de la pieza que cuelga (B1, reglas 3): la calcula la partida con el ritmo.
   juego.dataset.velocidad = colgada ? String(colgada.velocidad) : "";
   // La capa de la música sigue al combo, la altura y la velocidad (D3); cambia al empezar el compás.
@@ -1371,7 +1379,7 @@ function mostrarAviso(texto: string, aviso: string, duracion: number, simbolo?: 
   nodo.hidden = false;
   clearTimeout(temporizadorAviso);
   temporizadorAviso = window.setTimeout(ocultarAvisoEspecial, duracion);
-  mascotaAviso.poner(aviso === "hielo" || aviso === "viento" ? GESTOS.asustada : GESTOS.explica);
+  mascotaAviso.poner(["hielo", "viento", "pica", "bandada", "jefe"].includes(aviso) ? GESTOS.asustada : GESTOS.explica);
   sonido.habla();
 }
 
