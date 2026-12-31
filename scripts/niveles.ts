@@ -112,7 +112,7 @@ export function dificultadDe(medio: Pick<MedidaNivel, "ganadas" | "intentos">): 
 }
 
 /** Niveles que enseñan una mecánica (desde la décima versión, también en el Puerto): el novato tiene que ganarlos (C3). */
-export const NIVELES_DE_APRENDER: readonly number[] = [4, 6, 7, 8, 11, 12, 13, 14, 26, 27, 28, 41, 42, 43];
+export const NIVELES_DE_APRENDER: readonly number[] = [4, 6, 7, 8, 11, 12, 13, 14, 20, 26, 27, 28, 41, 42, 43];
 /** Niveles de cada dificultad en los mundos nuevos, con el jefe (C3). */
 export const REPARTO: Readonly<Record<Exclude<Mundo, "puerto">, Readonly<Record<Dificultad, number>>>> = {
   ciudad: { facil: 6, medio: 6, dificil: 3 },

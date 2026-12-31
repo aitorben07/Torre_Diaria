@@ -593,12 +593,12 @@ export class PanelNiveles {
     };
   }
 
-  private mostrarVentana(titulo: string, nivel: Pick<Nivel, "objetivo" | "vidas" | "viento" | "plataforma" | "hielo" | "grua" | "bichos" | "objetos">, repite: boolean, etiqueta: string | null): void {
+  private mostrarVentana(titulo: string, nivel: Pick<Nivel, "objetivo" | "vidas" | "viento" | "plataforma" | "hielo" | "grua" | "bichos" | "objetos" | "torres">, repite: boolean, etiqueta: string | null): void {
     porId("ficha-nivel-titulo").textContent = titulo;
     porId("ficha-nivel-objetivo").textContent = textoObjetivo(nivel, idiomaActual());
     const simbolos = porId("ficha-nivel-mecanica");
     simbolos.replaceChildren(
-      ...([["viento", nivel.viento, "conViento"], ["plataforma", nivel.plataforma, "plataformaMovil"], ["hielo", nivel.hielo, "conHielo"], ["grua", nivel.grua, "conGrua"], ["paquetes", nivel.objetos, "conPaquetes"], ["despistada", nivel.bichos?.despistada, "conDespistada"], ["pica", nivel.bichos?.carpintero, "conPica"], ["bandada", nivel.bichos?.bandada, "conBandada"], ["jefe", nivel.bichos?.jefe, "conJefe"]] as const).filter(([, hay]) => hay).map(([id, , nombre]) => {
+      ...([["viento", nivel.viento, "conViento"], ["plataforma", nivel.plataforma, "plataformaMovil"], ["hielo", nivel.hielo, "conHielo"], ["grua", nivel.grua, "conGrua"], ["paquetes", nivel.objetos, "conPaquetes"], ["torres", nivel.torres, "conTorres"], ["despistada", nivel.bichos?.despistada, "conDespistada"], ["pica", nivel.bichos?.carpintero, "conPica"], ["bandada", nivel.bichos?.bandada, "conBandada"], ["jefe", nivel.bichos?.jefe, "conJefe"]] as const).filter(([, hay]) => hay).map(([id, , nombre]) => {
         const svg = iconoSimbolo(id);
         svg.removeAttribute("aria-hidden");
         svg.setAttribute("role", "img");

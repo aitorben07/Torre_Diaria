@@ -9,6 +9,7 @@ import { cobrarLibre, sumarEstadisticas, type LibreCobrada, type Medalla, type P
 import { opcionesExperto, registrarExperto, semillaExperto, type ExpertoRegistrado } from "../logica/experto.ts";
 import { FUNCIONES, funcionAbierta, nombreFuncion } from "../logica/funciones.ts";
 import { marcar, olvidarNovedades, visto, type Aviso } from "../logica/avisos.ts";
+import { BICHOS_LIBRE } from "../logica/bichos.ts";
 import { avisoEspecial, especialDe, MONEDAS_DORADA, REGLAS_CON_ESPECIALES, type Especial } from "../logica/especiales.ts";
 import { cobrarLogros, textoLogro } from "../logica/logros.ts";
 import { corregirDiaMisiones, quedanMisiones, textoCofre, type PartidaContada } from "../logica/misiones.ts";
@@ -68,7 +69,7 @@ import { ESPECIALES_DIBUJO, escenarioPorId, HIELO_DIBUJO, temaPorId } from "./te
  * Opciones de la partida libre y del reto diario; van en `data-opciones` para
  * reproducirla con `jugar` (G3). El modo decide si hay objetos y «seguir» (I1, R13).
  */
-const OPCIONES_LIBRE: OpcionesPartida = { vidas: VIDAS_INICIALES, modo: "libre", bichos: { despistada: { desde: 5, cada: 5 }, carpintero: { desde: 12, cada: 9 }, bandada: { desde: 18, cada: 8 }, jefe: { desde: 25, vidas: 3, cada: 25 } } };
+const OPCIONES_LIBRE: OpcionesPartida = { vidas: VIDAS_INICIALES, modo: "libre", bichos: BICHOS_LIBRE };
 const OPCIONES_RETO: OpcionesPartida = { vidas: VIDAS_INICIALES, modo: "reto" };
 /** Pausa entre estrellas al acabar un nivel (E3). */
 const ESTRELLA_MS = 380;

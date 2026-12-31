@@ -357,8 +357,10 @@ body {
 
 #fin-mascota {
   position: absolute;
-  top: 0.35rem;
-  left: 0.5rem;
+  top: 0.5rem;
+  right: 0.7rem;
+  width: 4rem;
+  height: 4rem;
 }
 
 .hud.con-aviso .lado {

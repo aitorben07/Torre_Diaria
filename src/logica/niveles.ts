@@ -11,7 +11,7 @@ import { premioNivel } from "./economia.ts";
 import type { Progreso } from "./progreso.ts";
 import type { OpcionBichos } from "./bichos.ts";
 import type { OpcionGrua } from "./grua.ts";
-import type { Objetivo, OpcionesPartida, OpcionPlataforma } from "./simulacion.ts";
+import type { Base, Objetivo, OpcionesPartida, OpcionPlataforma } from "./simulacion.ts";
 import type { FormasSecuencia } from "./piezas.ts";
 import { FRICCION_HIELO, type OpcionHielo } from "./hielo.ts";
 import { VIDAS_INICIALES, VIDAS_MAX } from "./puntuacion.ts";
@@ -55,6 +55,8 @@ export type Nivel = {
   bichos?: OpcionBichos;
   /** Paquetes que alcanzar (décima versión). */
   objetos?: OpcionesPartida["objetos"];
+  /** Dos bases en vez de una (undécima versión). */
+  torres?: OpcionesPartida["torres"];
   /**
    * Con qué se ganan las estrellas, además de cumplir el objetivo. Por piezas,
    * menos es mejor: donde los puntos ya vienen dados al ganar o premian jugar
@@ -89,6 +91,8 @@ const G3: OpcionGrua = { amplitud: 0.65, periodo: 130 };
 const DESPISTADO: OpcionBichos = { despistada: { desde: 1, cada: 3 } };
 const PICA: OpcionBichos = { carpintero: { desde: 1.5, cada: 4 } };
 const BANDADA: OpcionBichos = { bandada: { desde: 1.5, cada: 3 } };
+/** Las dos bases de los niveles con dos torres (undécima versión): la pieza las cruza a las dos en cada pasada. */
+export const DOS_TORRES: readonly Base[] = [{ x: -1.9, medio: 1.1 }, { x: 1.9, medio: 1.1 }];
 /** Los paquetes que alcanzar, `[x, altura]`: los que comparten x van en la misma columna. */
 const paquetes = (...o: Array<[number, number]>): Pick<Nivel, "objetivo" | "objetos"> => ({ objetivo: { tipo: "objetos", objetos: o.length }, objetos: o.map(([x, y]) => ({ x, y })) });
 
@@ -120,11 +124,11 @@ const FILAS: Fila[] = [
   { semilla: "nivel-17-6", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "piezas", piezas: 18 }, viento: { fuerza: 0.4 }, grua: G2, p1: 500, p2: 650, p3: 1200 },
   { semilla: "nivel-18-26", vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 12 }, viento: { fuerza: 0.25 }, bichos: BANDADA, p1: 17, p2: 15, p3: 13 },
   { semilla: "nivel-19-9", vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 8, piezas: 16 }, viento: { fuerza: 0.4 }, grua: G1, p1: 500, p2: 650, p3: 850 },
-  { semilla: "nivel-20-61", vidas: 3, velocidad: 1.1, formas: "todas", objetivo: { tipo: "altura", metros: 9 }, viento: { fuerza: 0.4 }, bichos: PICA, p1: 550, p2: 700, p3: 750 },
+  { semilla: "nivel-20-1", vidas: 3, velocidad: 1.3, formas: "faciles", objetivo: { tipo: "torres", metros: 3 }, torres: DOS_TORRES, viento: { fuerza: 0.25 }, p1: 14, p2: 12, p3: 11 },
   { semilla: "nivel-21-9", vidas: 2, velocidad: 1.5, formas: "todas", objetivo: { tipo: "combo", combo: 7 }, viento: { fuerza: 0.4 }, plataforma: P04, p1: 11, p2: 9, p3: 8 },
   { semilla: "nivel-22-4", vidas: 3, velocidad: 1.7, formas: "todas", objetivo: { tipo: "bichos", bichos: 5 }, viento: { fuerza: 0.55 }, bichos: { ...DESPISTADO, ...PICA }, p1: 18, p2: 16, p3: 15 },
   { semilla: "nivel-23-19", vidas: 3, velocidad: 1.4, formas: "todas", ...paquetes([-1.1, 2], [1.1, 3], [-1.1, 4], [1.1, 4.8]), viento: { fuerza: 0.4 }, grua: G2, p1: 18, p2: 16, p3: 15 },
-  { semilla: "nivel-24-15", vidas: 2, velocidad: 1.5, formas: "todas", objetivo: { tipo: "puntos", puntos: 1000 }, viento: { fuerza: 0.4 }, bichos: { despistada: { desde: 2, cada: 4 }, ...BANDADA }, p1: 20, p2: 17, p3: 13 },
+  { semilla: "nivel-24-5", vidas: 3, velocidad: 1.8, formas: "todas", objetivo: { tipo: "torres", metros: 5 }, torres: DOS_TORRES, viento: { fuerza: 0.4 }, p1: 19, p2: 17, p3: 16 },
   { semilla: "nivel-25-6", vidas: 3, velocidad: 2, formas: "todas", objetivo: { tipo: "jefe" }, viento: { fuerza: 0.55 }, bichos: { ...BANDADA, jefe: { desde: 6, vidas: 4 } }, p1: 24, p2: 19, p3: 18 },
   // Nubes: la base móvil, cada vez más larga, con todo lo anterior.
   { semilla: "nivel-26-1", vidas: 3, velocidad: 1.4, formas: "faciles", objetivo: { tipo: "altura", metros: 7 }, plataforma: P04, p1: 550, p2: 700, p3: 750 },
@@ -135,12 +139,12 @@ const FILAS: Fila[] = [
   { semilla: "nivel-31-7", vidas: 2, velocidad: 1.8, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 10, piezas: 30 }, plataforma: P06, p1: 700, p2: 950, p3: 1100 },
   { semilla: "nivel-32-1", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "combo", combo: 8 }, plataforma: P06, p1: 12, p2: 10, p3: 9 },
   { semilla: "nivel-33-3", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "altura", metros: 10 }, plataforma: P06, bichos: BANDADA, p1: 750, p2: 950, p3: 1000 },
-  { semilla: "nivel-34-41", vidas: 3, velocidad: 1.4, formas: "todas", ...paquetes([1.1, 1.8], [-1.1, 2.8], [1.1, 3.8], [-1.1, 4.6]), plataforma: P06, p1: 15, p2: 13, p3: 12 },
+  { semilla: "nivel-34-6", vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "torres", metros: 6 }, torres: DOS_TORRES, plataforma: P04, p1: 24, p2: 22, p3: 21 },
   { semilla: "nivel-35-3", vidas: 2, velocidad: 1.8, formas: "todas", objetivo: { tipo: "puntos", puntos: 1000 }, plataforma: P08, bichos: { despistada: { desde: 2, cada: 4 } }, p1: 22, p2: 20, p3: 14 },
   { semilla: "nivel-36-9", vidas: 1, velocidad: 1.6, formas: "todas", objetivo: { tipo: "piezas", piezas: 18 }, plataforma: P06, bichos: { ...PICA, ...BANDADA }, p1: 650, p2: 850, p3: 900 },
   { semilla: "nivel-37-17", vidas: 2, velocidad: 1.5, formas: "todas", objetivo: { tipo: "bichos", bichos: 6 }, plataforma: P08, bichos: { ...DESPISTADO, ...PICA }, p1: 20, p2: 18, p3: 17 },
   { semilla: "nivel-38-12", vidas: 2, velocidad: 1.8, formas: "todas", objetivo: { tipo: "altura", metros: 9 }, viento: { fuerza: 0.25 }, plataforma: P06, grua: G1, p1: 600, p2: 750, p3: 850 },
-  { semilla: "nivel-39-3", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 16 }, plataforma: P08, p1: 20, p2: 18, p3: 17 },
+  { semilla: "nivel-39-12", vidas: 3, velocidad: 1.8, formas: "todas", objetivo: { tipo: "torres", metros: 4 }, torres: DOS_TORRES, plataforma: P06, bichos: DESPISTADO, p1: 20, p2: 18, p3: 17 },
   { semilla: "nivel-40-21", vidas: 2, velocidad: 1.8, formas: "todas", objetivo: { tipo: "jefe" }, viento: { fuerza: 0.4 }, plataforma: P06, bichos: { ...BANDADA, jefe: { desde: 6, vidas: 4 } }, p1: 21, p2: 19, p3: 18 },
   // Glaciar: el hielo, una de cada 4 piezas, de cada 3 y de cada 2; el jefe lo junta todo.
   { semilla: "nivel-41-1", vidas: 3, velocidad: 1.2, formas: "faciles", objetivo: { tipo: "altura", metros: 7 }, hielo: hielo(4), p1: 300, p2: 400, p3: 450 },
@@ -152,11 +156,11 @@ const FILAS: Fila[] = [
   { semilla: "nivel-47-7", vidas: 1, velocidad: 1.5, formas: "todas", objetivo: { tipo: "piezas", piezas: 16 }, viento: { fuerza: 0.4 }, hielo: hielo(3), bichos: PICA, p1: 700, p2: 900, p3: 1050 },
   { semilla: "nivel-48-16", vidas: 2, velocidad: 1.5, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 14 }, hielo: hielo(3), bichos: BANDADA, p1: 19, p2: 17, p3: 16 },
   { semilla: "nivel-49-24", vidas: 3, velocidad: 1.5, formas: "todas", ...paquetes([-1.1, 2], [1.1, 3], [-1.1, 4], [1.1, 5]), plataforma: P06, hielo: hielo(3), p1: 17, p2: 15, p3: 14 },
-  { semilla: "nivel-50-3", vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "altura", metros: 8 }, hielo: hielo(2), grua: G2, p1: 450, p2: 600, p3: 650 },
+  { semilla: "nivel-50-112", vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "torres", metros: 4 }, torres: DOS_TORRES, hielo: hielo(2), p1: 18, p2: 16, p3: 15 },
   { semilla: "nivel-51-2", vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "bichos", bichos: 5 }, viento: { fuerza: 0.25 }, hielo: hielo(2), bichos: { ...DESPISTADO, ...PICA }, p1: 17, p2: 15, p3: 14 },
   { semilla: "nivel-52-164", vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 1100 }, hielo: hielo(2), bichos: BANDADA, p1: 21, p2: 19, p3: 17 },
   { semilla: "nivel-53-1", vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 11, piezas: 34 }, plataforma: P06, hielo: hielo(2), p1: 800, p2: 1000, p3: 1050 },
-  { semilla: "nivel-54-241", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "altura", metros: 12 }, viento: { fuerza: 0.4 }, hielo: hielo(2), bichos: { ...PICA, ...BANDADA }, p1: 800, p2: 1000, p3: 1050 },
+  { semilla: "nivel-54-6", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "torres", metros: 5 }, torres: DOS_TORRES, hielo: hielo(3), bichos: PICA, p1: 22, p2: 20, p3: 19 },
   { semilla: "nivel-55-26", vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "jefe" }, viento: { fuerza: 0.25 }, plataforma: P06, hielo: hielo(2), bichos: { jefe: { desde: 6, vidas: 5 } }, p1: 21, p2: 19, p3: 18 },
 ];
 
@@ -225,6 +229,7 @@ export function opcionesDeNivel(deLaTabla: Nivel, derrotas: number = 0): Opcione
   if (nivel.grua) opciones.grua = nivel.grua;
   if (nivel.bichos) opciones.bichos = nivel.bichos;
   if (nivel.objetos) opciones.objetos = nivel.objetos;
+  if (nivel.torres) opciones.torres = nivel.torres;
   if (nivel.numero >= NIVEL_GUARDAR) opciones.guardar = true;
   // Sin piezas especiales hasta el nivel 4 (H1, Anexo G).
   return nivel.numero < NIVEL_ESPECIALES ? { ...opciones, especiales: false } : opciones;

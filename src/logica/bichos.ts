@@ -20,6 +20,9 @@ export type OpcionBichos = {
   jefe?: { desde: number; vidas: number; cada?: number };
 };
 
+/** Los de la partida libre: la despistada desde los 5 m, y una batalla cada 25. El reto diario, el experto y la semana no llevan. */
+export const BICHOS_LIBRE: OpcionBichos = { despistada: { desde: 5, cada: 5 }, carpintero: { desde: 12, cada: 9 }, bandada: { desde: 18, cada: 8 }, jefe: { desde: 25, vidas: 3, cada: 25 } };
+
 export const PUNTOS_BICHO: Readonly<Record<TipoBicho, number>> = { despistada: 50, carpintero: 40, jefe: 40 };
 /** Por vencer al jefe, además de cada golpe. */
 export const PUNTOS_JEFE_VENCIDO = 200;

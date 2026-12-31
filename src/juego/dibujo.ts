@@ -659,6 +659,7 @@ export class Lienzo {
   ponerTorres(torres: readonly Base[] | undefined): void {
     if ((torres ?? null) === this.torres) return;
     this.torres = torres ?? null;
+    this.imagenSuelo = null;
     this.fondoCamara.y = Number.NaN;
   }
 
@@ -1319,7 +1320,17 @@ export class Lienzo {
     const base = capaY(0.3, NIVEL_AGUA + 0.05);
     if (base - (this.lejos?.height ?? 0) * zoom < canvas.height && this.lejos) {
       const ancho = this.lejos.width * zoom;
-      ctx.drawImage(this.lejos, (canvas.width - ancho) / 2, base - this.lejos.height * zoom, ancho, this.lejos.height * zoom);
+      const x = (canvas.width - ancho) / 2;
+      const [y, alto] = [base - this.lejos.height * zoom, this.lejos.height * zoom];
+      ctx.drawImage(this.lejos, x, y, ancho, alto);
+      // Con la cámara lejos la costa no llega a los lados: sigue reflejada.
+      if (x > 0) {
+        ctx.save();
+        ctx.scale(-1, 1);
+        ctx.drawImage(this.lejos, -x, y, ancho, alto);
+        ctx.drawImage(this.lejos, -x - 2 * ancho, y, ancho, alto);
+        ctx.restore();
+      }
       // Mar lejano entre la costa y el agua de delante.
       ctx.fillStyle = mezclar(this.escenario.agua, COLORES.papel, 0.35);
       ctx.fillRect(0, base, canvas.width, Math.max(0, sueloY - NIVEL_AGUA * k - base + 2));
@@ -1410,7 +1421,8 @@ export class Lienzo {
 
   /** El suelo de la plataforma móvil (D1): se pinta una vez en su imagen, sin lo que tapa el mar, y por fotograma solo hay un `drawImage`. */
   private dibujarSueloMovil(ctx: CanvasRenderingContext2D): void {
-    const ancho = 2 * (PLATAFORMA_MEDIO_ANCHO + MARGEN_SUELO_MOVIL);
+    const medio = Math.max(...(this.torres ?? []).map((b) => Math.abs(b.x) + b.medio), PLATAFORMA_MEDIO_ANCHO);
+    const ancho = 2 * (medio + MARGEN_SUELO_MOVIL);
     const alto = FONDO_SUELO_MOVIL + MARGEN_SUELO_MOVIL;
     if (!this.imagenSuelo) {
       const [imagen, c] = this.lienzoAparte(ancho * this.escala, alto * this.escala);

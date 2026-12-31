@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { especialDe } from "../src/logica/especiales.ts";
 import { FRICCION_HIELO } from "../src/logica/hielo.ts";
-import { estrellasPorDe, mundoDe, MUNDOS, opcionesDeNivel, type Nivel } from "../src/logica/niveles.ts";
+import { DOS_TORRES, estrellasPorDe, mundoDe, MUNDOS, opcionesDeNivel, type Nivel } from "../src/logica/niveles.ts";
 import { Secuencia, type FormasSecuencia } from "../src/logica/piezas.ts";
 import { crearGenerador } from "../src/logica/semilla.ts";
 import type { OpcionBichos } from "../src/logica/bichos.ts";
@@ -41,6 +41,7 @@ type Plano = {
   grua?: OpcionGrua;
   bichos?: OpcionBichos;
   objetos?: Array<{ x: number; y: number }>;
+  torres?: Nivel["torres"];
 };
 
 const piezas = (...n: number[]): Objetivo[] => n.map((v) => ({ tipo: "piezas", piezas: v }));
@@ -54,6 +55,8 @@ const alturaEn = (...n: number[]): Objetivo[] => n.map((v) => ({ tipo: "alturaCo
 /** Paquetes en columnas: `[x, altura]`. */
 const objetos = (...o: Array<[number, number]>): Pick<Plano, "objetivos" | "objetos"> => ({ objetivos: [{ tipo: "objetos", objetos: o.length }], objetos: o.map(([x, y]) => ({ x, y })) });
 const bichos = (...n: number[]): Objetivo[] => n.map((v) => ({ tipo: "bichos", bichos: v }));
+/** Las dos torres de esos metros (undécima versión). */
+const torres = (...n: number[]): Objetivo[] => n.map((v) => ({ tipo: "torres", metros: v }));
 const jefe: Objetivo[] = [{ tipo: "jefe" }];
 
 // Las tres plataformas de C3. Van y vienen en 8 s, igual que la pieza a 1,3
@@ -81,7 +84,7 @@ const PLANOS: Plano[] = [
   { numero: 8, dificultad: "facil", vidas: [3], velocidad: [1.4], objetivos: piezas(12), plataforma: P04 },
   { numero: 9, dificultad: "medio", vidas: [2, 3], velocidad: [1.5, 1.6, 1.7, 1.8], ...objetos([-1.1, 1.8], [1.1, 2.8], [-1.1, 3.8], [1.1, 4.8]), grua: G1 },
   { numero: 10, dificultad: "facil", vidas: [3], velocidad: [1.4, 1.5], objetivos: jefe, bichos: { jefe: { desde: 5, vidas: 3 } } },
-  // Ciudad: viento. Nuevos: el que pica (14) y la bandada (18).
+  // Ciudad: viento. Nuevos: el que pica (14), la bandada (18) y las dos torres (20).
   { numero: 11, dificultad: "facil", vidas: [3], velocidad: [1.2, 1.3], formas: "faciles", objetivos: piezas(10, 12), viento: 0.25 },
   { numero: 12, dificultad: "facil", vidas: [3], velocidad: [1.2, 1.3], objetivos: altura(6, 7), viento: 0.25 },
   { numero: 13, dificultad: "facil", vidas: [3], velocidad: [1.2, 1.3], objetivos: perfectos(7, 8), viento: 0.25 },
@@ -91,11 +94,11 @@ const PLANOS: Plano[] = [
   { numero: 17, dificultad: "medio", vidas: [2], velocidad: [1.4, 1.5, 1.6], objetivos: piezas(14, 16, 18), viento: 0.4, grua: G2 },
   { numero: 18, dificultad: "medio", vidas: [2, 3], velocidad: [1.5, 1.6, 1.7], objetivos: perfectos(10, 12), viento: 0.25, bichos: BANDADA },
   { numero: 19, dificultad: "dificil", vidas: [2, 3], velocidad: [1.6, 1.7, 1.8], objetivos: alturaEn(8, 9), margen: [1, 2, 3], viento: 0.4, grua: G1 },
-  { numero: 20, dificultad: "facil", vidas: [3], velocidad: [1.1, 1.2], objetivos: altura(8, 9), rasgo: "especiales", viento: 0.4, bichos: PICA },
+  { numero: 20, dificultad: "facil", vidas: [3], velocidad: [1.2, 1.3], formas: "faciles", objetivos: torres(3), torres: DOS_TORRES, viento: 0.25 },
   { numero: 21, dificultad: "medio", vidas: [2, 3], velocidad: [1.4, 1.5], objetivos: combo(7, 8, 9), viento: 0.4, plataforma: P04 },
   { numero: 22, dificultad: "medio", vidas: [2, 3], velocidad: [1.4, 1.6, 1.7], objetivos: bichos(4, 5), viento: 0.55, bichos: { ...DESPISTADO, ...PICA } },
   { numero: 23, dificultad: "dificil", vidas: [2, 3], velocidad: [1.4, 1.5, 1.6, 1.7], ...objetos([-1.1, 2], [1.1, 3], [-1.1, 4], [1.1, 4.8]), viento: 0.4, grua: G2 },
-  { numero: 24, dificultad: "medio", vidas: [2, 3], velocidad: [1.4, 1.5, 1.6], objetivos: puntos(900, 1000, 1200), rasgo: "doradas", viento: 0.4, bichos: { ...BANDADA, despistada: { desde: 2, cada: 4 } } },
+  { numero: 24, dificultad: "medio", vidas: [2, 3], velocidad: [1.5, 1.6, 1.8], objetivos: torres(4, 5), torres: DOS_TORRES, viento: 0.4 },
   { numero: 25, dificultad: "dificil", vidas: [2, 3], velocidad: [1.6, 1.8, 2], objetivos: jefe, viento: 0.55, bichos: { ...BANDADA, jefe: { desde: 6, vidas: 4 } } },
   // Nubes: base móvil cada vez más larga, mezclada con todo lo anterior.
   { numero: 26, dificultad: "facil", vidas: [3], velocidad: [1.4], formas: "faciles", objetivos: altura(6, 7), plataforma: P04 },
@@ -106,12 +109,12 @@ const PLANOS: Plano[] = [
   { numero: 31, dificultad: "dificil", vidas: [2, 3], velocidad: [1.6, 1.7, 1.8], objetivos: alturaEn(10, 11), margen: [1, 2, 3], plataforma: P06 },
   { numero: 32, dificultad: "facil", vidas: [3], velocidad: [1.4], objetivos: combo(7, 8, 9), plataforma: P06 },
   { numero: 33, dificultad: "medio", vidas: [2, 3], velocidad: [1.5, 1.6, 1.7], objetivos: altura(10, 11, 12), plataforma: P06, bichos: BANDADA },
-  { numero: 34, dificultad: "medio", vidas: [2, 3], velocidad: [1.4, 1.5, 1.6], ...objetos([1.1, 1.8], [-1.1, 2.8], [1.1, 3.8], [-1.1, 4.6]), plataforma: P06 },
+  { numero: 34, dificultad: "medio", vidas: [2, 3], velocidad: [1.6, 1.8, 2], objetivos: torres(5, 6), torres: DOS_TORRES, plataforma: P04 },
   { numero: 35, dificultad: "medio", vidas: [2], velocidad: [1.6, 1.7, 1.8], objetivos: puntos(1000, 1200), rasgo: "doradas", plataforma: P08, bichos: { despistada: { desde: 2, cada: 4 } } },
   { numero: 36, dificultad: "dificil", vidas: [1, 2], velocidad: [1.6, 1.8], objetivos: piezas(16, 18), plataforma: P06, bichos: { ...PICA, ...BANDADA } },
   { numero: 37, dificultad: "medio", vidas: [2, 3], velocidad: [1.5, 1.6, 1.7], objetivos: bichos(5, 6), plataforma: P08, bichos: { ...DESPISTADO, ...PICA } },
   { numero: 38, dificultad: "dificil", vidas: [2, 3], velocidad: [1.4, 1.5, 1.6, 1.8], objetivos: altura(9, 10, 11), plataforma: P06, viento: 0.25, grua: G1 },
-  { numero: 39, dificultad: "medio", vidas: [2, 3], velocidad: [1.6, 1.7], objetivos: perfectos(14, 16), plataforma: P08 },
+  { numero: 39, dificultad: "medio", vidas: [2, 3], velocidad: [1.5, 1.6, 1.8], objetivos: torres(4, 5), torres: DOS_TORRES, plataforma: P06, bichos: DESPISTADO },
   { numero: 40, dificultad: "dificil", vidas: [2, 3], velocidad: [1.5, 1.6, 1.8], objetivos: jefe, plataforma: P06, viento: 0.4, bichos: { ...BANDADA, jefe: { desde: 6, vidas: 4 } } },
   // Glaciar: hielo cada vez más a menudo; el jefe lo junta todo.
   { numero: 41, dificultad: "facil", vidas: [3], velocidad: [1.2, 1.3], formas: "faciles", objetivos: altura(7, 8), hielo: 4 },
@@ -123,11 +126,11 @@ const PLANOS: Plano[] = [
   { numero: 47, dificultad: "dificil", vidas: [1, 2], velocidad: [1.5, 1.6, 1.7], objetivos: piezas(16, 18), hielo: 3, viento: 0.4, bichos: PICA },
   { numero: 48, dificultad: "medio", vidas: [2, 3], velocidad: [1.5, 1.6, 1.7], objetivos: perfectos(12, 14), hielo: 3, bichos: BANDADA },
   { numero: 49, dificultad: "dificil", vidas: [2, 3], velocidad: [1.4, 1.5, 1.6, 1.7], ...objetos([-1.1, 2], [1.1, 3], [-1.1, 4], [1.1, 5]), hielo: 3, plataforma: P06 },
-  { numero: 50, dificultad: "medio", vidas: [2, 3], velocidad: [1.3, 1.4, 1.5, 1.6], objetivos: altura(8, 9, 10), hielo: 2, grua: G2 },
+  { numero: 50, dificultad: "medio", vidas: [2, 3], velocidad: [1.4, 1.5, 1.6], objetivos: torres(4, 5), torres: DOS_TORRES, hielo: 2 },
   { numero: 51, dificultad: "medio", vidas: [2, 3], velocidad: [1.4, 1.5, 1.6], objetivos: bichos(5, 6), hielo: 2, viento: 0.25, bichos: { ...DESPISTADO, ...PICA } },
   { numero: 52, dificultad: "medio", vidas: [2, 3], velocidad: [1.5, 1.6], objetivos: puntos(1100, 1200), rasgo: "doradas", hielo: 2, bichos: BANDADA },
   { numero: 53, dificultad: "dificil", vidas: [2, 3], velocidad: [1.6, 1.7, 1.8], objetivos: alturaEn(10, 11), margen: [1, 2, 3], hielo: 2, plataforma: P06 },
-  { numero: 54, dificultad: "medio", vidas: [2, 3], velocidad: [1.3, 1.4, 1.5], objetivos: altura(11, 12), rasgo: "columnas", hielo: 2, viento: 0.4, bichos: { ...PICA, ...BANDADA } },
+  { numero: 54, dificultad: "medio", vidas: [2, 3], velocidad: [1.4, 1.5, 1.6], objetivos: torres(4, 5), torres: DOS_TORRES, hielo: 3, bichos: PICA },
   { numero: 55, dificultad: "dificil", vidas: [2, 3], velocidad: [1.4, 1.5, 1.6], objetivos: jefe, hielo: 2, viento: 0.25, plataforma: P06, bichos: { jefe: { desde: 6, vidas: 5 } } },
 ];
 
@@ -168,6 +171,7 @@ function candidato(plano: Plano, k: number): Nivel | null {
     ...(plano.grua ? { grua: plano.grua } : {}),
     ...(plano.bichos ? { bichos: plano.bichos } : {}),
     ...(plano.objetos ? { objetos: plano.objetos } : {}),
+    ...(plano.torres ? { torres: plano.torres } : {}),
     estrellasPor: "puntos",
     p1: 0,
     p2: 0,

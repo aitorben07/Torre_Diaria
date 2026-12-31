@@ -12,6 +12,7 @@
 import { CATALOGO, comprar } from "../src/logica/catalogo.ts";
 import { registrarOficial } from "../src/logica/diarios.ts";
 import { cobrarLibre, hitosDeAltura, monedasDePartida, sumarEstadisticas, type PartidaAcabada } from "../src/logica/economia.ts";
+import { BICHOS_LIBRE } from "../src/logica/bichos.ts";
 import { opcionesExperto, registrarExperto, semillaExperto } from "../src/logica/experto.ts";
 import { funcionAbierta } from "../src/logica/funciones.ts";
 import { cobrarLogros, LOGROS } from "../src/logica/logros.ts";
@@ -225,7 +226,7 @@ export function conExtra<T extends PartidaMuestra>(medida: T, { tema, escenario 
 
 /** Muestra de partidas libres del perfil, siempre la misma con el mismo equipo. */
 export function muestraDe(perfil: Perfil, n: number = MUESTRA, equipo: Equipo = EQUIPO_INICIAL): PartidaMuestra[] {
-  return Array.from({ length: n }, (_, i) => conExtra(jugarConPerfil(`economia-${i + 1}`, perfil, conEquipo({}, equipo)), equipo));
+  return Array.from({ length: n }, (_, i) => conExtra(jugarConPerfil(`economia-${i + 1}`, perfil, conEquipo({ bichos: BICHOS_LIBRE }, equipo)), equipo));
 }
 
 /** Piezas con las que se prueba a perder adrede: pocas, algo más y justo las del premio del Puerto. */
@@ -235,7 +236,7 @@ export const PARTIDAS_CORTAS = 30;
 
 /** Partidas en que el perfil coloca `piezas` y se deja caer para repetir (J12), o normales con `Infinity`, para `jugarRepartido`. */
 export function tareasLibres(perfil: Perfil, piezas: number): Tarea[] {
-  return Array.from({ length: PARTIDAS_CORTAS }, (_, i) => ({ semilla: `economia-${i + 1}`, perfil: perfil.nombre, opciones: conEquipo({}, EQUIPO_INICIAL), hastaPiezas: piezas }));
+  return Array.from({ length: PARTIDAS_CORTAS }, (_, i) => ({ semilla: `economia-${i + 1}`, perfil: perfil.nombre, opciones: conEquipo({ bichos: BICHOS_LIBRE }, EQUIPO_INICIAL), hastaPiezas: piezas }));
 }
 
 /** Monedas por minuto de juego al repetir estas partidas, con o sin las de más del equipo y sin contar lo que se tarda en volver a empezar. */

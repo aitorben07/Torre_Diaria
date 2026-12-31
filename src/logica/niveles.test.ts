@@ -74,18 +74,19 @@ describe("tabla de niveles (E1)", () => {
       expect(o.tipo === "jefe", `nivel ${n.numero}`).toBe(n.jefe);
       expect(bichos?.jefe !== undefined, `nivel ${n.numero}`).toBe(n.jefe);
       if (objetos) expect(opcionesDeNivel(n).objetos).toEqual(objetos);
+      expect(n.torres !== undefined, `nivel ${n.numero}`).toBe(o.tipo === "torres");
     }
   });
 
   it("cada 5 niveles como mucho hay algo nuevo hasta el 26, y cada novedad se estrena sola", () => {
-    const de = (n: (typeof NIVELES)[number]) => [n.viento && "viento", n.plataforma && "base", n.hielo && "hielo", n.grua && "grua", n.objetos && "paquetes", n.bichos?.despistada && "despistado", n.bichos?.carpintero && "pica", n.bichos?.bandada && "bandada", n.bichos?.jefe && "jefe"].filter(Boolean) as string[];
+    const de = (n: (typeof NIVELES)[number]) => [n.viento && "viento", n.plataforma && "base", n.hielo && "hielo", n.grua && "grua", n.objetos && "paquetes", n.torres && "torres", n.bichos?.despistada && "despistado", n.bichos?.carpintero && "pica", n.bichos?.bandada && "bandada", n.bichos?.jefe && "jefe"].filter(Boolean) as string[];
     const vistas = new Map<string, number>();
     for (const n of NIVELES) {
       const nuevas = de(n).filter((x) => !vistas.has(x));
       expect(nuevas.length, `nivel ${n.numero}`).toBeLessThanOrEqual(1);
       for (const x of nuevas) vistas.set(x, n.numero);
     }
-    expect(Object.fromEntries(vistas)).toEqual({ paquetes: 4, grua: 6, despistado: 7, base: 8, jefe: 10, viento: 11, pica: 14, bandada: 18, hielo: 41 });
+    expect(Object.fromEntries(vistas)).toEqual({ paquetes: 4, grua: 6, despistado: 7, base: 8, jefe: 10, viento: 11, pica: 14, bandada: 18, torres: 20, hielo: 41 });
   });
 
   it("el objetivo de cada nivel cabe en una frase de 40 caracteres como mucho (E3)", () => {
@@ -123,10 +124,10 @@ describe("mundos (C de la quinta versión)", () => {
     ]);
   });
 
-  it("cada mundo tiene lo suyo: viento la Ciudad, base móvil las Nubes y, cada vez más, hielo el Glaciar; desde el 11 se puede guardar", () => {
+  it("cada mundo tiene lo suyo: viento la Ciudad, base móvil las Nubes y hielo el Glaciar, cada vez más (menos en las dos torres del 54); desde el 11 se puede guardar", () => {
     expect(nivelesDe("ciudad").every((n) => n.viento)).toBe(true);
     expect(nivelesDe("nubes").every((n) => n.plataforma)).toBe(true);
-    expect(nivelesDe("glaciar").map((n) => opcionesDeNivel(n).hielo?.cada)).toEqual([4, 4, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2]);
+    expect(nivelesDe("glaciar").map((n) => opcionesDeNivel(n).hielo?.cada)).toEqual([4, 4, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 3, 2]);
     expect(NIVELES.filter((n) => n.numero <= 40 && n.hielo)).toEqual([]);
     for (const n of NIVELES) expect(opcionesDeNivel(n).guardar, `nivel ${n.numero}`).toBe(n.numero >= 11 ? true : undefined);
   });
