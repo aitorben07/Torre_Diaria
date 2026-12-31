@@ -9,6 +9,8 @@ describe("metas de la semana (5.1, sexta versión)", () => {
     expect(tareas[0]).toMatchObject({ semana: 0, semilla: "semana|2026-11-02", perfil: "novato" });
     const jugadas: JugadaSemana[] = tareas.map(({ semana, perfil }) => ({ semana, perfil, puntos: perfil === "novato" ? (semana < 6 ? 420 : 500) : 9000 }));
     expect(new Set(Object.values(proponerMetas(jugadas)))).toEqual(new Set([450]));
-    expect(parteConMeta(jugadas, "plataforma", "novato")).toBe(METAS_SEMANA.plataforma <= 420 ? 1 : 0.5);
+    // La mitad de las semanas, justo en la meta; la otra, un punto por debajo.
+    const enLaMeta = jugadas.map((j) => ({ ...j, puntos: METAS_SEMANA.plataforma - (j.semana < 6 ? 1 : 0) }));
+    expect(parteConMeta(enLaMeta, "plataforma", "novato")).toBe(0.5);
   });
 });
