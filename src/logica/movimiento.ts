@@ -5,8 +5,10 @@
 // inclina, para que al soltar la pieza no cambie nada. La onda es un polinomio
 // con la velocidad y la aceleración continuas, sin trigonometría, para que dé lo
 // mismo en todos los navegadores. Puro.
-import type { OpcionGrua } from "./grua.ts";
 import type { OpcionPlataforma } from "./simulacion.ts";
+
+/** La grúa que se balancea. `amplitud`: metros que aparta la carga a cada lado; `periodo`: pasos de una ida y vuelta. */
+export type OpcionGrua = { amplitud: number; periodo: number };
 
 /** Pasos por segundo. */
 const PASOS_S = 60;

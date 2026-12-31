@@ -13,7 +13,7 @@ import { Box, Polygon, Vec2, WeldJoint, World, type Body, type Fixture } from "p
 import { bandadaDe, ladoBandada, EMPUJE_BANDADA, MARGEN_APLASTAR, PACIENCIA, PUNTOS_BANDADA, PUNTOS_BICHO, PUNTOS_JEFE_VENCIDO, sitioDe, visitaDe, type OpcionBichos, type TipoBicho } from "./bichos.ts";
 import { especialDe, MONEDAS_DORADA, type Especial } from "./especiales.ts";
 import { densidadDe, kilosDe, masaDe } from "./bultos.ts";
-import type { OpcionGrua } from "./grua.ts";
+import type { OpcionGrua } from "./movimiento.ts";
 import { esDeHielo, type OpcionHielo } from "./hielo.ts";
 import { balanceoEn, CABLE, CABLE_CORTO, plataformaEn, vaivenEn } from "./movimiento.ts";
 import { Secuencia, verticesPieza, type Forma, type FormasSecuencia, type Pieza } from "./piezas.ts";
@@ -153,8 +153,8 @@ export type EstadoPartida = {
   bandada?: number;
   /** Lo que hay que alcanzar (décima versión). */
   balcones?: BalconVisible[];
-  /** x y altura de la cima de cada torre o columna, y dónde soltar para acabar en ella (`guia`, como `punteria`). */
-  columnas?: Array<{ x: number; altura: number; guia: number }>;
+  /** x y altura de la cima de cada torre o columna. */
+  columnas?: Array<{ x: number; altura: number }>;
   /** Medio ancho y centro de cada base, si no es la de siempre (undécima versión). */
   bases?: readonly Base[];
 };
@@ -628,7 +628,9 @@ export class Partida {
     this.cementarPendientes();
     if (this.faseActual === "esperando") {
       const espera = this.pasosHechos - this.pasoSoltada;
-      if ((espera >= ESPERA_MIN && this.quieta(this.soltadas.at(-1)!)) || espera >= ESPERA_MAX || yaDePiedra) {
+      // Si aún vuela, no se cuenta: con la torre alta, una que falla tarda más de `ESPERA_MAX` en llegar al mar.
+      const porTiempo = espera >= ESPERA_MAX && this.toca(this.soltadas.at(-1)!.cuerpo);
+      if ((espera >= ESPERA_MIN && this.quieta(this.soltadas.at(-1)!)) || porTiempo || yaDePiedra) {
         if (this.haceDePuente(this.soltadas.at(-1)!)) {
           this.faseActual = "asentando";
           this.pasoCaida = this.pasosHechos;
@@ -680,7 +682,7 @@ export class Partida {
       ...(this.posado && { bicho: this.bichoVisible(this.posado) }),
       ...(this.bandada !== 0 && { bandada: this.bandada }),
       ...(this.balcones.length > 0 && { balcones: this.balcones.map((b) => ({ ...b })) }),
-      ...(this.columnas.length > 0 && { columnas: this.columnas.map((x) => this.cimaDeColumna(x)).map((c) => ({ ...c, guia: this.faseActual === "apuntando" ? this.punteriaA(c) : c.x })) }),
+      ...(this.columnas.length > 0 && { columnas: this.columnas.map((x) => this.cimaDeColumna(x)) }),
       ...(this.bases && { bases: this.bases }),
     };
   }

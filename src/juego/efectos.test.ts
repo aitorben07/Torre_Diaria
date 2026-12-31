@@ -98,8 +98,8 @@ describe("partículas", () => {
   it("con muchos perfectos, confeti y chapuzones seguidos, Efectos no pasa de 200", () => {
     const e = efectos();
     for (let i = 0; i < 40; i++) {
-      e.aterrizaje(pieza, 0, 1, "perfecto", 5, i);
-      e.colocada("perfecto", 5, 60, 0, 1, i);
+      e.aterrizaje(pieza, 0, 1, 1, i);
+      e.colocada(pieza, "perfecto", 5, 60, 0, 1, i);
       e.chapuzon(0, -0.75, i);
     }
     expect(e.vivas).toBeLessThanOrEqual(MAX_PARTICULAS);
@@ -108,8 +108,8 @@ describe("partículas", () => {
   it("con movimiento reducido, la mitad de partículas y sin sacudida", () => {
     const normal = efectos();
     const reducido = efectos(true);
-    normal.aterrizaje(pieza, 0, 1, "perfecto", 1, 0);
-    reducido.aterrizaje(pieza, 0, 1, "perfecto", 1, 0);
+    normal.aterrizaje(pieza, 0, 1, 1, 0);
+    reducido.aterrizaje(pieza, 0, 1, 1, 0);
     expect(reducido.vivas).toBeLessThanOrEqual(Math.ceil(normal.vivas / 2) + 1);
     reducido.caida(0);
     expect(reducido.sacudida(10)).toEqual({ x: 0, y: 0 });
@@ -121,9 +121,9 @@ describe("partículas", () => {
 describe("contadores de efectos", () => {
   it("cada evento suma su efecto", () => {
     const e = efectos();
-    e.colocada("perfecto", 3, 40, 0, 1, 0);
-    e.colocada("bueno", 0, 15, 0, 1, 0);
-    e.colocada("normal", 0, 10, 0, 1, 0);
+    e.colocada(pieza, "perfecto", 3, 40, 0, 1, 0);
+    e.colocada(pieza, "bueno", 0, 15, 0, 1, 0);
+    e.colocada(pieza, "normal", 0, 10, 0, 1, 0);
     e.caida(0);
     e.vidaExtra(0, 1, 0);
     e.hitoAltura(5, 0);

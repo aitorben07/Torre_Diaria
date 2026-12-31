@@ -98,6 +98,14 @@ function cimaHacia({ columnas, altura }: EstadoPartida, x: number): number {
   return columnas.reduce((mejor, c) => (Math.abs(c.x - x) < Math.abs(mejor.x - x) ? c : mejor)).altura;
 }
 
+/** ¿Es este el mejor paso de esta pasada para que la pieza acabe en `x`? Para quien juega paso a paso (las pruebas). */
+export function llegaA(partida: Partida, x: number): boolean {
+  if (partida.fase !== "apuntando") return false;
+  const cima = cimaHacia(partida.estado(), x);
+  const lejos = (n: number) => Math.abs(partida.destinoDesde(partida.pasos + n, cima) - x);
+  return lejos(0) < 0.05 && lejos(0) <= lejos(1);
+}
+
 /**
  * Juega una partida con el perfil dado. El azar del error depende solo de la
  * semilla, del perfil y del `intento` (E2 repite cada nivel con errores distintos).

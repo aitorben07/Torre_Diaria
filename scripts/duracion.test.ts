@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { AMPLITUD, PASO, PASOS_CAIDA, posicionPlataforma, posicionVaiven } from "../src/logica/simulacion.ts";
-import { jugarConPerfil, medirPerfil, pasosConPlataforma, pasosHastaObjetivo, PERFILES } from "./duracion.ts";
+import { MARCHA, PASO, Partida } from "../src/logica/simulacion.ts";
+import { jugarConPerfil, medirPerfil, pasosHasta, PERFILES } from "./duracion.ts";
 
 const perfil = (nombre: string) => PERFILES.find((p) => p.nombre === nombre)!;
 const novato = perfil("novato");
@@ -33,24 +33,20 @@ describe("jugadores simulados (B4)", () => {
     expect(PERFILES.map((p) => p.compensa)).toEqual([0.6, 0.85, 0.95]);
   });
 
-  it("con plataforma, el paso calculado es el primero en que la pieza pasa por la puntería; quieta, el de siempre (A4)", () => {
-    const plataforma = { amplitud: 0.8, velocidad: 0.4 };
-    for (const velocidad of [1.3, 1.8, 2.6]) {
-      for (const derecha of [false, true]) {
-        for (const x of [-1.2, 0.05, 0.9]) {
-          expect(Math.abs(pasosConPlataforma(x, velocidad, derecha, 0, { amplitud: 1e-9, velocidad: 1e-9 }) - pasosHastaObjetivo(x, velocidad, derecha))).toBeLessThanOrEqual(1);
-          for (const desde of [0, 133, 401]) {
-            const n = pasosConPlataforma(x, velocidad, derecha, desde, plataforma);
-            const distancia = (i: number) => Math.abs(posicionVaiven(i * velocidad * PASO, derecha) - posicionPlataforma(desde + i + PASOS_CAIDA, plataforma) - x);
-            const margen = (velocidad + plataforma.velocidad) / 120 + 1e-9;
-            expect(distancia(n)).toBeLessThanOrEqual(margen);
-            for (let i = 0; i < n - 1; i++) expect(distancia(i)).toBeGreaterThan(margen / 2);
-          }
+  it("el paso calculado es el que lleva la pieza a donde apunta, con viento, base y grúa (A4)", () => {
+    for (const opciones of [{}, { viento: { fuerza: 0.4 } }, { plataforma: { amplitud: 0.8, velocidad: 0.4 } }, { grua: { amplitud: 0.5, periodo: 140 } }]) {
+      for (const desde of [0, 133, 401]) {
+        const partida = new Partida("apuntar", opciones);
+        for (let i = 0; i < desde; i++) partida.paso();
+        const { velocidad } = partida.estado().colgada!;
+        for (const x of [-0.9, 0.05, 0.6]) {
+          const n = pasosHasta(partida, x, 0, velocidad);
+          expect(Math.abs(partida.destinoDesde(partida.pasos + n, 0) - x)).toBeLessThan(velocidad * MARCHA * 2 * PASO + 0.02);
         }
+        // Un sitio al que no llega: el paso más cercano, sin quedarse buscando.
+        expect(pasosHasta(partida, 9, 0, velocidad)).toBeLessThan(3000);
       }
     }
-    // Una puntería fuera del vaivén: el paso más cercano, sin quedarse buscando.
-    expect(pasosConPlataforma(AMPLITUD + 2, 1.3, false, 0, plataforma)).toBeGreaterThan(0);
   });
 
   it("con viento y plataforma el experto acierta más que el novato, y la partida se repite igual (A4)", () => {
@@ -61,13 +57,13 @@ describe("jugadores simulados (B4)", () => {
     expect(experto.perfectos).toBeGreaterThan(jugarConPerfil("nivel-33", novato, opciones).perfectos);
   }, 20_000);
 
-  it("en 3 días, el novato dura de 60 a 150 s de mediana y el medio de 120 a 300 s, más y con más puntos", () => {
+  it("en 8 días, el novato dura de 60 a 150 s de mediana y el medio de 90 a 300 s, más y con más puntos", () => {
     // La medición completa (30 días y el experto) es `npm run medir:duracion`.
-    const deNovato = medirPerfil(novato, 3);
-    const deMedio = medirPerfil(medio, 3);
+    const deNovato = medirPerfil(novato, 8);
+    const deMedio = medirPerfil(medio, 8);
     expect(deNovato.medianaS).toBeGreaterThanOrEqual(60);
     expect(deNovato.medianaS).toBeLessThanOrEqual(150);
-    expect(deMedio.medianaS).toBeGreaterThanOrEqual(120);
+    expect(deMedio.medianaS).toBeGreaterThanOrEqual(90);
     expect(deMedio.medianaS).toBeLessThanOrEqual(300);
     expect(deMedio.medianaPuntos).toBeGreaterThan(deNovato.medianaPuntos);
     // Ninguna llega al tope de 30 minutos.

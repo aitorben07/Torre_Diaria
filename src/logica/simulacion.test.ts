@@ -192,6 +192,17 @@ describe("vidas y episodios de caída (B1)", () => {
     }
   });
 
+  it("con la torre alta, una que falla y aún va cayendo no cuenta como colocada aunque tarde", () => {
+    const { partida, eventos } = jugarCon((p, n) => {
+      if (n % 3 === 2) p.usar("cemento");
+      return n < 24 ? sobreObjetivo(p) : enElExtremo(p);
+    }, 25, {}, "2026-11-13");
+    expect(partida.estado().altura).toBeGreaterThan(14);
+    seguir(partida, 300, eventos);
+    expect(eventos.filter((e) => e.tipo === "colocada")).toHaveLength(24);
+    expect(eventos.filter((e) => e.tipo === "caida")).toHaveLength(1);
+  });
+
   it("si caen varias piezas en el mismo episodio se resta una sola vida", () => {
     // Se amontonan cada vez más al borde hasta que se vienen abajo varias a la vez.
     let varias = 0;

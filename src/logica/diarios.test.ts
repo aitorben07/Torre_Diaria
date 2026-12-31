@@ -138,7 +138,7 @@ describe("medallas y estados (D1)", () => {
     expect(medallaDePuntos(UMBRAL_ORO + 5000)).toBe("oro");
     const v1 = { puntos: 0, piezas: 30, altura: 9, perfectos: 0, colocadas: "", enSuDia: true, reglas: 1 };
     expect(medallaDe(v1)).toBeNull();
-    expect(medallaDe({ ...v1, puntos: UMBRAL_ORO, reglas: 2 })).toBe("oro");
+    expect(medallaDe({ ...v1, puntos: UMBRALES[2]!.oro, reglas: 2 })).toBe("oro");
   });
 
   it("los umbrales van redondeados a 50 y en orden, en cada versión de las reglas", () => {
@@ -151,7 +151,7 @@ describe("medallas y estados (D1)", () => {
   });
 
   it("R16: un día de las reglas 2 conserva sus puntos y la medalla con los umbrales de la v2 (550, 2.400 y 4.000)", () => {
-    expect(REGLAS).toBe(4);
+    expect(REGLAS).toBe(5);
     expect(UMBRALES[2]).toEqual({ bronce: 550, plata: 2400, oro: 4000 });
     const v2 = { puntos: 2400, piezas: 49, altura: 23.5, perfectos: 42, colocadas: "0-48", enSuDia: true, reglas: 2 };
     expect(medallaDe(v2)).toBe("plata");

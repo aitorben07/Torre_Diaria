@@ -10,7 +10,7 @@
 import { premioNivel } from "./economia.ts";
 import type { Progreso } from "./progreso.ts";
 import type { OpcionBichos } from "./bichos.ts";
-import type { OpcionGrua } from "./grua.ts";
+import type { OpcionGrua } from "./movimiento.ts";
 import type { Base, Objetivo, OpcionesPartida, OpcionPlataforma } from "./simulacion.ts";
 import type { FormasSecuencia } from "./piezas.ts";
 import { FRICCION_HIELO, type OpcionHielo } from "./hielo.ts";
@@ -121,7 +121,7 @@ const FILAS: Fila[] = [
   { semilla: "nivel-14-1", vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "bichos", bichos: 2 }, viento: { fuerza: 0.25 }, bichos: PICA, p1: 16, p2: 14, p3: 13 },
   { semilla: "nivel-15-5", vidas: 2, velocidad: 1.5, formas: "todas", ...balcones(2, 4, 6), viento: { fuerza: 0.4 }, p1: 15, p2: 13, p3: 12 },
   { semilla: "nivel-16-66", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "puntos", puntos: 600 }, viento: { fuerza: 0.4 }, bichos: { despistada: { desde: 2, cada: 4 } }, p1: 19, p2: 17, p3: 16 },
-  { semilla: "nivel-17-11", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "piezas", piezas: 14 }, viento: { fuerza: 0.4 }, grua: G2, p1: 200, p2: 300, p3: 400 },
+  { semilla: "nivel-17-11", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "piezas", piezas: 14 }, viento: { fuerza: 0.4 }, grua: G2, p1: 220, p2: 300, p3: 400 },
   { semilla: "nivel-18-9", vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 10 }, viento: { fuerza: 0.25 }, bichos: BANDADA, p1: 15, p2: 13, p3: 12 },
   { semilla: "nivel-19-6", vidas: 3, velocidad: 1.8, formas: "todas", objetivo: { tipo: "alturaConPiezas", metros: 8, piezas: 16 }, viento: { fuerza: 0.4 }, grua: G1, p1: 300, p2: 400, p3: 500 },
   { semilla: "nivel-20-1", vidas: 3, velocidad: 1.3, formas: "faciles", objetivo: { tipo: "torres", metros: 3 }, torres: DOS_TORRES, viento: { fuerza: 0.25 }, p1: 14, p2: 12, p3: 11 },

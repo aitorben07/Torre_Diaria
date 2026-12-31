@@ -126,7 +126,7 @@ describe("semana y temporada en la economía (5.4, sexta versión)", () => {
   const jugadas: Jugadas = {
     nivel: () => ({ ...partida, segundos: 30, victoria: true }),
     experto: () => partida,
-    semana: () => ({ ...partida, puntos: 450 }),
+    semana: () => ({ ...partida, puntos: 900 }),
   };
 
   it("juega la semana hasta cobrar su premio, una vez por semana", () => {

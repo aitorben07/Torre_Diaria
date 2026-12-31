@@ -13,7 +13,7 @@ import { progresoVacio } from "./progreso.ts";
 import { Partida } from "./simulacion.ts";
 
 const DIA = 16;
-const partida = { id: "x", puntos: 2000, altura: 20.12345, alturaMax: 21, piezas: 30, perfectos: 10, comboMax: 4 };
+const partida = { id: "x", puntos: 1000, altura: 20.12345, alturaMax: 21, piezas: 30, perfectos: 10, comboMax: 4 };
 
 describe("reto experto (E3)", () => {
   it("la semilla sale de la fecha y es distinta de la del reto clásico", () => {
@@ -50,11 +50,11 @@ describe("reto experto (E3)", () => {
 
   it("guarda y cobra el primer intento del día, y no el segundo", () => {
     const una = registrarExperto(progresoVacio(), DIA, DIA, partida);
-    // Día 16: viento; 2.000 puntos son plata (40 más las monedas de la partida).
+    // Día 16: viento; 1.000 puntos son plata (40 más las monedas de la partida).
     expect(una).toMatchObject({ nuevo: true, medalla: "plata" });
     expect(una.monedas).toBeGreaterThan(40);
     expect(una.progreso.monedas).toBe(una.monedas);
-    expect(una.progreso.v5.experto[DIA]).toEqual({ puntos: 2000, altura: 20.123, piezas: 30, perfectos: 10, reglas: 4 });
+    expect(una.progreso.v5.experto[DIA]).toEqual({ puntos: 1000, altura: 20.123, piezas: 30, perfectos: 10, reglas: 5 });
     expect(una.progreso.estadisticas.piezas).toBe(30);
     const otra = registrarExperto(una.progreso, DIA, DIA, { ...partida, puntos: 9999 });
     expect(otra).toMatchObject({ nuevo: false, monedas: 0 });

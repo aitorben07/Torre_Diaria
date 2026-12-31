@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { desvioDe, INTENSIDADES, parteDelDesvio, PASOS_DESVIO, PIEZAS_POR_VIENTO, PIEZAS_SIN_VIENTO } from "./viento.ts";
+import { masaDe } from "./bultos.ts";
+import { Secuencia } from "./piezas.ts";
+import { aceleracionDe, desvioDe, INTENSIDADES, PIEZAS_POR_VIENTO, PIEZAS_SIN_VIENTO } from "./viento.ts";
 
 const FUERZA = { fuerza: 0.4 };
 const desvios = (semilla: string, n: number) => Array.from({ length: n }, (_, turno) => desvioDe(semilla, turno, FUERZA));
@@ -34,12 +36,16 @@ describe("desvío del viento (A1, quinta versión)", () => {
     expect(desvios("nivel-11", 26).filter((_, i) => i >= 2 && (i - 2) % 3 === 0)).toEqual([0.4, 0.4, -0.4, 0.24, 0.4, -0.24, -0.4, 0.4]);
   });
 
-  it("las partes del desvío suben, bajan, suman 1 y son 0 desde el paso 30", () => {
-    const partes = Array.from({ length: PASOS_DESVIO }, (_, n) => parteDelDesvio(n));
-    expect(partes.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
-    expect(partes).toEqual([...partes].reverse());
-    expect(Math.max(...partes)).toBe(partes[14]);
-    expect(parteDelDesvio(PASOS_DESVIO)).toBe(0);
-    expect(parteDelDesvio(-1)).toBe(0);
+  it("empuja más a lo que pesa poco para lo que abulta, hacia su lado y en proporción a la fuerza (duodécima versión)", () => {
+    const secuencia = new Secuencia("viento-piezas");
+    const piezas = Array.from({ length: 60 }, (_, i) => secuencia.pieza(i)).sort((a, b) => a.alto / masaDe(a) - b.alto / masaDe(b));
+    const empujes = piezas.map((p) => aceleracionDe(0.4, p));
+    for (let i = 1; i < empujes.length; i++) expect(empujes[i]!).toBeGreaterThanOrEqual(empujes[i - 1]!);
+    expect(empujes.at(-1)!).toBeGreaterThan(empujes[0]! * 1.8);
+    for (const p of piezas) {
+      expect(aceleracionDe(0, p)).toBe(0);
+      expect(aceleracionDe(-0.4, p)).toBe(-aceleracionDe(0.4, p));
+      expect(aceleracionDe(0.2, p)).toBeCloseTo(aceleracionDe(0.4, p) / 2, 9);
+    }
   });
 });

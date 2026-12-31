@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { llegaA } from "../../scripts/duracion.ts";
 import { PREMIO_ESTRELLA, PREMIO_MUNDO } from "./economia.ts";
 import {
   contarDerrota,
@@ -23,7 +24,7 @@ import { especialDe } from "./especiales.ts";
 import { METROS_HITO, PUNTOS_COLOCADA, PUNTOS_HITO } from "./puntuacion.ts";
 import { generarSecuencia, Secuencia } from "./piezas.ts";
 import { CLAVE_PROGRESO, Guardado, progresoVacio, type Progreso } from "./progreso.ts";
-import { evaluarObjetivo, jugar, Partida, type Evento } from "./simulacion.ts";
+import { evaluarObjetivo, jugar, Partida, pasoDe, type Evento } from "./simulacion.ts";
 
 const conEstrellas = (niveles: Record<number, number>): Progreso => ({ ...progresoVacio(), niveles });
 
@@ -59,34 +60,34 @@ describe("tabla de niveles (E1)", () => {
       "Coloca 5 piezas",
       "Llega a 3 m",
       "Haz 4 perfectos",
-      "Alcanza 3 paquetes",
+      "Recoge a 3 amigas",
       "Haz un combo de 4",
       "Llega a 7 m",
       "Aplasta 3 bichos",
       "Coloca 12 piezas",
-      "Alcanza 4 paquetes",
+      "Recoge a 4 amigas",
       "Vence al jefe",
     ]);
     for (const n of NIVELES) {
-      const { objetivo: o, bichos, objetos } = n;
-      if (o.tipo === "objetos") expect(objetos, `nivel ${n.numero}`).toHaveLength(o.objetos);
+      const { objetivo: o, bichos, balcones } = n;
+      if (o.tipo === "balcones") expect(balcones, `nivel ${n.numero}`).toHaveLength(o.balcones);
       if (o.tipo === "bichos") expect(bichos?.despistada ?? bichos?.carpintero, `nivel ${n.numero}`).toBeDefined();
       expect(o.tipo === "jefe", `nivel ${n.numero}`).toBe(n.jefe);
       expect(bichos?.jefe !== undefined, `nivel ${n.numero}`).toBe(n.jefe);
-      if (objetos) expect(opcionesDeNivel(n).objetos).toEqual(objetos);
+      if (balcones) expect(opcionesDeNivel(n).balcones).toEqual(balcones);
       expect(n.torres !== undefined, `nivel ${n.numero}`).toBe(o.tipo === "torres");
     }
   });
 
   it("cada 5 niveles como mucho hay algo nuevo hasta el 26, y cada novedad se estrena sola", () => {
-    const de = (n: (typeof NIVELES)[number]) => [n.viento && "viento", n.plataforma && "base", n.hielo && "hielo", n.grua && "grua", n.objetos && "paquetes", n.torres && "torres", n.bichos?.despistada && "despistado", n.bichos?.carpintero && "pica", n.bichos?.bandada && "bandada", n.bichos?.jefe && "jefe"].filter(Boolean) as string[];
+    const de = (n: (typeof NIVELES)[number]) => [n.viento && "viento", n.plataforma && "base", n.hielo && "hielo", n.grua && "grua", n.balcones && "balcones", n.torres && "torres", n.bichos?.despistada && "despistado", n.bichos?.carpintero && "pica", n.bichos?.bandada && "bandada", n.bichos?.jefe && "jefe"].filter(Boolean) as string[];
     const vistas = new Map<string, number>();
     for (const n of NIVELES) {
       const nuevas = de(n).filter((x) => !vistas.has(x));
       expect(nuevas.length, `nivel ${n.numero}`).toBeLessThanOrEqual(1);
       for (const x of nuevas) vistas.set(x, n.numero);
     }
-    expect(Object.fromEntries(vistas)).toEqual({ paquetes: 4, grua: 6, despistado: 7, base: 8, jefe: 10, viento: 11, pica: 14, bandada: 18, torres: 20, hielo: 41 });
+    expect(Object.fromEntries(vistas)).toEqual({ balcones: 4, grua: 6, despistado: 7, base: 8, jefe: 10, viento: 11, pica: 14, bandada: 18, torres: 20, hielo: 41 });
   });
 
   it("el objetivo de cada nivel cabe en una frase de 40 caracteres como mucho (E3)", () => {
@@ -105,7 +106,8 @@ describe("tabla de niveles (E1)", () => {
 
   it("la velocidad del nivel es la de su primera pieza (B1 de la tercera versión)", () => {
     const partida = new Partida("nivel-1", { velocidad: 0.9, formas: "faciles" });
-    expect(partida.estado().colgada!.velocidad).toBe(0.9);
+    const { velocidad, pieza } = partida.estado().colgada!;
+    expect(velocidad / pasoDe(pieza)).toBeCloseTo(0.9, 9);
   });
 
   it("los niveles 1 a 3 no tienen piezas especiales; desde el 4, sí (H1)", () => {
@@ -194,30 +196,40 @@ describe("objetivos de la partida (E1)", () => {
   it("sin vidas el nivel acaba sin victoria", () => {
     const nivel = nivelPorNumero(17)!;
     // Una sola vida y la primera pieza soltada en el extremo: cae y se acaba.
-    const r = jugar(nivel.semilla, [0], { ...opcionesDeNivel(nivel), vidas: 1, maxPasos: 5000 });
+    const r = jugar(nivel.semilla, [0], { ...opcionesDeNivel(nivel), grua: undefined, vidas: 1, maxPasos: 5000 });
     expect(r).toMatchObject({ terminada: true, victoria: false, vidas: 0 });
   });
 
   it("prueba dorada del nivel 1: semilla, toques y resultado fijados", () => {
-    // Tres perfectos y dos buenos (a 0,2 m) con la tabla de E1; si cambian la
-    // física, las piezas o las reglas, falla a propósito (como las doradas de
-    // B). Con REGLAS = 3 (tercera-version, B1: AMPLITUD 2,6 y HUECO_COLGADA
-    // 1,8; el nivel sigue a 0,9 m/s) cambian los toques, los pasos y la
-    // altura; antes: toques 224 a 1234, 1302 pasos y 4,109107 m. En L2 el
-    // nivel pasa a 1,1 m/s: los mismos tres perfectos y dos buenos llegan
-    // antes; con 0,9 m/s eran los toques 173 a 996, 1116 pasos y 3,678103 m.
+    // Cinco piezas a donde está la torre; si cambian la física, las piezas o
+    // las reglas, falla a propósito.
     const nivel = nivelPorNumero(1)!;
     expect(nivel.velocidad).toBe(1.1);
-    const r = jugar(nivel.semilla, [142, 316, 491, 653, 852], opcionesDeNivel(nivel));
-    expect({ puntos: r.puntos, piezas: r.piezas, perfectos: r.perfectos, comboMax: r.comboMax, pasos: r.pasos, victoria: r.victoria }).toEqual({
-      puntos: 120,
-      piezas: 5,
-      perfectos: 3,
-      comboMax: 3,
-      pasos: 972,
-      victoria: true,
-    });
-    expect(r.altura).toBeCloseTo(3.535045, 6);
+    const partida = new Partida(nivel.semilla, opcionesDeNivel(nivel));
+    const toques: number[] = [];
+    while (!partida.terminada && partida.pasos < 10_000) {
+      if (llegaA(partida, partida.estado().objetivo) && partida.soltar()) toques.push(partida.pasos);
+      partida.paso();
+    }
+    const r = jugar(nivel.semilla, toques, opcionesDeNivel(nivel));
+    expect({ toques, puntos: r.puntos, piezas: r.piezas, perfectos: r.perfectos, comboMax: r.comboMax, pasos: r.pasos, victoria: r.victoria, altura: Math.round(r.altura * 1e6) / 1e6 }).toMatchInlineSnapshot(`
+      {
+        "altura": 4.113846,
+        "comboMax": 5,
+        "pasos": 1061,
+        "perfectos": 5,
+        "piezas": 5,
+        "puntos": 200,
+        "toques": [
+          174,
+          379,
+          578,
+          778,
+          1010,
+        ],
+        "victoria": true,
+      }
+    `);
   });
 });
 
@@ -226,9 +238,9 @@ describe("ayuda por derrotas seguidas (sexta versión)", () => {
 
   it("con 3, una vida más sin pasar de 3; con 6, además la pieza más lenta y medio viento; antes del 4, nada", () => {
     const nivel = opcionesDeNivel(nivelPorNumero(23)!);
-    expect(nivel).toMatchObject({ vidas: 2, velocidad: 1.6, viento: { fuerza: 0.4 }, grua: { amplitud: 0.5, periodo: 140 } });
+    expect(nivel).toMatchObject({ vidas: 3, velocidad: 1.5, viento: { fuerza: 0.4 }, grua: { amplitud: 0.5, periodo: 140 } });
     for (const n of [0, 1, 2]) expect(conDerrotas(23, n)).toEqual(nivel);
-    for (const n of [3, 5]) expect(conDerrotas(23, n)).toEqual({ ...nivel, vidas: 3 });
+    for (const n of [3, 5]) expect(conDerrotas(17, n)).toEqual({ ...opcionesDeNivel(nivelPorNumero(17)!), vidas: 3 });
     for (const n of [6, 60]) expect(conDerrotas(23, n)).toEqual({ ...nivel, vidas: 3, velocidad: 0.7, viento: { fuerza: 0.2 }, grua: { amplitud: 0.25, periodo: 140 } });
     // Con 3 vidas ya no hay sitio para otra; sin viento, el campo no aparece.
     expect(conDerrotas(9, 3)).toEqual(opcionesDeNivel(nivelPorNumero(9)!));
@@ -283,7 +295,7 @@ describe("estrellas, desbloqueo y premios (E1)", () => {
       const marca = { piezas: 0, altura: 0, perfectos: 0, combo: 0, puntos: 0 };
       if (n.estrellasPor === "piezas") {
         // Un acierto que llega tarde: el objetivo se cumple con más piezas de las que pide la primera estrella.
-        Object.assign(marca, { piezas: n.p1 + 1, perfectos: 100, combo: 100, puntos: 9999, objetos: 9, bichos: 99, jefe: true, torres: 99 });
+        Object.assign(marca, { piezas: n.p1 + 1, perfectos: 100, combo: 100, puntos: 9999, balcones: 9, bichos: 99, jefe: true, torres: 99 });
       } else {
         while (evaluarObjetivo(n.objetivo, marca) === "sigue") {
           const especial = opcionesDeNivel(n).especiales === false ? null : especialDe(n.semilla, marca.piezas);

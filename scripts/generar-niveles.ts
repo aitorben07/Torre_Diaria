@@ -15,7 +15,7 @@ import { balcones, DOS_TORRES, estrellasPorDe, mundoDe, MUNDOS, opcionesDeNivel,
 import { Secuencia, type FormasSecuencia } from "../src/logica/piezas.ts";
 import { crearGenerador } from "../src/logica/semilla.ts";
 import type { OpcionBichos } from "../src/logica/bichos.ts";
-import type { OpcionGrua } from "../src/logica/grua.ts";
+import type { OpcionGrua } from "../src/logica/movimiento.ts";
 import type { Objetivo, OpcionPlataforma } from "../src/logica/simulacion.ts";
 import { jugarConPerfil, PERFILES, type Medida } from "./duracion.ts";
 import { dificultadDe, fallosDeNivel, INTENTOS_NUEVOS, resumir, umbrales, type Dificultad, type MedidaNivel } from "./niveles.ts";

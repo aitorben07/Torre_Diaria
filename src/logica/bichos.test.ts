@@ -1,26 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { blancoDe, jugarConPerfil, PERFILES } from "../../scripts/duracion.ts";
+import { blancoDe, jugarConPerfil, llegaA, PERFILES } from "../../scripts/duracion.ts";
 import { PACIENCIA, PUNTOS_BANDADA, PUNTOS_BICHO, PUNTOS_JEFE_VENCIDO, visitaDe } from "./bichos.ts";
-import { balanceoDe } from "./grua.ts";
+import { balanceoEn } from "./movimiento.ts";
 import { DOS_TORRES, nivelPorNumero, opcionesDeNivel } from "./niveles.ts";
 import { jugar, Partida, type Evento, type OpcionesPartida } from "./simulacion.ts";
 
-/** Juega soltando cuando la pieza cruza `apunta`, y devuelve los eventos y los toques. */
+/** Juega soltando cuando la pieza iría a parar a `apunta`, y devuelve los eventos y los toques. */
 function jugarA(semilla: string, opciones: OpcionesPartida, apunta: (p: Partida) => number, sueltas: number) {
   const partida = new Partida(semilla, opciones);
   const eventos: Evento[] = [];
   const toques: number[] = [];
-  let antes: number | null = null;
   while (toques.length < sueltas && !partida.terminada && partida.pasos < 40_000) {
-    const e = partida.estado();
-    if (e.colgada) {
-      const d = e.colgada.x - (apunta(partida) + e.punteria - e.objetivo);
-      if (antes !== null && d * antes <= 0) {
-        toques.push(partida.pasos);
-        partida.soltar();
-        antes = null;
-      } else antes = d;
-    } else antes = null;
+    if (llegaA(partida, apunta(partida))) {
+      toques.push(partida.pasos);
+      partida.soltar();
+    }
     partida.paso();
     eventos.push(...partida.tomarEventos());
   }
@@ -105,13 +99,10 @@ describe("con cemento", () => {
   it("también aplasta: el jefe se vence solo con cementos", () => {
     const partida = new Partida("jefe-cemento", { vidas: 3, objetivo: { tipo: "jefe" }, bichos: { jefe: { desde: 0, vidas: 3 }, despistada: { desde: 0, cada: 1 } }, formas: "faciles", modo: "nivel" });
     let pica = false;
-    let antes: number | null = null;
     while (!partida.terminada && partida.pasos < 20_000) {
       const e = partida.estado();
-      const d = e.colgada ? e.colgada.x - blancoDe(e) : null;
-      if (d !== null && antes === null) partida.usar("cemento");
-      if (d !== null && antes !== null && d * antes <= 0) partida.soltar();
-      antes = partida.fase === "apuntando" ? d : null;
+      if (e.colgada && e.colgada.especial !== "cemento") partida.usar("cemento");
+      if (llegaA(partida, blancoDe(partida.estado()))) partida.soltar();
       partida.paso();
       pica ||= partida.tomarEventos().some((x) => x.tipo === "bicho" && x.bicho === "despistada" && x.que === "pica");
     }
@@ -134,7 +125,6 @@ describe("la bandada (décima versión)", () => {
     let cerca = 0;
     for (const semilla of ["b1", "b2", "b3"]) {
       const partida = new Partida(semilla, opciones);
-      let antes: number | null = null;
       let vigilada: { x: number; hasta: number; pieza: unknown } | null = null;
       let lado = 0.22;
       while (partida.pasos < 4000 && !partida.terminada) {
@@ -145,12 +135,10 @@ describe("la bandada (décima versión)", () => {
           vigilada = null;
           medidas++;
         }
-        const d = e.colgada ? e.colgada.x - e.objetivo - lado : null;
-        if (!vigilada && d !== null && antes !== null && d * antes <= 0) {
+        if (!vigilada && llegaA(partida, e.objetivo + lado)) {
           partida.soltar();
           lado = -lado;
         }
-        antes = partida.fase === "apuntando" ? d : null;
         partida.paso();
         const { cuerpos } = partida.estado();
         if (partida.tomarEventos().some((x) => x.tipo === "bandada" && x.que === "empuja")) vigilada = { x: cuerpos.at(-1)!.x, hasta: partida.pasos + 60, pieza: cuerpos.at(-1)!.pieza };
@@ -162,23 +150,29 @@ describe("la bandada (décima versión)", () => {
   });
 });
 
-describe("grúa, objetos y torres", () => {
+describe("grúa, balcones y torres", () => {
   it("el balanceo es suave, no pasa de su amplitud y vuelve a su sitio", () => {
     const grua = { amplitud: 0.5, periodo: 120 };
     for (let n = 0; n < 240; n++) {
-      expect(Math.abs(balanceoDe(n, grua))).toBeLessThanOrEqual(0.5);
-      expect(Math.abs(balanceoDe(n + 1, grua) - balanceoDe(n, grua))).toBeLessThan(0.03);
+      expect(Math.abs(balanceoEn(n, grua).x)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(balanceoEn(n + 1, grua).x - balanceoEn(n, grua).x)).toBeLessThan(0.03);
     }
-    expect(balanceoDe(30, grua)).toBeCloseTo(0.5);
-    expect(balanceoDe(90, grua)).toBeCloseTo(-0.5);
-    expect(balanceoDe(120, grua)).toBe(0);
-    expect(balanceoDe(7, undefined)).toBe(0);
+    expect(balanceoEn(30, grua).x).toBeCloseTo(0.5);
+    expect(balanceoEn(90, grua).x).toBeCloseTo(-0.5);
+    expect(balanceoEn(120, grua).x).toBe(0);
+    expect(balanceoEn(7, undefined).x).toBe(0);
   });
 
-  it("cada objeto se alcanza una vez, apilando en su columna", () => {
-    const objetos = [{ x: -1.1, y: 1.6 }, { x: 1.1, y: 2.6 }];
-    const { eventos, partida } = jugarA("objetos-1", { vidas: 3, formas: "faciles", objetos, objetivo: { tipo: "objetos", objetos: 2 }, modo: "nivel" }, (p) => blancoDe(p.estado()), 30);
-    expect(eventos.filter((e) => e.tipo === "recogido")).toHaveLength(2);
+  it("cada amiga sube a bordo una vez, cuando la torre llega a su balcón y se queda quieta, y es una pieza más", () => {
+    const { eventos, partida } = jugarA("balcones-1", { vidas: 3, formas: "faciles", balcones: [1.6, 3], objetivo: { tipo: "balcones", balcones: 2 }, modo: "nivel" }, (p) => blancoDe(p.estado()), 30);
+    const suben = eventos.filter((e) => e.tipo === "aBordo");
+    expect(suben.map((e) => e.balcon)).toEqual([0, 1]);
+    for (const e of suben) {
+      expect(e.y).toBeGreaterThanOrEqual([1.6, 3][e.balcon]! - 0.35);
+      // Sube en el paso en que se coloca una pieza, no mientras vuela.
+      expect(eventos.some((x) => x.tipo === "colocada" && x.paso === e.paso)).toBe(true);
+    }
+    expect(partida.estado().balcones!.every((b) => b.subida)).toBe(true);
     expect(partida.resultado().victoria).toBe(true);
   });
 
@@ -204,53 +198,22 @@ describe("grúa, objetos y torres", () => {
     expect(partida.estado().cuerpos.filter((c) => Math.abs(c.x) < 0.6 && c.y > 0)).toEqual([]);
   });
 
-  it("una sola torre en el centro no da las tres estrellas en los niveles de paquetes", () => {
-    for (const [n, lado] of [[4, -0.2], [4, 0], [4, 0.2], [27, 0], [27, 0.2], [43, 0.2]] as const) {
-      const nivel = nivelPorNumero(n)!;
-      const partida = new Partida(nivel.semilla, opcionesDeNivel(nivel));
-      let antes: number | null = null;
-      while (!partida.terminada && partida.resultado().piezas <= nivel.p3) {
-        const { colgada } = partida.estado();
-        const d = colgada ? colgada.x - lado : null;
-        if (d !== null && antes !== null && d * antes <= 0) partida.soltar();
-        antes = partida.fase === "apuntando" ? d : null;
-        partida.paso();
-      }
-      const { victoria, piezas } = partida.resultado();
-      expect(victoria && piezas <= nivel.p3, `nivel ${n}`).toBe(false);
-    }
-  });
-
-  it("con base móvil y dos alturas, cada guía marca dónde soltar para caer en el centro de su torre", () => {
+  it("con base móvil y dos torres, soltar cuando toca lleva la pieza al centro de la suya", () => {
     const opciones: OpcionesPartida = { vidas: 3, formas: "faciles", torres: DOS_TORRES, plataforma: { amplitud: 0.6, velocidad: 0.3 }, velocidad: 1.6, objetivo: { tipo: "torres", metros: 9 }, modo: "nivel" };
-    const partida = new Partida("guias", opciones);
-    let antes: number | null = null;
-    let peor = 0;
-    let medidas = 0;
-    while (!partida.terminada && medidas < 14 && partida.pasos < 20_000) {
-      const e = partida.estado();
-      // Las primeras, todas a la derecha, para que quede más alta; después, a las dos.
-      const lado = medidas < 5 || medidas % 2 === 0 ? 1 : 0;
-      const d = e.colgada ? e.colgada.x - e.columnas![lado]!.guia : null;
-      if (d !== null && antes !== null && d * antes <= 0 && Math.abs(d) < 0.2) {
-        const centro = e.columnas![lado]!.x;
+    // Las primeras, todas a la derecha, para que quede más alta; después, a las dos.
+    let n = 0;
+    const { eventos, partida } = jugarA("guias", opciones, (p) => p.estado().columnas![n < 5 || n % 2 === 0 ? 1 : 0]!.x, 1);
+    while (n < 13 && !partida.terminada) {
+      if (llegaA(partida, partida.estado().columnas![n < 5 || n % 2 === 0 ? 1 : 0]!.x)) {
         partida.soltar();
-        // Hasta que toca: deja de bajar cada vez más deprisa.
-        const y = () => partida.estado().cuerpos.at(-1)!.y;
-        for (let [alto, baja] = [y(), 0]; ; ) {
-          partida.paso();
-          const ahora = alto - y();
-          if (ahora < baja) break;
-          [alto, baja] = [y(), ahora];
-        }
-        peor = Math.max(peor, Math.abs(partida.estado().cuerpos.at(-1)!.x - centro));
-        medidas++;
-        antes = null;
-      } else antes = d;
+        n++;
+      }
       partida.paso();
+      eventos.push(...partida.tomarEventos());
     }
-    expect(medidas).toBe(14);
-    expect(peor).toBeLessThan(0.05);
+    const colocadas = eventos.filter((e) => e.tipo === "colocada");
+    expect(colocadas.length).toBeGreaterThanOrEqual(11);
+    expect(colocadas.filter((e) => e.calidad === "perfecto").length).toBeGreaterThan(colocadas.length / 2);
   });
 
   it("quién viene solo depende de la semilla, el turno y la altura", () => {

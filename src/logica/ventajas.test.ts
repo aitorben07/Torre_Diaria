@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { llegaA } from "../../scripts/duracion.ts";
 import { ESCENARIOS, TEMAS } from "./catalogo.ts";
 import { cobrarLibre } from "./economia.ts";
 import { opcionesExperto } from "./experto.ts";
@@ -16,8 +17,7 @@ function centradas(piezas: number, opciones: OpcionesPartida): { partida: Partid
   const partida = new Partida(SEMILLA, opciones);
   const toques: number[] = [];
   while (toques.length < piezas && !partida.terminada) {
-    const { colgada, punteria } = partida.estado();
-    if (colgada && Math.abs(colgada.x - punteria) <= colgada.velocidad / 120 + 1e-9) {
+    if (llegaA(partida, partida.estado().objetivo)) {
       toques.push(partida.pasos);
       partida.soltar();
     }
@@ -57,10 +57,10 @@ describe("ventajas de temas y lugares (D3)", () => {
   });
 
   it("las tolerancias cambian solo con su ventaja, y desde la pieza 100 el perfecto sigue en 0,08 (J11)", () => {
-    expect(calidadDeSuelta(0.163, 0)).toBe("bueno");
-    expect(calidadDeSuelta(0.17, 0, VENTAJAS.cometa!.juego)).toBe("perfecto");
-    expect(calidadDeSuelta(0.163, 0, VENTAJAS.medianoche!.juego)).toBe("perfecto");
-    expect(calidadDeSuelta(0.17, 0, VENTAJAS.medianoche!.juego)).toBe("bueno");
+    expect(calidadDeSuelta(0.185, 0)).toBe("bueno");
+    expect(calidadDeSuelta(0.195, 0, VENTAJAS.cometa!.juego)).toBe("perfecto");
+    expect(calidadDeSuelta(0.185, 0, VENTAJAS.medianoche!.juego)).toBe("perfecto");
+    expect(calidadDeSuelta(0.195, 0, VENTAJAS.medianoche!.juego)).toBe("bueno");
     expect(calidadDeSuelta(0.09, 100, VENTAJAS.cometa!.juego)).toBe("bueno");
     expect(calidadDeSuelta(0.38, 0)).toBe("normal");
     expect(calidadDeSuelta(0.38, 0, { bueno: 0.4 })).toBe("bueno");
