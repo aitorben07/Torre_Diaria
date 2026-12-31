@@ -9,6 +9,7 @@ import { cobrarLibre, sumarEstadisticas, type LibreCobrada, type Medalla, type P
 import { opcionesExperto, registrarExperto, semillaExperto, type ExpertoRegistrado } from "../logica/experto.ts";
 import { FUNCIONES, funcionAbierta, nombreFuncion } from "../logica/funciones.ts";
 import { marcar, olvidarNovedades, visto, type Aviso } from "../logica/avisos.ts";
+import { masaDe } from "../logica/bultos.ts";
 import { BICHOS_LIBRE } from "../logica/bichos.ts";
 import { avisoEspecial, especialDe, MONEDAS_DORADA, REGLAS_CON_ESPECIALES, type Especial } from "../logica/especiales.ts";
 import { cobrarLogros, textoLogro } from "../logica/logros.ts";
@@ -78,7 +79,7 @@ const AVISO_ESPECIAL_MS = 2500;
 /** Aviso de un objeto nuevo en la barra (C25): algo más largo que el de las especiales. */
 const AVISO_NOVEDAD_MS = 3000;
 /** El texto del aviso de cada mecánica. */
-const AVISO_MECANICA = { viento: "avisoViento", plataforma: "avisoPlataforma", hielo: "avisoHielo", guardar: "avisoGuardar", grua: "avisoGrua", paquetes: "avisoPaquetes", despistada: "avisoDespistada", pica: "avisoPica", bandada: "avisoBandada", jefe: "avisoJefe", torres: "avisoTorres" } as const satisfies Record<Simbolo, Clave>;
+const AVISO_MECANICA = { viento: "avisoViento", plataforma: "avisoPlataforma", hielo: "avisoHielo", guardar: "avisoGuardar", grua: "avisoGrua", balcones: "avisoBalcones", despistada: "avisoDespistada", pica: "avisoPica", bandada: "avisoBandada", jefe: "avisoJefe", torres: "avisoTorres" } as const satisfies Record<Simbolo, Clave>;
 
 /** Día de hoy en UTC. Se recalcula en cada acción y al volver a la pestaña. */
 let hoy = numeroDia(fechaUTC(new Date()));
@@ -153,8 +154,8 @@ let musicaPintada = "";
 let velocidadMusica = 0;
 /** Piezas soltadas en esta partida, por índice, para situar sus efectos. */
 let soltadas = new Map<number, Pieza>();
-/** Pieza recién soltada que aún no ha tocado nada, con su calidad (A3). */
-let enCaida: { pieza: Pieza; calidad: Calidad; combo: number; y: number; bajando: boolean } | null = null;
+/** Pieza recién soltada que aún no ha tocado nada (A3). */
+let enCaida: { pieza: Pieza; y: number; bajando: boolean } | null = null;
 /** Piezas que ya han caído al mar (un chapuzón cada una). */
 let mojadas = new WeakSet<Pieza>();
 let recordCelebrado = false;
@@ -1303,7 +1304,7 @@ function avanzar(pasos: number): void {
   if (colgada?.hielo) avisarMecanica("hielo");
   // Lo de la décima y la undécima versión: lo dice la mascota la primera vez.
   if (colgada && estado.balanceo) avisarMecanica("grua");
-  if (colgada && estado.objetos) avisarMecanica("paquetes");
+  if (colgada && estado.balcones) avisarMecanica("balcones");
   if (colgada && estado.bases) avisarMecanica("torres");
   if (colgada && estado.bicho) avisarMecanica(estado.bicho.tipo === "carpintero" ? "pica" : estado.bicho.tipo);
   if (colgada && estado.bandada) avisarMecanica("bandada");
@@ -1423,12 +1424,17 @@ function reaccionar(actual: Partida, eventos: Evento[]): void {
       soltadas.set(evento.indice, pieza);
       efectos.soltada(pieza, ahora);
       sonido.tic();
-      enCaida = { pieza, calidad: evento.calidad, combo: estado.combo + 1, y: estado.cuerpos.at(-1)!.y, bajando: false };
+      enCaida = { pieza, y: estado.cuerpos.at(-1)!.y, bajando: false };
     } else if (evento.tipo === "colocada") {
       // Al tocar, la pieza suele quedarse quieta en el mismo paso y ya cuenta como colocada.
       if (enCaida && enCaida.pieza === soltadas.get(evento.indice)) aterrizar(estado, ahora);
-      const sitio = posicion(estado, soltadas.get(evento.indice));
-      if (sitio) efectos.colocada(evento.calidad, evento.combo, evento.puntos, sitio.x, sitio.y, ahora);
+      const cuerpo = estado.cuerpos.find((c) => c.pieza === soltadas.get(evento.indice));
+      if (cuerpo) efectos.colocada(cuerpo.pieza, evento.calidad, evento.combo, evento.puntos, cuerpo.x, cuerpo.y, ahora);
+      if (cuerpo && evento.calidad === "perfecto") {
+        lienzo.vista(cuerpo.pieza, ahora).contentaHasta = ahora + 900;
+        sonido.perfecto(evento.combo);
+        haptica.vibrar("perfecto");
+      }
     } else if (evento.tipo === "caida") {
       efectos.caida(ahora);
       sonido.caida();
@@ -1466,10 +1472,11 @@ function reaccionar(actual: Partida, eventos: Evento[]): void {
       efectos.golpe("bicho-tira", ahora);
       sonido.caida();
       haptica.vibrar("caida");
-    } else if (evento.tipo === "recogido") {
-      const objetos = estado.objetos ?? [];
-      efectos.recogido(evento.x, evento.y, `${objetos.filter((o) => o.recogido).length}/${objetos.length}`, ahora);
-      sonido.recogido();
+    } else if (evento.tipo === "aBordo") {
+      const balcones = estado.balcones ?? [];
+      fauna.subirABordo(evento, ahora, estado);
+      efectos.aBordo(evento.x, evento.y, `${balcones.filter((b) => b.subida).length}/${balcones.length}`, ahora);
+      sonido.aBordo();
       haptica.vibrar("perfecto");
     }
   }
@@ -1511,21 +1518,16 @@ function observar(estado: EstadoPartida, pasos: number): void {
   }
 }
 
-/** La pieza seguida toca la torre: aplastar, polvo y, si es perfecto, anillo, chispas y ojos contentos. */
+/** La pieza seguida toca la torre: se aplasta, levanta polvo y suena según lo que pesa. */
 function aterrizar(estado: EstadoPartida, ahora: number): void {
   const seguida = enCaida;
   enCaida = null;
   const cuerpo = seguida && estado.cuerpos.find((c) => c.pieza === seguida.pieza);
   if (!seguida || !cuerpo) return;
-  efectos.aterrizaje(seguida.pieza, cuerpo.x, cuerpo.y, seguida.calidad, seguida.combo, ahora);
-  sonido.toc();
-  if (seguida.calidad === "perfecto") {
-    lienzo.vista(seguida.pieza, ahora).contentaHasta = ahora + 900;
-    sonido.perfecto(seguida.combo);
-    haptica.vibrar("perfecto");
-  } else {
-    haptica.vibrar("aterrizar");
-  }
+  const peso = Math.min(1, masaDe(seguida.pieza) / 1.6);
+  efectos.aterrizaje(seguida.pieza, cuerpo.x, cuerpo.y, peso, ahora);
+  sonido.toc(peso);
+  haptica.vibrar("aterrizar");
 }
 
 /** Mundo que se mira en el mapa, desde cuándo, y lo que se espera para poner su música. */

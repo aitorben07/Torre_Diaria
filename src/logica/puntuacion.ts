@@ -8,7 +8,7 @@ import type { Ventajas } from "./ventajas.ts";
 export type Calidad = "perfecto" | "bueno" | "normal";
 
 /** Distancia máxima en metros al objetivo para un perfecto y para un bueno. */
-export const TOLERANCIA_PERFECTO = 0.16;
+export const TOLERANCIA_PERFECTO = 0.18;
 export const TOLERANCIA_PERFECTO_FINAL = 0.08;
 export const TOLERANCIA_BUENO = 0.35;
 /** Desde esta pieza (índice desde 0, como la velocidad) vale `TOLERANCIA_PERFECTO_FINAL`. */

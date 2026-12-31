@@ -69,7 +69,6 @@ const REGISTRO_Y = 0.016;
 const REDONDEO = 0.08;
 const RADIO_OJO = 0.075;
 const SUSTO = (10 * Math.PI) / 180;
-const INCLINACION_GANCHO = (4 * Math.PI) / 180;
 const SEPARACION_TRAMA = 0.1;
 /** Margen alrededor de la imagen de cada pieza, para el contorno y el registro. */
 const MARGEN_IMAGEN = 0.06;
@@ -477,8 +476,9 @@ export type CapaEfectos = {
   ponerPlataforma(x: number): void;
 };
 
-/** Los bichos y los paquetes, encima de la torre (`fauna.ts`, novena versión). */
+/** Los bichos, encima de la torre, y los balcones, detrás (`fauna.ts`, novena versión). */
 export type CapaFauna = {
+  dibujarDetras(ctx: CanvasRenderingContext2D, estado: EstadoPartida, ahora: number): void;
   dibujar(ctx: CanvasRenderingContext2D, estado: EstadoPartida, ahora: number, vista: { izquierda: number; derecha: number }): void;
 };
 
@@ -525,8 +525,6 @@ export class Lienzo {
   /** El de la temporada (sexta versión), si se lleva alguno. */
   private adorno = "";
   private fuenteLista = false;
-  private colgadaAntes: { pieza: Pieza; x: number } | null = null;
-  private inclinacion = 0;
   private efectos: CapaEfectos | null = null;
   private fauna: CapaFauna | null = null;
   private ajustado = false;
@@ -705,7 +703,6 @@ export class Lienzo {
     this.barra = 0;
     this.suelo = MARGEN_SUELO;
     this.enFin = false;
-    this.colgadaAntes = null;
     this.cayendo = null;
     this.rastro.vaciar();
   }
@@ -789,6 +786,7 @@ export class Lienzo {
     enMundo();
     if (estado && estado.viento !== 0 && !this.efectos?.reducido()) this.dibujarAire(ctx, ahora, estado.viento, abajo, arribaVista, izquierda, anchoVista);
     this.dibujarAdornos(ctx, ahora, abajo, arribaVista, izquierda, anchoVista);
+    if (estado) this.fauna?.dibujarDetras(ctx, estado, ahora);
     if (this.alturaRecord !== null && this.alturaRecord > abajo && this.alturaRecord < arribaVista) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       this.dibujarRecord(ctx, alturaEnPantalla(this.alturaRecord, sueloY, k), k);
@@ -811,7 +809,6 @@ export class Lienzo {
       this.dibujarColgada(estado, arribaVista, ahora);
       enMundo();
     } else {
-      this.colgadaAntes = null;
       delete this.canvas.dataset.flecha;
     }
     this.dibujarAgua(ctx, ahora, abajo, izquierda, anchoVista);
@@ -2102,10 +2099,9 @@ export class Lienzo {
 
   /**
    * Una pieza en dos pasadas: primero todas las sombras (`sombra`) y luego el
-   * color y los ojos, para que ninguna sombra tape una pieza. `giroExtra` y
-   * `pivote` (metros sobre el centro) inclinan la que cuelga desde el gancho.
+   * color y los ojos, para que ninguna sombra tape una pieza.
    */
-  private dibujarPieza(cuerpo: CuerpoVisible, ahora: number, sombra: boolean, giroExtra = 0, pivote = 0): void {
+  private dibujarPieza(cuerpo: CuerpoVisible, ahora: number, sombra: boolean): void {
     const { ctx, tema } = this;
     const { pieza, x, y, angulo, cementada = false, especial, hielo } = cuerpo;
     // Cementada, cualquier pieza es piedra (también una especial): lo de abajo ya no se mueve.
@@ -2114,7 +2110,7 @@ export class Lienzo {
     const { k } = this.proyeccion;
     const dibujo = sombra ? imagen.sombra : imagen.color;
     ctx.save();
-    if (this.enteros && deformacion.x === 1 && deformacion.y === 1 && giroImperceptible(pieza, angulo + giroExtra, k)) {
+    if (this.enteros && deformacion.x === 1 && deformacion.y === 1 && giroImperceptible(pieza, angulo, k)) {
       // Posada: copia directa en píxeles enteros, sin suavizar cada píxel (4.4 de la sexta versión).
       const cx = Math.round(this.origen.x + x * k);
       const cy = Math.round(this.origen.y - y * k);
@@ -2124,10 +2120,10 @@ export class Lienzo {
       ctx.drawImage(dibujo, cx - (ancho >> 1) + (sombra ? Math.round(SOMBRA_X * k) : 0), cy - (alto >> 1) - (sombra ? Math.round(SOMBRA_Y * k) : 0), ancho, alto);
       ctx.setTransform(k, 0, 0, -k, cx, cy);
     } else {
-      ctx.translate(x + (sombra ? SOMBRA_X : 0), y + (sombra ? SOMBRA_Y : 0) + pivote);
-      ctx.rotate(angulo + giroExtra);
+      ctx.translate(x + (sombra ? SOMBRA_X : 0), y + (sombra ? SOMBRA_Y : 0));
+      ctx.rotate(angulo);
       // Aplastar y estirar desde la base de la pieza.
-      ctx.translate(0, -pivote - pieza.alto / 2);
+      ctx.translate(0, -pieza.alto / 2);
       ctx.scale(deformacion.x, deformacion.y);
       ctx.translate(0, pieza.alto / 2);
       ctx.save();
@@ -2139,7 +2135,7 @@ export class Lienzo {
       pintarOjosEspecial(ctx, pieza, especial);
       if (especial === "dorada") this.dibujarDestello(pieza, ahora);
     } else if (!sombra && tema.ojos && !cementada && !hielo && (pieza.forma === "bloque" || pieza.forma === "cuadrado")) {
-      this.dibujarOjos(pieza, ahora, Math.abs(angulo + giroExtra) > SUSTO, giroExtra);
+      this.dibujarOjos(pieza, ahora, Math.abs(angulo) > SUSTO, angulo);
     }
     ctx.restore();
   }
@@ -2230,53 +2226,55 @@ export class Lienzo {
     this.cayendo = { pieza: cuerpo.pieza, y: cuerpo.y };
   }
 
-  /** Pieza que cuelga: cable de tinta, el gancho equipado, inclinación con el vaivén y guía sobre la cima. */
+  /** Pieza que cuelga: cable de tinta, el gancho equipado y la pieza, inclinados como van en la física, y su peso. */
   private dibujarColgada(estado: EstadoPartida, arriba: number, ahora: number): void {
     const { ctx } = this;
-    const colgada = estado.colgada!;
-    const { pieza, x, y } = colgada;
-    const antes = this.colgadaAntes;
-    // En el mundo, no en la plataforma: el gancho se inclina según se mueve él.
-    const xMundo = x + estado.plataforma;
-    const dx = antes && antes.pieza === pieza ? xMundo - antes.x : 0;
-    this.colgadaAntes = { pieza, x: xMundo };
-    const inclinacionObjetivo = (dx === 0 ? 0 : -Math.sign(dx) * INCLINACION_GANCHO) + (estado.balanceo ?? 0) * 0.5;
-    this.inclinacion += (inclinacionObjetivo - this.inclinacion) * 0.15;
-    const ganchoY = y + pieza.alto / 2 + 0.22;
-
-    // Guía tenue sobre la cima, en la x del objetivo; con base móvil, donde estará al llegar la pieza.
-    const adelanto = estado.punteria + estado.viento - estado.objetivo;
-    // Con paquetes o con dos torres, una guía por columna, cada una desde su cima.
-    const guias = estado.columnas?.map((c) => ({ x: c.guia, altura: c.altura })) ?? [{ x: estado.objetivo + adelanto, altura: estado.altura }];
-    ctx.save();
-    ctx.strokeStyle = COLORES.tinta;
-    ctx.globalAlpha = 0.28;
-    ctx.lineWidth = 0.03;
-    ctx.setLineDash([0.14, 0.14]);
-    ctx.beginPath();
-    for (const guia of guias) {
-      ctx.moveTo(guia.x, guia.altura + 0.1);
-      ctx.lineTo(guia.x, y - pieza.alto / 2 - 0.15);
-    }
-    ctx.stroke();
-    ctx.restore();
-
+    const { pieza, x, y, angulo, especial, hielo, kilos } = estado.colgada!;
+    const enGancho = pieza.alto / 2 + 0.22;
     // En el inicio el cable sale bajo el logo, para no cruzar las letras (C6).
     const desde = this.cableDesde ?? arriba;
+    const [seno, coseno] = [Math.sin(angulo), Math.cos(angulo)];
     ctx.strokeStyle = COLORES.tinta;
     ctx.lineWidth = 0.035;
     ctx.beginPath();
-    // La grúa que se balancea lleva el cable torcido hacia donde va la pieza (décima versión).
-    ctx.moveTo(x - (estado.balanceo ?? 0) * 1.8, desde);
-    ctx.lineTo(x, ganchoY + 0.12);
+    ctx.moveTo(x - (Math.max(0, desde - y) * seno) / coseno, desde);
+    ctx.lineTo(x - (enGancho + 0.12) * seno, y + (enGancho + 0.12) * coseno);
     ctx.stroke();
-    this.anotarColgada(xMundo, y, pieza, ganchoY + 0.16);
-    const cuerpo: CuerpoVisible = { pieza, x, y, angulo: 0, especial: colgada.especial, hielo: colgada.hielo };
-    const pivote = ganchoY - y;
-    this.dibujarPieza(cuerpo, ahora, true, this.inclinacion, pivote);
-    this.dibujarPieza(cuerpo, ahora, false, this.inclinacion, pivote);
-    pintarGancho(ctx, this.grua.gancho, x, ganchoY);
-    this.dibujarFlecha(estado.viento, x, ganchoY + 0.35);
+    this.anotarColgada(x + estado.plataforma, y, pieza, y + enGancho + 0.16);
+    const cuerpo: CuerpoVisible = { pieza, x, y, angulo, especial, hielo };
+    this.dibujarPieza(cuerpo, ahora, true);
+    this.dibujarPieza(cuerpo, ahora, false);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angulo);
+    if (this.cableDesde === null && kilos > 0) this.dibujarPeso(kilos, enGancho, estado.viento < 0 ? 1 : -1);
+    pintarGancho(ctx, this.grua.gancho, 0, enGancho);
+    this.dibujarFlecha(estado.viento, 0, enGancho + 0.35);
+    ctx.restore();
+  }
+
+  /** La etiqueta con los kilos, atada al gancho: lo pesado se mueve menos y cae con más fuerza. Al otro lado de la flecha del viento. */
+  private dibujarPeso(kilos: number, y: number, lado: number): void {
+    if (!this.fuenteLista) return;
+    const { ctx } = this;
+    ctx.save();
+    ctx.translate(lado * 0.1, y + 0.1);
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    for (const [px, py] of [[-0.12, 0], [-0.24, 0.14], [-0.86, 0.14], [-0.86, -0.14], [-0.24, -0.14]] as const) ctx.lineTo(-lado * px, py);
+    ctx.closePath();
+    ctx.fillStyle = COLORES.papel;
+    ctx.fill();
+    ctx.strokeStyle = ctx.fillStyle = COLORES.tinta;
+    ctx.lineWidth = 0.03;
+    ctx.stroke();
+    // Las letras, a 22 px y encogidas: con décimas de píxel no todos los navegadores aciertan.
+    ctx.scale(0.01, -0.01);
+    ctx.font = `800 22px ${FAMILIA}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`${kilos} kg`, lado * 54, 1);
+    ctx.restore();
   }
 
   /**

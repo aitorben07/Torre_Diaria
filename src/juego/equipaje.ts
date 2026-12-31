@@ -3,20 +3,12 @@
 // maleta, un baúl, un regalo, un tubo, una bolsa o una maleta de cabina, y a
 // veces con la pegatina de su casa. Es solo pintura: la forma física no cambia.
 // En metros, con el centro de la pieza en el origen y la y hacia arriba.
+import { azarDePieza, bultoDe as tipoDeBulto, type Bulto } from "../logica/bultos.ts";
 import type { Pieza } from "../logica/piezas.ts";
 import { cabo, linea, poligono, type C } from "./cine.ts";
-import { crearAzarVisual } from "./efectos.ts";
 import { pegatina, type Dibujo } from "./reparto.ts";
 import { mezclar, oscurecer } from "./temas.ts";
 
-export type Bulto = "caja" | "maleta" | "baul" | "regalo" | "tubo" | "plana" | "bolsa" | "cabina";
-const BULTOS: Readonly<Record<Pieza["forma"], readonly Bulto[]>> = {
-  bloque: ["maleta", "caja", "baul", "maleta"],
-  cuadrado: ["regalo", "caja"],
-  tablon: ["tubo", "plana"],
-  triangulo: ["bolsa"],
-  columna: ["cabina"],
-};
 const PEGATINAS: readonly Dibujo[] = ["casa", "estrella", "flor", "pez", "arbol", "cactus", "volcan", "concha"];
 /** Una de cada tantas lleva pegatina. */
 const PARTE_CON_PEGATINA = 0.45;
@@ -25,10 +17,9 @@ type Medidas = Pick<Pieza, "forma" | "ancho" | "alto" | "color">;
 
 /** Qué bulto es la pieza y qué pegatina lleva: siempre lo mismo para las mismas medidas y color. */
 export function bultoDe(pieza: Medidas): { bulto: Bulto; pegatina: Dibujo | null; giro: number } {
-  const azar = crearAzarVisual(Math.round(pieza.ancho * 100) * 1009 + Math.round(pieza.alto * 100) * 31 + pieza.color);
-  const [a, b, c, d] = [azar(), azar(), azar(), azar()];
-  const tipos = BULTOS[pieza.forma];
-  return { bulto: tipos[Math.floor(a * tipos.length)]!, pegatina: b < PARTE_CON_PEGATINA ? PEGATINAS[Math.floor(c * PEGATINAS.length)]! : null, giro: (d - 0.5) * 0.4 };
+  const azar = azarDePieza(pieza);
+  const [, b, c, d] = [azar(), azar(), azar(), azar()];
+  return { bulto: tipoDeBulto(pieza), pegatina: b < PARTE_CON_PEGATINA ? PEGATINAS[Math.floor(c * PEGATINAS.length)]! : null, giro: (d - 0.5) * 0.4 };
 }
 
 /** `ruta`: el contorno, para no salirse; `limpia`: sin pegatina (la piedra). */

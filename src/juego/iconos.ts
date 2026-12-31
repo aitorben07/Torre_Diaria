@@ -34,10 +34,11 @@ export const SIMBOLOS = {
     ["cuerpo", "M3 12.5l7.6 3.2-2.6 6L.4 18.5z"],
     ["linea", "M14.5 19.5c3-.6 5-2.6 6-5.5M20.8 9.8l-.3 4.6-4-2.2"],
   ],
-  paquetes: [
-    ["cuerpo", "M4 11h16v10H4z"],
-    ["franja", "M10 11h4v10h-4z"],
-    ["linea", "M12 11C7 11 5.5 4.5 9 4.5c2.4 0 3 4 3 6.5 0-2.5.6-6.5 3-6.5 3.5 0 2 6.5-3 6.5z"],
+  // Una caja asomada a su balcón.
+  balcones: [
+    ["cuerpo", "M7.5 4h9v11h-9z"],
+    ["linea", "M10.5 8h.01M13.5 8h.01M4 13v8M8 15v6M12 15v6M16 15v6M20 13v8M3 21.5h18"],
+    ["franja", "M3 12.5h18V15H3z"],
   ],
   despistada: [
     ["cuerpo", "M2.5 15c0-5 3.5-7 7-7a5 5 0 0 1 9.5 1.5c0 6-3 9-8.5 9-4.5 0-8-1-8-3.5z"],

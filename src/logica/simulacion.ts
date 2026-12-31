@@ -5,28 +5,31 @@
 // lleva el `Marcador` de `puntuacion.ts` (B2).
 //
 // Reglas de determinismo (T4): todo se cuenta en pasos de 1/60 s; el vaivén es
-// una onda triangular sin trigonometría; las piezas nacen con ángulo 0; las
+// una onda sin trigonometría (`movimiento.ts`); las
 // opciones del mundo son constantes; los cuerpos se crean siempre en el mismo
 // orden; y aquí no se lee el reloj ni se usa azar. planck sí usa seno y coseno
 // por dentro, así que el resultado solo se garantiza igual en el mismo motor.
 import { Box, Polygon, Vec2, WeldJoint, World, type Body, type Fixture } from "planck";
 import { bandadaDe, ladoBandada, EMPUJE_BANDADA, MARGEN_APLASTAR, PACIENCIA, PUNTOS_BANDADA, PUNTOS_BICHO, PUNTOS_JEFE_VENCIDO, sitioDe, visitaDe, type OpcionBichos, type TipoBicho } from "./bichos.ts";
 import { especialDe, MONEDAS_DORADA, type Especial } from "./especiales.ts";
-import { balanceoDe, type OpcionGrua } from "./grua.ts";
+import { densidadDe, kilosDe, masaDe } from "./bultos.ts";
+import type { OpcionGrua } from "./grua.ts";
 import { esDeHielo, type OpcionHielo } from "./hielo.ts";
+import { balanceoEn, CABLE, CABLE_CORTO, plataformaEn, vaivenEn } from "./movimiento.ts";
 import { Secuencia, verticesPieza, type Forma, type FormasSecuencia, type Pieza } from "./piezas.ts";
 import { calidadDeSuelta, Marcador, VIDAS_INICIALES, type Calidad } from "./puntuacion.ts";
 import { siguienteRitmo, velocidadDe, VEL_INICIAL } from "./ritmo.ts";
 import type { Ventajas } from "./ventajas.ts";
-import { desvioDe, parteDelDesvio, PASOS_DESVIO, type OpcionViento } from "./viento.ts";
+import { aceleracionDe, desvioDe, type OpcionViento } from "./viento.ts";
 
 /**
  * Versión de las reglas: se guarda con cada resultado (B1). 1: la v1; 2: la
  * v2 (velocidad fija por pieza); 3: la tercera versión (velocidad por ritmo,
  * recorrido y caída más cortos). Los días guardados con otra versión conservan
- * sus puntos y su medalla (`diarios.ts`, R16).
+ * sus puntos y su medalla (`diarios.ts`, R16). 5: la duodécima versión, con
+ * inercia, pesos y viento de verdad.
  */
-export const REGLAS = 4;
+export const REGLAS = 5;
 
 /** Paso fijo de la simulación, en segundos. */
 export const PASO = 1 / 60;
@@ -45,30 +48,30 @@ export const OPCIONES_MUNDO = {
 export const PLATAFORMA_MEDIO_ANCHO = 2;
 export const PLATAFORMA_ALTO = 1;
 
-/**
- * El vaivén va de -AMPLITUD a +AMPLITUD: sobrepasa los bordes de la
- * plataforma. En las reglas 3 baja de 3,4 a 2,6 m y el hueco de 2,5 a 1,8 m:
- * con 1,3 m/s la primera pieza llega al centro en 2,0 s (B2, medido en impacto 2.1).
- */
-export const AMPLITUD = 2.6;
+/** El vaivén va de -AMPLITUD a +AMPLITUD, parándose en los extremos. */
+export const AMPLITUD = 2;
 /** Con dos torres, el vaivén llega más lejos. */
-export const AMPLITUD_TORRES = 3.1;
-/** Un objeto se alcanza cuando una pieza colocada llega a esta distancia de él. */
-export const ALCANCE_OBJETO = 0.3;
-/** De lado, más: que una torre torcida no lo deje atrás sin remedio. */
-const ALCANCE_LADO = 0.6;
-/** Solo a las piezas de su lado: una torre en el centro no recoge los de las dos columnas. */
-const LADO_DE_COLUMNA = 0.6;
+export const AMPLITUD_TORRES = 3.2;
+/**
+ * Metros que avanza la carga por cada uno que dice la velocidad: la del ritmo y
+ * los niveles es nominal. Un péndulo va por el centro 1,5 veces más deprisa
+ * que de media, y esa velocidad se la lleva la pieza al soltarla.
+ */
+export const MARCHA = 0.5;
+/** Radianes que se inclina la que cuelga por cada m/s² de viento: la mitad de lo que daría un péndulo quieto. */
+const INCLINA_VIENTO = 0.05;
+/** Lo que puede faltarle a la torre, en metros, para que salten a ella desde un balcón. */
+export const SALTO_BALCON = 0.3;
 /** Con dos bases, una pieza cuyo centro está en el hueco, a más de esto del borde, hace de puente y no vale. */
 const MARGEN_PUENTE = 0.25;
 /** Una pieza es de una columna si la tapa o le falta como mucho esto. */
 const MARGEN_COLUMNA = 0.35;
 /** Hueco entre la cima de la torre y la base de la pieza que cuelga. */
-export const HUECO_COLGADA = 1.8;
-/** Pasos que tarda en caer `HUECO_COLGADA`: con base móvil, se apunta a donde estará entonces. */
-export const PASOS_CAIDA = 36;
-/** Los que tarda en caer `metros`: a una columna más baja que la otra tarda más. */
-export const pasosDeCaida = (metros: number): number => Math.round(60 * Math.sqrt(Math.max(0, metros) / 5));
+export const HUECO_COLGADA = 1.2;
+/** Lo que resbala al caer, de lo que daría el rozamiento solo: algo se va en girar y en mover la de abajo. Medido. */
+const RESBALA = 0.5;
+/** Lo que se frenan por segundo las piezas que se tocan, como cartón sobre cartón: sin esto, la torre tiembla y anda sola. Al aire no se frena nada. */
+const AMORTIGUA = 3;
 
 /** Espera mínima y máxima, en pasos, antes de que aparezca la siguiente pieza. */
 export const ESPERA_MIN = 20;
@@ -98,13 +101,12 @@ export const BAJADA_RETIRAR = 0.5;
  * Como mucho estas piezas dinámicas: al soltar una pieza nueva, las más
  * antiguas que estén dormidas o quietas pasan a estáticas («cementadas», B3).
  */
-export const MAX_DINAMICAS = 12;
+export const MAX_DINAMICAS = 6;
 
 /** Pasos que `jugar` sigue simulando tras el último toque si nadie pone límite. */
 export const MARGEN_PASOS = 600;
 
-export const DENSIDAD = 1;
-export const FRICCION = 0.8;
+export const FRICCION = 0.75;
 
 export type Fase = "apuntando" | "esperando" | "asentando" | "fin";
 
@@ -123,7 +125,7 @@ export type EstadoPartida = {
   objetivo: number;
   /** Desvío del viento, en metros y con signo, de la pieza de este turno (A1, `viento.ts`); 0 sin viento. */
   viento: number;
-  /** x donde hay que soltar para caer en el objetivo: `objetivo − viento`, y con base móvil, menos lo que ella se mueve mientras (A2 de la novena). */
+  /** x donde habría que soltar para acabar en el objetivo con la velocidad de ahora: solo para las pruebas y los jugadores simulados. */
   punteria: number;
   /**
    * x de la plataforma móvil en metros (A2); 0 sin ella. Las demás x del
@@ -132,7 +134,7 @@ export type EstadoPartida = {
    */
   plataforma: number;
   /** Pieza que cuelga, con su velocidad de vaivén en m/s (B1), o `null` mientras se espera o al acabar. */
-  colgada: (CuerpoVisible & { velocidad: number }) | null;
+  colgada: (CuerpoVisible & { velocidad: number; kilos: number }) | null;
   /** Piezas que siguen en el mundo; las caídas se retiran al cerrar cada episodio. */
   cuerpos: CuerpoVisible[];
   /** Pieza apartada con `guardar()` (A3), o `null`. */
@@ -150,15 +152,16 @@ export type EstadoPartida = {
   /** Hacia dónde empujará la bandada que se ha anunciado en este turno. */
   bandada?: number;
   /** Lo que hay que alcanzar (décima versión). */
-  objetos?: ObjetoVisible[];
-  /** x de la guía de cada torre o columna, y la altura de su cima; sin ellas, la guía es `objetivo`. */
+  balcones?: BalconVisible[];
+  /** x y altura de la cima de cada torre o columna, y dónde soltar para acabar en ella (`guia`, como `punteria`). */
   columnas?: Array<{ x: number; altura: number; guia: number }>;
   /** Medio ancho y centro de cada base, si no es la de siempre (undécima versión). */
   bases?: readonly Base[];
 };
 
 export type BichoVisible = { tipo: TipoBicho; x: number; y: number; lado: number; pasos: number; picadas: number; vidas: number };
-export type ObjetoVisible = { x: number; y: number; recogido: boolean };
+/** Un balcón del lugar, junto a la torre, donde alguien espera (duodécima versión), y si ya ha subido a ella. */
+export type BalconVisible = { altura: number; subida: boolean };
 /** Una de las bases de un nivel con más de una torre. */
 export type Base = { x: number; medio: number };
 
@@ -166,8 +169,8 @@ export type FormaColocada = { forma: Forma; color: number; ancho: number; alto: 
 
 /** Eventos de la partida, en orden, para la pantalla (B1). Solo informan: no cambian la física. */
 export type Evento =
-  /** `x`: donde nace; `destino`: donde va a caer, con el desvío del viento (A1; sin viento, la misma). */
-  | { tipo: "soltada"; paso: number; indice: number; calidad: Calidad; x: number; destino: number }
+  /** `x`: donde se suelta; `destino`: donde se espera que acabe. La calidad se sabe al colocarse. */
+  | { tipo: "soltada"; paso: number; indice: number; x: number; destino: number }
   | { tipo: "colocada"; paso: number; indice: number; calidad: Calidad; combo: number; puntos: number }
   | { tipo: "caida"; paso: number; vidas: number; perdidas: number }
   | { tipo: "vidaExtra"; paso: number; vidas: number }
@@ -188,7 +191,7 @@ export type Evento =
   | { tipo: "tirada"; paso: number; bicho: TipoBicho; cuerpo: CuerpoVisible; lado: number }
   /** La bandada: se anuncia al colgar la pieza y, al colocarla, empuja o sale espantada por un perfecto. */
   | { tipo: "bandada"; paso: number; que: "avisa" | "empuja" | "espantada"; lado: number; puntos: number }
-  | { tipo: "recogido"; paso: number; objeto: number; x: number; y: number }
+  | { tipo: "aBordo"; paso: number; balcon: number; x: number; y: number }
   | { tipo: "fin"; paso: number; puntos: number; victoria: boolean };
 
 /**
@@ -202,15 +205,15 @@ export type Objetivo =
   | { tipo: "combo"; combo: number }
   | { tipo: "puntos"; puntos: number }
   | { tipo: "alturaConPiezas"; metros: number; piezas: number }
-  /** Décima versión: alcanzar los objetos de `OpcionesPartida.objetos`, aplastar bichos o vencer al jefe. */
-  | { tipo: "objetos"; objetos: number }
+  /** Décima versión: llegar a los balcones de `OpcionesPartida.balcones`, aplastar bichos o vencer al jefe. */
+  | { tipo: "balcones"; balcones: number }
   | { tipo: "bichos"; bichos: number }
   | { tipo: "jefe" }
   /** Undécima: que todas las torres lleguen a esa altura. */
   | { tipo: "torres"; metros: number };
 
 /** Lo que mira un objetivo justo después de colocar una pieza. */
-export type Marca = { piezas: number; altura: number; perfectos: number; combo: number; puntos: number; objetos?: number; bichos?: number; jefe?: boolean; torres?: number };
+export type Marca = { piezas: number; altura: number; perfectos: number; combo: number; puntos: number; balcones?: number; bichos?: number; jefe?: boolean; torres?: number };
 
 /**
  * ¿Se cumple el objetivo con esta marca? `"fallado"` solo en «N m con como
@@ -231,8 +234,8 @@ export function evaluarObjetivo(objetivo: Objetivo, marca: Marca): "cumplido" | 
     case "alturaConPiezas":
       if (marca.altura >= objetivo.metros) return "cumplido";
       return marca.piezas >= objetivo.piezas ? "fallado" : "sigue";
-    case "objetos":
-      return (marca.objetos ?? 0) >= objetivo.objetos ? "cumplido" : "sigue";
+    case "balcones":
+      return (marca.balcones ?? 0) >= objetivo.balcones ? "cumplido" : "sigue";
     case "bichos":
       return (marca.bichos ?? 0) >= objetivo.bichos ? "cumplido" : "sigue";
     case "jefe":
@@ -269,8 +272,8 @@ export type OpcionesPartida = {
   bichos?: OpcionBichos;
   /** El cable de la grúa se balancea (décima versión). */
   grua?: OpcionGrua;
-  /** Cosas que alcanzar, con su sitio (décima versión): la x de cada una es una columna en la que apilar. */
-  objetos?: ReadonlyArray<{ x: number; y: number }>;
+  /** Alturas de los balcones donde espera alguien (duodécima versión). */
+  balcones?: readonly number[];
   /** Centros de las bases, si hay más de una (undécima versión). */
   torres?: readonly Base[];
   /** Se puede guardar una pieza para después (A3, quinta versión; por defecto, no). */
@@ -332,30 +335,9 @@ export type Resultado = {
   posiciones: Array<{ x: number; y: number; angulo: number }>;
 };
 
-/**
- * Posición horizontal de la pieza que cuelga tras recorrer `recorrida` metros
- * desde que aparece. La partida acumula la distancia (I1, impacto 2.3): si la
- * velocidad cambia a mitad del vaivén (el reloj de arena), la pieza sigue desde
- * donde estaba en lugar de saltar.
- */
-export function posicionVaiven(recorrida: number, desdeDerecha: boolean, amplitud: number = AMPLITUD): number {
-  const recorrido = 4 * amplitud;
-  const distancia = recorrida % recorrido;
-  const x = distancia < 2 * amplitud ? -amplitud + distancia : 3 * amplitud - distancia;
-  return desdeDerecha ? -x : x;
-}
-
-/**
- * x de la plataforma móvil en el paso `paso` (A2): onda triangular que sale
- * del centro hacia la derecha. Ningún cuerpo de planck se mueve: la física va
- * en las coordenadas de la plataforma, y lo que se mueve es la pieza que cuelga.
- */
-export function posicionPlataforma(paso: number, plataforma: OpcionPlataforma | undefined): number {
-  if (!plataforma) return 0;
-  const { amplitud, velocidad } = plataforma;
-  const distancia = (paso * PASO * velocidad) % (4 * amplitud);
-  if (distancia < amplitud) return distancia;
-  return distancia < 3 * amplitud ? 2 * amplitud - distancia : distancia - 4 * amplitud;
+/** La grúa mueve más despacio lo que más pesa. */
+export function pasoDe(pieza: Pieza): number {
+  return Math.min(1.08, Math.max(0.86, 1.14 - 0.18 * masaDe(pieza)));
 }
 
 /**
@@ -384,7 +366,7 @@ function conEspecial<T extends object>(valor: T, especial: Especial | null, hiel
 type Soltada = { pieza: Pieza; cuerpo: Body; fixture: Fixture; cementada: boolean; especial: Especial | null; hielo: boolean; indice: number };
 
 /** Pieza soltada que aún no cuenta como colocada. `tocado`: ya ha tocado la torre (o la plataforma), para el cemento (C17). */
-type EnEspera = { indice: number; calidad: Calidad; soltada: Soltada; tocado: boolean };
+type EnEspera = { indice: number; soltada: Soltada; tocado: boolean };
 
 /** Piezas por debajo de un cemento que aún se movían al cementarlo (C17): pasan a piedra en cuanto están quietas. */
 type CementoPendiente = { indice: number; piezas: Soltada[] };
@@ -456,13 +438,13 @@ export class Partida {
   private readonly viento: OpcionViento | undefined;
   private readonly plataforma: OpcionPlataforma | undefined;
   private readonly hielo: OpcionHielo | undefined;
-  /** Pieza que cae con viento o con base móvil y los metros que la desvía el viento (A1); `null` sin ellos o al acabar. */
-  private empujada: { cuerpo: Body; desvio: number } | null = null;
+  /** El viento de la pieza de este turno, ya calculado. */
+  private aire: { turno: number; indice: number; a: number } | null = null;
   private readonly bichos: OpcionBichos | undefined;
   private readonly grua: OpcionGrua | undefined;
-  private readonly objetos: ObjetoVisible[];
+  private readonly balcones: BalconVisible[];
   private readonly bases: readonly Base[] | undefined;
-  /** Las x donde se apila: las de los objetos o las de las bases. Vacía, la torre de siempre. */
+  /** Las x donde se apila: las de las bases. Vacía, la torre de siempre. */
   private readonly columnas: readonly number[];
   private readonly amplitud: number;
   private posado: Posado | null = null;
@@ -496,9 +478,9 @@ export class Partida {
     this.bichos = opciones.bichos;
     this.proximoJefe = opciones.bichos?.jefe?.desde ?? null;
     this.grua = opciones.grua;
-    this.objetos = (opciones.objetos ?? []).map((o) => ({ ...o, recogido: false }));
+    this.balcones = (opciones.balcones ?? []).map((altura) => ({ altura, subida: false }));
     this.bases = opciones.torres;
-    this.columnas = this.bases ? this.bases.map((b) => b.x) : [...new Set(this.objetos.map((o) => o.x))].sort((a, b) => a - b);
+    this.columnas = this.bases?.map((b) => b.x) ?? [];
     this.amplitud = this.bases ? AMPLITUD_TORRES : AMPLITUD;
     for (const { x, medio } of this.bases ?? [{ x: 0, medio: PLATAFORMA_MEDIO_ANCHO }]) {
       const base = this.mundo.createBody({ type: "static", position: new Vec2(x, -PLATAFORMA_ALTO / 2) });
@@ -521,38 +503,33 @@ export class Partida {
 
   /**
    * Suelta la pieza que cuelga. Devuelve `false` (y no hace nada) si no hay
-   * ninguna. En un perfecto, la pieza se crea justo en la x del objetivo (imán, B2).
-   * Con viento (A1), la calidad se mide donde va a caer, y el imán la crea en
-   * la puntería: el desvío la lleva al objetivo.
+   * ninguna. No se la recoloca: sigue desde donde está, con su inclinación, su
+   * velocidad y su giro (duodécima versión).
    */
   soltar(): boolean {
     if (this.faseActual !== "apuntando") return false;
     this.cementar(MAX_DINAMICAS - 1);
     const pieza = this.piezaActual();
-    const objetivo = this.objetivo();
-    const xColgada = this.xColgada();
-    const desvio = this.desvioActual() + this.derivaActual();
-    const calidad = calidadDeSuelta(Math.abs(xColgada + desvio - objetivo), this.turno, this.ventajas);
-    const x = calidad === "perfecto" ? objetivo - desvio : xColgada;
-    const destino = calidad === "perfecto" ? objetivo : xColgada + desvio;
+    const { v, angulo, giro } = this.carga();
+    const base = plataformaEn(this.pasosHechos, this.plataforma);
+    const x = this.xColgada();
+    const destino = this.destinoDesde(this.pasosHechos, this.columnas.length > 0 ? this.columnaCercana().altura : this.alturaTorre(this.sobrePlataforma()));
     const hielo = this.hieloEn(this.indice);
-    const cuerpo = this.mundo.createBody({ type: "dynamic", position: new Vec2(x, this.colgadaY), angle: 0 });
+    const cuerpo = this.mundo.createBody({ type: "dynamic", position: new Vec2(x, this.colgadaY), angle: angulo, linearVelocity: new Vec2(v - base.v, 0), angularVelocity: giro });
     const fixture = cuerpo.createFixture({
       shape: new Polygon(verticesPieza(pieza).map((v) => new Vec2(v.x, v.y))),
-      density: DENSIDAD,
+      density: densidadDe(pieza),
       friction: hielo ? this.hielo!.friccion : (this.ventajas.rozamiento ?? FRICCION),
       restitution: 0,
     });
     const soltada: Soltada = { pieza, cuerpo, fixture, cementada: false, especial: this.especialActual(), hielo, indice: this.indice };
     this.soltadas.push(soltada);
-    const viento = this.desvioActual();
-    this.empujada = viento !== 0 || this.plataforma ? { cuerpo, desvio: viento } : null;
     this.yaGuardada = false;
     this.ritmo = siguienteRitmo(this.ritmo, "soltada");
     this.relojAcabado = this.relojPiezas === 1;
     if (this.relojPiezas > 0) this.relojPiezas--;
-    this.enEspera = { indice: this.indice, calidad, soltada, tocado: false };
-    this.eventos.push({ tipo: "soltada", paso: this.pasosHechos, indice: this.indice, calidad, x, destino });
+    this.enEspera = { indice: this.indice, soltada, tocado: false };
+    this.eventos.push({ tipo: "soltada", paso: this.pasosHechos, indice: this.indice, x, destino });
     this.faseActual = "esperando";
     this.pasoSoltada = this.pasosHechos;
     return true;
@@ -643,7 +620,7 @@ export class Partida {
     // Un cemento que ya era de piedra antes de este paso cuenta como colocado (I4).
     const yaDePiedra = this.enEspera?.soltada.cementada === true;
     // Antes que los cementos: también aplastan.
-    if (this.posado && this.enEspera && !this.enEspera.tocado && this.toca(this.enEspera.soltada.cuerpo)) {
+    if (this.enEspera && !this.enEspera.tocado && this.toca(this.enEspera.soltada.cuerpo)) {
       this.enEspera.tocado = true;
       this.caerSobreBicho(this.enEspera.soltada);
     }
@@ -687,11 +664,11 @@ export class Partida {
       combo: this.marcador.combo,
       objetivo,
       viento,
-      punteria: objetivo - viento - this.derivaActual(),
-      plataforma: posicionPlataforma(this.pasosHechos, this.plataforma),
+      punteria: this.faseActual === "apuntando" ? this.punteriaA(this.columnas.length > 0 ? this.columnaCercana() : { x: objetivo, altura: this.alturaTorre(this.sobrePlataforma()) }) : objetivo,
+      plataforma: plataformaEn(this.pasosHechos, this.plataforma).x,
       colgada:
         this.faseActual === "apuntando"
-          ? conEspecial({ pieza, x: this.xColgada(), y: this.colgadaY, angulo: 0, velocidad: this.velocidadColgada }, this.especialActual(), this.hieloEn(this.indice))
+          ? conEspecial({ pieza, x: this.xColgada(), y: this.colgadaY, angulo: this.carga().angulo, velocidad: this.velocidadColgada, kilos: kilosDe(pieza) }, this.especialActual(), this.hieloEn(this.indice))
           : null,
       cuerpos: this.soltadas.map(({ pieza, cuerpo, cementada, especial, hielo }) => {
         const p = cuerpo.getPosition();
@@ -699,11 +676,11 @@ export class Partida {
       }),
       guardada: this.indiceGuardado === null ? null : conEspecial({ pieza: this.secuencia.pieza(this.indiceGuardado) }, this.especialEn(this.indiceGuardado), this.hieloEn(this.indiceGuardado)),
       reloj: { quedan: this.relojPiezas, total: this.relojTotal, acabando: this.relojAcabado && this.faseActual !== "apuntando" },
-      ...(this.grua && { balanceo: balanceoDe(this.pasosHechos, this.grua) }),
+      ...(this.grua && { balanceo: balanceoEn(this.pasosHechos, this.grua).x }),
       ...(this.posado && { bicho: this.bichoVisible(this.posado) }),
       ...(this.bandada !== 0 && { bandada: this.bandada }),
-      ...(this.objetos.length > 0 && { objetos: this.objetos.map((o) => ({ ...o })) }),
-      ...(this.columnas.length > 0 && { columnas: this.columnas.map((x) => this.cimaDeColumna(x)).map((c) => ({ ...c, guia: c.x - (this.faseActual === "apuntando" ? this.derivaActual(c.altura) : 0) })) }),
+      ...(this.balcones.length > 0 && { balcones: this.balcones.map((b) => ({ ...b })) }),
+      ...(this.columnas.length > 0 && { columnas: this.columnas.map((x) => this.cimaDeColumna(x)).map((c) => ({ ...c, guia: this.faseActual === "apuntando" ? this.punteriaA(c) : c.x })) }),
       ...(this.bases && { bases: this.bases }),
     };
   }
@@ -766,27 +743,59 @@ export class Partida {
 
   /** Distancia recorrida por la pieza que cuelga hasta este paso. */
   private distanciaColgada(): number {
-    return this.distanciaTramo + (this.pasosHechos - this.pasoTramo) * this.velocidadColgada * PASO;
+    return this.distanciaTramo + (this.pasosHechos - this.pasoTramo) * this.velocidadColgada * MARCHA * PASO;
+  }
+
+  /** Cómo va la carga en el paso `paso`, en el mundo: dónde está, a qué velocidad, cuánto se inclina y cuánto gira (en m, m/s, rad y rad/s). */
+  private carga(paso: number = this.pasosHechos): { x: number; v: number; angulo: number; giro: number } {
+    const recorrida = this.distanciaColgada() + (paso - this.pasosHechos) * this.velocidadColgada * MARCHA * PASO;
+    const largo = vaivenEn(recorrida, this.turno % 2 === 1, this.amplitud, this.velocidadColgada * MARCHA);
+    const corto = balanceoEn(paso, this.grua);
+    return {
+      x: largo.x + corto.x,
+      v: largo.v + corto.v,
+      // El viento la empuja hacia donde sopla: cuelga torcida.
+      angulo: largo.x / CABLE + corto.x / CABLE_CORTO + this.vientoActual() * INCLINA_VIENTO,
+      giro: largo.v / CABLE + corto.v / CABLE_CORTO,
+    };
   }
 
   /** x de la pieza que cuelga, en las coordenadas de la plataforma (A2). */
   private xColgada(): number {
-    return posicionVaiven(this.distanciaColgada(), this.turno % 2 === 1, this.amplitud) + balanceoDe(this.pasosHechos, this.grua) - posicionPlataforma(this.pasosHechos, this.plataforma);
+    return this.carga().x - plataformaEn(this.pasosHechos, this.plataforma).x;
+  }
+
+  /** Aceleración que da el viento a la pieza de este turno, en m/s²: más cuanto más ligera y más alta. */
+  private vientoActual(): number {
+    if (this.aire?.turno !== this.turno || this.aire.indice !== this.indice) this.aire = { turno: this.turno, indice: this.indice, a: aceleracionDe(this.desvioActual(), this.piezaActual()) };
+    return this.aire.a;
+  }
+
+  /**
+   * Dónde acabaría la pieza, sobre algo a la altura `cima`, si se soltara en el
+   * paso `paso`: la parábola con su velocidad y el viento, lo que se haya movido
+   * la base y lo que resbale al caer. Es una estimación para las pruebas y los
+   * jugadores simulados; la partida no la usa.
+   */
+  destinoDesde(paso: number, cima: number): number {
+    const { x, v } = this.carga(paso);
+    const cae = Math.sqrt(Math.max(0, this.colgadaY - this.piezaActual().alto / 2 - cima) / 5);
+    const a = this.vientoActual();
+    const base = plataformaEn(paso + cae / PASO, this.plataforma);
+    const llega = v + a * cae - base.v;
+    const hielo = this.hieloEn(this.indice);
+    const roza = Math.sqrt((hielo ? this.hielo!.friccion : (this.ventajas.rozamiento ?? FRICCION)) * FRICCION);
+    return x + v * cae + (a * cae * cae) / 2 - base.x + (RESBALA * llega * Math.abs(llega)) / (20 * roza);
+  }
+
+  /** x donde habría que estar, yendo como ahora, para acabar en `cima`. */
+  private punteriaA({ x, altura }: { x: number; altura: number }): number {
+    return this.xColgada() + x - this.destinoDesde(this.pasosHechos, altura);
   }
 
   /** Desvío del viento de la pieza de este turno (A1). */
   private desvioActual(): number {
     return desvioDe(this.semilla, this.turno, this.viento);
-  }
-
-  /**
-   * Lo que se apartará la pieza de la torre mientras cae (novena versión): cae
-   * recta en el mundo y es la base la que se mueve. 0 sin base móvil.
-   */
-  private derivaActual(cima?: number): number {
-    if (!this.plataforma) return 0;
-    const pasos = this.columnas.length > 0 ? pasosDeCaida(this.colgadaY - this.piezaActual().alto / 2 - (cima ?? this.columnaCercana().altura)) : PASOS_CAIDA;
-    return posicionPlataforma(this.pasosHechos, this.plataforma) - posicionPlataforma(this.pasosHechos + pasos, this.plataforma);
   }
 
   /** La cima de la columna más cercana a la pieza que cuelga (o a la que cae). */
@@ -796,24 +805,26 @@ export class Partida {
   }
 
   /**
-   * Empuje del viento en este paso de la caída (A1): se pone la velocidad
-   * horizontal que recorre su parte del desvío, y 0 al acabar. Solo se llama
-   * a planck con viento. La pieza aún no ha tocado nada: cae `HUECO_COLGADA`.
-   * Con base móvil, además, la velocidad contraria a la suya hasta que toca
-   * algo: la física va en las coordenadas de la base, y así la pieza cae recta.
+   * Las fuerzas de este paso. Lo que se toca se frena un poco. El viento empuja la pieza mientras vuela. Con
+   * base móvil, la física va en las coordenadas de la base: que ella acelere es
+   * lo mismo que una gravedad algo ladeada, así que lo que vuela sigue recto en
+   * el mundo y la torre nota sus vaivenes.
    */
   private empujar(): void {
-    if (!this.empujada) return;
-    const { cuerpo, desvio } = this.empujada;
-    const n = this.pasosHechos - this.pasoSoltada;
-    const { plataforma } = this;
-    if (plataforma && this.toca(cuerpo)) {
-      this.empujada = null;
-      return;
+    for (const { cuerpo, cementada } of this.soltadas) {
+      if (cementada || !cuerpo.isAwake()) continue;
+      const freno = this.toca(cuerpo) ? AMORTIGUA : 0;
+      cuerpo.setLinearDamping(freno);
+      cuerpo.setAngularDamping(freno);
     }
-    const base = plataforma ? posicionPlataforma(this.pasosHechos + 1, plataforma) - posicionPlataforma(this.pasosHechos, plataforma) : 0;
-    cuerpo.setLinearVelocity(new Vec2((desvio * parteDelDesvio(n) - base) / PASO, cuerpo.getLinearVelocity().y));
-    if (n >= PASOS_DESVIO && !plataforma) this.empujada = null;
+    if (this.plataforma) {
+      const [antes, luego] = [plataformaEn(this.pasosHechos, this.plataforma).v, plataformaEn(this.pasosHechos + 1, this.plataforma).v];
+      this.mundo.setGravity(new Vec2((antes - luego) / PASO, OPCIONES_MUNDO.gravity.y));
+    }
+    if (!this.enEspera || this.enEspera.tocado) return;
+    const a = this.vientoActual();
+    const { cuerpo } = this.enEspera.soltada;
+    if (a !== 0) cuerpo.applyForceToCenter(new Vec2(a * cuerpo.getMass(), 0));
   }
 
   /** Cambia la velocidad de la pieza que cuelga sin moverla: lo recorrido hasta aquí se guarda (I1). */
@@ -825,7 +836,7 @@ export class Partida {
 
   /** Velocidad de la pieza que se cuelga con el ritmo, el combo y el reloj de ahora (B1, I1). */
   private velocidadDeColgar(): number {
-    return velocidadDe(this.ritmo, { inicial: this.velocidadInicial, combo: this.marcador.combo, reloj: this.relojPiezas > 0, plataforma: this.plataforma !== undefined, racha: this.ventajas.racha, tope: this.ventajas.tope });
+    return velocidadDe(this.ritmo, { inicial: this.velocidadInicial, combo: this.marcador.combo, reloj: this.relojPiezas > 0, plataforma: this.plataforma !== undefined, racha: this.ventajas.racha, tope: this.ventajas.tope }) * pasoDe(this.piezaActual());
   }
 
   private objetivo(): number {
@@ -834,6 +845,19 @@ export class Partida {
     return objetivoDe(
       this.sobrePlataforma().map((s) => ({ x: s.cuerpo.getPosition().x, cima: s.fixture.getAABB(0).upperBound.y })),
     );
+  }
+
+  /** Lo que se ha quedado una pieza del centro de la que tiene debajo; en el suelo, del de la base o su columna. */
+  private distanciaAlCentro(soltada: Soltada): number {
+    const { x, y } = soltada.cuerpo.getPosition();
+    let debajo: Soltada | null = null;
+    for (let borde = soltada.cuerpo.getContactList(); borde; borde = borde.next ?? null) {
+      if (!borde.contact.isTouching()) continue;
+      const otra = this.soltadas.find((s) => s.cuerpo === borde!.other);
+      if (otra && otra.cuerpo.getPosition().y < y && (!debajo || otra.fixture.getAABB(0).upperBound.y > debajo.fixture.getAABB(0).upperBound.y)) debajo = otra;
+    }
+    if (debajo) return Math.abs(x - debajo.cuerpo.getPosition().x);
+    return Math.min(...(this.columnas.length > 0 ? this.columnas : [0]).map((c) => Math.abs(x - c)));
   }
 
   /**
@@ -848,11 +872,12 @@ export class Partida {
     this.enEspera = null;
     const pieza = this.secuencia.pieza(enEspera.indice);
     const { especial } = enEspera.soltada;
-    const { puntos, combo, vidaExtra } = this.marcador.colocar(enEspera.calidad, { dorada: especial === "dorada" });
+    const calidad = calidadDeSuelta(this.distanciaAlCentro(enEspera.soltada), this.turno, this.ventajas);
+    const { puntos, combo, vidaExtra } = this.marcador.colocar(calidad, { dorada: especial === "dorada" });
     this.colocadas.push(conEspecial({ forma: pieza.forma, color: pieza.color, ancho: pieza.ancho, alto: pieza.alto }, especial));
     this.indicesColocadas.push(enEspera.indice);
     const paso = this.pasosHechos;
-    this.eventos.push({ tipo: "colocada", paso, indice: enEspera.indice, calidad: enEspera.calidad, combo, puntos });
+    this.eventos.push({ tipo: "colocada", paso, indice: enEspera.indice, calidad, combo, puntos });
     if (especial === "dorada") this.eventos.push({ tipo: "especial", paso, especial, indice: enEspera.indice, efecto: MONEDAS_DORADA });
     else if (especial === "pegajosa") this.pegar(enEspera.soltada);
     else if (especial === "cemento" && !enEspera.soltada.cementada) {
@@ -864,8 +889,8 @@ export class Partida {
     for (const metros of this.marcador.medirAltura(this.alturaTorre(this.sobrePlataforma()))) {
       this.eventos.push({ tipo: "hito", paso, metros });
     }
-    this.pasarBandada(enEspera.soltada, enEspera.calidad);
-    this.recoger(enEspera.soltada);
+    this.pasarBandada(enEspera.soltada, calidad);
+    this.subirABordo();
   }
 
   /**
@@ -980,7 +1005,7 @@ export class Partida {
   private revisarObjetivo(): boolean {
     if (!this.objetivoNivel) return false;
     const m = this.marcador;
-    const marca = { piezas: m.piezas, altura: this.alturaTorre(this.sobrePlataforma()), perfectos: m.perfectos, combo: m.combo, puntos: m.puntos, objetos: this.objetos.filter((o) => o.recogido).length, bichos: this.aplastados, jefe: this.jefeVencido, torres: Math.min(...this.columnas.map((x) => this.cimaDeColumna(x).altura)) };
+    const marca = { piezas: m.piezas, altura: this.alturaTorre(this.sobrePlataforma()), perfectos: m.perfectos, combo: m.combo, puntos: m.puntos, balcones: this.balcones.filter((b) => b.subida).length, bichos: this.aplastados, jefe: this.jefeVencido, torres: Math.min(...this.columnas.map((x) => this.cimaDeColumna(x).altura)) };
     const estado = evaluarObjetivo(this.objetivoNivel, marca);
     if (estado === "sigue") return false;
     this.acabar(estado === "cumplido");
@@ -1214,16 +1239,16 @@ export class Partida {
     soltada.cuerpo.setLinearVelocity(new Vec2(lado * Math.min(EMPUJE_BANDADA, vuelco), 0));
   }
 
-  /** Los objetos a los que llega la pieza recién colocada. */
-  private recoger({ fixture }: Soltada): void {
-    const { lowerBound, upperBound } = fixture.getAABB(0);
-    for (const [i, o] of this.objetos.entries()) {
-      if (o.recogido) continue;
-      if (Math.max(lowerBound.y - o.y, o.y - upperBound.y) > ALCANCE_OBJETO) continue;
-      const suya = Math.abs((lowerBound.x + upperBound.x) / 2 - o.x) <= LADO_DE_COLUMNA;
-      if (Math.max(lowerBound.x - o.x, o.x - upperBound.x) > (suya ? ALCANCE_LADO : ALCANCE_OBJETO)) continue;
-      o.recogido = true;
-      this.eventos.push({ tipo: "recogido", paso: this.pasosHechos, objeto: i, x: o.x, y: o.y });
+  /** Quien espera en un balcón salta a la torre cuando su cima llega hasta allí. */
+  private subirABordo(): void {
+    if (this.balcones.every((b) => b.subida)) return;
+    const cima = this.ultimaDeArriba();
+    if (!cima) return;
+    const y = cima.fixture.getAABB(0).upperBound.y;
+    for (const [i, b] of this.balcones.entries()) {
+      if (b.subida || y < b.altura - SALTO_BALCON) continue;
+      b.subida = true;
+      this.eventos.push({ tipo: "aBordo", paso: this.pasosHechos, balcon: i, x: cima.cuerpo.getPosition().x, y });
     }
   }
 

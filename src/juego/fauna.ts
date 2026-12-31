@@ -1,9 +1,10 @@
 // Los bichos en pantalla (novena y décima versión): cómo es cada especie, cómo
-// llegan, se posan, pican, salen mareados o se asustan, la bandada que cruza y
-// los paquetes que hay que alcanzar. La simulación dice quién está y qué le pasa;
+// llegan, se posan, pican, salen mareados o se asustan y la bandada que cruza.
+// Lleva también los balcones (`balcones.ts`). La simulación dice quién está y qué le pasa;
 // aquí solo se dibuja. En metros, con la y hacia arriba.
 import type { TipoBicho } from "../logica/bichos.ts";
 import type { BichoVisible, EstadoPartida, Evento } from "../logica/simulacion.ts";
+import { Balcones } from "./balcones.ts";
 import { bola, cabo, destello, entre, linea, NIEVE, PAPEL, paso, poligono, TINTA, type C } from "./cine.ts";
 import { COLORES, mezclar, oscurecer } from "./temas.ts";
 
@@ -187,26 +188,6 @@ function aviso(c: C, x: number, y: number, t: number): void {
   bola(c, x, y - r * 0.45, 0.035, PAPEL);
 }
 
-/** Un paquete que alcanzar, colgado de su globo. `t`: para que se meza; con 0, quieto. */
-export function paquete(c: C, t: number, x: number, y: number, escala = 1): void {
-  c.save();
-  c.lineJoin = c.lineCap = "round";
-  c.translate(x, y + Math.sin(t * 2 + x * 3) * 0.05);
-  c.scale(escala, escala);
-  c.rotate(Math.sin(t * 1.6 + x) * 0.06);
-  cabo(c, [[0, 0.16], [0.05, 0.32], [0, 0.44]], 0.022);
-  bola(c, 0.03, 0.7, 0.22, oscurecer(COLORES.rosa, 0.35), 0, 0.26);
-  bola(c, 0, 0.72, 0.22, COLORES.rosa, 0.03, 0.26);
-  bola(c, -0.07, 0.82, 0.045, PAPEL, 0, 0.07);
-  poligono(c, COLORES.amarillo, [-0.18, -0.15, 0.18, -0.15, 0.18, 0.16, -0.18, 0.16], 0.03);
-  poligono(c, COLORES.turquesa, [-0.04, -0.15, 0.04, -0.15, 0.04, 0.16, -0.04, 0.16], 0);
-  poligono(c, COLORES.turquesa, [-0.18, -0.03, 0.18, -0.03, 0.18, 0.04, -0.18, 0.04], 0);
-  c.beginPath();
-  c.rect(-0.18, -0.15, 0.36, 0.31);
-  linea(c, 0.03);
-  c.restore();
-}
-
 type Animacion = { tipo: "mareado" | "huye" | "cruza" | "espantada"; desde: number; x: number; y: number; lado: number; especie: Especie; escala: number };
 const DURA_MS: Readonly<Record<Animacion["tipo"], number>> = { mareado: 2200, huye: 900, cruza: 1300, espantada: 1100 };
 /** Pasos que tarda en llegar a posarse. */
@@ -220,11 +201,13 @@ export type VistaFauna = { izquierda: number; derecha: number };
 export class Fauna {
   private animaciones: Animacion[] = [];
   private escenario = "puerto";
+  private readonly balcones = new Balcones();
 
   constructor(private readonly reducido: () => boolean) {}
 
   reiniciar(escenario: string): void {
     this.animaciones = [];
+    this.balcones.reiniciar();
     this.escenario = escenario;
   }
 
@@ -238,11 +221,22 @@ export class Fauna {
     }
   }
 
+  /** Alguien salta de su balcón a la torre. */
+  subirABordo({ balcon, x, y }: Extract<Evento, { tipo: "aBordo" }>, ahora: number, estado: EstadoPartida): void {
+    const b = estado.balcones?.[balcon];
+    if (b) this.balcones.saltar(balcon, b, x, y, ahora);
+  }
+
+  /** Con el contexto en metros del mundo, detrás de la torre. */
+  dibujarDetras(c: C, estado: EstadoPartida, ahora: number): void {
+    if (estado.balcones) this.balcones.detras(c, this.reducido() ? 0 : ahora / 1000, estado.balcones, this.escenario);
+  }
+
   /** Con el contexto en metros del mundo, encima de la torre. */
   dibujar(c: C, estado: EstadoPartida, ahora: number, vista: VistaFauna): void {
     const quieto = this.reducido();
     const t = quieto ? 0 : ahora / 1000;
-    for (const o of estado.objetos ?? []) if (!o.recogido) paquete(c, t, o.x + estado.plataforma, o.y, 1.3);
+    this.balcones.delante(c, ahora, estado.plataforma, quieto);
     if (estado.bicho) this.posado(c, t, estado.bicho, estado.plataforma, quieto);
     if (estado.bandada) this.acecha(c, t, estado.bandada, estado.altura, vista);
     this.animaciones = this.animaciones.filter((a) => ahora - a.desde < DURA_MS[a.tipo]);

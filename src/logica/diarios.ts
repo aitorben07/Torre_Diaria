@@ -36,6 +36,7 @@ export const UMBRALES: Readonly<Record<number, Umbrales>> = {
   2: { bronce: 550, plata: 2400, oro: 4000 },
   3: { bronce: 450, plata: 2600, oro: 6750 },
   4: { bronce: 500, plata: 2700, oro: 6800 },
+  5: { bronce: 500, plata: 2700, oro: 6800 },
 };
 
 /** Umbrales de las reglas actuales (`REGLAS`), los de las partidas nuevas. */

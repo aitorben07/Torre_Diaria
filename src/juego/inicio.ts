@@ -2,8 +2,9 @@
 // pieza que se mece en el gancho a la velocidad inicial. Es solo dibujo: no
 // hay física ni partida, así que no cuenta pasos ni cambia nada guardado.
 import { generarSecuencia, type Pieza } from "../logica/piezas.ts";
+import { CABLE, vaivenEn } from "../logica/movimiento.ts";
 import { VEL_INICIAL } from "../logica/ritmo.ts";
-import { posicionVaiven, RELOJ_PIEZAS, type EstadoPartida } from "../logica/simulacion.ts";
+import { AMPLITUD, MARCHA, RELOJ_PIEZAS, type EstadoPartida } from "../logica/simulacion.ts";
 
 /** Semilla de la pieza del inicio: siempre la misma, un cuadrado con ojos. */
 export const SEMILLA_INICIO = "inicio";
@@ -25,7 +26,7 @@ export type HuecoInicio = { abajo: number; arriba: number };
  * y nunca baja de `pieza.alto`.
  */
 export function estadoDeInicio(segundos: number, hueco: HuecoInicio): EstadoPartida {
-  const x = posicionVaiven(Math.max(0, segundos) * VEL_INICIAL, false);
+  const { x } = vaivenEn(Math.max(0, segundos) * VEL_INICIAL * MARCHA, false, AMPLITUD, VEL_INICIAL * MARCHA);
   // La caja va de y − alto/2 a y + alto/2 + GANCHO_SOBRE_PIEZA: su centro, en el del hueco.
   const y = Math.max(pieza.alto, (hueco.abajo + hueco.arriba) / 2 - GANCHO_SOBRE_PIEZA / 2);
   return {
@@ -39,7 +40,7 @@ export function estadoDeInicio(segundos: number, hueco: HuecoInicio): EstadoPart
     viento: 0,
     punteria: 0,
     plataforma: 0,
-    colgada: { pieza, x, y, angulo: 0, velocidad: VEL_INICIAL },
+    colgada: { pieza, x, y, angulo: x / CABLE, velocidad: VEL_INICIAL, kilos: 0 },
     cuerpos: [],
     guardada: null,
     reloj: { quedan: 0, total: RELOJ_PIEZAS, acabando: false },

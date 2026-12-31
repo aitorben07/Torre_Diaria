@@ -145,7 +145,7 @@ export type TipoEfecto =
   | "bicho-aplastado"
   | "bicho-tira"
   | "bandada"
-  | "recogido";
+  | "aBordo";
 
 export type OpcionesEfectos = {
   /** `prefers-reduced-motion: reduce`: sin sacudida ni destellos y la mitad de partículas. */
@@ -228,19 +228,19 @@ export class Efectos implements CapaEfectos {
     this.contar("soltada");
   }
 
-  /** La pieza toca la torre (o el muelle): aplastar, polvo y, según la calidad, anillo, chispas y texto. */
-  aterrizaje(pieza: Pieza, x: number, y: number, calidad: Calidad, combo: number, ahora: number): void {
+  /** La pieza toca la torre (o el muelle): se aplasta y levanta polvo, más cuanto más pesa (`peso`, de 0 a 1). */
+  aterrizaje(pieza: Pieza, x: number, y: number, peso: number, ahora: number): void {
     this.deformaciones.set(pieza, { tipo: "aterrizar", desde: ahora });
     const base = y - pieza.alto / 2;
     const azar = this.azar;
     const polvo: Particula[] = [];
-    for (let i = 0, n = this.cuantas(6 + Math.floor(azar() * 5)); i < n; i++) {
+    for (let i = 0, n = this.cuantas(4 + Math.floor(azar() * 3 + peso * 8)); i < n; i++) {
       const lado = i % 2 === 0 ? -1 : 1;
       polvo.push({
         tipo: "polvo",
         x: this.plataforma + x + lado * pieza.ancho * entreVisual(azar, 0.3, 0.5),
         y: base + 0.04,
-        vx: lado * entreVisual(azar, 0.6, 1.6),
+        vx: lado * entreVisual(azar, 0.6, 1.2 + peso),
         vy: entreVisual(azar, 0.2, 0.9),
         giro: 0,
         vgiro: 0,
@@ -252,6 +252,12 @@ export class Efectos implements CapaEfectos {
     }
     this.emitir(polvo);
     this.contar("aterrizaje");
+  }
+
+  /** Lo bien que ha quedado, al pararse: anillo, chispas y texto. */
+  private celebrar(pieza: Pieza, x: number, y: number, calidad: Calidad, combo: number, ahora: number): void {
+    const base = y - pieza.alto / 2;
+    const { azar } = this;
     if (calidad === "perfecto") {
       this.anillos.push({ x, y: base, desde: ahora });
       const chispas: Particula[] = [];
@@ -279,8 +285,10 @@ export class Efectos implements CapaEfectos {
     }
   }
 
-  /** La pieza cuenta como colocada: «+N» y, desde combo 3, confeti. */
-  colocada(calidad: Calidad, combo: number, puntos: number, x: number, y: number, ahora: number): void {
+  /** La pieza cuenta como colocada, con el centro en (x, y): lo bien que ha quedado, «+N» y, desde combo 3, confeti. */
+  colocada(pieza: Pieza, calidad: Calidad, combo: number, puntos: number, x: number, centro: number, ahora: number): void {
+    this.celebrar(pieza, x, centro, calidad, combo, ahora);
+    const y = centro + pieza.alto / 2;
     this.contar(`colocada-${calidad}`);
     if (puntos > 0) this.textos.push({ texto: `+${puntos}`, x: x + 1.5, y: y - 0.2, desde: ahora, vida: PUNTOS_MS, tipo: "puntos" });
     if (calidad === "perfecto" && combo >= COMBO_CONFETI) {
@@ -370,11 +378,11 @@ export class Efectos implements CapaEfectos {
     this.contar(que);
   }
 
-  /** Un paquete alcanzado (décima versión): papelitos y por cuántos va. */
-  recogido(x: number, y: number, texto: string, ahora: number): void {
+  /** Alguien sube a la torre desde su balcón: papelitos y cuántas van. */
+  aBordo(x: number, y: number, texto: string, ahora: number): void {
     this.estallar(x, y, [COLORES.rosa, COLORES.amarillo, COLORES.turquesa], 18, ahora);
     this.textos.push({ texto, x, y: y + 1.2, desde: ahora, vida: 1100, tipo: "especial" });
-    this.contar("recogido");
+    this.contar("aBordo");
   }
 
   /** Vida extra: el corazón vuela al HUD y un destello rosa. */

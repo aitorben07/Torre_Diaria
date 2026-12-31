@@ -49,7 +49,7 @@ const ESTADO: EstadoPartida = {
 /** Más cerca aún, por encima del muelle: el gancho o la estela con una pieza. */
 const VISTA_GRUA = { gancho: { anchoVista: 1.6, altoVista: 1.3, camara: 2.1 }, estela: { anchoVista: 2.2, altoVista: 1.9, camara: 1.9 } };
 const PIEZA_GRUA = pieza("bloque", 1.05, 0.7, 2);
-const COLGANDO: EstadoPartida = { ...ESTADO, colgada: { pieza: PIEZA_GRUA, x: 0, y: 0.45, angulo: 0, velocidad: 0 }, cuerpos: [] };
+const COLGANDO: EstadoPartida = { ...ESTADO, colgada: { pieza: PIEZA_GRUA, x: 0, y: 0.45, angulo: 0, velocidad: 0, kilos: 0 }, cuerpos: [] };
 const CAYENDO: EstadoPartida = { ...ESTADO, fase: "esperando", cuerpos: [{ pieza: PIEZA_GRUA, x: 0, y: 0.1, angulo: 0 }] };
 /** Marcas de la estela en su muestra. */
 const MARCAS_MUESTRA = 9;

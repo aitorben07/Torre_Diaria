@@ -6,8 +6,7 @@
 // duda o apunta a otro sitio. Con viento o plataforma (quinta versión, A4)
 // apunta a la puntería, compensando el viento solo en parte.
 import { crearGenerador, fechaDeDia } from "../src/logica/semilla.ts";
-import { balanceoDe, type OpcionGrua } from "../src/logica/grua.ts";
-import { AMPLITUD, AMPLITUD_TORRES, PASO, PASOS_CAIDA, pasosDeCaida, Partida, posicionPlataforma, posicionVaiven, type EstadoPartida, type OpcionesPartida, type OpcionPlataforma } from "../src/logica/simulacion.ts";
+import { AMPLITUD, AMPLITUD_TORRES, MARCHA, PASO, Partida, type EstadoPartida, type OpcionesPartida } from "../src/logica/simulacion.ts";
 
 export type Perfil = {
   nombre: string;
@@ -56,44 +55,35 @@ export type Medida = {
 /** Sueltas que miden la cadencia inicial: de la 1 a la 10. */
 export const SUELTAS_CADENCIA = 10;
 
-/** Pasos desde que aparece la pieza hasta que su centro pasa por `objetivo`. */
-export function pasosHastaObjetivo(objetivo: number, velocidad: number, desdeDerecha: boolean): number {
-  const distancia = desdeDerecha ? AMPLITUD - objetivo : objetivo + AMPLITUD;
-  return Math.round(distancia / (velocidad * PASO));
-}
-
 /**
- * Como `pasosHastaObjetivo`, con la plataforma en marcha desde el paso
- * `desde` (A4): el primer paso en que la pieza cruza `x` contando desde donde
- * estará la plataforma cuando la pieza llegue, y con el balanceo de la grúa. Si en dos idas y vueltas no pasa por ahí, el más cercano.
+ * Pasos que faltan para soltar la pieza que cuelga de modo que acabe en
+ * `blanco`, a la altura `cima`: el primero en que lo cruza dentro de dos idas y
+ * vueltas o, si no lo alcanza, el que más se acerca. Cuenta con su inercia, el
+ * viento, la grúa y la base móvil (`destinoDesde`).
  */
-export function pasosConPlataforma(x: number, velocidad: number, desdeDerecha: boolean, desde: number, plataforma: OpcionPlataforma | undefined, grua?: OpcionGrua, amplitud: number = AMPLITUD, caida: number = PASOS_CAIDA): number {
-  const distancia = (n: number) => posicionVaiven(n * velocidad * PASO, desdeDerecha, amplitud) + balanceoDe(desde + n, grua) - posicionPlataforma(desde + n + caida, plataforma) - x;
-  const limite = Math.ceil((8 * amplitud) / (velocidad * PASO));
-  let cercano = 0;
+export function pasosHasta(partida: Partida, blanco: number, cima: number, velocidad: number, amplitud: number = AMPLITUD): number {
+  const distancia = (n: number) => partida.destinoDesde(partida.pasos + n, cima) - blanco;
+  const limite = Math.ceil((8 * amplitud) / (velocidad * MARCHA * PASO));
+  let [cercano, minima, ahora] = [0, Infinity, distancia(0)];
   for (let n = 0; n < limite; n++) {
-    const [ahora, luego] = [distancia(n), distancia(n + 1)];
+    const luego = distancia(n + 1);
     if (ahora === 0 || ahora * luego < 0) return Math.abs(ahora) <= Math.abs(luego) ? n : n + 1;
-    if (Math.abs(luego) < Math.abs(distancia(cercano))) cercano = n + 1;
+    if (Math.abs(luego) < minima) [cercano, minima] = [n + 1, Math.abs(luego)];
+    ahora = luego;
   }
   return cercano;
 }
 
 /**
- * A dónde apunta (décima versión): al objetivo de siempre; con columnas, a la
- * que más falta hace; y con un bicho posado, lo justo hacia él para que la
+ * A dónde apunta (décima versión): al objetivo de siempre; con dos torres, a la
+ * más baja; y con un bicho posado, lo justo hacia él para que la
  * pieza lo pille.
  */
-export function blancoDe({ objetivo, columnas, objetos, bicho, colgada }: EstadoPartida): number {
+export function blancoDe({ objetivo, columnas, bicho, colgada }: EstadoPartida): number {
   let blanco = objetivo;
   if (columnas?.length) {
-    // La columna con un objeto pendiente al que le falta menos, o la torre más baja.
-    const falta = columnas.map((c) => c.altura);
-    if (objetos) {
-      const pendientes = objetos.filter((o) => !o.recogido).sort((a, b) => a.y - b.y);
-      const cerca = pendientes[0] ? [...columnas].sort((a, b) => Math.abs(a.x - pendientes[0]!.x) - Math.abs(b.x - pendientes[0]!.x))[0]! : columnas[0]!;
-      blanco = cerca.x;
-    } else blanco = columnas[falta.indexOf(Math.min(...falta))]!.x;
+    const alturas = columnas.map((c) => c.altura);
+    blanco = columnas[alturas.indexOf(Math.min(...alturas))]!.x;
   }
   if (bicho && colgada) {
     const hueco = Math.abs(bicho.x - blanco) - colgada.pieza.ancho / 2 + 0.08;
@@ -102,11 +92,10 @@ export function blancoDe({ objetivo, columnas, objetos, bicho, colgada }: Estado
   return blanco;
 }
 
-/** Pasos que tarda en caer la pieza hasta donde apunta: con columnas, según la altura de la suya. */
-function caidaHasta({ columnas, colgada }: EstadoPartida, x: number): number {
-  if (!columnas?.length || !colgada) return PASOS_CAIDA;
-  const { altura } = columnas.reduce((mejor, c) => (Math.abs(c.x - x) < Math.abs(mejor.x - x) ? c : mejor));
-  return pasosDeCaida(colgada.y - colgada.pieza.alto / 2 - altura);
+/** La cima a la que va: con columnas, la de la suya. */
+function cimaHacia({ columnas, altura }: EstadoPartida, x: number): number {
+  if (!columnas?.length) return altura;
+  return columnas.reduce((mejor, c) => (Math.abs(c.x - x) < Math.abs(mejor.x - x) ? c : mejor)).altura;
 }
 
 /**
@@ -130,11 +119,10 @@ export function jugarConPerfil(semilla: string, perfil: Perfil, opciones: Opcion
     if (!colgada) {
       pasoToque = null;
     } else if (pasoToque === null) {
-      // La pieza aparece en un extremo: el de la derecha si está en x > 0.
-      const apunta = blancoDe(estado) - viento * perfil.compensa;
-      const alObjetivo = opciones.plataforma || opciones.grua || opciones.torres
-        ? pasosConPlataforma(apunta, colgada.velocidad, colgada.x > 0, partida.pasos, opciones.plataforma, opciones.grua, opciones.torres ? AMPLITUD_TORRES : AMPLITUD, caidaHasta(estado, apunta))
-        : pasosHastaObjetivo(apunta, colgada.velocidad, colgada.x > 0);
+      // El viento se compensa solo en parte: lo que falte, se va con él.
+      const blanco = blancoDe(estado);
+      const apunta = blanco + viento * (1 - perfil.compensa);
+      const alObjetivo = pasosHasta(partida, apunta, cimaHacia(estado, blanco), colgada.velocidad, opciones.torres ? AMPLITUD_TORRES : AMPLITUD);
       const error = Math.round(((azar() * 2 - 1) * perfil.errorMs) / (PASO * 1000));
       pasoToque = colocadas >= hastaPiezas ? partida.pasos : partida.pasos + Math.max(1, alObjetivo + error);
       if (colgada.especial) especiales++;

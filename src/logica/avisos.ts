@@ -26,7 +26,7 @@ export const AVISOS = [
   "hielo",
 ] as const;
 /** Las novedades de la décima y la undécima versión: ya no caben en `vistos` y van en `v7.avisos`. */
-export const NOVEDADES = ["grua", "paquetes", "despistada", "pica", "bandada", "jefe", "torres"] as const;
+export const NOVEDADES = ["grua", "balcones", "despistada", "pica", "bandada", "jefe", "torres"] as const;
 export type Novedad = (typeof NOVEDADES)[number];
 export type Aviso = (typeof AVISOS)[number] | Novedad;
 

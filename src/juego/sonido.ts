@@ -202,8 +202,8 @@ export class Sonido {
     for (let i = 0; i < 3; i++) this.tono(SOL4, DO4, i * 0.11, 0.002, 0.05, 0.3);
   }
 
-  /** Un paquete alcanzado: dos notas que suben. */
-  recogido(): void {
+  /** Alguien sube a la torre: dos notas que suben. */
+  aBordo(): void {
     this.marimba(784, 0, 0.2, 0.3);
     this.marimba(1047, 0.1, 0.35, 0.32);
   }
@@ -219,8 +219,9 @@ export class Sonido {
   }
 
   /** Aterrizar: golpe de madera afinado, de Sol 3 a Do 3 en 140 ms, con un toque de marimba en Do 4. */
-  toc(): void {
-    this.tono(SOL3, DO3, 0, 0.004, 0.14, 0.45);
+  toc(peso = 0.5): void {
+    const grave = 1.3 - 0.6 * peso;
+    this.tono(SOL3 * grave, DO3 * grave, 0, 0.004, 0.11 + 0.06 * peso, 0.35 + 0.2 * peso);
     this.marimba(DO4, 0, 0.07, 0.12);
   }
 

@@ -6,7 +6,7 @@
 // La quinta versión (C) añade dos mundos de 15 niveles, cada uno con su
 // mecánica: la Ciudad, con viento, y las Nubes, con plataforma móvil; la
 // sexta, el Glaciar, con piezas de hielo. La décima los rehace con grúa,
-// paquetes, bichos y jefes. Los propone `scripts/generar-niveles.ts` y los comprueba `medir:niveles`.
+// balcones, bichos y jefes. Los propone `scripts/generar-niveles.ts` y los comprueba `medir:niveles`.
 import { premioNivel } from "./economia.ts";
 import type { Progreso } from "./progreso.ts";
 import type { OpcionBichos } from "./bichos.ts";
@@ -53,8 +53,8 @@ export type Nivel = {
   grua?: OpcionGrua;
   /** Bichos que vienen a la torre (décima versión). */
   bichos?: OpcionBichos;
-  /** Paquetes que alcanzar (décima versión). */
-  objetos?: OpcionesPartida["objetos"];
+  /** Balcones donde esperan las amigas (duodécima versión). */
+  balcones?: OpcionesPartida["balcones"];
   /** Dos bases en vez de una (undécima versión). */
   torres?: OpcionesPartida["torres"];
   /**
@@ -93,8 +93,8 @@ const PICA: OpcionBichos = { carpintero: { desde: 1.5, cada: 4 } };
 const BANDADA: OpcionBichos = { bandada: { desde: 1.5, cada: 3 } };
 /** Las dos bases de los niveles con dos torres (undécima versión): la pieza las cruza a las dos en cada pasada. */
 export const DOS_TORRES: readonly Base[] = [{ x: -1.9, medio: 1.1 }, { x: 1.9, medio: 1.1 }];
-/** Los paquetes que alcanzar, `[x, altura]`: los que comparten x van en la misma columna. */
-const paquetes = (...o: Array<[number, number]>): Pick<Nivel, "objetivo" | "objetos"> => ({ objetivo: { tipo: "objetos", objetos: o.length }, objetos: o.map(([x, y]) => ({ x, y })) });
+/** Balcones a esas alturas, de abajo arriba. */
+export const balcones = (...alturas: number[]): Required<Pick<Nivel, "objetivo" | "balcones">> => ({ objetivo: { tipo: "balcones", balcones: alturas.length }, balcones: alturas });
 
 // Décima versión: la tabla se rehace para que cada 3 a 5 niveles haya algo
 // nuevo, que primero se enseña solo y luego se mezcla, y cada mundo acaba en
@@ -106,20 +106,20 @@ const FILAS: Fila[] = [
   { vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "piezas", piezas: 5 }, p1: 100, p2: 150, p3: 200 },
   { vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "altura", metros: 3 }, p1: 50, p2: 70, p3: 100 },
   { vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "perfectos", perfectos: 4 }, p1: 8, p2: 6, p3: 5 },
-  // Puerto: paquetes (4), grúa (6), el despistado (7), base móvil (8), paquetes con grúa (9) y el primer jefe (10).
-  { semilla: "nivel-4-1", vidas: 3, velocidad: 1.1, formas: "faciles", ...paquetes([-1.1, 1.5], [1.1, 2.4], [-1.1, 3.3]), p1: 12, p2: 10, p3: 9 },
+  // Puerto: balcones (4), grúa (6), el despistado (7), base móvil (8), balcones con grúa (9) y el primer jefe (10).
+  { semilla: "nivel-4-1", vidas: 3, velocidad: 1.1, formas: "faciles", ...balcones(1.6, 3.2, 4.8), p1: 12, p2: 10, p3: 9 },
   { vidas: 3, velocidad: 1.0, formas: "todas", objetivo: { tipo: "combo", combo: 4 }, p1: 8, p2: 6, p3: 5 },
   { semilla: "nivel-6-1", vidas: 3, velocidad: 1.2, formas: "todas", objetivo: { tipo: "altura", metros: 7 }, grua: G1, p1: 500, p2: 650, p3: 700 },
   { semilla: "nivel-7-1", vidas: 3, velocidad: 1.2, formas: "faciles", objetivo: { tipo: "bichos", bichos: 3 }, bichos: DESPISTADO, p1: 12, p2: 10, p3: 9 },
   { semilla: "nivel-8-1", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "piezas", piezas: 12 }, plataforma: P04, p1: 450, p2: 600, p3: 650 },
-  { semilla: "nivel-9-25", vidas: 3, velocidad: 1.7, formas: "todas", ...paquetes([-1.1, 1.8], [1.1, 2.8], [-1.1, 3.8], [1.1, 4.8]), grua: G1, p1: 16, p2: 14, p3: 13 },
+  { semilla: "nivel-9-25", vidas: 3, velocidad: 1.7, formas: "todas", ...balcones(2, 3.5, 5, 6.5), grua: G1, p1: 16, p2: 14, p3: 13 },
   { semilla: "nivel-10-1", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "jefe" }, bichos: { jefe: { desde: 5, vidas: 3 } }, p1: 16, p2: 14, p3: 13 },
   // Ciudad, con viento: 11 a 13 lo enseñan; después, el que pica (14) y la bandada (18), y se mezclan con lo del Puerto.
   { semilla: "nivel-11-1", vidas: 3, velocidad: 1.3, formas: "faciles", objetivo: { tipo: "piezas", piezas: 10 }, viento: { fuerza: 0.25 }, p1: 400, p2: 500, p3: 550 },
   { semilla: "nivel-12-1", vidas: 3, velocidad: 1.3, formas: "todas", objetivo: { tipo: "altura", metros: 6 }, viento: { fuerza: 0.25 }, p1: 400, p2: 500, p3: 550 },
   { semilla: "nivel-13-1", vidas: 3, velocidad: 1.3, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 8 }, viento: { fuerza: 0.25 }, p1: 12, p2: 10, p3: 9 },
   { semilla: "nivel-14-1", vidas: 3, velocidad: 1.1, formas: "faciles", objetivo: { tipo: "bichos", bichos: 2 }, viento: { fuerza: 0.25 }, bichos: PICA, p1: 16, p2: 14, p3: 13 },
-  { semilla: "nivel-15-170", vidas: 3, velocidad: 1.5, formas: "todas", ...paquetes([1.1, 1.6], [-1.1, 2.8], [1.1, 3.6]), viento: { fuerza: 0.4 }, p1: 15, p2: 13, p3: 12 },
+  { semilla: "nivel-15-170", vidas: 3, velocidad: 1.5, formas: "todas", ...balcones(2, 4, 6), viento: { fuerza: 0.4 }, p1: 15, p2: 13, p3: 12 },
   { semilla: "nivel-16-51", vidas: 3, velocidad: 1.3, formas: "todas", objetivo: { tipo: "puntos", puntos: 700 }, viento: { fuerza: 0.4 }, bichos: { despistada: { desde: 2, cada: 4 } }, p1: 18, p2: 16, p3: 15 },
   { semilla: "nivel-17-6", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "piezas", piezas: 18 }, viento: { fuerza: 0.4 }, grua: G2, p1: 500, p2: 650, p3: 1200 },
   { semilla: "nivel-18-26", vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 12 }, viento: { fuerza: 0.25 }, bichos: BANDADA, p1: 17, p2: 15, p3: 13 },
@@ -127,12 +127,12 @@ const FILAS: Fila[] = [
   { semilla: "nivel-20-1", vidas: 3, velocidad: 1.3, formas: "faciles", objetivo: { tipo: "torres", metros: 3 }, torres: DOS_TORRES, viento: { fuerza: 0.25 }, p1: 14, p2: 12, p3: 11 },
   { semilla: "nivel-21-9", vidas: 2, velocidad: 1.5, formas: "todas", objetivo: { tipo: "combo", combo: 7 }, viento: { fuerza: 0.4 }, plataforma: P04, p1: 11, p2: 9, p3: 8 },
   { semilla: "nivel-22-4", vidas: 3, velocidad: 1.7, formas: "todas", objetivo: { tipo: "bichos", bichos: 5 }, viento: { fuerza: 0.55 }, bichos: { ...DESPISTADO, ...PICA }, p1: 18, p2: 16, p3: 15 },
-  { semilla: "nivel-23-31", vidas: 2, velocidad: 1.6, formas: "todas", ...paquetes([-1.1, 2], [1.1, 3], [-1.1, 4], [1.1, 4.8]), viento: { fuerza: 0.4 }, grua: G2, p1: 16, p2: 14, p3: 13 },
+  { semilla: "nivel-23-31", vidas: 2, velocidad: 1.6, formas: "todas", ...balcones(2, 4, 6, 8), viento: { fuerza: 0.4 }, grua: G2, p1: 16, p2: 14, p3: 13 },
   { semilla: "nivel-24-5", vidas: 3, velocidad: 1.8, formas: "todas", objetivo: { tipo: "torres", metros: 5 }, torres: DOS_TORRES, viento: { fuerza: 0.4 }, p1: 19, p2: 17, p3: 16 },
   { semilla: "nivel-25-6", vidas: 3, velocidad: 2, formas: "todas", objetivo: { tipo: "jefe" }, viento: { fuerza: 0.55 }, bichos: { ...BANDADA, jefe: { desde: 6, vidas: 4 } }, p1: 24, p2: 19, p3: 18 },
   // Nubes: la base móvil, cada vez más larga, con todo lo anterior.
   { semilla: "nivel-26-1", vidas: 3, velocidad: 1.4, formas: "faciles", objetivo: { tipo: "altura", metros: 7 }, plataforma: P04, p1: 550, p2: 700, p3: 750 },
-  { semilla: "nivel-27-1", vidas: 3, velocidad: 1.4, formas: "faciles", ...paquetes([-1.1, 1.6], [1.1, 2.4]), plataforma: P04, p1: 11, p2: 9, p3: 8 },
+  { semilla: "nivel-27-1", vidas: 3, velocidad: 1.4, formas: "faciles", ...balcones(2, 4), plataforma: P04, p1: 11, p2: 9, p3: 8 },
   { semilla: "nivel-28-3", vidas: 3, velocidad: 1.4, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 8 }, plataforma: P04, p1: 12, p2: 10, p3: 9 },
   { semilla: "nivel-29-2", vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "piezas", piezas: 16 }, plataforma: P06, grua: G1, p1: 500, p2: 650, p3: 950 },
   { semilla: "nivel-30-54", vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "bichos", bichos: 5 }, plataforma: P06, bichos: { ...DESPISTADO, ...PICA }, p1: 17, p2: 15, p3: 14 },
@@ -149,13 +149,13 @@ const FILAS: Fila[] = [
   // Glaciar: el hielo, una de cada 4 piezas, de cada 3 y de cada 2; el jefe lo junta todo.
   { semilla: "nivel-41-1", vidas: 3, velocidad: 1.2, formas: "faciles", objetivo: { tipo: "altura", metros: 7 }, hielo: hielo(4), p1: 300, p2: 400, p3: 450 },
   { semilla: "nivel-42-1", vidas: 3, velocidad: 1.3, formas: "todas", objetivo: { tipo: "piezas", piezas: 12 }, hielo: hielo(4), p1: 500, p2: 650, p3: 700 },
-  { semilla: "nivel-43-1", vidas: 3, velocidad: 1.2, formas: "faciles", ...paquetes([1.1, 1.8], [-1.1, 2.6]), hielo: hielo(4), p1: 11, p2: 9, p3: 8 },
+  { semilla: "nivel-43-1", vidas: 3, velocidad: 1.2, formas: "faciles", ...balcones(2, 4, 6), hielo: hielo(4), p1: 11, p2: 9, p3: 8 },
   { semilla: "nivel-44-32", vidas: 2, velocidad: 1.6, formas: "todas", objetivo: { tipo: "bichos", bichos: 5 }, hielo: hielo(3), bichos: { ...DESPISTADO, ...PICA }, p1: 17, p2: 15, p3: 14 },
   { semilla: "nivel-45-17", vidas: 2, velocidad: 1.7, formas: "todas", objetivo: { tipo: "puntos", puntos: 1000 }, hielo: hielo(3), grua: G1, p1: 25, p2: 23, p3: 17 },
   { semilla: "nivel-46-6", vidas: 3, velocidad: 1.3, formas: "todas", objetivo: { tipo: "combo", combo: 8 }, hielo: hielo(3), p1: 12, p2: 10, p3: 9 },
   { semilla: "nivel-47-7", vidas: 1, velocidad: 1.5, formas: "todas", objetivo: { tipo: "piezas", piezas: 16 }, viento: { fuerza: 0.4 }, hielo: hielo(3), bichos: PICA, p1: 700, p2: 900, p3: 1050 },
   { semilla: "nivel-48-16", vidas: 2, velocidad: 1.5, formas: "todas", objetivo: { tipo: "perfectos", perfectos: 14 }, hielo: hielo(3), bichos: BANDADA, p1: 19, p2: 17, p3: 16 },
-  { semilla: "nivel-49-5", vidas: 2, velocidad: 1.7, formas: "todas", ...paquetes([-1.1, 2], [1.1, 3], [-1.1, 4], [1.1, 5]), viento: { fuerza: 0.4 }, plataforma: P06, hielo: hielo(3), grua: G2, p1: 16, p2: 14, p3: 13 },
+  { semilla: "nivel-49-5", vidas: 2, velocidad: 1.7, formas: "todas", ...balcones(2, 4, 6, 8), viento: { fuerza: 0.4 }, plataforma: P06, hielo: hielo(3), grua: G2, p1: 16, p2: 14, p3: 13 },
   { semilla: "nivel-50-2", vidas: 3, velocidad: 2, formas: "todas", objetivo: { tipo: "torres", metros: 6 }, torres: DOS_TORRES, hielo: hielo(2), p1: 27, p2: 21, p3: 20 },
   { semilla: "nivel-51-2", vidas: 3, velocidad: 1.5, formas: "todas", objetivo: { tipo: "bichos", bichos: 5 }, viento: { fuerza: 0.25 }, hielo: hielo(2), bichos: { ...DESPISTADO, ...PICA }, p1: 17, p2: 15, p3: 14 },
   { semilla: "nivel-52-164", vidas: 3, velocidad: 1.6, formas: "todas", objetivo: { tipo: "puntos", puntos: 1100 }, hielo: hielo(2), bichos: BANDADA, p1: 21, p2: 19, p3: 17 },
@@ -228,7 +228,7 @@ export function opcionesDeNivel(deLaTabla: Nivel, derrotas: number = 0): Opcione
   if (nivel.hielo) opciones.hielo = nivel.hielo;
   if (nivel.grua) opciones.grua = nivel.grua;
   if (nivel.bichos) opciones.bichos = nivel.bichos;
-  if (nivel.objetos) opciones.objetos = nivel.objetos;
+  if (nivel.balcones) opciones.balcones = nivel.balcones;
   if (nivel.torres) opciones.torres = nivel.torres;
   if (nivel.numero >= NIVEL_GUARDAR) opciones.guardar = true;
   // Sin piezas especiales hasta el nivel 4 (H1, Anexo G).
@@ -333,7 +333,7 @@ export function textoObjetivo(nivel: Pick<Nivel, "objetivo" | "vidas">, idioma: 
   else if (o.tipo === "perfectos") frase = t(idioma, "objetivoPerfectos", { n: o.perfectos });
   else if (o.tipo === "combo") frase = t(idioma, "objetivoCombo", { n: o.combo });
   else if (o.tipo === "puntos") frase = t(idioma, "objetivoPuntos", { n: o.puntos });
-  else if (o.tipo === "objetos") frase = t(idioma, "objetivoObjetos", { n: o.objetos });
+  else if (o.tipo === "balcones") frase = t(idioma, "objetivoBalcones", { n: o.balcones });
   else if (o.tipo === "bichos") frase = t(idioma, "objetivoBichos", { n: o.bichos });
   else if (o.tipo === "jefe") frase = t(idioma, "objetivoJefe");
   else if (o.tipo === "torres") frase = t(idioma, "objetivoTorres", { m: o.metros });
@@ -350,7 +350,7 @@ export function textoMeta(nivel: Pick<Nivel, "objetivo">, idioma: Idioma = "es")
   if (o.tipo === "perfectos") return t(idioma, "metaPerfectos", { n: o.perfectos });
   if (o.tipo === "combo") return t(idioma, "metaCombo", { n: o.combo });
   if (o.tipo === "puntos") return t(idioma, "metaPuntos", { n: o.puntos });
-  if (o.tipo === "objetos") return t(idioma, "metaObjetos", { n: o.objetos });
+  if (o.tipo === "balcones") return t(idioma, "metaBalcones", { n: o.balcones });
   if (o.tipo === "bichos") return t(idioma, "metaBichos", { n: o.bichos });
   if (o.tipo === "jefe") return t(idioma, "metaJefe");
   if (o.tipo === "torres") return t(idioma, "metaTorres", { m: o.metros });

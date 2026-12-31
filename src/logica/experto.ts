@@ -49,6 +49,11 @@ const UMBRALES_EXPERTO: Readonly<Record<number, Readonly<Record<Mecanica, Umbral
     plataforma: { bronce: 400, plata: 1950, oro: 4150 },
     ambas: { bronce: 350, plata: 1950, oro: 5800 },
   },
+  5: {
+    viento: { bronce: 250, plata: 1600, oro: 6900 },
+    plataforma: { bronce: 400, plata: 1950, oro: 4150 },
+    ambas: { bronce: 350, plata: 1950, oro: 5800 },
+  },
 };
 
 /** Puntos de cada medalla del día `dia`, con las reglas con que se jugó (una versión desconocida usa las actuales). */
