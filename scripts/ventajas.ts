@@ -17,6 +17,8 @@ export const PARTIDAS = 30;
 export const INTENTOS = 20;
 /** Con 20 intentos, un nivel cambia 3 o 4 victorias por puro azar: los que bajan se repasan con estos antes de darlos por malos. */
 export const INTENTOS_REPASO = 300;
+/** Partidas con que se repasan los puntos que se pasan de `SUBIDA_MAX`. */
+export const PARTIDAS_REPASO = 300;
 export const SUBIDA_MAX = 0.15;
 export const BAJADA_MAX = 2;
 

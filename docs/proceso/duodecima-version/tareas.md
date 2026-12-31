@@ -15,7 +15,7 @@ Origen: revisión del usuario de las versiones novena a undécima («me gusta, p
 
 ## B. Los paquetes pasan a ser balcones
 
-9. A cada lado de la torre hay algo propio del lugar (faro, edificio, islotes o acantilado) con balcones. En cada uno espera una de las amigas de la historia y hay que construir hasta ella: cuando la torre llega a su lado, salta a bordo.
+9. A la izquierda de la torre (a la derecha están los botones) hay algo propio del lugar (faro, edificio, islotes o acantilado) con balcones. En cada uno espera una de las amigas de la historia y hay que construir hasta ella: cuando la torre llega a su lado, salta a bordo.
 10. Se entiende sin explicarlo: el balcón señala su altura, el siguiente se distingue y nada tapa las piezas.
 
 ## C. Ajuste

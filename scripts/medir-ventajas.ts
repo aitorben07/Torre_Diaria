@@ -8,7 +8,7 @@ import { nivelPorNumero, NIVELES, opcionesDeNivel, type Nivel } from "../src/log
 import { mediana, PERFILES } from "./duracion.ts";
 import { conEquipo, conExtra, jugadasDe, MINUTOS_AL_DIA, simular, type Equipo } from "./economia.ts";
 import { HILOS, jugarRepartido, type Tarea } from "./reparto.ts";
-import { bajaDemasiado, COMBINACIONES, combinacionesDeJuego, INTENTOS, INTENTOS_REPASO, nivelesQueBajan, nombreEquipo, PARTIDAS, SIN_VENTAJAS, subida, SUBIDA_MAX } from "./ventajas.ts";
+import { bajaDemasiado, COMBINACIONES, combinacionesDeJuego, INTENTOS, INTENTOS_REPASO, nivelesQueBajan, nombreEquipo, PARTIDAS, PARTIDAS_REPASO, SIN_VENTAJAS, subida, SUBIDA_MAX } from "./ventajas.ts";
 
 const opcion = (nombre: string) => process.argv.find((a) => a.startsWith(`--${nombre}=`))?.slice(nombre.length + 3);
 const hilos = Number(opcion("hilos") ?? HILOS);
@@ -35,9 +35,23 @@ if (solo !== "niveles") {
     return { equipo: nombreEquipo(equipo), puntos: mediana(muestra.map((m) => m.puntos)), monedasAlDia };
   });
   const base = cifras[0]!;
-  for (const { equipo, puntos, monedasAlDia } of cifras) {
+  // Con `PARTIDAS` la mediana de los puntos baila hasta un 30 %: lo que se pasa se repasa con muchas más.
+  const repasados = new Map<string, number>();
+  const medianaRepaso = async (equipo: Equipo): Promise<number> => {
+    const ventajas = JSON.stringify(conEquipo({}, equipo));
+    if (!repasados.has(ventajas)) {
+      const tareas = Array.from({ length: PARTIDAS_REPASO }, (_, i): Tarea => ({ semilla: `repaso-${i + 1}`, perfil: medio.nombre, opciones: conEquipo({}, equipo) }));
+      repasados.set(ventajas, mediana((await jugarRepartido(tareas, hilos)).map((m) => m.puntos)));
+    }
+    return repasados.get(ventajas)!;
+  };
+  for (const [i, { equipo, puntos, monedasAlDia }] of cifras.entries()) {
     const suben = { puntos: subida(puntos, base.puntos), monedas: subida(monedasAlDia, base.monedasAlDia) };
     console.log(JSON.stringify({ equipo, puntos, puntosPct: porCiento(suben.puntos), monedasAlDia, monedasPct: porCiento(suben.monedas) }));
+    if (suben.puntos > SUBIDA_MAX) {
+      suben.puntos = subida(await medianaRepaso(equipos[i]!), await medianaRepaso(SIN_VENTAJAS));
+      console.log(JSON.stringify({ repaso: equipo, puntosPct: porCiento(suben.puntos), partidas: PARTIDAS_REPASO }));
+    }
     for (const [que, parte] of Object.entries(suben)) if (parte > SUBIDA_MAX) fallos.push(`${equipo}: ${que} +${porCiento(parte)} %`);
   }
 }
