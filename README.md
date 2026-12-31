@@ -46,9 +46,9 @@ Diseño completo en [`docs/diseno/diseno-juego.md`](docs/diseno/diseno-juego.md)
 
   | Mecánica | Bronce | Plata | Oro |
   |---|---|---|---|
-  | Viento | 400 | 850 | 1.400 |
-  | Plataforma | 400 | 1.250 | 1.950 |
-  | Las dos | 500 | 1.000 | 2.000 |
+  | Viento | 350 | 850 | 1.450 |
+  | Plataforma | 450 | 1.550 | 1.900 |
+  | Las dos | 500 | 1.450 | 2.000 |
 
   Son los de las reglas 5 (2026-12-31). Los intentos guardados con las reglas 4 conservan los suyos.
 

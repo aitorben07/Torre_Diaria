@@ -1477,7 +1477,7 @@ function reaccionar(actual: Partida, eventos: Evento[]): void {
     } else if (evento.tipo === "aBordo") {
       const balcones = estado.balcones ?? [];
       fauna.subirABordo(evento, ahora, estado);
-      efectos.aBordo(evento.x, evento.y, { x: BALCON_X + 0.5 - estado.plataforma, y: balcones[evento.balcon]!.altura + 0.6 }, `${balcones.filter((b) => b.subida).length}/${balcones.length}`, ahora);
+      efectos.aBordo(evento.x, evento.y, { x: BALCON_X + 0.5 - estado.plataforma, y: balcones[evento.balcon]!.altura - 0.95 }, `${balcones.filter((b) => b.subida).length}/${balcones.length}`, ahora);
       sonido.aBordo();
       haptica.vibrar("perfecto");
     }

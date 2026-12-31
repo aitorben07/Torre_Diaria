@@ -447,6 +447,22 @@ body {
   transform: none;
 }
 
+/* En los niveles de una pantalla baja la carga cuelga a la altura de la barra: también baja. */
+@media (max-height: 37.5rem) and (orientation: portrait) {
+  #juego[data-modo="nivel"] .barra-objetos {
+    top: auto;
+    bottom: 0.5rem;
+    transform: none;
+  }
+}
+
+/* Con el móvil tumbado sobra sitio a los lados: la barra sale de la columna. */
+@media (max-height: 30rem) and (orientation: landscape) {
+  .barra-objetos {
+    right: calc(50% - var(--columna) / 2 - 4.6rem);
+  }
+}
+
 #juego:not([data-estado="jugando"]) .barra-objetos {
   display: none;
 }

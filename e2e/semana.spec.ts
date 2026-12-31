@@ -70,7 +70,7 @@ test("llegar a la meta da el premio una vez, lo dice en el fin y la tarjeta ense
   await expect(page.locator("#semana-progreso .lleva")).toHaveText(`0/${META}`);
   await page.getByRole("button", { name: JUGAR }).click();
   await expect(juego(page)).toHaveAttribute("data-modo", "semana");
-  await jugarHastaElFin(page, false, { centradas: 9 });
+  await jugarHastaElFin(page, false, { centradas: 12 });
   const puntos = Number(await juego(page).getAttribute("data-puntos"));
   expect(puntos).toBeGreaterThanOrEqual(META);
   await expect(page.locator("#fin-logro")).toHaveText(`¡Meta de la semana! +${PREMIO_SEMANA} monedas`);

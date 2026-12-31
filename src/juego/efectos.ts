@@ -378,9 +378,13 @@ export class Efectos implements CapaEfectos {
     this.contar(que);
   }
 
-  /** Alguien sube a la torre desde su balcón: papelitos y cuántas van. */
+  /**
+   * Alguien sube a la torre desde su balcón: papelitos y cuántas van. Quita el
+   * rótulo del perfecto, que la taparía al saltar; quedan el anillo, los puntos y el combo.
+   */
   aBordo(x: number, y: number, balcon: { x: number; y: number }, texto: string, ahora: number): void {
     this.estallar(x, y, [COLORES.rosa, COLORES.amarillo, COLORES.turquesa], 18, ahora);
+    this.textos = this.textos.filter((t) => t.tipo !== "perfecto");
     this.textos.push({ texto, ...balcon, desde: ahora, vida: 1100, tipo: "especial" });
     this.contar("aBordo");
   }

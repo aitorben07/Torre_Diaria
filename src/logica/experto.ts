@@ -51,9 +51,9 @@ const UMBRALES_EXPERTO: Readonly<Record<number, Readonly<Record<Mecanica, Umbral
   },
   // Con inercia, pesos y viento de verdad: el oro es la mediana del experto.
   5: {
-    viento: { bronce: 400, plata: 850, oro: 1400 },
-    plataforma: { bronce: 400, plata: 1250, oro: 1950 },
-    ambas: { bronce: 500, plata: 1000, oro: 2000 },
+    viento: { bronce: 350, plata: 850, oro: 1450 },
+    plataforma: { bronce: 450, plata: 1550, oro: 1900 },
+    ambas: { bronce: 500, plata: 1450, oro: 2000 },
   },
 };
 
