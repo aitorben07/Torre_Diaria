@@ -51,6 +51,8 @@ export const PLATAFORMA_ALTO = 1;
 export const AMPLITUD = 2.6;
 /** Hueco entre la cima de la torre y la base de la pieza que cuelga. */
 export const HUECO_COLGADA = 1.8;
+/** Pasos que tarda en caer `HUECO_COLGADA`: con base móvil, se apunta a donde estará entonces. */
+export const PASOS_CAIDA = 36;
 
 /** Espera mínima y máxima, en pasos, antes de que aparezca la siguiente pieza. */
 export const ESPERA_MIN = 20;
@@ -105,7 +107,7 @@ export type EstadoPartida = {
   objetivo: number;
   /** Desvío del viento, en metros y con signo, de la pieza de este turno (A1, `viento.ts`); 0 sin viento. */
   viento: number;
-  /** x donde hay que soltar para caer en el objetivo: `objetivo − viento` (A1). */
+  /** x donde hay que soltar para caer en el objetivo: `objetivo − viento`, y con base móvil, menos lo que ella se mueve mientras (A2 de la novena). */
   punteria: number;
   /**
    * x de la plataforma móvil en metros (A2); 0 sin ella. Las demás x del
@@ -384,7 +386,7 @@ export class Partida {
   private readonly viento: OpcionViento | undefined;
   private readonly plataforma: OpcionPlataforma | undefined;
   private readonly hielo: OpcionHielo | undefined;
-  /** Pieza que cae con viento y los metros que se desvía (A1); `null` sin viento o acabado el desvío. */
+  /** Pieza que cae con viento o con base móvil y los metros que la desvía el viento (A1); `null` sin ellos o al acabar. */
   private empujada: { cuerpo: Body; desvio: number } | null = null;
 
   constructor(semilla: string, opciones: OpcionesPartida = {}) {
@@ -432,7 +434,7 @@ export class Partida {
     const pieza = this.piezaActual();
     const objetivo = this.objetivo();
     const xColgada = this.xColgada();
-    const desvio = this.desvioActual();
+    const desvio = this.desvioActual() + this.derivaActual();
     const calidad = calidadDeSuelta(Math.abs(xColgada + desvio - objetivo), this.turno, this.ventajas);
     const x = calidad === "perfecto" ? objetivo - desvio : xColgada;
     const destino = calidad === "perfecto" ? objetivo : xColgada + desvio;
@@ -446,7 +448,8 @@ export class Partida {
     });
     const soltada: Soltada = { pieza, cuerpo, fixture, cementada: false, especial: this.especialActual(), hielo, indice: this.indice };
     this.soltadas.push(soltada);
-    this.empujada = desvio !== 0 ? { cuerpo, desvio } : null;
+    const viento = this.desvioActual();
+    this.empujada = viento !== 0 || this.plataforma ? { cuerpo, desvio: viento } : null;
     this.yaGuardada = false;
     this.ritmo = siguienteRitmo(this.ritmo, "soltada");
     this.relojAcabado = this.relojPiezas === 1;
@@ -574,7 +577,7 @@ export class Partida {
       combo: this.marcador.combo,
       objetivo,
       viento,
-      punteria: objetivo - viento,
+      punteria: objetivo - viento - this.derivaActual(),
       plataforma: posicionPlataforma(this.pasosHechos, this.plataforma),
       colgada:
         this.faseActual === "apuntando"
@@ -660,16 +663,32 @@ export class Partida {
   }
 
   /**
+   * Lo que se apartará la pieza de la torre mientras cae (novena versión): cae
+   * recta en el mundo y es la base la que se mueve. 0 sin base móvil.
+   */
+  private derivaActual(): number {
+    return posicionPlataforma(this.pasosHechos, this.plataforma) - posicionPlataforma(this.pasosHechos + PASOS_CAIDA, this.plataforma);
+  }
+
+  /**
    * Empuje del viento en este paso de la caída (A1): se pone la velocidad
    * horizontal que recorre su parte del desvío, y 0 al acabar. Solo se llama
    * a planck con viento. La pieza aún no ha tocado nada: cae `HUECO_COLGADA`.
+   * Con base móvil, además, la velocidad contraria a la suya hasta que toca
+   * algo: la física va en las coordenadas de la base, y así la pieza cae recta.
    */
   private empujar(): void {
     if (!this.empujada) return;
     const { cuerpo, desvio } = this.empujada;
     const n = this.pasosHechos - this.pasoSoltada;
-    cuerpo.setLinearVelocity(new Vec2((desvio * parteDelDesvio(n)) / PASO, cuerpo.getLinearVelocity().y));
-    if (n >= PASOS_DESVIO) this.empujada = null;
+    const { plataforma } = this;
+    if (plataforma && this.toca(cuerpo)) {
+      this.empujada = null;
+      return;
+    }
+    const base = plataforma ? posicionPlataforma(this.pasosHechos + 1, plataforma) - posicionPlataforma(this.pasosHechos, plataforma) : 0;
+    cuerpo.setLinearVelocity(new Vec2((desvio * parteDelDesvio(n) - base) / PASO, cuerpo.getLinearVelocity().y));
+    if (n >= PASOS_DESVIO && !plataforma) this.empujada = null;
   }
 
   /** Cambia la velocidad de la pieza que cuelga sin moverla: lo recorrido hasta aquí se guarda (I1). */
@@ -756,15 +775,14 @@ export class Partida {
     const enEspera = this.enEspera;
     if (!enEspera || enEspera.soltada.especial !== "cemento" || enEspera.soltada.cementada) return;
     const { cuerpo } = enEspera.soltada;
-    if (!enEspera.tocado) {
-      for (let borde = cuerpo.getContactList(); borde; borde = borde.next ?? null) {
-        if (borde.contact.isTouching()) {
-          enEspera.tocado = true;
-          break;
-        }
-      }
-    }
+    enEspera.tocado ||= this.toca(cuerpo);
     if (enEspera.tocado && this.lenta(enEspera.soltada)) this.cementarDesde(enEspera.soltada);
+  }
+
+  /** ¿Toca algo el cuerpo? */
+  private toca(cuerpo: Body): boolean {
+    for (let borde = cuerpo.getContactList(); borde; borde = borde.next ?? null) if (borde.contact.isTouching()) return true;
+    return false;
   }
 
   /** ¿Va más despacio que `UMBRAL_CEMENTO`, en línea y en giro? (C17) */

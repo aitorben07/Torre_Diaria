@@ -39,15 +39,15 @@ export function opcionesExperto(dia: number): OpcionesPartida {
 /**
  * Umbrales por versión de las reglas, como `UMBRALES` del reto clásico, y por
  * mecánica: las medianas del novato difieren un 41 % entre una y otra. Medidos
- * con `npm run medir:experto` (días 1 a 30, el 2026-12-25): bronce, la mediana
+ * con `npm run medir:experto` (días 1 a 30, el 2026-12-31): bronce, la mediana
  * del novato; plata, la del medio; oro, el percentil 25 del experto;
  * redondeados a 50 hacia abajo.
  */
 const UMBRALES_EXPERTO: Readonly<Record<number, Readonly<Record<Mecanica, Umbrales>>>> = {
   4: {
     viento: { bronce: 250, plata: 1600, oro: 6900 },
-    plataforma: { bronce: 350, plata: 1750, oro: 6850 },
-    ambas: { bronce: 300, plata: 1900, oro: 6500 },
+    plataforma: { bronce: 400, plata: 1950, oro: 4150 },
+    ambas: { bronce: 350, plata: 1950, oro: 5800 },
   },
 };
 

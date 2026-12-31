@@ -18,6 +18,7 @@ import {
 } from "../logica/simulacion.ts";
 import { crearAzarVisual, entreVisual } from "./efectos.ts";
 import { pintarAdorno } from "./adornos.ts";
+import { pintarEquipaje } from "./equipaje.ts";
 import { pintarGancho, Rastro } from "./grua.ts";
 import { tx } from "./idioma.ts";
 import { COLORES, ESCENARIO_PUERTO, ESPECIALES_DIBUJO, FAMILIA, HIELO_DIBUJO, TEMA_RISO, mezclar, oscurecer, type Escenario, type Tema } from "./temas.ts";
@@ -1782,6 +1783,10 @@ export class Lienzo {
       c.restore();
     }
     centro();
+    // Con los temas sin textura propia, equipaje (novena versión); en piedra, solo su relieve.
+    const equipaje = !tema.textura && !especial && !hielo;
+    if (equipaje && !piedra) pintarEquipaje(c, pieza, tema.piezas[pieza.color] ?? COLORES.papelOscuro, tema.contorno, ruta);
+    if (equipaje && piedra) pintarEquipaje(c, pieza, tema.piedra, oscurecer(tema.piedra, 0.45), ruta, true);
     if (piedra) {
       // Vetas de piedra en la base cementada, siempre las mismas para cada pieza.
       const azar = crearAzarVisual(Math.round(pieza.ancho * 1000 + pieza.alto * 7));
@@ -2193,15 +2198,16 @@ export class Lienzo {
     this.inclinacion += (inclinacionObjetivo - this.inclinacion) * 0.15;
     const ganchoY = y + pieza.alto / 2 + 0.22;
 
-    // Guía tenue sobre la cima, en la x del objetivo.
+    // Guía tenue sobre la cima, en la x del objetivo; con base móvil, donde estará al llegar la pieza.
+    const guia = estado.punteria + estado.viento;
     ctx.save();
     ctx.strokeStyle = COLORES.tinta;
     ctx.globalAlpha = 0.28;
     ctx.lineWidth = 0.03;
     ctx.setLineDash([0.14, 0.14]);
     ctx.beginPath();
-    ctx.moveTo(estado.objetivo, estado.altura + 0.1);
-    ctx.lineTo(estado.objetivo, y - pieza.alto / 2 - 0.15);
+    ctx.moveTo(guia, estado.altura + 0.1);
+    ctx.lineTo(guia, y - pieza.alto / 2 - 0.15);
     ctx.stroke();
     ctx.restore();
 

@@ -36,8 +36,8 @@ import { escribirTextosFijos, formatearAltura, formatearPuntos, idiomaActual, id
 import { acreditarCompra, productoDisponible, productoPorId } from "../logica/tienda.ts";
 import { Bucle, PASO_MS, VigilanteFotogramas } from "./bucle.ts";
 import { PanelTienda, vaciarMensaje } from "./tienda.ts";
-import { ESCENAS, type NombreEscena } from "./escenas.ts";
-import { Historia } from "./historia.ts";
+import type { NombreEscena } from "./escenas.ts";
+import { Historia, NOMBRES_ESCENAS } from "./historia.ts";
 import { Tutorial } from "./introduccion.ts";
 import { PanelNiveles } from "./mapa.ts";
 import { opcionesDePerdida, perdidaAbierta, perdidaPorNumero, rescatar, semillaPerdida } from "../logica/perdidas.ts";
@@ -375,7 +375,7 @@ let pelicula: NombreEscena[] = [];
 
 /** Las escenas ya vistas, seguidas (octava versión). */
 function verPelicula(): void {
-  const [primera, ...resto] = (Object.keys(ESCENAS) as NombreEscena[]).filter((e) => guardado.actual.v7.escenas.includes(e));
+  const [primera, ...resto] = NOMBRES_ESCENAS.filter((e) => guardado.actual.v7.escenas.includes(e));
   pelicula = resto;
   actuar({ tipo: "verHistoria", escena: primera ?? "puerto" });
 }
@@ -457,6 +457,7 @@ function prepararInicio(): void {
   pintarInicioActual();
   // La primera partida empieza con la historia: que su música esté ya aquí.
   if (!guardado.actual.v7.escenas.includes("puerto")) musica.precargar("historia-puerto");
+  void historia.precargar();
 }
 
 /** Pausa (E3): la partida se queda quieta con su panel; en el reto diario, sin «Inicio» (R-3). */

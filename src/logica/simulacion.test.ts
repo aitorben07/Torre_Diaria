@@ -935,6 +935,33 @@ describe("plataforma móvil (A2, quinta versión)", () => {
     }
   });
 
+  it("la pieza cae recta en el mundo: no sigue a la plataforma, y sobre la guía cae en el objetivo (novena versión)", () => {
+    for (const plataforma of [{ amplitud: 0.4, velocidad: 0.2 }, LARGA]) {
+      const partida = new Partida(SEMILLA, { plataforma });
+      let caidas = 0;
+      while (caidas < 6 && !partida.terminada) {
+        if (!sobrePunteria(partida)) {
+          partida.paso();
+          continue;
+        }
+        partida.soltar();
+        const nace = partida.estado();
+        const enMundo = nace.cuerpos.at(-1)!.x + nace.plataforma;
+        for (let n = 0; n < 30; n++) {
+          partida.paso();
+          const { cuerpos, plataforma: base } = partida.estado();
+          expect(cuerpos.at(-1)!.x + base).toBeCloseTo(enMundo, 6);
+        }
+        for (let n = 0; n < 10; n++) partida.paso();
+        const { cuerpos } = partida.estado();
+        const destino = partida.tomarEventos().find((e) => e.tipo === "soltada");
+        expect(Math.abs(cuerpos.at(-1)!.x - (destino as { destino: number }).destino)).toBeLessThan(0.05);
+        caidas++;
+      }
+      expect(caidas).toBe(6);
+    }
+  });
+
   it("la torre y las cementadas siguen a la plataforma sin deslizar: la misma posición relativa tras 600 pasos", () => {
     const { partida } = jugarCon((p) => sobrePunteria(p), MAX_DINAMICAS + 3, { plataforma: LARGA });
     // A que se duerma la torre; después, 600 pasos con la plataforma en marcha.
@@ -1027,38 +1054,38 @@ describe("plataforma móvil (A2, quinta versión)", () => {
 
   it("prueba dorada con plataforma: una partida fija da siempre los mismos valores", () => {
     const opciones: OpcionesPartida = { plataforma: { amplitud: 0.6, velocidad: 0.3 }, modo: "nivel" };
-    const toques = [142, 311, 459, 588, 738, 894, 1060, 1252, 1635, 1817];
+    const toques = [136, 315, 476, 615, 756, 905, 1069, 1234, 1384, 1514];
     expect(resumen(jugar("nivel-26", toques, opciones))).toEqual({
-      puntos: 395,
+      puntos: 550,
       piezas: 10,
-      perfectos: 9,
-      vidas: 2,
-      pasos: 2418,
-      altura: 6.082897,
+      perfectos: 10,
+      vidas: 3,
+      pasos: 2115,
+      altura: 8.025763,
       indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
       ultimas: [
-        { x: -0.039434, y: 4.637182, angulo: 0.001557 },
-        { x: -0.040564, y: 5.401216, angulo: 0.001812 },
-        { x: -0.041536, y: 5.930782, angulo: 0.001941 },
+        { x: 0.020046, y: 6.493741, angulo: -0.001581 },
+        { x: 0.043791, y: 7.343393, angulo: -0.00193 },
+        { x: 0.100537, y: 7.873089, angulo: -0.002258 },
       ],
     });
   });
 
   it("prueba dorada con viento y plataforma: una partida fija da siempre los mismos valores", () => {
     const opciones: OpcionesPartida = { viento: { fuerza: 0.4 }, plataforma: LARGA, modo: "nivel" };
-    const toques = [148, 327, 464, 594, 735, 899, 1077, 1255, 1428, 1558];
+    const toques = [140, 329, 485, 637, 765, 925, 1089, 1286, 1447, 1595];
     expect(resumen(jugar("nivel-38", toques, opciones))).toEqual({
-      puntos: 415,
+      puntos: 550,
       piezas: 10,
-      perfectos: 9,
+      perfectos: 10,
       vidas: 3,
-      pasos: 2159,
-      altura: 8.227157,
+      pasos: 2196,
+      altura: 8.223101,
       indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
       ultimas: [
-        { x: 0.36001, y: 5.935703, angulo: -0.014166 },
-        { x: 0.331696, y: 6.861003, angulo: -0.014339 },
-        { x: 0.314274, y: 7.796205, angulo: -0.014446 },
+        { x: -0.021792, y: 5.937578, angulo: 0.001482 },
+        { x: 0.02988, y: 6.862435, angulo: 0.001452 },
+        { x: 0.108215, y: 7.797389, angulo: 0.001462 },
       ],
     });
   });
@@ -1219,26 +1246,27 @@ describe("guardar pieza (A3, quinta versión)", () => {
 
 describe("doradas anteriores a la sexta versión (impacto, J9)", () => {
   // Fijadas con el código de la v5, antes de tocar la simulación: sin opciones nuevas, todo sigue igual.
+  // La del experto se volvió a fijar en la novena: con base móvil, la pieza ya cae recta.
   it("reto experto con viento, plataforma y guardar", () => {
     const opciones: OpcionesPartida = { vidas: 3, velocidad: 1.5, modo: "reto", guardar: true, viento: { fuerza: 0.25 }, plataforma: { amplitud: 0.4, velocidad: 0.2 } };
     const toques = [119, 250, 396, 513, 686, 814, 876, 1008, 1433, 1564, 1703, 1856];
     const ayudas: Ayuda[] = [{ paso: 437, tipo: "guardar" }];
     const r = jugar("experto|2026-12-27", toques, { ...opciones, ayudas });
     expect(resumen(r)).toEqual({
-      puntos: 240,
-      piezas: 11,
-      perfectos: 7,
+      puntos: 140,
+      piezas: 10,
+      perfectos: 2,
       vidas: 1,
       pasos: 2457,
-      altura: 4.065887,
-      indices: [0, 1, 2, 4, 5, 6, 8, 9, 10, 11, 12],
+      altura: 1.863104,
+      indices: [0, 1, 2, 3, 4, 5, 7, 8, 9, 11],
       ultimas: [
-        { x: 0.003794, y: 2.027299, angulo: -0.002211 },
-        { x: 0.197199, y: 3.14648, angulo: -0.003974 },
-        { x: 0.200527, y: 3.92624, angulo: -0.005025 },
+        { x: -1.828973, y: 0.42914, angulo: 9.4e-05 },
+        { x: -1.636859, y: 1.320258, angulo: -0.003995 },
+        { x: 1.720844, y: 0.655407, angulo: -0.002042 },
       ],
     });
-    expect([r.monedas, r.victoria, r.terminada]).toEqual([28, false, false]);
+    expect([r.monedas, r.victoria, r.terminada]).toEqual([12, false, false]);
   });
 
   it("nivel con viento y guardar pieza", () => {

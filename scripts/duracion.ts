@@ -6,7 +6,7 @@
 // duda o apunta a otro sitio. Con viento o plataforma (quinta versión, A4)
 // apunta a la puntería, compensando el viento solo en parte.
 import { crearGenerador, fechaDeDia } from "../src/logica/semilla.ts";
-import { AMPLITUD, PASO, Partida, posicionPlataforma, posicionVaiven, type OpcionesPartida, type OpcionPlataforma } from "../src/logica/simulacion.ts";
+import { AMPLITUD, PASO, PASOS_CAIDA, Partida, posicionPlataforma, posicionVaiven, type OpcionesPartida, type OpcionPlataforma } from "../src/logica/simulacion.ts";
 
 export type Perfil = {
   nombre: string;
@@ -63,11 +63,11 @@ export function pasosHastaObjetivo(objetivo: number, velocidad: number, desdeDer
 
 /**
  * Como `pasosHastaObjetivo`, con la plataforma en marcha desde el paso
- * `desde` (A4): el primer paso en que la pieza cruza `x`, en el sistema de la
- * plataforma. Si en dos idas y vueltas no pasa por ahí, el más cercano.
+ * `desde` (A4): el primer paso en que la pieza cruza `x` contando desde donde
+ * estará la plataforma cuando la pieza llegue. Si en dos idas y vueltas no pasa por ahí, el más cercano.
  */
 export function pasosConPlataforma(x: number, velocidad: number, desdeDerecha: boolean, desde: number, plataforma: OpcionPlataforma): number {
-  const distancia = (n: number) => posicionVaiven(n * velocidad * PASO, desdeDerecha) - posicionPlataforma(desde + n, plataforma) - x;
+  const distancia = (n: number) => posicionVaiven(n * velocidad * PASO, desdeDerecha) - posicionPlataforma(desde + n + PASOS_CAIDA, plataforma) - x;
   const limite = Math.ceil((8 * AMPLITUD) / (velocidad * PASO));
   let cercano = 0;
   for (let n = 0; n < limite; n++) {

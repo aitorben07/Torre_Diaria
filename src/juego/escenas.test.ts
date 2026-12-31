@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import VOCES from "../musica/voces.json";
 import { camaraEn } from "./cine.ts";
 import { ESCENAS, type NombreEscena } from "./escenas.ts";
-import { iris } from "./historia.ts";
+import { iris } from "./proyector.ts";
 
 describe("la historia (octava versión)", () => {
   it("cada escena tiene sus voces: en orden, de una de las cuatro cajas y sin pasarse del final", () => {

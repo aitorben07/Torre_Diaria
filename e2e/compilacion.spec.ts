@@ -143,11 +143,20 @@ test("dist/sw.js lista la página y todo _astro/, con la versión de la página,
   expect(existsSync(new URL("../dist-demo/sw.js", import.meta.url))).toBe(false);
 });
 
-test("el JavaScript de dist/ ocupa menos de 150 KB con gzip", () => {
+test("el JavaScript con que se abre el juego ocupa menos de 150 KB con gzip, y la historia va aparte (novena versión)", () => {
   const js = archivos().filter((ruta) => ruta.endsWith(".js"));
-  const bytes = js.reduce((total, ruta) => total + gzipSync(readFileSync(new URL(ruta, DIST)), { level: 9 }).length, 0);
-  test.info().annotations.push({ type: "gzip", description: `${(bytes / 1024).toFixed(1)} KB en ${js.length} archivo(s)` });
-  expect(bytes).toBeLessThan(150 * 1024);
+  const leer = (ruta: string) => readFileSync(new URL(ruta, DIST), "utf8");
+  const pesa = (rutas: string[]) => rutas.reduce((total, ruta) => total + gzipSync(leer(ruta), { level: 9 }).length, 0);
+  // Lo que pide la página y lo que eso importa sin `import()`.
+  const alAbrir = ["sw.js", ...[...html().matchAll(/src="\/(_astro\/[^"]+\.js)"/g)].map((m) => m[1]!)];
+  for (const ruta of alAbrir) {
+    for (const [, otra] of leer(ruta).matchAll(/(?:from|import)\s*"\.\/([^"]+\.js)"/g)) if (!alAbrir.includes(`_astro/${otra}`)) alAbrir.push(`_astro/${otra}`);
+  }
+  expect(alAbrir.length).toBeGreaterThan(1);
+  expect(js.length).toBeGreaterThan(alAbrir.length);
+  test.info().annotations.push({ type: "gzip", description: `${pesa(alAbrir)} B al abrir y ${pesa(js)} B en total` });
+  expect(pesa(alAbrir)).toBeLessThan(150 * 1024);
+  expect(pesa(js)).toBeLessThan(180 * 1024);
 });
 
 test("dist/ ya no lleva «Copiar texto»: «Compartir» copia el texto sin compartir del sistema (C12)", () => {

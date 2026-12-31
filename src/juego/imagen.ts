@@ -11,6 +11,7 @@ import { fechaDeDia } from "../logica/semilla.ts";
 import { formatearAltura, formatearNumero, t, type Idioma } from "../logica/idioma.ts";
 import { idiomaActual } from "./idioma.ts";
 import { pintarAdornoEspecial, pintarOjosEspecial, rutaPieza } from "./dibujo.ts";
+import { pintarEquipaje } from "./equipaje.ts";
 import { RUTA_ESTRELLA } from "./mapa.ts";
 import { colorCielo, COLORES, ESPECIALES_DIBUJO, FAMILIA, oscurecer, type Escenario, type Tema } from "./temas.ts";
 
@@ -226,6 +227,7 @@ function dibujarTorre(ctx: CanvasRenderingContext2D, datos: DatosImagen): void {
     ctx.fillStyle = color;
     ctx.fill(ruta);
     if (pieza.especial) pintarAdornoEspecial(ctx, pieza, pieza.especial, ruta);
+    else if (!tema.textura) pintarEquipaje(ctx, pieza, color, tema.contorno, ruta);
     ctx.lineWidth = Math.max(0.035, 4 / k);
     ctx.lineJoin = "round";
     ctx.strokeStyle = especial?.contorno ?? tema.contorno;

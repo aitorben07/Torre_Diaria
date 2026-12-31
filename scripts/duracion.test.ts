@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AMPLITUD, PASO, posicionPlataforma, posicionVaiven } from "../src/logica/simulacion.ts";
+import { AMPLITUD, PASO, PASOS_CAIDA, posicionPlataforma, posicionVaiven } from "../src/logica/simulacion.ts";
 import { jugarConPerfil, medirPerfil, pasosConPlataforma, pasosHastaObjetivo, PERFILES } from "./duracion.ts";
 
 const perfil = (nombre: string) => PERFILES.find((p) => p.nombre === nombre)!;
@@ -41,7 +41,7 @@ describe("jugadores simulados (B4)", () => {
           expect(Math.abs(pasosConPlataforma(x, velocidad, derecha, 0, { amplitud: 1e-9, velocidad: 1e-9 }) - pasosHastaObjetivo(x, velocidad, derecha))).toBeLessThanOrEqual(1);
           for (const desde of [0, 133, 401]) {
             const n = pasosConPlataforma(x, velocidad, derecha, desde, plataforma);
-            const distancia = (i: number) => Math.abs(posicionVaiven(i * velocidad * PASO, derecha) - posicionPlataforma(desde + i, plataforma) - x);
+            const distancia = (i: number) => Math.abs(posicionVaiven(i * velocidad * PASO, derecha) - posicionPlataforma(desde + i + PASOS_CAIDA, plataforma) - x);
             const margen = (velocidad + plataforma.velocidad) / 120 + 1e-9;
             expect(distancia(n)).toBeLessThanOrEqual(margen);
             for (let i = 0; i < n - 1; i++) expect(distancia(i)).toBeGreaterThan(margen / 2);
