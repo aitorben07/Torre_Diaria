@@ -90,6 +90,7 @@ export const ui = {
   botonCerrarAjustes: () => elemento<HTMLButtonElement>("cerrar-ajustes"),
   avisoToque: () => elemento("aviso-toque"),
   avisoEspecial: () => elemento("aviso-especial"),
+  finMascota: () => elemento<HTMLCanvasElement>("fin-mascota"),
   reto: () => elemento("reto"),
   avisoReto: () => elemento("aviso-reto"),
   comparacion: () => elemento("comparacion"),

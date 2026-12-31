@@ -229,6 +229,7 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
         </section>
 
         <section id="fin" class="panel columna" aria-labelledby="fin-titulo" hidden>
+          <canvas id="fin-mascota" width="64" height="64"></canvas>
           <h2 id="fin-titulo"></h2>
           <p class="marcador" aria-hidden="true"><span id="fin-numero" class="numero"></span> <span id="fin-unidad"></span></p>
           <p id="fin-puntos" class="solo-lectores"></p>
@@ -647,6 +648,8 @@ const pilotes = MUELLE.pilotes.map((x) => `M${x} ${MUELLE.tablero.y + MUELLE.tab
             </svg>
             <p data-t="tutorial3">Si algo cae al agua, pierdes una vida. Tienes 3.</p>
           </div>
+          {/* La mascota (novena versión) dice el texto de arriba, que va en su bocadillo. */}
+          <canvas id="tutorial-mascota" width="96" height="96"></canvas>
           <p id="tutorial-cuenta" class="suave" aria-live="polite"></p>
           <div class="acciones">
             <button id="tutorial-siguiente" type="button" class="principal" data-t="tutorialSiguiente">Siguiente</button>

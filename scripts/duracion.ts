@@ -6,7 +6,8 @@
 // duda o apunta a otro sitio. Con viento o plataforma (quinta versión, A4)
 // apunta a la puntería, compensando el viento solo en parte.
 import { crearGenerador, fechaDeDia } from "../src/logica/semilla.ts";
-import { AMPLITUD, PASO, PASOS_CAIDA, Partida, posicionPlataforma, posicionVaiven, type OpcionesPartida, type OpcionPlataforma } from "../src/logica/simulacion.ts";
+import { balanceoDe, type OpcionGrua } from "../src/logica/grua.ts";
+import { AMPLITUD, AMPLITUD_TORRES, PASO, PASOS_CAIDA, Partida, posicionPlataforma, posicionVaiven, type EstadoPartida, type OpcionesPartida, type OpcionPlataforma } from "../src/logica/simulacion.ts";
 
 export type Perfil = {
   nombre: string;
@@ -64,11 +65,11 @@ export function pasosHastaObjetivo(objetivo: number, velocidad: number, desdeDer
 /**
  * Como `pasosHastaObjetivo`, con la plataforma en marcha desde el paso
  * `desde` (A4): el primer paso en que la pieza cruza `x` contando desde donde
- * estará la plataforma cuando la pieza llegue. Si en dos idas y vueltas no pasa por ahí, el más cercano.
+ * estará la plataforma cuando la pieza llegue, y con el balanceo de la grúa. Si en dos idas y vueltas no pasa por ahí, el más cercano.
  */
-export function pasosConPlataforma(x: number, velocidad: number, desdeDerecha: boolean, desde: number, plataforma: OpcionPlataforma): number {
-  const distancia = (n: number) => posicionVaiven(n * velocidad * PASO, desdeDerecha) - posicionPlataforma(desde + n + PASOS_CAIDA, plataforma) - x;
-  const limite = Math.ceil((8 * AMPLITUD) / (velocidad * PASO));
+export function pasosConPlataforma(x: number, velocidad: number, desdeDerecha: boolean, desde: number, plataforma: OpcionPlataforma | undefined, grua?: OpcionGrua, amplitud: number = AMPLITUD): number {
+  const distancia = (n: number) => posicionVaiven(n * velocidad * PASO, desdeDerecha, amplitud) + balanceoDe(desde + n, grua) - posicionPlataforma(desde + n + PASOS_CAIDA, plataforma) - x;
+  const limite = Math.ceil((8 * amplitud) / (velocidad * PASO));
   let cercano = 0;
   for (let n = 0; n < limite; n++) {
     const [ahora, luego] = [distancia(n), distancia(n + 1)];
@@ -76,6 +77,29 @@ export function pasosConPlataforma(x: number, velocidad: number, desdeDerecha: b
     if (Math.abs(luego) < Math.abs(distancia(cercano))) cercano = n + 1;
   }
   return cercano;
+}
+
+/**
+ * A dónde apunta (décima versión): al objetivo de siempre; con columnas, a la
+ * que más falta hace; y con un bicho posado, lo justo hacia él para que la
+ * pieza lo pille.
+ */
+export function blancoDe({ objetivo, columnas, objetos, bicho, colgada }: EstadoPartida): number {
+  let blanco = objetivo;
+  if (columnas?.length) {
+    // La columna con un objeto pendiente al que le falta menos, o la torre más baja.
+    const falta = columnas.map((c) => c.altura);
+    if (objetos) {
+      const pendientes = objetos.filter((o) => !o.recogido).sort((a, b) => a.y - b.y);
+      const cerca = pendientes[0] ? [...columnas].sort((a, b) => Math.abs(a.x - pendientes[0]!.x) - Math.abs(b.x - pendientes[0]!.x))[0]! : columnas[0]!;
+      blanco = cerca.x;
+    } else blanco = columnas[falta.indexOf(Math.min(...falta))]!.x;
+  }
+  if (bicho && colgada) {
+    const hueco = Math.abs(bicho.x - blanco) - colgada.pieza.ancho / 2 + 0.08;
+    if (hueco > 0) blanco += Math.sign(bicho.x - blanco) * hueco;
+  }
+  return blanco;
 }
 
 /**
@@ -94,14 +118,15 @@ export function jugarConPerfil(semilla: string, perfil: Perfil, opciones: Opcion
   let pasoDecima: number | null = null;
   let especiales = 0;
   while (!partida.terminada && partida.pasos < MAX_PASOS) {
-    const { colgada, objetivo, viento } = partida.estado();
+    const estado = partida.estado();
+    const { colgada, viento } = estado;
     if (!colgada) {
       pasoToque = null;
     } else if (pasoToque === null) {
       // La pieza aparece en un extremo: el de la derecha si está en x > 0.
-      const apunta = objetivo - viento * perfil.compensa;
-      const alObjetivo = opciones.plataforma
-        ? pasosConPlataforma(apunta, colgada.velocidad, colgada.x > 0, partida.pasos, opciones.plataforma)
+      const apunta = blancoDe(estado) - viento * perfil.compensa;
+      const alObjetivo = opciones.plataforma || opciones.grua || opciones.torres
+        ? pasosConPlataforma(apunta, colgada.velocidad, colgada.x > 0, partida.pasos, opciones.plataforma, opciones.grua, opciones.torres ? AMPLITUD_TORRES : AMPLITUD)
         : pasosHastaObjetivo(apunta, colgada.velocidad, colgada.x > 0);
       const error = Math.round(((azar() * 2 - 1) * perfil.errorMs) / (PASO * 1000));
       pasoToque = colocadas >= hastaPiezas ? partida.pasos : partida.pasos + Math.max(1, alObjetivo + error);

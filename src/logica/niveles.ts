@@ -326,6 +326,10 @@ export function textoObjetivo(nivel: Pick<Nivel, "objetivo" | "vidas">, idioma: 
   else if (o.tipo === "perfectos") frase = t(idioma, "objetivoPerfectos", { n: o.perfectos });
   else if (o.tipo === "combo") frase = t(idioma, "objetivoCombo", { n: o.combo });
   else if (o.tipo === "puntos") frase = t(idioma, "objetivoPuntos", { n: o.puntos });
+  else if (o.tipo === "objetos") frase = t(idioma, "objetivoObjetos", { n: o.objetos });
+  else if (o.tipo === "bichos") frase = t(idioma, "objetivoBichos", { n: o.bichos });
+  else if (o.tipo === "jefe") frase = t(idioma, "objetivoJefe");
+  else if (o.tipo === "torres") frase = t(idioma, "objetivoTorres", { m: o.metros });
   else frase = t(idioma, "objetivoAlturaEn", { m: o.metros, n: o.piezas });
   if (nivel.vidas < VIDAS_INICIALES) frase = t(idioma, "objetivoConVidas", { objetivo: frase, n: nivel.vidas });
   return frase;
@@ -339,5 +343,9 @@ export function textoMeta(nivel: Pick<Nivel, "objetivo">, idioma: Idioma = "es")
   if (o.tipo === "perfectos") return t(idioma, "metaPerfectos", { n: o.perfectos });
   if (o.tipo === "combo") return t(idioma, "metaCombo", { n: o.combo });
   if (o.tipo === "puntos") return t(idioma, "metaPuntos", { n: o.puntos });
+  if (o.tipo === "objetos") return t(idioma, "metaObjetos", { n: o.objetos });
+  if (o.tipo === "bichos") return t(idioma, "metaBichos", { n: o.bichos });
+  if (o.tipo === "jefe") return t(idioma, "metaJefe");
+  if (o.tipo === "torres") return t(idioma, "metaTorres", { m: o.metros });
   return t(idioma, "metaAlturaEn", { m: o.metros, piezas: String(o.piezas) });
 }

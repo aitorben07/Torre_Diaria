@@ -87,6 +87,11 @@ export class Marcador {
     return { puntos, combo: this.combo, vidaExtra };
   }
 
+  /** Puntos de más, como los de los bichos (novena versión): no tocan el combo. */
+  sumar(puntos: number): void {
+    this.puntos += puntos;
+  }
+
   /** Altura de la torre tras colocar una pieza. Devuelve los metros de cada hito nuevo (se cobran una vez). */
   medirAltura(altura: number): number[] {
     this.alturaMax = Math.max(this.alturaMax, altura);

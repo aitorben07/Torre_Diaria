@@ -3,7 +3,7 @@
 // toca; cómo se mueven entre sus paradas (andan, cogen impulso, saltan y se
 // aplastan al caer) lo pone `actor`.
 import VOCES from "../musica/voces.json";
-import { bola, cabo, destello, entre, franja, giraEn, golpe, linea, NIEVE, PAPEL, paso, poligono, TINTA, type C } from "./cine.ts";
+import { bola, cabo, destello, entre, franja, giraEn, golpe, linea, NIEVE, PAPEL, poligono, TINTA, type C } from "./cine.ts";
 import { COLORES, mezclar, oscurecer } from "./temas.ts";
 
 // Las pegatinas: un papel de lado 1 con un dibujo.
@@ -83,10 +83,10 @@ function boca(quien: Quien, t: number): number {
   return 0;
 }
 export type Cara = "bien" | "feliz" | "susto" | "triste" | "dormida" | "miedo";
-export type Pose = { giro?: number; aplasta?: number; cara?: Cara; mira?: number; alza?: number; escala?: number; lleva?: Dibujo | null; humo?: number; lazo?: number };
+export type Pose = { giro?: number; aplasta?: number; cara?: Cara; mira?: number; alza?: number; escala?: number; lleva?: Dibujo | null; humo?: number; lazo?: number; /** Cuánto abre la boca, si no lo manda la escena. */ abre?: number };
 
 /** Una caja con el pie en (x, y), con su cara y su pegatina: la misma tinta corrida del juego. */
-export function caja(c: C, t: number, quien: Quien, x: number, y: number, { giro = 0, aplasta = 0, cara = "bien", mira = 0, alza = 0, escala = 1, lleva = CAJAS[quien].lleva, humo = 0, lazo = 1 }: Pose = {}): void {
+export function caja(c: C, t: number, quien: Quien, x: number, y: number, { giro = 0, aplasta = 0, cara = "bien", mira = 0, alza = 0, escala = 1, lleva = CAJAS[quien].lleva, humo = 0, lazo = 1, abre: abierta }: Pose = {}): void {
   const { w, h, color } = CAJAS[quien];
   c.save();
   c.translate(x, y);
@@ -182,7 +182,7 @@ export function caja(c: C, t: number, quien: Quien, x: number, y: number, { giro
     c.lineTo(cx + 0.025, cy);
   }
   const by = cy - 0.15;
-  const abre = boca(quien, t);
+  const abre = abierta ?? boca(quien, t);
   if (abre > 0.15) {
     bola(c, cx, by - 0.01, 0.05 + 0.025 * abre, TINTA, 0, 0.02 + 0.07 * abre);
     c.beginPath();

@@ -476,6 +476,11 @@ export type CapaEfectos = {
   ponerPlataforma(x: number): void;
 };
 
+/** Los bichos y los paquetes, encima de la torre (`fauna.ts`, novena versión). */
+export type CapaFauna = {
+  dibujar(ctx: CanvasRenderingContext2D, estado: EstadoPartida, ahora: number, vista: { izquierda: number; derecha: number }): void;
+};
+
 
 export class Lienzo {
   private readonly ctx: CanvasRenderingContext2D;
@@ -522,6 +527,7 @@ export class Lienzo {
   private colgadaAntes: { pieza: Pieza; x: number } | null = null;
   private inclinacion = 0;
   private efectos: CapaEfectos | null = null;
+  private fauna: CapaFauna | null = null;
   private ajustado = false;
   /** Altura récord de la partida libre, o `null` si no se dibuja la línea (C2). */
   private alturaRecord: number | null = null;
@@ -599,6 +605,10 @@ export class Lienzo {
 
   usarEfectos(efectos: CapaEfectos): void {
     this.efectos = efectos;
+  }
+
+  usarFauna(fauna: CapaFauna): void {
+    this.fauna = fauna;
   }
 
   vista(pieza: Pieza, ahora: number): VistaPieza {
@@ -795,6 +805,9 @@ export class Lienzo {
       delete this.canvas.dataset.flecha;
     }
     this.dibujarAgua(ctx, ahora, abajo, izquierda, anchoVista);
+    // La vista de verdad, sin el margen: la bandada espera en su borde. En pantallas anchas, no más allá de la columna.
+    const medioAncho = Math.min(canvas.width, this.columna * 1.25) / 2 / k;
+    if (estado) this.fauna?.dibujar(ctx, estado, ahora, { izquierda: -medioAncho, derecha: medioAncho });
     this.efectos?.dibujarMundo(ctx, ahora);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);

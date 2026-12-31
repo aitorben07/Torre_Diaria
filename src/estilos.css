@@ -340,6 +340,27 @@ body {
   animation: aparece-aviso 260ms ease-out;
 }
 
+/* La mascota (novena versión): la caja turquesa que dice los avisos, el tutorial y el fin. */
+.mascota {
+  flex: none;
+  display: block;
+  width: 3rem;
+  height: 3rem;
+  pointer-events: none;
+}
+
+.aviso-especial .mascota {
+  width: 2.7rem;
+  height: 2.7rem;
+  margin: -0.5rem -0.1rem -0.1rem -0.3rem;
+}
+
+#fin-mascota {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.5rem;
+}
+
 .hud.con-aviso .lado {
   visibility: hidden;
 }
@@ -1076,10 +1097,54 @@ button.con-icono {
   text-align: center;
 }
 
+/* Lo que dice la mascota, en su bocadillo: el pico señala hacia ella, debajo. */
 .tutorial-paso p {
-  margin: 0;
+  position: relative;
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 0.8rem;
+  background: var(--papel);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
   font-size: 1.15rem;
   font-weight: 700;
+}
+
+.tutorial-paso p::after {
+  content: "";
+  position: absolute;
+  bottom: -0.62rem;
+  left: 50%;
+  width: 0.9rem;
+  height: 0.9rem;
+  background: inherit;
+  border: solid var(--tinta);
+  border-width: 0 var(--borde) var(--borde) 0;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+/* El hueco de encima de la mascota es para sus saltos: se mete bajo el bocadillo. */
+#tutorial-mascota {
+  width: 5.5rem;
+  height: 5.5rem;
+  margin: -1.5rem auto -0.3rem;
+}
+
+/* En apaisado, con poca altura, todo más junto para que quepan los dos botones. */
+@media (max-height: 480px) {
+  #tutorial .tutorial-dibujo {
+    max-height: 20dvh;
+  }
+
+  #tutorial-mascota {
+    width: 3.6rem;
+    height: 3.6rem;
+    margin-top: -0.7rem;
+  }
+
+  #tutorial .acciones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .tutorial-dibujo {

@@ -40,10 +40,12 @@ import type { NombreEscena } from "./escenas.ts";
 import { Historia, NOMBRES_ESCENAS } from "./historia.ts";
 import { Tutorial } from "./introduccion.ts";
 import { PanelNiveles } from "./mapa.ts";
+import { GESTOS, Mascota } from "./mascota.ts";
 import { opcionesDePerdida, perdidaAbierta, perdidaPorNumero, rescatar, semillaPerdida } from "../logica/perdidas.ts";
 import { enviarMedida, MEDICION_ACTIVA } from "./medicion.ts";
 import { bajarRatio, esTactil, Lienzo, NIVEL_AGUA, ratioDePantalla } from "./dibujo.ts";
 import { Caidas, Efectos } from "./efectos.ts";
+import { Fauna } from "./fauna.ts";
 import { Haptica, puedeVibrar } from "./haptica.ts";
 import type { Simbolo } from "./iconos.ts";
 import { Musica, TEMA_MENU } from "./musica.ts";
@@ -66,7 +68,7 @@ import { ESPECIALES_DIBUJO, escenarioPorId, HIELO_DIBUJO, temaPorId } from "./te
  * Opciones de la partida libre y del reto diario; van en `data-opciones` para
  * reproducirla con `jugar` (G3). El modo decide si hay objetos y «seguir» (I1, R13).
  */
-const OPCIONES_LIBRE: OpcionesPartida = { vidas: VIDAS_INICIALES, modo: "libre" };
+const OPCIONES_LIBRE: OpcionesPartida = { vidas: VIDAS_INICIALES, modo: "libre", bichos: { despistada: { desde: 5, cada: 5 } } };
 const OPCIONES_RETO: OpcionesPartida = { vidas: VIDAS_INICIALES, modo: "reto" };
 /** Pausa entre estrellas al acabar un nivel (E3). */
 const ESTRELLA_MS = 380;
@@ -137,6 +139,8 @@ const efectos = new Efectos({
   limiteTextos: () => limiteTextos,
 });
 lienzo.usarEfectos(efectos);
+const fauna = new Fauna(() => efectos.reducido());
+lienzo.usarFauna(fauna);
 const caidas = new Caidas(NIVEL_AGUA, (x, ahora) => efectos.chapuzon(x, NIVEL_AGUA, ahora));
 /** Hasta dónde llegan los textos de los efectos por la derecha, en píxeles reales del lienzo; se mide al cambiar la barra. */
 let limiteTextos = Infinity;
@@ -194,6 +198,9 @@ const imagenDia = new ImagenCompartida();
 let claveImagenDia = "";
 let temporizadoresEstrellas: number[] = [];
 let temporizadorAviso = 0;
+/** La mascota de los avisos y la del fin (novena versión). */
+const mascotaAviso = new Mascota(() => efectos.reducido());
+const mascotaFin = new Mascota(() => efectos.reducido(), ui.finMascota());
 /** Momento en que se mostró el inicio, para el vaivén de su pieza (E2). */
 let inicioDesde = performance.now();
 /** Botón que abrió el panel o la pausa: al cerrarlos, el foco vuelve a él. */
@@ -540,6 +547,7 @@ function empezar(modo: Modo, dia: number, numeroNivel: number = 0, codigo?: stri
   delete juego.dataset.especial;
   delete juego.dataset.hielo;
   aplicarEquipado();
+  fauna.reiniciar(juego.dataset.escenario ?? "puerto");
   lienzo.ponerSueloMovil(opciones.plataforma !== undefined);
   lienzo.ponerRecord(modo === "libre" ? guardado.actual.libre.alturaRecord : null);
   densidadBaja(false);
@@ -696,6 +704,7 @@ function mostrarFin(datos: DatosFin, modoPartida: Modo, premios: Premios = {}): 
   juego.dataset.puntos = String(datos.puntos);
   juego.dataset.altura = String(datos.altura);
   cambiarEstado("fin");
+  mascotaFin.poner(premios.nivel ? (premios.nivel.victoria ? GESTOS.celebra : GESTOS.anima) : premios.nuevoRecord || premios.diario?.medalla ? GESTOS.celebra : GESTOS.tranquila);
   pintarInicioActual();
   if (premios.nivel) celebrarEstrellas(premios.nivel.estrellas);
   // La imagen se genera ya, con el panel visible, para que «Compartir» no tenga que esperar (impacto, F3).
@@ -1281,6 +1290,9 @@ function avanzar(pasos: number): void {
   juego.dataset.plataforma = estado.plataforma.toFixed(2);
   // Dónde hay que soltar para que caiga centrada: sin viento, el objetivo.
   juego.dataset.punteria = estado.punteria.toFixed(2);
+  // Quién está posado y dónde (novena versión).
+  if (estado.bicho) juego.dataset.bicho = `${estado.bicho.tipo},${estado.bicho.x.toFixed(2)}`;
+  else delete juego.dataset.bicho;
   if (colgada && estado.viento !== 0) avisarMecanica("viento");
   if (colgada && estado.plataforma !== 0) avisarMecanica("plataforma");
   // La primera pieza de hielo, al colgar (sexta versión).
@@ -1350,13 +1362,17 @@ function avisarMecanica(aviso: Simbolo): void {
  */
 function mostrarAviso(texto: string, aviso: string, duracion: number, simbolo?: SVGSVGElement): void {
   const nodo = ui.avisoEspecial();
-  nodo.replaceChildren(...(simbolo ? [simbolo] : []), texto);
+  const dice = document.createElement("span");
+  dice.textContent = texto;
+  nodo.replaceChildren(mascotaAviso.canvas, ...(simbolo ? [simbolo] : []), dice);
   ui.hud().classList.add("con-aviso");
   delete nodo.dataset.especial;
   nodo.dataset.aviso = aviso;
   nodo.hidden = false;
   clearTimeout(temporizadorAviso);
   temporizadorAviso = window.setTimeout(ocultarAvisoEspecial, duracion);
+  mascotaAviso.poner(aviso === "hielo" || aviso === "viento" ? GESTOS.asustada : GESTOS.explica);
+  sonido.habla();
 }
 
 /** ¿Hay un aviso en `#aviso-especial` a la vista? Uno nuevo no lo pisa: espera, sin marcarse visto (C25, C26). */
@@ -1421,6 +1437,30 @@ function reaccionar(actual: Partida, eventos: Evento[]): void {
       const pieza = soltadas.get(evento.indice);
       const cuerpo = pieza && estado.cuerpos.find((c) => c.pieza === pieza);
       if (pieza && cuerpo) efectos.especial(evento.especial, pieza, cuerpo.x, cuerpo.y, ahora, MONEDAS_DORADA + (ventajaMonedas.porDorada ?? 0));
+    } else if (evento.tipo === "bicho" || evento.tipo === "bandada") {
+      fauna.anotar(evento, ahora, estado.plataforma, estado.altura);
+      const mosquito = ui.juego().dataset.escenario === "ciudad";
+      if (evento.que === "llega" || evento.que === "huye") sonido.graznido(1, mosquito);
+      else if (evento.que === "avisa" || evento.que === "espantada") sonido.graznido(3, mosquito);
+      else if (evento.que === "pica") sonido.pico();
+      else if (evento.que === "empuja") {
+        sonido.graznido(2, mosquito);
+        efectos.golpe("bandada", ahora);
+      } else {
+        sonido.chafado();
+        haptica.vibrar("perfecto");
+      }
+      if (evento.puntos > 0) efectos.bicho("x" in evento ? evento.x : estado.objetivo, "y" in evento ? evento.y : estado.altura, evento.puntos, ahora);
+    } else if (evento.tipo === "tirada") {
+      caidas.lanzar(evento.cuerpo, evento.lado, ahora, estado.plataforma);
+      efectos.golpe("bicho-tira", ahora);
+      sonido.caida();
+      haptica.vibrar("caida");
+    } else if (evento.tipo === "recogido") {
+      const objetos = estado.objetos ?? [];
+      efectos.recogido(evento.x, evento.y, `${objetos.filter((o) => o.recogido).length}/${objetos.length}`, ahora);
+      sonido.recogido();
+      haptica.vibrar("perfecto");
     }
   }
 }
@@ -1716,6 +1756,8 @@ const historia = new Historia({
 });
 // Introducción (C24-C26): el tutorial y, en Ajustes, volver a ver los avisos.
 const tutorial = new Tutorial({
+  reducido: () => efectos.reducido(),
+  habla: () => sonido.habla(),
   acabar: () => {
     guardado.cambiar((p) => marcar(p, "tutorial"));
     actuar({ tipo: "acabarTutorial" });

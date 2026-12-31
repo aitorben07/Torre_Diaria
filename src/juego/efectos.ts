@@ -141,7 +141,11 @@ export type TipoEfecto =
   | "record"
   | "especial-dorada"
   | "especial-pegajosa"
-  | "especial-cemento";
+  | "especial-cemento"
+  | "bicho-aplastado"
+  | "bicho-tira"
+  | "bandada"
+  | "recogido";
 
 export type OpcionesEfectos = {
   /** `prefers-reduced-motion: reduce`: sin sacudida ni destellos y la mitad de partículas. */
@@ -331,6 +335,46 @@ export class Efectos implements CapaEfectos {
     this.emitir(gotas);
     this.ondas.push({ x, y, desde: ahora });
     this.contar("chapuzon");
+  }
+
+  /** Un puñado de confeti desde (x, y), en las coordenadas de la torre: plumas o papelitos. */
+  private estallar(x: number, y: number, colores: readonly string[], cuantas: number, ahora: number): void {
+    const { azar } = this;
+    this.emitir(
+      Array.from({ length: this.cuantas(cuantas) }, (_, i) => ({
+        tipo: "confeti" as const,
+        x: this.plataforma + x + entreVisual(azar, -0.2, 0.2),
+        y: y + 0.2,
+        vx: entreVisual(azar, -2.6, 2.6),
+        vy: entreVisual(azar, 1.5, 4.6),
+        giro: azar() * Math.PI,
+        vgiro: entreVisual(azar, -9, 9),
+        tam: entreVisual(azar, 0.08, 0.15),
+        color: colores[i % colores.length]!,
+        desde: ahora,
+        vida: 1100,
+      })),
+    );
+  }
+
+  /** Un bicho aplastado (novena versión): plumas y sus puntos. */
+  bicho(x: number, y: number, puntos: number, ahora: number): void {
+    this.estallar(x, y, [COLORES.papel, COLORES.plata, COLORES.estrella], 16, ahora);
+    this.textos.push({ texto: `+${puntos}`, x, y: y + 1.5, desde: ahora, vida: 1000, tipo: "especial" });
+    this.contar("bicho-aplastado");
+  }
+
+  /** El que pica se lleva la última pieza, o la bandada empuja: una sacudida. */
+  golpe(que: "bicho-tira" | "bandada", ahora: number): void {
+    if (!this.opciones.reducido()) this.sacudidaDesde = ahora;
+    this.contar(que);
+  }
+
+  /** Un paquete alcanzado (décima versión): papelitos y por cuántos va. */
+  recogido(x: number, y: number, texto: string, ahora: number): void {
+    this.estallar(x, y, [COLORES.rosa, COLORES.amarillo, COLORES.turquesa], 18, ahora);
+    this.textos.push({ texto, x, y: y + 1.2, desde: ahora, vida: 1100, tipo: "especial" });
+    this.contar("recogido");
   }
 
   /** Vida extra: el corazón vuela al HUD y un destello rosa. */
@@ -726,6 +770,12 @@ export class Caidas {
       this.sueltas.push({ cuerpo: { pieza, x: s.x, y: s.y, angulo: s.angulo }, vx: s.vx, vy: Math.min(s.vy, -1), giro: s.giro, mojada: s.y - pieza.alto / 2 < this.nivelAgua, desde: ahora });
     }
     this.seguidas = nuevas;
+  }
+
+  /** La pieza que se lleva un bicho sale despedida hacia `lado` en vez de caer a plomo (décima versión). */
+  lanzar({ pieza, x, y, angulo }: CuerpoVisible, lado: number, ahora: number, plataforma: number): void {
+    this.seguidas.delete(pieza);
+    this.sueltas.push({ cuerpo: { pieza, x: x + plataforma, y, angulo }, vx: lado * 3.4, vy: 4, giro: -lado * 4, mojada: false, desde: ahora });
   }
 
   /** Avanza las piezas sueltas y devuelve las que hay que dibujar. */

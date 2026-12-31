@@ -182,6 +182,37 @@ export class Sonido {
     fuente.stop(t + duracion + 0.02);
   }
 
+  /** Un graznido: baja, sube y baja, algo desafinado. `agudo`, el de un mosquito. */
+  graznido(veces = 1, agudo = false): void {
+    for (let i = 0; i < veces; i++) {
+      const f = (agudo ? 1500 : 880) * (1 + (i % 2) * 0.08);
+      this.tono(f, f * 0.68, i * 0.17, 0.015, 0.14, agudo ? 0.07 : 0.13);
+      this.tono(f * 0.66, f * 0.5, i * 0.17 + 0.02, 0.015, 0.11, agudo ? 0.04 : 0.08);
+    }
+  }
+
+  /** Chafado: un «chof» y el mareo, que baja haciendo eses. */
+  chafado(): void {
+    this.tono(SOL3, DO3 * 0.6, 0, 0.004, 0.16, 0.4);
+    for (let i = 0; i < 5; i++) this.tono((i % 2 ? 620 : 780) - i * 60, (i % 2 ? 760 : 600) - i * 60, 0.2 + i * 0.13, 0.03, 0.13, 0.11);
+  }
+
+  /** El pico en la madera: tres golpes. */
+  pico(): void {
+    for (let i = 0; i < 3; i++) this.tono(SOL4, DO4, i * 0.11, 0.002, 0.05, 0.3);
+  }
+
+  /** Un paquete alcanzado: dos notas que suben. */
+  recogido(): void {
+    this.marimba(784, 0, 0.2, 0.3);
+    this.marimba(1047, 0.1, 0.35, 0.32);
+  }
+
+  /** La mascota dice algo: tres sílabas de su voz, sin palabras. */
+  habla(): void {
+    for (const [i, f] of [MI4, SOL4, DO4].entries()) this.tono(f, f * 1.12, i * 0.12, 0.02, 0.09, 0.16);
+  }
+
   /** Soltar: una marimba corta y bajita en Mi 5, 90 ms. */
   tic(): void {
     this.marimba(MI5, 0, 0.09, 0.16);

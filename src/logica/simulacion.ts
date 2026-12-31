@@ -10,7 +10,9 @@
 // orden; y aquí no se lee el reloj ni se usa azar. planck sí usa seno y coseno
 // por dentro, así que el resultado solo se garantiza igual en el mismo motor.
 import { Box, Polygon, Vec2, WeldJoint, World, type Body, type Fixture } from "planck";
+import { bandadaDe, EMPUJE_BANDADA, MARGEN_APLASTAR, PACIENCIA, PUNTOS_BANDADA, PUNTOS_BICHO, PUNTOS_JEFE_VENCIDO, sitioDe, visitaDe, type OpcionBichos, type TipoBicho } from "./bichos.ts";
 import { especialDe, MONEDAS_DORADA, type Especial } from "./especiales.ts";
+import { balanceoDe, type OpcionGrua } from "./grua.ts";
 import { esDeHielo, type OpcionHielo } from "./hielo.ts";
 import { Secuencia, verticesPieza, type Forma, type FormasSecuencia, type Pieza } from "./piezas.ts";
 import { calidadDeSuelta, Marcador, VIDAS_INICIALES, type Calidad } from "./puntuacion.ts";
@@ -49,6 +51,12 @@ export const PLATAFORMA_ALTO = 1;
  * con 1,3 m/s la primera pieza llega al centro en 2,0 s (B2, medido en impacto 2.1).
  */
 export const AMPLITUD = 2.6;
+/** Con dos torres, el vaivén llega más lejos. */
+export const AMPLITUD_TORRES = 3.1;
+/** Un objeto se alcanza cuando una pieza colocada llega a esta distancia de él. */
+export const ALCANCE_OBJETO = 0.3;
+/** Una pieza es de una columna si la tapa o le falta como mucho esto. */
+const MARGEN_COLUMNA = 0.35;
 /** Hueco entre la cima de la torre y la base de la pieza que cuelga. */
 export const HUECO_COLGADA = 1.8;
 /** Pasos que tarda en caer `HUECO_COLGADA`: con base móvil, se apunta a donde estará entonces. */
@@ -127,7 +135,24 @@ export type EstadoPartida = {
    * la última pieza del reloj ya está soltada y aún no cuelga la siguiente.
    */
   reloj: { quedan: number; total: number; acabando: boolean };
+  /** Lo que sigue, solo en las partidas que lo llevan. Metros que el balanceo aparta la pieza de su sitio en la grúa (décima versión). */
+  balanceo?: number;
+  /** Quien está posado en la torre (novena versión): `x` e `y`, sus patas; `lado`, hacia dónde mira; `pasos`, los que lleva; `picadas`, las que ha dado. */
+  bicho?: BichoVisible;
+  /** Hacia dónde empujará la bandada que se ha anunciado en este turno. */
+  bandada?: number;
+  /** Lo que hay que alcanzar (décima versión). */
+  objetos?: ObjetoVisible[];
+  /** x de la guía de cada torre o columna, y la altura de su cima; sin ellas, la guía es `objetivo`. */
+  columnas?: Array<{ x: number; altura: number }>;
+  /** Medio ancho y centro de cada base, si no es la de siempre (undécima versión). */
+  bases?: readonly Base[];
 };
+
+export type BichoVisible = { tipo: TipoBicho; x: number; y: number; lado: number; pasos: number; picadas: number; vidas: number };
+export type ObjetoVisible = { x: number; y: number; recogido: boolean };
+/** Una de las bases de un nivel con más de una torre. */
+export type Base = { x: number; medio: number };
 
 export type FormaColocada = { forma: Forma; color: number; ancho: number; alto: number; especial?: Especial };
 
@@ -146,6 +171,16 @@ export type Evento =
    * piedra en el paso en que se apoya (C17), ella incluida.
    */
   | { tipo: "especial"; paso: number; especial: Especial; indice: number; efecto: number }
+  /**
+   * Los bichos (novena y décima versión). `llega`: se posa; `aplastado`: le ha
+   * caído la pieza encima (el jefe, `golpe` hasta el último); `huye`: se va sin más;
+   * `pica`: le queda una pieza de paciencia; `tira`: se lleva la última pieza.
+   */
+  | { tipo: "bicho"; paso: number; bicho: TipoBicho; que: "llega" | "aplastado" | "golpe" | "huye" | "pica"; x: number; y: number; puntos: number }
+  | { tipo: "tirada"; paso: number; bicho: TipoBicho; cuerpo: CuerpoVisible; lado: number }
+  /** La bandada: se anuncia al colgar la pieza y, al colocarla, empuja o sale espantada por un perfecto. */
+  | { tipo: "bandada"; paso: number; que: "avisa" | "empuja" | "espantada"; lado: number; puntos: number }
+  | { tipo: "recogido"; paso: number; objeto: number; x: number; y: number }
   | { tipo: "fin"; paso: number; puntos: number; victoria: boolean };
 
 /**
@@ -158,10 +193,16 @@ export type Objetivo =
   | { tipo: "perfectos"; perfectos: number }
   | { tipo: "combo"; combo: number }
   | { tipo: "puntos"; puntos: number }
-  | { tipo: "alturaConPiezas"; metros: number; piezas: number };
+  | { tipo: "alturaConPiezas"; metros: number; piezas: number }
+  /** Décima versión: alcanzar los objetos de `OpcionesPartida.objetos`, aplastar bichos o vencer al jefe. */
+  | { tipo: "objetos"; objetos: number }
+  | { tipo: "bichos"; bichos: number }
+  | { tipo: "jefe" }
+  /** Undécima: que todas las torres lleguen a esa altura. */
+  | { tipo: "torres"; metros: number };
 
 /** Lo que mira un objetivo justo después de colocar una pieza. */
-export type Marca = { piezas: number; altura: number; perfectos: number; combo: number; puntos: number };
+export type Marca = { piezas: number; altura: number; perfectos: number; combo: number; puntos: number; objetos?: number; bichos?: number; jefe?: boolean; torres?: number };
 
 /**
  * ¿Se cumple el objetivo con esta marca? `"fallado"` solo en «N m con como
@@ -182,6 +223,14 @@ export function evaluarObjetivo(objetivo: Objetivo, marca: Marca): "cumplido" | 
     case "alturaConPiezas":
       if (marca.altura >= objetivo.metros) return "cumplido";
       return marca.piezas >= objetivo.piezas ? "fallado" : "sigue";
+    case "objetos":
+      return (marca.objetos ?? 0) >= objetivo.objetos ? "cumplido" : "sigue";
+    case "bichos":
+      return (marca.bichos ?? 0) >= objetivo.bichos ? "cumplido" : "sigue";
+    case "jefe":
+      return marca.jefe ? "cumplido" : "sigue";
+    case "torres":
+      return (marca.torres ?? 0) >= objetivo.metros ? "cumplido" : "sigue";
   }
 }
 
@@ -208,6 +257,14 @@ export type OpcionesPartida = {
   plataforma?: OpcionPlataforma;
   /** Piezas de hielo que resbalan (4.1, sexta versión; por defecto, ninguna). */
   hielo?: OpcionHielo;
+  /** Bichos que visitan la torre (novena y décima versión; por defecto, ninguno). */
+  bichos?: OpcionBichos;
+  /** El cable de la grúa se balancea (décima versión). */
+  grua?: OpcionGrua;
+  /** Cosas que alcanzar, con su sitio (décima versión): la x de cada una es una columna en la que apilar. */
+  objetos?: ReadonlyArray<{ x: number; y: number }>;
+  /** Centros de las bases, si hay más de una (undécima versión). */
+  torres?: readonly Base[];
   /** Se puede guardar una pieza para después (A3, quinta versión; por defecto, no). */
   guardar?: boolean;
   /** Reglas que cambia lo equipado (D3, sexta versión): solo en la libre y en los niveles; por defecto, nada. */
@@ -260,6 +317,8 @@ export type Resultado = {
   terminada: boolean;
   /** Objetivo de nivel cumplido; sin objetivo, siempre `false`. */
   victoria: boolean;
+  /** Bichos aplastados, contando cada golpe al jefe; solo si ha habido. */
+  bichos?: number;
   pasos: number;
   /** Posición final de cada pieza que sigue en el mundo, en el orden en que se soltó. */
   posiciones: Array<{ x: number; y: number; angulo: number }>;
@@ -271,10 +330,10 @@ export type Resultado = {
  * velocidad cambia a mitad del vaivén (el reloj de arena), la pieza sigue desde
  * donde estaba en lugar de saltar.
  */
-export function posicionVaiven(recorrida: number, desdeDerecha: boolean): number {
-  const recorrido = 4 * AMPLITUD;
+export function posicionVaiven(recorrida: number, desdeDerecha: boolean, amplitud: number = AMPLITUD): number {
+  const recorrido = 4 * amplitud;
   const distancia = recorrida % recorrido;
-  const x = distancia < 2 * AMPLITUD ? -AMPLITUD + distancia : 3 * AMPLITUD - distancia;
+  const x = distancia < 2 * amplitud ? -amplitud + distancia : 3 * amplitud - distancia;
   return desdeDerecha ? -x : x;
 }
 
@@ -321,6 +380,9 @@ type EnEspera = { indice: number; calidad: Calidad; soltada: Soltada; tocado: bo
 
 /** Piezas por debajo de un cemento que aún se movían al cementarlo (C17): pasan a piedra en cuanto están quietas. */
 type CementoPendiente = { indice: number; piezas: Soltada[] };
+
+/** Quien está posado: sobre qué pieza, a cuánto de su centro, desde cuándo y cuánto aguanta. */
+type Posado = { tipo: TipoBicho; sobre: Soltada; dx: number; desde: number; picadas: number; vidas: number; /** Le acaban de dar: en este turno no pica. */ golpeado?: true };
 
 export class Partida {
   private readonly mundo = new World(OPCIONES_MUNDO);
@@ -388,6 +450,24 @@ export class Partida {
   private readonly hielo: OpcionHielo | undefined;
   /** Pieza que cae con viento o con base móvil y los metros que la desvía el viento (A1); `null` sin ellos o al acabar. */
   private empujada: { cuerpo: Body; desvio: number } | null = null;
+  private readonly bichos: OpcionBichos | undefined;
+  private readonly grua: OpcionGrua | undefined;
+  private readonly objetos: ObjetoVisible[];
+  private readonly bases: readonly Base[] | undefined;
+  /** Las x donde se apila: las de los objetos o las de las bases. Vacía, la torre de siempre. */
+  private readonly columnas: readonly number[];
+  private readonly amplitud: number;
+  private posado: Posado | null = null;
+  /** Altura a la que viene el próximo jefe, o `null` si no queda ninguno. */
+  private proximoJefe: number | null = null;
+  /** Los golpes que le quedaban si se fue con el derrumbe. */
+  private vidasJefe: number | null = null;
+  private jefeVencido = false;
+  private aplastados = 0;
+  /** Hacia dónde empujará la bandada de este turno; 0 si no hay. */
+  private bandada = 0;
+  /** Último turno en que se miró quién viene: guardar la pieza no trae a otro. */
+  private turnoMirado = -1;
 
   constructor(semilla: string, opciones: OpcionesPartida = {}) {
     this.semilla = semilla;
@@ -405,8 +485,17 @@ export class Partida {
     this.plataforma = opciones.plataforma;
     this.hielo = opciones.hielo && this.ventajas.hielo !== undefined ? { ...opciones.hielo, friccion: this.ventajas.hielo } : opciones.hielo;
     this.conGuardar = opciones.guardar ?? false;
-    const plataforma = this.mundo.createBody({ type: "static", position: new Vec2(0, -PLATAFORMA_ALTO / 2) });
-    plataforma.createFixture({ shape: new Box(PLATAFORMA_MEDIO_ANCHO, PLATAFORMA_ALTO / 2), friction: FRICCION });
+    this.bichos = opciones.bichos;
+    this.proximoJefe = opciones.bichos?.jefe?.desde ?? null;
+    this.grua = opciones.grua;
+    this.objetos = (opciones.objetos ?? []).map((o) => ({ ...o, recogido: false }));
+    this.bases = opciones.torres;
+    this.columnas = this.bases ? this.bases.map((b) => b.x) : [...new Set(this.objetos.map((o) => o.x))].sort((a, b) => a - b);
+    this.amplitud = this.bases ? AMPLITUD_TORRES : AMPLITUD;
+    for (const { x, medio } of this.bases ?? [{ x: 0, medio: PLATAFORMA_MEDIO_ANCHO }]) {
+      const base = this.mundo.createBody({ type: "static", position: new Vec2(x, -PLATAFORMA_ALTO / 2) });
+      base.createFixture({ shape: new Box(medio, PLATAFORMA_ALTO / 2), friction: FRICCION });
+    }
     this.colgarPieza();
   }
 
@@ -547,12 +636,19 @@ export class Partida {
     const yaDePiedra = this.enEspera?.soltada.cementada === true;
     this.revisarCementos();
     this.cementarPendientes();
+    if (this.posado && this.enEspera && !this.enEspera.tocado && this.toca(this.enEspera.soltada.cuerpo)) {
+      this.enEspera.tocado = true;
+      this.caerSobreBicho(this.enEspera.soltada);
+    }
     if (this.faseActual === "esperando") {
       const espera = this.pasosHechos - this.pasoSoltada;
       if ((espera >= ESPERA_MIN && this.quieta(this.soltadas.at(-1)!)) || espera >= ESPERA_MAX || yaDePiedra) {
         this.colocarEnEspera();
         this.siguienteTurno();
-        if (!this.revisarObjetivo()) this.colgarPieza();
+        if (!this.revisarObjetivo()) {
+          this.picar();
+          this.colgarPieza();
+        }
       }
     }
   }
@@ -589,6 +685,12 @@ export class Partida {
       }),
       guardada: this.indiceGuardado === null ? null : conEspecial({ pieza: this.secuencia.pieza(this.indiceGuardado) }, this.especialEn(this.indiceGuardado), this.hieloEn(this.indiceGuardado)),
       reloj: { quedan: this.relojPiezas, total: this.relojTotal, acabando: this.relojAcabado && this.faseActual !== "apuntando" },
+      ...(this.grua && { balanceo: balanceoDe(this.pasosHechos, this.grua) }),
+      ...(this.posado && { bicho: this.bichoVisible(this.posado) }),
+      ...(this.bandada !== 0 && { bandada: this.bandada }),
+      ...(this.objetos.length > 0 && { objetos: this.objetos.map((o) => ({ ...o })) }),
+      ...(this.columnas.length > 0 && { columnas: this.columnas.map((x) => this.cimaDeColumna(x)) }),
+      ...(this.bases && { bases: this.bases }),
     };
   }
 
@@ -608,6 +710,7 @@ export class Partida {
       doradas: m.doradas,
       terminada: this.terminada,
       victoria: this.victoria,
+      ...(this.bichos && { bichos: this.aplastados }),
       pasos: this.pasosHechos,
       posiciones: this.soltadas.map(({ cuerpo }) => {
         const p = cuerpo.getPosition();
@@ -654,7 +757,7 @@ export class Partida {
 
   /** x de la pieza que cuelga, en las coordenadas de la plataforma (A2). */
   private xColgada(): number {
-    return posicionVaiven(this.distanciaColgada(), this.turno % 2 === 1) - posicionPlataforma(this.pasosHechos, this.plataforma);
+    return posicionVaiven(this.distanciaColgada(), this.turno % 2 === 1, this.amplitud) + balanceoDe(this.pasosHechos, this.grua) - posicionPlataforma(this.pasosHechos, this.plataforma);
   }
 
   /** Desvío del viento de la pieza de este turno (A1). */
@@ -704,6 +807,16 @@ export class Partida {
   }
 
   private objetivo(): number {
+    // Con columnas, el de la que está más cerca de la pieza que cuelga (o de la que cae).
+    if (this.columnas.length > 0) {
+      const donde = this.faseActual === "apuntando" ? this.xColgada() : (this.soltadas.at(-1)?.cuerpo.getPosition().x ?? 0);
+      let mejor = this.cimaDeColumna(this.columnas[0]!).x;
+      for (const columna of this.columnas) {
+        const { x } = this.cimaDeColumna(columna);
+        if (Math.abs(x - donde) < Math.abs(mejor - donde)) mejor = x;
+      }
+      return mejor;
+    }
     return objetivoDe(
       this.sobrePlataforma().map((s) => ({ x: s.cuerpo.getPosition().x, cima: s.fixture.getAABB(0).upperBound.y })),
     );
@@ -737,6 +850,8 @@ export class Partida {
     for (const metros of this.marcador.medirAltura(this.alturaTorre(this.sobrePlataforma()))) {
       this.eventos.push({ tipo: "hito", paso, metros });
     }
+    this.pasarBandada(enEspera.soltada, enEspera.calidad);
+    this.recoger(enEspera.soltada);
   }
 
   /**
@@ -851,7 +966,7 @@ export class Partida {
   private revisarObjetivo(): boolean {
     if (!this.objetivoNivel) return false;
     const m = this.marcador;
-    const marca = { piezas: m.piezas, altura: this.alturaTorre(this.sobrePlataforma()), perfectos: m.perfectos, combo: m.combo, puntos: m.puntos };
+    const marca = { piezas: m.piezas, altura: this.alturaTorre(this.sobrePlataforma()), perfectos: m.perfectos, combo: m.combo, puntos: m.puntos, objetos: this.objetos.filter((o) => o.recogido).length, bichos: this.aplastados, jefe: this.jefeVencido, torres: Math.min(...this.columnas.map((x) => this.cimaDeColumna(x).altura)) };
     const estado = evaluarObjetivo(this.objetivoNivel, marca);
     if (estado === "sigue") return false;
     this.acabar(estado === "cumplido");
@@ -875,6 +990,18 @@ export class Partida {
     const retirar = this.soltadas.filter((s) => !s.cementada && this.debeRetirarse(s));
     for (const s of retirar) this.mundo.destroyBody(s.cuerpo);
     this.soltadas = this.soltadas.filter((s) => !retirar.includes(s));
+    // Con el derrumbe se asustan; el jefe se queda, si le queda torre.
+    if (this.posado) {
+      const { tipo, vidas } = this.posado;
+      if (tipo !== "jefe" || !this.ultimaDeArriba()) this.contarBicho("huye");
+      this.posado = null;
+      if (tipo === "jefe") {
+        this.posar("jefe", vidas);
+        // Sin torre donde posarse, volverá.
+        if (!this.posado) [this.proximoJefe, this.vidasJefe] = [0, vidas];
+      }
+    }
+    this.bandada = 0;
     const vidas = this.marcador.caer();
     this.ritmo = siguienteRitmo(this.ritmo, "caida", this.ventajas.respiro);
     this.eventos.push({ tipo: "caida", paso: this.pasosHechos, vidas, perdidas: retirar.length });
@@ -892,8 +1019,176 @@ export class Partida {
   private debeRetirarse(s: Soltada): boolean {
     const p = s.cuerpo.getPosition();
     return (
-      !this.sigueEnPie(s) || Math.abs(p.x) > PLATAFORMA_MEDIO_ANCHO || s.cuerpo.getLinearVelocity().y < -BAJADA_RETIRAR
+      !this.sigueEnPie(s) || !this.sobreBase(p.x) || s.cuerpo.getLinearVelocity().y < -BAJADA_RETIRAR
     );
+  }
+
+  /** La cima de la columna `x`: el centro y la altura de su pieza más alta o, sin ninguna, la base. */
+  private cimaDeColumna(x: number): { x: number; altura: number } {
+    let cima = { x, altura: 0 };
+    for (const s of this.sobrePlataforma()) {
+      const { lowerBound, upperBound } = s.fixture.getAABB(0);
+      if (x < lowerBound.x - MARGEN_COLUMNA || x > upperBound.x + MARGEN_COLUMNA || upperBound.y < cima.altura) continue;
+      cima = { x: s.cuerpo.getPosition().x, altura: upperBound.y };
+    }
+    return cima;
+  }
+
+  /** Altura de la cara de arriba de una pieza en la x dada (la de su caja si no la cruza). */
+  private caraEn({ pieza, cuerpo, fixture }: Soltada, x: number): number {
+    const puntos = verticesPieza(pieza).map((v) => cuerpo.getWorldPoint(new Vec2(v.x, v.y)));
+    let y = -Infinity;
+    for (const [i, a] of puntos.entries()) {
+      const b = puntos[(i + 1) % puntos.length]!;
+      if (a.x === b.x || x < Math.min(a.x, b.x) || x > Math.max(a.x, b.x)) continue;
+      y = Math.max(y, a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x));
+    }
+    return y === -Infinity ? fixture.getAABB(0).upperBound.y : y;
+  }
+
+  private bichoVisible({ tipo, sobre, dx, desde, picadas, vidas }: Posado): BichoVisible {
+    const x = sobre.cuerpo.getPosition().x + dx;
+    return { tipo, x, y: this.caraEn(sobre, x), lado: dx < 0 ? 1 : -1, pasos: this.pasosHechos - desde, picadas, vidas };
+  }
+
+  /** Lo que hace el bicho posado, con su sitio, para la pantalla. */
+  private contarBicho(que: "llega" | "aplastado" | "golpe" | "huye" | "pica", puntos = 0): void {
+    if (!this.posado) return;
+    const { tipo, x, y } = this.bichoVisible(this.posado);
+    this.eventos.push({ tipo: "bicho", paso: this.pasosHechos, bicho: tipo, que, x, y, puntos });
+  }
+
+  /** La pieza más alta de la torre, donde se posan, o `null`. */
+  private ultimaDeArriba(): Soltada | null {
+    let arriba: Soltada | null = null;
+    for (const s of this.sobrePlataforma()) if (!arriba || s.fixture.getAABB(0).upperBound.y >= arriba.fixture.getAABB(0).upperBound.y) arriba = s;
+    return arriba;
+  }
+
+  private posar(tipo: TipoBicho, vidas: number, picadas = 0): void {
+    const sobre = this.ultimaDeArriba();
+    if (!sobre) return;
+    const { lowerBound, upperBound } = sobre.fixture.getAABB(0);
+    // En el trapecio, la cara de arriba es la mitad de ancha.
+    const medio = ((upperBound.x - lowerBound.x) / 2) * (sobre.pieza.forma === "triangulo" ? 0.5 : 1);
+    this.posado = { tipo, sobre, dx: medio * sitioDe(this.semilla, this.turno, tipo), desde: this.pasosHechos, picadas, vidas };
+  }
+
+  /** Al colgar la pieza de un turno nuevo, quién viene. */
+  private mirarBichos(): void {
+    const { bichos } = this;
+    if (!bichos || this.turnoMirado === this.turno) return;
+    this.turnoMirado = this.turno;
+    const altura = this.alturaTorre(this.sobrePlataforma());
+    if (altura <= 0) return;
+    this.bandada = 0;
+    if (this.posado?.tipo !== "jefe" && bichos.jefe && this.proximoJefe !== null && altura >= this.proximoJefe) {
+      this.contarBicho("huye");
+      this.proximoJefe = bichos.jefe.cada ? this.proximoJefe + bichos.jefe.cada : null;
+      this.posar("jefe", this.vidasJefe ?? bichos.jefe.vidas);
+      this.vidasJefe = null;
+      this.contarBicho("llega");
+      return;
+    }
+    if (this.posado) return;
+    const viene = visitaDe(this.semilla, this.turno, altura, bichos);
+    if (viene) {
+      this.posar(viene, 1);
+      this.contarBicho("llega");
+      return;
+    }
+    this.bandada = bandadaDe(this.semilla, this.turno, altura, bichos.bandada);
+    if (this.bandada !== 0) this.eventos.push({ tipo: "bandada", paso: this.pasosHechos, que: "avisa", lado: this.bandada, puntos: 0 });
+  }
+
+  /** La pieza que caía acaba de tocar algo: si le ha caído encima al bicho, lo aplasta; si no, la despistada se va. */
+  private caerSobreBicho({ fixture }: Soltada): void {
+    const posado = this.posado;
+    if (!posado) return;
+    const { x, y } = this.bichoVisible(posado);
+    const { lowerBound, upperBound } = fixture.getAABB(0);
+    const margen = MARGEN_APLASTAR[posado.tipo];
+    const encima = x >= lowerBound.x - margen && x <= upperBound.x + margen && Math.abs(lowerBound.y - y) < 0.4;
+    if (!encima) {
+      if (posado.tipo !== "despistada") return;
+      this.contarBicho("huye");
+      this.posado = null;
+      return;
+    }
+    this.aplastados++;
+    const puntos = PUNTOS_BICHO[posado.tipo];
+    posado.vidas--;
+    if (posado.vidas > 0) {
+      this.marcador.sumar(puntos);
+      this.contarBicho("golpe", puntos);
+      posado.golpeado = true;
+      return;
+    }
+    const total = puntos + (posado.tipo === "jefe" ? PUNTOS_JEFE_VENCIDO : 0);
+    this.marcador.sumar(total);
+    this.contarBicho("aplastado", total);
+    if (posado.tipo === "jefe") this.jefeVencido = true;
+    this.posado = null;
+  }
+
+  /**
+   * Tras colocar una pieza sin aplastarlo, el que pica sube a ella y picotea; a
+   * las `PACIENCIA`, la tira: desaparece de la torre, sin quitar vida. La piedra
+   * no se la puede llevar, ni la única pieza que hay.
+   */
+  private picar(): void {
+    const posado = this.posado;
+    if (!posado) return;
+    const { tipo, vidas, golpeado } = posado;
+    this.posar(tipo, vidas, golpeado ? 0 : posado.picadas + 1);
+    if (golpeado || !this.posado) return;
+    if (this.posado.picadas < PACIENCIA) {
+      this.contarBicho("pica");
+      return;
+    }
+    const { sobre } = this.posado;
+    if (!sobre.cementada && this.sobrePlataforma().length > 1) {
+      const p = sobre.cuerpo.getPosition();
+      const cuerpo = conEspecial({ pieza: sobre.pieza, x: p.x, y: p.y, angulo: sobre.cuerpo.getAngle() }, sobre.especial, sobre.hielo);
+      this.eventos.push({ tipo: "tirada", paso: this.pasosHechos, bicho: tipo, cuerpo, lado: this.posado.dx < 0 ? 1 : -1 });
+      this.mundo.destroyBody(sobre.cuerpo);
+      this.soltadas = this.soltadas.filter((s) => s !== sobre);
+    }
+    if (tipo === "jefe") this.posar("jefe", vidas);
+    else {
+      this.contarBicho("huye");
+      this.posado = null;
+    }
+  }
+
+  /** La bandada anunciada pasa al colocarse la pieza: la empuja un poco, salvo que sea un perfecto. */
+  private pasarBandada(soltada: Soltada, calidad: Calidad): void {
+    const lado = this.bandada;
+    if (lado === 0) return;
+    this.bandada = 0;
+    if (calidad === "perfecto") {
+      this.marcador.sumar(PUNTOS_BANDADA);
+      this.eventos.push({ tipo: "bandada", paso: this.pasosHechos, que: "espantada", lado, puntos: PUNTOS_BANDADA });
+      return;
+    }
+    this.eventos.push({ tipo: "bandada", paso: this.pasosHechos, que: "empuja", lado, puntos: 0 });
+    if (soltada.cementada) return;
+    // Las altas y estrechas, más flojo: que resbalen sin volcar.
+    const { ancho, alto } = soltada.pieza;
+    const vuelco = 0.8 * Math.sqrt(10 * (Math.sqrt(ancho * ancho + alto * alto) - alto));
+    soltada.cuerpo.setLinearVelocity(new Vec2(lado * Math.min(EMPUJE_BANDADA, vuelco), 0));
+  }
+
+  /** Los objetos a los que llega la pieza recién colocada. */
+  private recoger({ fixture }: Soltada): void {
+    const { lowerBound, upperBound } = fixture.getAABB(0);
+    for (const [i, o] of this.objetos.entries()) {
+      if (o.recogido) continue;
+      const lejos = Math.max(lowerBound.x - o.x, o.x - upperBound.x, lowerBound.y - o.y, o.y - upperBound.y);
+      if (lejos > ALCANCE_OBJETO) continue;
+      o.recogido = true;
+      this.eventos.push({ tipo: "recogido", paso: this.pasosHechos, objeto: i, x: o.x, y: o.y });
+    }
   }
 
   /** Cuelga la pieza actual con la velocidad del ritmo, del combo y del reloj de ese momento (B1, I1). */
@@ -903,6 +1198,7 @@ export class Partida {
     this.distanciaTramo = 0;
     this.pasoTramo = this.pasosHechos;
     this.faseActual = "apuntando";
+    this.mirarBichos();
   }
 
   /**
@@ -948,8 +1244,13 @@ export class Partida {
   private sobrePlataforma(): Soltada[] {
     return this.soltadas.filter(({ cuerpo }) => {
       const p = cuerpo.getPosition();
-      return p.y > 0 && Math.abs(p.x) <= PLATAFORMA_MEDIO_ANCHO;
+      return p.y > 0 && this.sobreBase(p.x);
     });
+  }
+
+  /** ¿Está `x` encima de alguna base? */
+  private sobreBase(x: number): boolean {
+    return this.bases ? this.bases.some((b) => Math.abs(x - b.x) <= b.medio) : Math.abs(x) <= PLATAFORMA_MEDIO_ANCHO;
   }
 
   /**
